@@ -11,6 +11,7 @@ import '../catalog/catalog_repo.dart';
 import '../catalog/categories_screens.dart';
 import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
+import '../pro/pro_activity.dart';
 import '../pro/pro_screens.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
@@ -62,12 +63,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final isPro = p['role'] == 'professional';
     final pages = <Widget>[
       _HomeTab(profile: p, isPro: isPro, onOpenCategories: () => setState(() => _tab = 1)),
-      if (!isPro) const CategoriesTab(),
+      if (!isPro) const CategoriesTab() else const ActivityTab(),
       _ProfileTab(profile: p, onSaved: _load),
     ];
     final destinations = <NavigationDestination>[
       NavigationDestination(icon: const Icon(Icons.home_outlined), label: tr('home')),
-      if (!isPro) NavigationDestination(icon: const Icon(Icons.grid_view_outlined), label: tr('categories')),
+      if (!isPro) NavigationDestination(icon: const Icon(Icons.grid_view_outlined), label: tr('categories')) else NavigationDestination(icon: const Icon(Icons.work_outline), label: tr('activity')),
       NavigationDestination(icon: const Icon(Icons.person_outline), label: tr('profile')),
     ];
     return Scaffold(

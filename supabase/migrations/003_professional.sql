@@ -103,16 +103,16 @@ declare
 begin
   select * into p from professional_profiles where user_id = uid;
   if not found then return array['profile']; end if;
-  if coalesce(trim(p.business_name), '') = '' then m := m || 'business_name'; end if;
-  if coalesce(trim(p.manager_name), '') = '' then m := m || 'manager_name'; end if;
-  if p.phone is null then m := m || 'phone'; end if;
-  if coalesce(trim(p.email), '') = '' then m := m || 'email'; end if;
-  if coalesce(trim(p.description), '') = '' then m := m || 'description'; end if;
+  if coalesce(trim(p.business_name), '') = '' then m := m || 'business_name'::text; end if;
+  if coalesce(trim(p.manager_name), '') = '' then m := m || 'manager_name'::text; end if;
+  if p.phone is null then m := m || 'phone'::text; end if;
+  if coalesce(trim(p.email), '') = '' then m := m || 'email'::text; end if;
+  if coalesce(trim(p.description), '') = '' then m := m || 'description'::text; end if;
   if p.governorate_id is null or p.delegation_id is null or coalesce(trim(p.address_text), '') = '' then
-    m := m || 'address';
+    m := m || 'address'::text;
   end if;
-  if not exists (select 1 from professional_categories where user_id = uid) then m := m || 'categories'; end if;
-  if not exists (select 1 from professional_areas where user_id = uid) then m := m || 'areas'; end if;
+  if not exists (select 1 from professional_categories where user_id = uid) then m := m || 'categories'::text; end if;
+  if not exists (select 1 from professional_areas where user_id = uid) then m := m || 'areas'::text; end if;
   for d in
     select dt.code from document_types dt
      where dt.required_by_default
