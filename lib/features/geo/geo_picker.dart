@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
-import '../../core/validators.dart';
 import '../../core/widgets.dart';
 import 'geo_repo.dart';
 import 'location_controller.dart';
