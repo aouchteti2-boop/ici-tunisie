@@ -44,7 +44,9 @@ class AppField extends StatelessWidget {
   final String? Function(String?)? validator;
   final bool obscure;
   final TextInputType? keyboard;
-  const AppField({super.key, required this.controller, required this.label, this.validator, this.obscure = false, this.keyboard});
+  final bool enabled;
+  final int maxLines;
+  const AppField({super.key, required this.controller, required this.label, this.validator, this.obscure = false, this.keyboard, this.enabled = true, this.maxLines = 1});
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -54,6 +56,8 @@ class AppField extends StatelessWidget {
           validator: validator,
           obscureText: obscure,
           keyboardType: keyboard,
+          enabled: enabled,
+          maxLines: obscure ? 1 : maxLines,
           decoration: InputDecoration(labelText: label),
         ),
       );

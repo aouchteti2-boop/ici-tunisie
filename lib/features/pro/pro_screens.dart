@@ -1,0 +1,552 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/config.dart';
+import '../../core/l10n.dart';
+import '../../core/names.dart';
+import '../../core/theme.dart';
+import '../../core/validators.dart';
+import '../../core/widgets.dart';
+import '../catalog/catalog_repo.dart';
+import '../geo/geo_picker.dart';
+import '../geo/geo_repo.dart';
+
+Color proStatusColor(String s) {
+  switch (s) {
+    case 'approved':
+      return AppColors.green;
+    case 'pending':
+    case 'correction_requested':
+      return AppColors.warning;
+    case 'rejected':
+    case 'suspended':
+      return AppColors.error;
+    default:
+      return AppColors.textSecondary;
+  }
+}
+
+/// Récupère le dossier du professionnel, ou le crée (brouillon) la première fois.
+Future<DbRow> ensureProRow() async {
+  final uid = supabase.auth.currentUser!.id;
+  final existing = await supabase.from('professional_profiles').select().eq('user_id', uid).maybeSingle();
+  if (existing != null) return existing;
+  final p = await supabase.from('profiles').select().eq('id', uid).single();
+  final name = '${p['first_name'] ?? ''} ${p['last_name'] ?? ''}'.trim();
+  return await supabase
+      .from('professional_profiles')
+      .insert({
+        'user_id': uid,
+        'manager_name': name.isEmpty ? null : name,
+        'phone': p['phone'],
+        'email': supabase.auth.currentUser!.email,
+      })
+      .select()
+      .single();
+}
+
+// P09 / P11 — Accueil professionnel : statut du dossier
+class ProHomeTab extends StatefulWidget {
+  final Widget greeting;
+  const ProHomeTab({super.key, required this.greeting});
+  @override
+  State<ProHomeTab> createState() => _ProHomeTabState();
+}
+
+class _ProHomeTabState extends State<ProHomeTab> {
+  DbRow? _pro;
+  int _left = 0;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final pro = await ensureProRow();
+      final missing = (await supabase.rpc('my_pro_missing_items')) as List;
+      if (mounted) setState(() { _pro = pro; _left = missing.length; _failed = false; });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _open() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const DossierScreen()));
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) {
+      return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(tr('error_generic')),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: _load, child: Text(tr('retry'))),
+      ]));
+    }
+    final pro = _pro;
+    if (pro == null) return const Center(child: CircularProgressIndicator());
+    final s = pro['status'] as String;
+    final editable = s == 'draft' || s == 'correction_requested';
+    final note = (pro['review_note'] as String?) ?? '';
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      widget.greeting,
+      const SizedBox(height: 16),
+      Card(
+        elevation: 0,
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE3E8EF))),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(tr('pro_dossier'), style: const TextStyle(fontWeight: FontWeight.w700))),
+              StatusBadge(label: tr('status_$s'), color: proStatusColor(s)),
+            ]),
+            const SizedBox(height: 10),
+            Text(tr('status_msg_$s')),
+            if (note.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(tr('review_note'), style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(note),
+            ],
+            if (editable && _left > 0) ...[
+              const SizedBox(height: 12),
+              Text('${tr('items_left')} $_left', style: const TextStyle(color: AppColors.textSecondary)),
+            ],
+            const SizedBox(height: 16),
+            AppButton(label: editable ? tr('complete_file') : tr('open_file'), onPressed: _open),
+          ]),
+        ),
+      ),
+    ]);
+  }
+}
+
+// P03 à P10 — Dossier : activité, catégories, zones, documents, soumission
+class DossierScreen extends StatefulWidget {
+  const DossierScreen({super.key});
+  @override
+  State<DossierScreen> createState() => _DossierScreenState();
+}
+
+class _DossierScreenState extends State<DossierScreen> {
+  final String _uid = supabase.auth.currentUser!.id;
+  final _biz = TextEditingController();
+  final _manager = TextEditingController();
+  final _phone = TextEditingController();
+  final _email = TextEditingController();
+  final _desc = TextEditingController();
+  final _addr = TextEditingController();
+  DbRow? _pro;
+  List<DbRow> _cats = [];
+  List<DbRow> _areas = [];
+  List<DbRow> _docs = [];
+  List<DbRow> _types = [];
+  List<DbRow> _reqs = [];
+  Set<String> _selCats = {};
+  String _type = 'independent';
+  int? _gov;
+  int? _del;
+  bool _loading = true;
+  bool _failed = false;
+  bool _busy = false;
+
+  bool get _editable => _pro != null && (_pro!['status'] == 'draft' || _pro!['status'] == 'correction_requested');
+
+  @override
+  void initState() {
+    super.initState();
+    _load(first: true);
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_biz, _manager, _phone, _email, _desc, _addr]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load({bool first = false}) async {
+    try {
+      final pro = first ? await ensureProRow() : await supabase.from('professional_profiles').select().eq('user_id', _uid).single();
+      final cats = await CatalogRepo.categories();
+      final sel = await supabase.from('professional_categories').select('category_id').eq('user_id', _uid);
+      final areas = await supabase
+          .from('professional_areas')
+          .select('*, governorates(name_fr, name_ar), delegations(name_fr, name_ar)')
+          .eq('user_id', _uid);
+      final docs = await supabase.from('professional_documents').select().eq('user_id', _uid);
+      final types = await supabase.from('document_types').select().order('sort_order');
+      final reqs = await supabase.from('category_document_requirements').select();
+      if (!mounted) return;
+      setState(() {
+        _pro = pro;
+        _cats = cats;
+        _selCats = {for (final r in sel) r['category_id'] as String};
+        _areas = List<DbRow>.from(areas);
+        _docs = List<DbRow>.from(docs);
+        _types = List<DbRow>.from(types);
+        _reqs = List<DbRow>.from(reqs);
+        if (first) {
+          _type = pro['activity_type'] as String;
+          _biz.text = pro['business_name'] ?? '';
+          _manager.text = pro['manager_name'] ?? '';
+          _phone.text = pro['phone'] ?? '';
+          _email.text = pro['email'] ?? '';
+          _desc.text = pro['description'] ?? '';
+          _addr.text = pro['address_text'] ?? '';
+          _gov = pro['governorate_id'] as int?;
+          _del = pro['delegation_id'] as int?;
+        }
+        _loading = false;
+        _failed = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() { _failed = true; _loading = false; });
+    }
+  }
+
+  Set<String> get _requiredCodes {
+    final s = <String>{for (final t in _types) if (t['required_by_default'] == true) t['code'] as String};
+    for (final r in _reqs) {
+      if (_selCats.contains(r['category_id'])) s.add(r['document_code'] as String);
+    }
+    return s;
+  }
+
+  DbRow? _docFor(String code) {
+    for (final d in _docs) {
+      if (d['type_code'] == code) return d;
+    }
+    return null;
+  }
+
+  void _err() {
+    if (mounted) showMsg(context, tr('error_generic'), error: true);
+  }
+
+  Future<bool> _saveFields() async {
+    final raw = _phone.text.trim();
+    final phone = raw.isEmpty ? null : normalizeTnPhone(raw);
+    if (raw.isNotEmpty && phone == null) {
+      showMsg(context, tr('invalid_phone'), error: true);
+      return false;
+    }
+    String? n(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+    try {
+      await supabase.from('professional_profiles').update({
+        'activity_type': _type,
+        'business_name': n(_biz),
+        'manager_name': n(_manager),
+        'phone': phone,
+        'email': n(_email),
+        'description': n(_desc),
+        'governorate_id': _gov,
+        'delegation_id': _del,
+        'address_text': n(_addr),
+      }).eq('user_id', _uid);
+      return true;
+    } catch (_) {
+      _err();
+      return false;
+    }
+  }
+
+  Future<void> _saveDraft() async {
+    setState(() => _busy = true);
+    final ok = await _saveFields();
+    if (ok && mounted) showMsg(context, tr('saved'));
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _toggleCat(String id, bool on) async {
+    try {
+      if (on) {
+        await supabase.from('professional_categories').insert({'user_id': _uid, 'category_id': id});
+      } else {
+        await supabase.from('professional_categories').delete().eq('user_id', _uid).eq('category_id', id);
+      }
+      await _load();
+    } catch (_) {
+      _err();
+    }
+  }
+
+  Future<void> _addArea() async {
+    int? g;
+    int? d;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(24, 8, 24, 24 + MediaQuery.of(ctx).viewInsets.bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          GeoPicker(requireDelegation: false, onChanged: (gg, dd) { g = gg; d = dd; }),
+          AppButton(label: tr('confirm'), onPressed: () => Navigator.pop(ctx, true)),
+        ]),
+      ),
+    );
+    if (ok != true || g == null) return;
+    try {
+      await supabase.from('professional_areas').insert({'user_id': _uid, 'governorate_id': g, 'delegation_id': d});
+      await _load();
+    } catch (_) {
+      _err();
+    }
+  }
+
+  Future<void> _removeArea(String id) async {
+    try {
+      await supabase.from('professional_areas').delete().eq('id', id);
+      await _load();
+    } catch (_) {
+      _err();
+    }
+  }
+
+  Future<void> _upload(String code) async {
+    final res = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
+      withData: true,
+    );
+    if (res == null || res.files.isEmpty) return;
+    final f = res.files.first;
+    final bytes = f.bytes;
+    final ext = (f.extension ?? '').toLowerCase();
+    if (bytes == null || !['jpg', 'jpeg', 'png', 'pdf'].contains(ext)) {
+      if (mounted) showMsg(context, tr('file_type'), error: true);
+      return;
+    }
+    if (bytes.length > 10 * 1024 * 1024) {
+      if (mounted) showMsg(context, tr('file_too_big'), error: true);
+      return;
+    }
+    final mime = ext == 'pdf' ? 'application/pdf' : (ext == 'png' ? 'image/png' : 'image/jpeg');
+    final path = '$_uid/$code/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    final old = _docFor(code);
+    setState(() => _busy = true);
+    try {
+      await supabase.storage.from('pro-documents').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
+      await supabase.from('professional_documents').upsert({
+        'user_id': _uid,
+        'type_code': code,
+        'storage_path': path,
+        'file_name': f.name,
+        'mime_type': mime,
+        'size_bytes': bytes.length,
+      }, onConflict: 'user_id,type_code');
+      if (old != null) {
+        try {
+          await supabase.storage.from('pro-documents').remove([old['storage_path'] as String]);
+        } catch (_) {}
+      }
+      await _load();
+    } catch (_) {
+      _err();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _missingLabel(String code) {
+    if (code.startsWith('doc:')) {
+      final c = code.substring(4);
+      for (final t in _types) {
+        if (t['code'] == c) return nameOf(t);
+      }
+      return c;
+    }
+    const keys = {
+      'business_name': 'business_name',
+      'manager_name': 'manager_name',
+      'phone': 'phone',
+      'email': 'email',
+      'description': 'description',
+      'address': 'base_address',
+      'categories': 'categories_section',
+      'areas': 'areas_section',
+    };
+    return tr(keys[code] ?? code);
+  }
+
+  Future<void> _submit() async {
+    setState(() => _busy = true);
+    try {
+      if (!await _saveFields()) return;
+      final missing = List<String>.from((await supabase.rpc('my_pro_missing_items')) as List);
+      if (missing.isNotEmpty) {
+        if (!mounted) return;
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(tr('missing_title')),
+            content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final m in missing) Text('• ${_missingLabel(m)}'),
+            ]),
+            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('confirm')))],
+          ),
+        );
+        return;
+      }
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          content: Text(tr('submit_confirm')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('cancel'))),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('submit_file'))),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      await supabase.from('professional_profiles').update({'status': 'pending'}).eq('user_id', _uid);
+      if (mounted) {
+        showMsg(context, tr('submitted'));
+        Navigator.pop(context);
+      }
+    } catch (_) {
+      _err();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _section(String title) => Padding(
+        padding: const EdgeInsets.only(top: 24, bottom: 8),
+        child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
+      );
+
+  Widget _docTile(DbRow t) {
+    final code = t['code'] as String;
+    final doc = _docFor(code);
+    final required = _requiredCodes.contains(code);
+    final status = doc?['status'] as String?;
+    final note = (doc?['review_note'] as String?) ?? '';
+    return Card(
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE3E8EF))),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(nameOf(t), style: const TextStyle(fontWeight: FontWeight.w600))),
+            StatusBadge(label: required ? tr('doc_required') : tr('doc_optional'), color: required ? AppColors.primary : AppColors.textSecondary),
+          ]),
+          if (doc != null) ...[
+            const SizedBox(height: 6),
+            Text(doc['file_name'] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            const SizedBox(height: 6),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: StatusBadge(
+                label: status == 'accepted' ? tr('doc_accepted') : (status == 'rejected' ? tr('doc_rejected') : tr('doc_sent')),
+                color: status == 'accepted' ? AppColors.green : (status == 'rejected' ? AppColors.error : AppColors.warning),
+              ),
+            ),
+            if (note.isNotEmpty) Text(note, style: const TextStyle(color: AppColors.error, fontSize: 12)),
+          ],
+          if (_editable) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : () => _upload(code),
+              icon: const Icon(Icons.upload_file),
+              label: Text(doc == null ? tr('upload') : tr('replace')),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = AppBar(title: Text(tr('pro_dossier')));
+    if (_failed) {
+      return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: () => _load(first: _pro == null), child: Text(tr('retry')))));
+    }
+    if (_loading) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
+    final s = _pro!['status'] as String;
+    final note = (_pro!['review_note'] as String?) ?? '';
+    return Scaffold(
+      appBar: bar,
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(20), children: [
+          Row(children: [
+            StatusBadge(label: tr('status_$s'), color: proStatusColor(s)),
+            if (_busy) ...[const SizedBox(width: 12), const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2))],
+          ]),
+          const SizedBox(height: 8),
+          Text(tr('status_msg_$s')),
+          if (note.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(tr('review_note'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(note),
+          ],
+          _section(tr('activity_section')),
+          SegmentedButton<String>(
+            segments: [
+              ButtonSegment(value: 'independent', label: Text(tr('independent'))),
+              ButtonSegment(value: 'company', label: Text(tr('company'))),
+            ],
+            selected: {_type},
+            onSelectionChanged: _editable ? (v) => setState(() => _type = v.first) : null,
+          ),
+          const SizedBox(height: 14),
+          AppField(controller: _biz, label: tr('business_name'), enabled: _editable),
+          AppField(controller: _manager, label: tr('manager_name'), enabled: _editable),
+          AppField(controller: _phone, label: tr('phone'), keyboard: TextInputType.phone, enabled: _editable),
+          AppField(controller: _email, label: tr('email'), keyboard: TextInputType.emailAddress, enabled: _editable),
+          AppField(controller: _desc, label: tr('description'), maxLines: 4, enabled: _editable),
+          _section(tr('base_address')),
+          IgnorePointer(
+            ignoring: !_editable,
+            child: GeoPicker(governorateId: _gov, delegationId: _del, requireDelegation: false, onChanged: (g, d) { _gov = g; _del = d; }),
+          ),
+          AppField(controller: _addr, label: tr('address_text'), enabled: _editable),
+          _section(tr('categories_section')),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final c in _cats)
+              FilterChip(
+                label: Text(nameOf(c)),
+                selected: _selCats.contains(c['id']),
+                onSelected: _editable ? (v) => _toggleCat(c['id'] as String, v) : null,
+              ),
+          ]),
+          _section(tr('areas_section')),
+          for (final a in _areas)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: const Icon(Icons.place_outlined),
+              title: Text(a['delegations'] == null
+                  ? '${nameOf(Map<String, dynamic>.from(a['governorates'] as Map))} (${tr('whole_governorate')})'
+                  : '${nameOf(Map<String, dynamic>.from(a['delegations'] as Map))}, ${nameOf(Map<String, dynamic>.from(a['governorates'] as Map))}'),
+              trailing: _editable ? IconButton(icon: const Icon(Icons.close), onPressed: () => _removeArea(a['id'] as String)) : null,
+            ),
+          if (_editable) TextButton.icon(onPressed: _addArea, icon: const Icon(Icons.add_location_alt_outlined), label: Text(tr('add_area'))),
+          _section(tr('documents_section')),
+          Text(tr('file_type'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+          const SizedBox(height: 8),
+          for (final t in _types) ...[_docTile(t), const SizedBox(height: 8)],
+          if (_editable) ...[
+            const SizedBox(height: 16),
+            AppButton(label: tr('save_draft'), secondary: true, loading: _busy, onPressed: _saveDraft),
+            const SizedBox(height: 12),
+            AppButton(label: tr('submit_file'), loading: _busy, onPressed: _submit),
+          ],
+          const SizedBox(height: 24),
+        ]),
+      ),
+    );
+  }
+}

@@ -11,6 +11,7 @@ import '../catalog/catalog_repo.dart';
 import '../catalog/categories_screens.dart';
 import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
+import '../pro/pro_screens.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
 /// Le rôle vient du serveur (table profiles).
@@ -97,12 +98,7 @@ class _HomeTab extends StatelessWidget {
       ),
       StatusBadge(label: isPro ? tr('role_pro') : tr('role_client'), color: isPro ? AppColors.primary : AppColors.green),
     ]);
-    if (isPro) {
-      return Column(children: [
-        Padding(padding: const EdgeInsets.all(20), child: greeting),
-        Expanded(child: EmptyState(icon: Icons.work_outline, message: tr('soon_pro'))),
-      ]);
-    }
+    if (isPro) return ProHomeTab(greeting: greeting);
     return ListView(padding: const EdgeInsets.all(20), children: [
       greeting,
       const SizedBox(height: 12),
