@@ -1,0 +1,353 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/config.dart';
+import '../../core/l10n.dart';
+import '../../core/names.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../geo/geo_picker.dart';
+import '../geo/geo_repo.dart';
+import 'pro_errors.dart';
+import 'pro_screens.dart';
+
+const _bucket = 'pro-portfolio';
+
+String publicPhotoUrl(String path) => supabase.storage.from(_bucket).getPublicUrl(path);
+
+/// Choisit une photo (JPG/PNG/WEBP, 5 Mo max) et l'envoie dans le dossier public du professionnel.
+/// Retourne le chemin enregistré, ou null (annulation ou erreur déjà affichée).
+Future<String?> _pickAndUpload(BuildContext context, String folder) async {
+  final uid = supabase.auth.currentUser!.id;
+  final res = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+  if (res == null || res.files.isEmpty) return null;
+  final f = res.files.first;
+  final bytes = f.bytes;
+  final ext = (f.extension ?? '').toLowerCase();
+  if (!context.mounted) return null;
+  if (bytes == null || !['jpg', 'jpeg', 'png', 'webp'].contains(ext)) {
+    showMsg(context, tr('photo_formats'), error: true);
+    return null;
+  }
+  if (bytes.length > 5 * 1024 * 1024) {
+    showMsg(context, tr('photo_too_big'), error: true);
+    return null;
+  }
+  final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
+  final path = '$uid/$folder/${DateTime.now().millisecondsSinceEpoch}.$ext';
+  try {
+    await supabase.storage.from(_bucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
+    return path;
+  } catch (e) {
+    if (context.mounted) showMsg(context, proErrMsg(e), error: true);
+    return null;
+  }
+}
+
+Future<void> _removeQuietly(String? path) async {
+  if (path == null) return;
+  try {
+    await supabase.storage.from(_bucket).remove([path]);
+  } catch (_) {}
+}
+
+// P20 — Portfolio : photos de réalisations
+class PortfolioScreen extends StatefulWidget {
+  const PortfolioScreen({super.key});
+  @override
+  State<PortfolioScreen> createState() => _PortfolioScreenState();
+}
+
+class _PortfolioScreenState extends State<PortfolioScreen> {
+  final String _uid = supabase.auth.currentUser!.id;
+  List<DbRow>? _items;
+  bool _failed = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await supabase.from('portfolio_items').select().eq('user_id', _uid).order('created_at', ascending: false);
+      if (mounted) setState(() { _items = List<DbRow>.from(data); _failed = false; });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _add() async {
+    final path = await _pickAndUpload(context, 'portfolio');
+    if (path == null) return;
+    setState(() => _busy = true);
+    try {
+      await supabase.from('portfolio_items').insert({'user_id': _uid, 'storage_path': path});
+      await _load();
+    } catch (e) {
+      await _removeQuietly(path);
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _open(DbRow item) async {
+    final caption = TextEditingController(text: (item['caption'] as String?) ?? '');
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.network(publicPhotoUrl(item['storage_path'] as String), height: 200, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, size: 64)),
+          ),
+          const SizedBox(height: 12),
+          TextField(controller: caption, decoration: InputDecoration(labelText: tr('caption'))),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, 'delete'), child: Text(tr('delete'), style: const TextStyle(color: AppColors.error))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, 'save'), child: Text(tr('save'))),
+        ],
+      ),
+    );
+    final text = caption.text.trim();
+    caption.dispose();
+    if (action == null) return;
+    try {
+      if (action == 'save') {
+        await supabase.from('portfolio_items').update({'caption': text.isEmpty ? null : text}).eq('id', item['id']);
+      } else {
+        await supabase.from('portfolio_items').delete().eq('id', item['id']);
+        await _removeQuietly(item['storage_path'] as String);
+      }
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _items;
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('portfolio'))),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _busy ? null : _add, icon: const Icon(Icons.add_a_photo_outlined), label: Text(tr('add_photo'))),
+      body: _failed
+          ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
+          : items == null
+              ? const Center(child: CircularProgressIndicator())
+              : items.isEmpty
+                  ? EmptyState(icon: Icons.photo_library_outlined, message: tr('no_photos'))
+                  : GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8),
+                      itemCount: items.length,
+                      itemBuilder: (_, i) => InkWell(
+                        onTap: () => _open(items[i]),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.network(publicPhotoUrl(items[i]['storage_path'] as String), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFE3E8EF), child: Icon(Icons.broken_image_outlined))),
+                        ),
+                      ),
+                    ),
+    );
+  }
+}
+
+// P19 — Zones de travail (modifiables après approbation, au moins une zone)
+class ZonesScreen extends StatefulWidget {
+  const ZonesScreen({super.key});
+  @override
+  State<ZonesScreen> createState() => _ZonesScreenState();
+}
+
+class _ZonesScreenState extends State<ZonesScreen> {
+  final String _uid = supabase.auth.currentUser!.id;
+  List<DbRow>? _areas;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await supabase
+          .from('professional_areas')
+          .select('*, governorates(name_fr, name_ar), delegations(name_fr, name_ar)')
+          .eq('user_id', _uid);
+      if (mounted) setState(() { _areas = List<DbRow>.from(data); _failed = false; });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _add() async {
+    int? g;
+    int? d;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(24, 8, 24, 24 + MediaQuery.of(ctx).viewInsets.bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          GeoPicker(requireDelegation: false, onChanged: (gg, dd) { g = gg; d = dd; }),
+          AppButton(label: tr('confirm'), onPressed: () => Navigator.pop(ctx, true)),
+        ]),
+      ),
+    );
+    if (ok != true || g == null) return;
+    try {
+      await supabase.from('professional_areas').insert({'user_id': _uid, 'governorate_id': g, 'delegation_id': d});
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
+  }
+
+  Future<void> _remove(String id) async {
+    try {
+      await supabase.from('professional_areas').delete().eq('id', id);
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
+  }
+
+  String _label(DbRow a) {
+    final gov = nameOf(Map<String, dynamic>.from(a['governorates'] as Map));
+    if (a['delegations'] == null) return '$gov (${tr('whole_governorate')})';
+    return '${nameOf(Map<String, dynamic>.from(a['delegations'] as Map))}, $gov';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final areas = _areas;
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('areas_section'))),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add_location_alt_outlined), label: Text(tr('add_area'))),
+      body: _failed
+          ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
+          : areas == null
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
+                  for (final a in areas)
+                    ListTile(
+                      leading: const Icon(Icons.place_outlined),
+                      title: Text(_label(a)),
+                      trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => _remove(a['id'] as String)),
+                    ),
+                ]),
+    );
+  }
+}
+
+// P27 — Profil public : photo et description (le reste demande une nouvelle validation)
+class PublicProfileScreen extends StatefulWidget {
+  const PublicProfileScreen({super.key});
+  @override
+  State<PublicProfileScreen> createState() => _PublicProfileScreenState();
+}
+
+class _PublicProfileScreenState extends State<PublicProfileScreen> {
+  final String _uid = supabase.auth.currentUser!.id;
+  final _desc = TextEditingController();
+  DbRow? _pro;
+  bool _failed = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _desc.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final pro = await ensureProRow();
+      if (mounted) setState(() { _pro = pro; _desc.text = (pro['description'] as String?) ?? ''; _failed = false; });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _changePhoto() async {
+    final path = await _pickAndUpload(context, 'avatar');
+    if (path == null) return;
+    final old = _pro?['photo_path'] as String?;
+    setState(() => _busy = true);
+    try {
+      await supabase.from('professional_profiles').update({'photo_path': path}).eq('user_id', _uid);
+      await _removeQuietly(old);
+      await _load();
+    } catch (e) {
+      await _removeQuietly(path);
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _save() async {
+    final text = _desc.text.trim();
+    if (text.isEmpty) {
+      showMsg(context, tr('required'), error: true);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await supabase.from('professional_profiles').update({'description': text}).eq('user_id', _uid);
+      if (mounted) showMsg(context, tr('saved'));
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = AppBar(title: Text(tr('public_profile')));
+    if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
+    final pro = _pro;
+    if (pro == null) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
+    final photo = pro['photo_path'] as String?;
+    return Scaffold(
+      appBar: bar,
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(24), children: [
+          Center(
+            child: CircleAvatar(
+              radius: 52,
+              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+              backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
+              child: photo == null ? const Icon(Icons.person, size: 48, color: AppColors.primary) : null,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(onPressed: _busy ? null : _changePhoto, icon: const Icon(Icons.photo_camera_outlined), label: Text(tr('change_photo'))),
+          const SizedBox(height: 8),
+          Text((pro['business_name'] as String?) ?? '', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
+          const SizedBox(height: 16),
+          AppField(controller: _desc, label: tr('description'), maxLines: 5),
+          AppButton(label: tr('save'), loading: _busy, onPressed: _save),
+          const SizedBox(height: 16),
+          Text(tr('sensitive_note'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+        ]),
+      ),
+    );
+  }
+}

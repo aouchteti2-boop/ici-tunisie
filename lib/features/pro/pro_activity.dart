@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
@@ -8,15 +7,9 @@ import '../../core/widgets.dart';
 import '../catalog/catalog_repo.dart';
 import '../geo/geo_repo.dart';
 import 'price.dart';
+import 'pro_errors.dart';
+import 'pro_extras.dart';
 import 'pro_screens.dart';
-
-String _errMsg(Object e) {
-  if (e is PostgrestException) {
-    if (e.message.contains('maximum')) return tr('max_services');
-    if (e.message.contains('conflit')) return tr('slot_conflict');
-  }
-  return tr('error_generic');
-}
 
 // Onglet « Mon activité » : disponible seulement après l'approbation du dossier
 class ActivityTab extends StatefulWidget {
@@ -56,6 +49,12 @@ class _ActivityTabState extends State<ActivityTab> {
       _tile(Icons.handyman_outlined, tr('services'), const ServicesScreen()),
       const SizedBox(height: 8),
       _tile(Icons.calendar_month_outlined, tr('calendar'), const AvailabilityScreen()),
+      const SizedBox(height: 8),
+      _tile(Icons.photo_library_outlined, tr('portfolio'), const PortfolioScreen()),
+      const SizedBox(height: 8),
+      _tile(Icons.map_outlined, tr('areas_section'), const ZonesScreen()),
+      const SizedBox(height: 8),
+      _tile(Icons.badge_outlined, tr('public_profile'), const PublicProfileScreen()),
     ]);
   }
 
@@ -113,7 +112,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
       await supabase.from('services').update({'is_active': on}).eq('id', s['id']);
       _load();
     } catch (e) {
-      if (mounted) showMsg(context, _errMsg(e), error: true);
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
     }
   }
 
@@ -260,7 +259,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
       }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) showMsg(context, _errMsg(e), error: true);
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -393,7 +392,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
       });
       await _load();
     } catch (e) {
-      if (mounted) showMsg(context, _errMsg(e), error: true);
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
     }
   }
 
@@ -402,7 +401,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
       await supabase.from('availability_rules').delete().eq('id', id);
       await _load();
     } catch (e) {
-      if (mounted) showMsg(context, _errMsg(e), error: true);
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
     }
   }
 
@@ -414,7 +413,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
       await supabase.from('availability_blocks').insert({'user_id': _uid, 'block_date': '${d.year}-${_two(d.month)}-${_two(d.day)}'});
       await _load();
     } catch (e) {
-      if (mounted) showMsg(context, _errMsg(e), error: true);
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
     }
   }
 
@@ -423,7 +422,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
       await supabase.from('availability_blocks').delete().eq('id', id);
       await _load();
     } catch (e) {
-      if (mounted) showMsg(context, _errMsg(e), error: true);
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
     }
   }
 
