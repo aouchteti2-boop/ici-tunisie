@@ -1,0 +1,63 @@
+import '../../core/config.dart';
+import '../geo/geo_repo.dart';
+import '../geo/location_controller.dart';
+
+/// Critères de recherche (C13 / C16).
+class SearchFilters {
+  String q;
+  String? categoryId;
+  String? subcategoryId;
+  int? governorateId;
+  int? delegationId;
+  double? minPrice;
+  double? maxPrice;
+  int? weekday;
+
+  SearchFilters({this.q = '', this.categoryId, this.subcategoryId, this.governorateId, this.delegationId, this.minPrice, this.maxPrice, this.weekday});
+
+  /// Démarre avec la zone choisie par le client sur l'accueil.
+  factory SearchFilters.withLocation({String q = '', String? categoryId, String? subcategoryId}) => SearchFilters(
+        q: q,
+        categoryId: categoryId,
+        subcategoryId: subcategoryId,
+        governorateId: LocationController.i.governorateId,
+        delegationId: LocationController.i.delegationId,
+      );
+
+  SearchFilters copy() => SearchFilters(
+        q: q,
+        categoryId: categoryId,
+        subcategoryId: subcategoryId,
+        governorateId: governorateId,
+        delegationId: delegationId,
+        minPrice: minPrice,
+        maxPrice: maxPrice,
+        weekday: weekday,
+      );
+
+  /// Nombre de filtres actifs (le mot-clé n'est pas compté).
+  int get activeCount => [categoryId, subcategoryId, governorateId, minPrice, maxPrice, weekday].where((v) => v != null).length;
+
+  Map<String, dynamic> toParams() => {
+        'p_q': q.trim().isEmpty ? null : q.trim(),
+        'p_category': categoryId,
+        'p_subcategory': subcategoryId,
+        'p_governorate': governorateId,
+        'p_delegation': delegationId,
+        'p_min_price': minPrice,
+        'p_max_price': maxPrice,
+        'p_weekday': weekday,
+      };
+}
+
+class SearchRepo {
+  static Future<List<DbRow>> search(SearchFilters f, {int offset = 0, int limit = 20, List<String>? ids}) async {
+    final data = await supabase.rpc('search_professionals', params: {
+      ...f.toParams(),
+      'p_offset': offset,
+      'p_limit': limit,
+      'p_ids': ids,
+    });
+    return List<DbRow>.from(data as List);
+  }
+}

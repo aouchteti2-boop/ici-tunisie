@@ -12,6 +12,8 @@ import '../catalog/categories_screens.dart';
 import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
 import '../pro/pro_activity.dart';
+import '../search/favorites_controller.dart';
+import '../search/search_screens.dart';
 import '../pro/pro_screens.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
@@ -38,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final uid = supabase.auth.currentUser!.id;
       final data = await supabase.from('profiles').select().eq('id', uid).single();
+      if (data['role'] != 'professional') FavoritesController.i.ensureLoaded().catchError((_) {});
       if (mounted) setState(() => _profile = data);
     } catch (_) {
       if (mounted) setState(() => _failed = true);
@@ -63,12 +66,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final isPro = p['role'] == 'professional';
     final pages = <Widget>[
       _HomeTab(profile: p, isPro: isPro, onOpenCategories: () => setState(() => _tab = 1)),
-      if (!isPro) const CategoriesTab() else const ActivityTab(),
+      if (!isPro) ...[const CategoriesTab(), const FavoritesTab()] else const ActivityTab(),
       _ProfileTab(profile: p, onSaved: _load),
     ];
     final destinations = <NavigationDestination>[
       NavigationDestination(icon: const Icon(Icons.home_outlined), label: tr('home')),
-      if (!isPro) NavigationDestination(icon: const Icon(Icons.grid_view_outlined), label: tr('categories')) else NavigationDestination(icon: const Icon(Icons.work_outline), label: tr('activity')),
+      if (!isPro) ...[
+        NavigationDestination(icon: const Icon(Icons.grid_view_outlined), label: tr('categories')),
+        NavigationDestination(icon: const Icon(Icons.favorite_border), label: tr('favorites')),
+      ] else NavigationDestination(icon: const Icon(Icons.work_outline), label: tr('activity')),
       NavigationDestination(icon: const Icon(Icons.person_outline), label: tr('profile')),
     ];
     return Scaffold(
@@ -107,7 +113,7 @@ class _HomeTab extends StatelessWidget {
       const SizedBox(height: 12),
       TextField(
         readOnly: true,
-        onTap: onOpenCategories,
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
         decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('search_category')),
       ),
       const SizedBox(height: 20),

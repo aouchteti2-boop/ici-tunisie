@@ -1,7 +1,7 @@
 -- M10c : portfolio (photos publiques), zones modifiables après approbation, profil public.
--- À exécuter dans Supabase > SQL Editor (après 001 à 005).
+-- À exécuter dans Supabase > SQL Editor (après 001 à 005). Ce script peut être exécuté plusieurs fois sans erreur.
 
-alter table public.professional_profiles add column photo_path text;
+alter table public.professional_profiles add column if not exists photo_path text;
 
 -- Règles de modification : un profil approuvé ne peut modifier directement que sa description et sa photo.
 create or replace function public.pro_guard() returns trigger
@@ -47,16 +47,18 @@ begin
 end $$;
 
 -- Zones : modifiables aussi après approbation, mais il en faut toujours au moins une
-drop policy "pro zones: ajout" on public.professional_areas;
-drop policy "pro zones: suppression" on public.professional_areas;
+drop policy if exists "pro zones: ajout" on public.professional_areas;
+drop policy if exists "pro zones: suppression" on public.professional_areas;
+drop policy if exists "pro zones: ajout" on public.professional_areas;
 create policy "pro zones: ajout" on public.professional_areas
   for insert to authenticated
   with check (auth.uid() = user_id and (public.pro_is_editable(user_id) or public.pro_is_approved(user_id)));
+drop policy if exists "pro zones: suppression" on public.professional_areas;
 create policy "pro zones: suppression" on public.professional_areas
   for delete to authenticated
   using (auth.uid() = user_id and (public.pro_is_editable(user_id) or public.pro_is_approved(user_id)));
 
-create function public.areas_keep_one() returns trigger
+create or replace function public.areas_keep_one() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is not null and public.pro_is_approved(old.user_id)
@@ -65,20 +67,21 @@ begin
   end if;
   return old;
 end $$;
+drop trigger if exists areas_keep_one_trg on public.professional_areas;
 create trigger areas_keep_one_trg before delete on public.professional_areas
   for each row execute function public.areas_keep_one();
 
 -- Portfolio (réalisations)
-create table public.portfolio_items (
+create table if not exists public.portfolio_items (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.professional_profiles(user_id) on delete cascade,
   storage_path text not null,
   caption text,
   created_at timestamptz not null default now()
 );
-create index on public.portfolio_items (user_id);
+create index if not exists portfolio_items_user_id_idx on public.portfolio_items (user_id);
 
-create function public.portfolio_guard() returns trigger
+create or replace function public.portfolio_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'INSERT' then
@@ -91,17 +94,22 @@ begin
   end if;
   return new;
 end $$;
+drop trigger if exists portfolio_guard_trg on public.portfolio_items;
 create trigger portfolio_guard_trg before insert or update on public.portfolio_items
   for each row execute function public.portfolio_guard();
 
 alter table public.portfolio_items enable row level security;
+drop policy if exists "portfolio: lecture par le propriétaire" on public.portfolio_items;
 create policy "portfolio: lecture par le propriétaire" on public.portfolio_items
   for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "portfolio: ajout" on public.portfolio_items;
 create policy "portfolio: ajout" on public.portfolio_items
   for insert to authenticated with check (auth.uid() = user_id and public.pro_is_approved(user_id));
+drop policy if exists "portfolio: modification" on public.portfolio_items;
 create policy "portfolio: modification" on public.portfolio_items
   for update to authenticated using (auth.uid() = user_id and public.pro_is_approved(user_id))
   with check (auth.uid() = user_id);
+drop policy if exists "portfolio: suppression" on public.portfolio_items;
 create policy "portfolio: suppression" on public.portfolio_items
   for delete to authenticated using (auth.uid() = user_id and public.pro_is_approved(user_id));
 
@@ -110,10 +118,12 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('pro-portfolio', 'pro-portfolio', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do nothing;
 
+drop policy if exists "photos pro: envoi par le propriétaire approuvé" on storage.objects;
 create policy "photos pro: envoi par le propriétaire approuvé" on storage.objects
   for insert to authenticated
   with check (bucket_id = 'pro-portfolio' and (storage.foldername(name))[1] = auth.uid()::text
               and public.pro_is_approved(auth.uid()));
+drop policy if exists "photos pro: suppression par le propriétaire" on storage.objects;
 create policy "photos pro: suppression par le propriétaire" on storage.objects
   for delete to authenticated
   using (bucket_id = 'pro-portfolio' and (storage.foldername(name))[1] = auth.uid()::text);

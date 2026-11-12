@@ -5,6 +5,8 @@ import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../geo/geo_repo.dart';
+import '../search/search_repo.dart';
+import '../search/search_screens.dart';
 import 'catalog_repo.dart';
 
 // C11 — Catégories (avec recherche)
@@ -141,10 +143,18 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         const SizedBox(height: 8),
         if (_failed) Text(tr('error_generic'), style: const TextStyle(color: AppColors.error))
         else if (_subs == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
-        else Wrap(spacing: 8, runSpacing: 8, children: [for (final s in _subs!) Chip(label: Text(nameOf(s)))]),
+        else Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final s in _subs!)
+            ActionChip(
+              label: Text(nameOf(s)),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ResultsScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String, subcategoryId: s['id'] as String)))),
+            ),
+        ]),
         const SizedBox(height: 24),
-        const Divider(),
-        SizedBox(height: 220, child: EmptyState(icon: Icons.groups_outlined, message: tr('pros_soon'))),
+        AppButton(
+          label: tr('see_pros'),
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ResultsScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String)))),
+        ),
       ]),
     );
   }

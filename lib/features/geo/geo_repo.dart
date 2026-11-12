@@ -1,4 +1,5 @@
 import '../../core/config.dart';
+import '../../core/names.dart';
 
 typedef DbRow = Map<String, dynamic>;
 
@@ -19,5 +20,18 @@ class GeoRepo {
     if (cached != null) return cached;
     final data = await supabase.from('delegations').select().eq('governorate_id', governorateId).order('name_fr');
     return _del[governorateId] = List<DbRow>.from(data);
+  }
+
+  /// « Délégation, Gouvernorat » dans la langue courante (chaîne vide si inconnu).
+  static Future<String> placeLabel(int? governorateId, int? delegationId) async {
+    if (governorateId == null) return '';
+    final govs = await governorates();
+    final gov = govs.firstWhere((g) => g['id'] == governorateId, orElse: () => <String, dynamic>{});
+    final govName = nameOf(gov);
+    if (delegationId == null) return govName;
+    final dels = await delegations(governorateId);
+    final del = dels.firstWhere((d) => d['id'] == delegationId, orElse: () => <String, dynamic>{});
+    final delName = nameOf(del);
+    return delName.isEmpty ? govName : '$delName, $govName';
   }
 }

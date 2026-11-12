@@ -1,0 +1,211 @@
+import 'package:flutter/material.dart';
+import '../../core/config.dart';
+import '../../core/l10n.dart';
+import '../../core/names.dart';
+import '../../core/theme.dart';
+import '../../core/weekdays.dart';
+import '../../core/widgets.dart';
+import '../catalog/catalog_repo.dart';
+import '../geo/geo_repo.dart';
+import '../pro/price.dart';
+import '../pro/pro_extras.dart';
+import 'favorites_controller.dart';
+import 'search_repo.dart';
+
+// C17 — Profil d'un professionnel : présentation, services et tarifs, zones, horaires, galerie, avis
+class ProProfileScreen extends StatefulWidget {
+  final String proId;
+  const ProProfileScreen({super.key, required this.proId});
+  @override
+  State<ProProfileScreen> createState() => _ProProfileScreenState();
+}
+
+class _ProProfileScreenState extends State<ProProfileScreen> {
+  DbRow? _pro;
+  List<DbRow> _services = [];
+  List<DbRow> _areas = [];
+  List<DbRow> _rules = [];
+  List<DbRow> _photos = [];
+  List<DbRow> _cats = [];
+  String _place = '';
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final found = await SearchRepo.search(SearchFilters(), ids: [widget.proId], limit: 1);
+      if (found.isEmpty) {
+        if (mounted) setState(() { _failed = true; _loading = false; });
+        return;
+      }
+      final pro = found.first;
+      final services = await supabase.from('services').select().eq('user_id', widget.proId).eq('is_active', true).order('created_at');
+      final areas = await supabase
+          .from('professional_areas')
+          .select('*, governorates(name_fr, name_ar), delegations(name_fr, name_ar)')
+          .eq('user_id', widget.proId);
+      final rules = await supabase.from('availability_rules').select().eq('user_id', widget.proId).order('weekday').order('start_time');
+      final photos = await supabase.from('portfolio_items').select().eq('user_id', widget.proId).order('created_at', ascending: false);
+      final sel = await supabase.from('professional_categories').select('category_id').eq('user_id', widget.proId);
+      final ids = {for (final r in sel) r['category_id'] as String};
+      final cats = (await CatalogRepo.categories()).where((c) => ids.contains(c['id'])).toList();
+      final place = await GeoRepo.placeLabel(pro['governorate_id'] as int?, pro['delegation_id'] as int?);
+      await FavoritesController.i.ensureLoaded();
+      if (!mounted) return;
+      setState(() {
+        _pro = pro;
+        _services = List<DbRow>.from(services);
+        _areas = List<DbRow>.from(areas);
+        _rules = List<DbRow>.from(rules);
+        _photos = List<DbRow>.from(photos);
+        _cats = cats;
+        _place = place;
+        _loading = false;
+        _failed = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() { _failed = true; _loading = false; });
+    }
+  }
+
+  String _areaLabel(DbRow a) {
+    final gov = nameOf(Map<String, dynamic>.from(a['governorates'] as Map));
+    if (a['delegations'] == null) return '$gov (${tr('whole_governorate')})';
+    return '${nameOf(Map<String, dynamic>.from(a['delegations'] as Map))}, $gov';
+  }
+
+  String _hm(String t) => t.length >= 5 ? t.substring(0, 5) : t;
+
+  Widget _section(String title) => Padding(
+        padding: const EdgeInsets.only(top: 24, bottom: 8),
+        child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
+      );
+
+  void _showPhoto(DbRow p) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Image.network(publicPhotoUrl(p['storage_path'] as String), fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Padding(padding: EdgeInsets.all(32), child: Icon(Icons.broken_image_outlined, size: 64))),
+          if (((p['caption'] as String?) ?? '').isNotEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(p['caption'] as String)),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = AppBar();
+    if (_loading) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
+    final pro = _pro;
+    if (_failed || pro == null) {
+      return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: () { setState(() { _loading = true; _failed = false; }); _load(); }, child: Text(tr('retry')))));
+    }
+    final photo = pro['photo_path'] as String?;
+    final desc = (pro['description'] as String?) ?? '';
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          AnimatedBuilder(
+            animation: FavoritesController.i,
+            builder: (_, __) {
+              final fav = FavoritesController.i.isFav(widget.proId);
+              return IconButton(
+                icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: fav ? AppColors.error : null),
+                onPressed: () async {
+                  try {
+                    await FavoritesController.i.toggle(widget.proId);
+                  } catch (_) {
+                    if (context.mounted) showMsg(context, tr('error_generic'), error: true);
+                  }
+                },
+              );
+            },
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(20), children: [
+          Row(children: [
+            CircleAvatar(
+              radius: 38,
+              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+              backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
+              child: photo == null ? const Icon(Icons.person, size: 36, color: AppColors.primary) : null,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text((pro['business_name'] as String?) ?? '', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
+                if (_place.isNotEmpty) Text(_place, style: const TextStyle(color: AppColors.textSecondary)),
+              ]),
+            ),
+          ]),
+          if (_cats.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [for (final c in _cats) Chip(label: Text(nameOf(c)))]),
+          ],
+          if (desc.isNotEmpty) ...[_section(tr('about')), Text(desc)],
+          _section(tr('services')),
+          if (_services.isEmpty) Text(tr('no_services_public'), style: const TextStyle(color: AppColors.textSecondary)),
+          for (final s in _services)
+            Card(
+              elevation: 0,
+              color: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE3E8EF))),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(s['title'] as String, style: const TextStyle(fontWeight: FontWeight.w600))),
+                    Text(formatPrice(s['price_type'] as String, s['price'] as num?), style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w700)),
+                  ]),
+                  if (((s['description'] as String?) ?? '').isNotEmpty) ...[const SizedBox(height: 4), Text(s['description'] as String, style: const TextStyle(fontSize: 13))],
+                  if (s['travel_fee'] != null) ...[const SizedBox(height: 4), Text('${tr('travel_fee_short')} ${fmtNum(s['travel_fee'] as num)} ${tr('tnd')}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12))],
+                  if (((s['conditions'] as String?) ?? '').isNotEmpty) ...[const SizedBox(height: 4), Text(s['conditions'] as String, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12))],
+                ]),
+              ),
+            ),
+          if (_areas.isNotEmpty) ...[
+            _section(tr('areas_section')),
+            for (final a in _areas) Padding(padding: const EdgeInsets.only(bottom: 4), child: Row(children: [const Icon(Icons.place_outlined, size: 18), const SizedBox(width: 8), Expanded(child: Text(_areaLabel(a)))])),
+          ],
+          if (_rules.isNotEmpty) ...[
+            _section(tr('weekly_hours')),
+            for (var w = 1; w <= 7; w++)
+              if (_rules.any((r) => r['weekday'] == w))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text('${weekdayName(w)} : ${_rules.where((r) => r['weekday'] == w).map((r) => '${_hm(r['start_time'] as String)}-${_hm(r['end_time'] as String)}').join(', ')}'),
+                ),
+          ],
+          if (_photos.isNotEmpty) ...[
+            _section(tr('gallery')),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8),
+              itemCount: _photos.length,
+              itemBuilder: (_, i) => InkWell(
+                onTap: () => _showPhoto(_photos[i]),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.network(publicPhotoUrl(_photos[i]['storage_path'] as String), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFE3E8EF), child: Icon(Icons.broken_image_outlined))),
+                ),
+              ),
+            ),
+          ],
+          _section(tr('reviews')),
+          Text(tr('no_reviews'), style: const TextStyle(color: AppColors.textSecondary)),
+          const SizedBox(height: 24),
+        ]),
+      ),
+    );
+  }
+}
