@@ -1,0 +1,367 @@
+import 'package:flutter/material.dart';
+import '../../core/config.dart';
+import '../../core/l10n.dart';
+import '../../core/names.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../geo/geo_repo.dart';
+import '../pro/price.dart';
+import 'requests_common.dart';
+
+// P12 — Demandes reçues
+class ProRequestsTab extends StatefulWidget {
+  const ProRequestsTab({super.key});
+  @override
+  State<ProRequestsTab> createState() => _ProRequestsTabState();
+}
+
+class _ProRequestsTabState extends State<ProRequestsTab> {
+  List<DbRow>? _items;
+  bool _failed = false;
+  String _filter = 'new';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      await RequestsRepo.expire();
+      final data = await supabase
+          .from('request_assignments')
+          .select('*, requests(*, categories(name_fr, name_ar))')
+          .eq('professional_id', supabase.auth.currentUser!.id)
+          .order('created_at', ascending: false);
+      if (mounted) setState(() { _items = List<DbRow>.from(data); _failed = false; });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  bool _match(String s) {
+    switch (_filter) {
+      case 'new':
+        return s == 'pending';
+      case 'offered':
+        return s == 'offered';
+      case 'accepted':
+        return s == 'accepted';
+      default:
+        return s == 'declined' || s == 'closed';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) return Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))));
+    final all = _items;
+    if (all == null) return const Center(child: CircularProgressIndicator());
+    final list = all.where((a) => _match(a['status'] as String)).toList();
+    return Column(children: [
+      SizedBox(
+        height: 52,
+        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
+          for (final f in ['new', 'offered', 'accepted', 'other'])
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: ChoiceChip(label: Text(tr('pf_$f')), selected: _filter == f, onSelected: (_) => setState(() => _filter = f)),
+            ),
+        ]),
+      ),
+      Expanded(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: list.isEmpty
+              ? ListView(children: [SizedBox(height: 320, child: EmptyState(icon: Icons.inbox_outlined, message: tr('no_received')))])
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (_, i) {
+                    final a = list[i];
+                    final r = Map<String, dynamic>.from(a['requests'] as Map);
+                    return Container(
+                      decoration: cardBox(),
+                      child: ListTile(
+                        title: Row(children: [
+                          Expanded(child: Text('${r['number']} · ${nameOf(Map<String, dynamic>.from(r['categories'] as Map))}', style: const TextStyle(fontWeight: FontWeight.w600))),
+                          statusChip('as', a['status'] as String),
+                        ]),
+                        subtitle: FutureBuilder<String>(
+                          future: GeoRepo.placeLabel(r['governorate_id'] as int?, r['delegation_id'] as int?),
+                          builder: (_, s) => Text('${s.data ?? ''} · ${tr('urg_${r['urgency']}')} · ${fmtDate(r['created_at'] as String?)}'),
+                        ),
+                        onTap: () async {
+                          await Navigator.push(context, MaterialPageRoute(builder: (_) => ProRequestDetailScreen(requestId: r['id'] as String)));
+                          _load();
+                        },
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ),
+    ]);
+  }
+}
+
+// P13 — Détail d'une demande reçue
+class ProRequestDetailScreen extends StatefulWidget {
+  final String requestId;
+  const ProRequestDetailScreen({super.key, required this.requestId});
+  @override
+  State<ProRequestDetailScreen> createState() => _ProRequestDetailScreenState();
+}
+
+class _ProRequestDetailScreenState extends State<ProRequestDetailScreen> {
+  final String _uid = supabase.auth.currentUser!.id;
+  DbRow? _req;
+  DbRow? _assign;
+  DbRow? _private;
+  DbRow? _offer;
+  List<DbRow> _files = [];
+  String _place = '';
+  bool _failed = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final req = await supabase.from('requests').select('*, categories(name_fr, name_ar)').eq('id', widget.requestId).single();
+      final assign = await supabase.from('request_assignments').select().eq('request_id', widget.requestId).eq('professional_id', _uid).single();
+      final priv = await supabase.from('request_private').select().eq('request_id', widget.requestId).maybeSingle();
+      final offer = await supabase.from('offers').select('*, offer_items(label, amount, sort_order)').eq('request_id', widget.requestId).eq('professional_id', _uid).maybeSingle();
+      final files = await supabase.from('request_attachments').select().eq('request_id', widget.requestId);
+      final place = await GeoRepo.placeLabel(req['governorate_id'] as int?, req['delegation_id'] as int?);
+      if (!mounted) return;
+      setState(() {
+        _req = req;
+        _assign = assign;
+        _private = priv;
+        _offer = offer;
+        _files = List<DbRow>.from(files);
+        _place = place;
+        _failed = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _decline() async {
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('decline_request')),
+        content: TextField(controller: reason, decoration: InputDecoration(labelText: tr('decline_reason'))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('decline_quote'), style: const TextStyle(color: AppColors.error))),
+        ],
+      ),
+    );
+    final text = reason.text.trim();
+    reason.dispose();
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      await RequestsRepo.declineRequest(widget.requestId, text.isEmpty ? null : text);
+      if (mounted) {
+        showMsg(context, tr('request_declined_msg'));
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _sendQuote() async {
+    final sent = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OfferFormScreen(requestId: widget.requestId)));
+    if (sent == true) _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = AppBar(title: Text(_req == null ? tr('requests_received') : _req!['number'] as String));
+    if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
+    final r = _req;
+    final a = _assign;
+    if (r == null || a == null) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
+    final status = a['status'] as String;
+    final o = _offer;
+    final items = o == null ? <Map<String, dynamic>>[] : (List<Map<String, dynamic>>.from(o['offer_items'] as List)..sort((x, y) => (x['sort_order'] as int).compareTo(y['sort_order'] as int)));
+    return Scaffold(
+      appBar: bar,
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(20), children: [
+          Row(children: [
+            Expanded(child: Text(nameOf(Map<String, dynamic>.from(r['categories'] as Map)), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark))),
+            statusChip('as', status),
+          ]),
+          const SizedBox(height: 12),
+          if (((r['service_type'] as String?) ?? '').isNotEmpty) kv(tr('service_type_opt'), r['service_type'] as String),
+          kv(tr('need_description'), r['description'] as String),
+          kv(tr('urgency'), tr('urg_${r['urgency']}')),
+          kv(tr('location'), _place),
+          if (r['preferred_date'] != null) kv(tr('preferred_date'), '${fmtDate(r['preferred_date'] as String)}${r['preferred_slot'] == null ? '' : ' · ${tr('slot_${r['preferred_slot']}')}'}'),
+          if (_files.isNotEmpty) Wrap(spacing: 8, runSpacing: 8, children: [for (final f in _files) SignedImage(path: f['storage_path'] as String)]),
+          sectionTitle(context, tr('client_address')),
+          if (_private != null)
+            Text('${_private!['street']}${_private!['complement'] == null ? '' : '\n${_private!['complement']}'}${_private!['instructions'] == null ? '' : '\n${_private!['instructions']}'}')
+          else
+            Text(tr('address_after_accept'), style: const TextStyle(color: AppColors.textSecondary)),
+          if (o != null) ...[
+            sectionTitle(context, tr('my_quote')),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: cardBox(),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text('${fmtNum(o['total_price'] as num)} ${tr('tnd')}', style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w800, fontSize: 20))),
+                  statusChip('os', o['status'] as String),
+                ]),
+                const SizedBox(height: 8),
+                for (final it in items) Text('• ${it['label']}${it['amount'] == null ? '' : ' : ${fmtNum(it['amount'] as num)} ${tr('tnd')}'}'),
+                const SizedBox(height: 8),
+                if (o['delay_days'] != null) Text('${tr('delay')} : ${o['delay_days']} ${tr('days')}'),
+                Text('${tr('valid_until')} ${fmtDate(o['valid_until'] as String?)}', style: const TextStyle(color: AppColors.textSecondary)),
+              ]),
+            ),
+          ],
+          if (status == 'pending') ...[
+            const SizedBox(height: 20),
+            AppButton(label: tr('send_quote'), loading: _busy, onPressed: _sendQuote),
+            const SizedBox(height: 10),
+            AppButton(label: tr('decline_request'), secondary: true, onPressed: _busy ? null : _decline),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+// P14 — Création d'un devis
+class OfferFormScreen extends StatefulWidget {
+  final String requestId;
+  const OfferFormScreen({super.key, required this.requestId});
+  @override
+  State<OfferFormScreen> createState() => _OfferFormScreenState();
+}
+
+class _OfferFormScreenState extends State<OfferFormScreen> {
+  final List<TextEditingController> _labels = [TextEditingController()];
+  final List<TextEditingController> _amounts = [TextEditingController()];
+  final _delay = TextEditingController();
+  final _valid = TextEditingController(text: '7');
+  final _message = TextEditingController();
+  final _conditions = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    for (final c in [..._labels, ..._amounts, _delay, _valid, _message, _conditions]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  double get _total {
+    var t = 0.0;
+    for (final c in _amounts) {
+      t += parsePrice(c.text) ?? 0;
+    }
+    return t;
+  }
+
+  void _addLine() {
+    if (_labels.length >= 10) return;
+    setState(() { _labels.add(TextEditingController()); _amounts.add(TextEditingController()); });
+  }
+
+  void _removeLine(int i) {
+    if (_labels.length <= 1) return;
+    setState(() { _labels.removeAt(i).dispose(); _amounts.removeAt(i).dispose(); });
+  }
+
+  Future<void> _submit() async {
+    final items = <Map<String, dynamic>>[];
+    for (var i = 0; i < _labels.length; i++) {
+      final label = _labels[i].text.trim();
+      final amountText = _amounts[i].text.trim();
+      if (label.isEmpty && amountText.isEmpty) continue;
+      final amount = amountText.isEmpty ? null : parsePrice(amountText);
+      if (label.isEmpty || (amountText.isNotEmpty && amount == null)) {
+        showMsg(context, tr('invalid_lines'), error: true);
+        return;
+      }
+      items.add({'label': label, 'amount': amount});
+    }
+    if (items.isEmpty || _total <= 0) {
+      showMsg(context, tr('invalid_lines'), error: true);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await RequestsRepo.submitOffer(
+        requestId: widget.requestId,
+        items: items,
+        delayDays: int.tryParse(_delay.text.trim()),
+        validDays: int.tryParse(_valid.text.trim()),
+        message: _message.text.trim().isEmpty ? null : _message.text.trim(),
+        conditions: _conditions.text.trim().isEmpty ? null : _conditions.text.trim(),
+      );
+      if (mounted) {
+        showMsg(context, tr('quote_sent'));
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(tr('send_quote'))),
+        body: SafeArea(
+          child: ListView(padding: const EdgeInsets.all(20), children: [
+            Text(tr('quote_lines'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            for (var i = 0; i < _labels.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(flex: 3, child: TextField(controller: _labels[i], decoration: InputDecoration(labelText: tr('line_label')))),
+                  const SizedBox(width: 8),
+                  Expanded(flex: 2, child: TextField(controller: _amounts[i], onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('line_amount')))),
+                  IconButton(icon: const Icon(Icons.close), onPressed: _labels.length > 1 ? () => _removeLine(i) : null),
+                ]),
+              ),
+            TextButton.icon(onPressed: _addLine, icon: const Icon(Icons.add), label: Text(tr('add_line'))),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: Text(tr('total_price'), style: const TextStyle(fontWeight: FontWeight.w700))),
+              Text('${fmtNum(_total)} ${tr('tnd')}', style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w800, fontSize: 20)),
+            ]),
+            const SizedBox(height: 16),
+            AppField(controller: _delay, label: tr('delay_days'), keyboard: TextInputType.number),
+            AppField(controller: _valid, label: tr('valid_days'), keyboard: TextInputType.number),
+            AppField(controller: _message, label: tr('message_opt'), maxLines: 3),
+            AppField(controller: _conditions, label: tr('conditions'), maxLines: 3),
+            const SizedBox(height: 8),
+            AppButton(label: tr('send_quote'), loading: _busy, onPressed: _submit),
+          ]),
+        ),
+      );
+}

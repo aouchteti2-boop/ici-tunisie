@@ -9,6 +9,7 @@ import '../catalog/catalog_repo.dart';
 import '../geo/geo_repo.dart';
 import '../pro/price.dart';
 import '../pro/pro_extras.dart';
+import '../requests/request_wizard.dart';
 import 'favorites_controller.dart';
 import 'search_repo.dart';
 
@@ -129,6 +130,12 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             },
           ),
         ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: AppButton(label: tr('request_quote'), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: [pro])))),
+        ),
       ),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(20), children: [

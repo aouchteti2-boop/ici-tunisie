@@ -10,6 +10,7 @@ import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
 import '../pro/price.dart';
 import '../pro/pro_extras.dart';
+import '../requests/request_wizard.dart';
 import 'favorites_controller.dart';
 import 'pro_profile_screen.dart';
 import 'search_repo.dart';
@@ -112,11 +113,26 @@ class _ResultsScreenState extends State<ResultsScreen> {
   bool _loadingMore = false;
   bool _hasMore = false;
   bool _failed = false;
+  bool _select = false;
+  final Map<String, DbRow> _picked = {};
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  void _toggle(DbRow pro) {
+    final id = pro['user_id'] as String;
+    setState(() {
+      if (_picked.containsKey(id)) {
+        _picked.remove(id);
+      } else if (_picked.length < 5) {
+        _picked[id] = pro;
+      } else {
+        showMsg(context, tr('max_5_pros'), error: true);
+      }
+    });
   }
 
   Future<void> _load({bool more = false}) async {
@@ -162,12 +178,28 @@ class _ResultsScreenState extends State<ResultsScreen> {
         title: Text(_f.q.isEmpty ? tr('professionals') : _f.q),
         actions: [
           IconButton(
+            tooltip: tr('select_pros'),
+            icon: Icon(_select ? Icons.close : Icons.checklist),
+            onPressed: () => setState(() { _select = !_select; _picked.clear(); }),
+          ),
+          IconButton(
             tooltip: tr('filters'),
             onPressed: _openFilters,
             icon: Badge(isLabelVisible: n > 0, label: Text('$n'), child: const Icon(Icons.tune)),
           ),
         ],
       ),
+      bottomNavigationBar: _select && _picked.isNotEmpty
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: AppButton(
+                  label: '${tr('quote_to_n')} ${_picked.length}',
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: _picked.values.toList(), categoryId: _f.categoryId))),
+                ),
+              ),
+            )
+          : null,
       body: _failed
           ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
           : _loading
@@ -186,7 +218,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
                                 : TextButton(onPressed: () => _load(more: true), child: Text(tr('show_more'))),
                           );
                         }
-                        return ProCard(pro: _items[i]);
+                        final pro = _items[i];
+                        return ProCard(pro: pro, selecting: _select, selected: _picked.containsKey(pro['user_id']), onToggle: () => _toggle(pro));
                       },
                     ),
     );
@@ -332,7 +365,10 @@ class _FiltersSheetState extends State<FiltersSheet> {
 // Carte d'un professionnel dans les résultats
 class ProCard extends StatelessWidget {
   final DbRow pro;
-  const ProCard({super.key, required this.pro});
+  final bool selecting;
+  final bool selected;
+  final VoidCallback? onToggle;
+  const ProCard({super.key, required this.pro, this.selecting = false, this.selected = false, this.onToggle});
 
   @override
   Widget build(BuildContext context) {
@@ -349,7 +385,7 @@ class ProCard extends StatelessWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE3E8EF))),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: id))),
+            onTap: selecting ? onToggle : () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: id))),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -376,7 +412,9 @@ class ProCard extends StatelessWidget {
                     ],
                   ]),
                 ),
-                IconButton(
+                selecting
+                    ? Checkbox(value: selected, onChanged: (_) => onToggle?.call())
+                    : IconButton(
                   icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: fav ? AppColors.error : AppColors.textSecondary),
                   onPressed: () async {
                     try {

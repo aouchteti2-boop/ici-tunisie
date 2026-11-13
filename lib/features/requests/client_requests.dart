@@ -1,0 +1,420 @@
+import 'package:flutter/material.dart';
+import '../../core/config.dart';
+import '../../core/l10n.dart';
+import '../../core/names.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../geo/geo_repo.dart';
+import '../pro/price.dart';
+import 'requests_common.dart';
+
+// C33 — Mes demandes
+class RequestsTab extends StatefulWidget {
+  const RequestsTab({super.key});
+  @override
+  State<RequestsTab> createState() => _RequestsTabState();
+}
+
+class _RequestsTabState extends State<RequestsTab> {
+  List<DbRow>? _items;
+  Map<String, int> _offerCount = {};
+  bool _failed = false;
+  String _filter = 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      await RequestsRepo.expire();
+      final data = await supabase
+          .from('requests')
+          .select('*, categories(name_fr, name_ar)')
+          .eq('client_id', supabase.auth.currentUser!.id)
+          .order('created_at', ascending: false);
+      final offers = await supabase.from('offers').select('request_id, status');
+      final counts = <String, int>{};
+      for (final o in offers) {
+        if (o['status'] == 'sent' || o['status'] == 'accepted') {
+          counts[o['request_id'] as String] = (counts[o['request_id']] ?? 0) + 1;
+        }
+      }
+      if (mounted) setState(() { _items = List<DbRow>.from(data); _offerCount = counts; _failed = false; });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  bool _match(String status) {
+    switch (_filter) {
+      case 'active':
+        return status == 'submitted' || status == 'offers_received';
+      case 'done':
+        return status == 'accepted';
+      case 'closed':
+        return status == 'cancelled' || status == 'expired' || status == 'declined';
+      default:
+        return true;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) return Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))));
+    final all = _items;
+    if (all == null) return const Center(child: CircularProgressIndicator());
+    final list = all.where((r) => _match(r['status'] as String)).toList();
+    return Column(children: [
+      SizedBox(
+        height: 52,
+        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
+          for (final f in ['all', 'active', 'done', 'closed'])
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: ChoiceChip(label: Text(tr('f_$f')), selected: _filter == f, onSelected: (_) => setState(() => _filter = f)),
+            ),
+        ]),
+      ),
+      Expanded(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: list.isEmpty
+              ? ListView(children: [SizedBox(height: 320, child: EmptyState(icon: Icons.request_quote_outlined, message: tr('no_requests')))])
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (_, i) {
+                    final r = list[i];
+                    final n = _offerCount[r['id']] ?? 0;
+                    return Container(
+                      decoration: cardBox(),
+                      child: ListTile(
+                        title: Row(children: [
+                          Expanded(child: Text('${r['number']} · ${nameOf(Map<String, dynamic>.from(r['categories'] as Map))}', style: const TextStyle(fontWeight: FontWeight.w600))),
+                          statusChip('rs', r['status'] as String),
+                        ]),
+                        subtitle: Text('${fmtDate(r['created_at'] as String?)}${n > 0 ? ' · $n ${tr('quotes_count')}' : ''}'),
+                        onTap: () async {
+                          await Navigator.push(context, MaterialPageRoute(builder: (_) => RequestDetailScreen(requestId: r['id'] as String)));
+                          _load();
+                        },
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ),
+    ]);
+  }
+}
+
+// C25 / C29 — Détail d'une demande : destinataires et devis reçus
+class RequestDetailScreen extends StatefulWidget {
+  final String requestId;
+  const RequestDetailScreen({super.key, required this.requestId});
+  @override
+  State<RequestDetailScreen> createState() => _RequestDetailScreenState();
+}
+
+class _RequestDetailScreenState extends State<RequestDetailScreen> {
+  DbRow? _req;
+  DbRow? _private;
+  List<DbRow> _assign = [];
+  List<DbRow> _offers = [];
+  List<DbRow> _files = [];
+  Map<String, String> _names = {};
+  String _place = '';
+  bool _failed = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final req = await supabase.from('requests').select('*, categories(name_fr, name_ar)').eq('id', widget.requestId).single();
+      final priv = await supabase.from('request_private').select().eq('request_id', widget.requestId).maybeSingle();
+      final assign = await supabase.from('request_assignments').select().eq('request_id', widget.requestId);
+      final offers = await supabase.from('offers').select('*, offer_items(label, amount, sort_order)').eq('request_id', widget.requestId).order('total_price');
+      final files = await supabase.from('request_attachments').select().eq('request_id', widget.requestId);
+      final names = await proNames([
+        for (final a in assign) a['professional_id'] as String,
+      ]);
+      final place = await GeoRepo.placeLabel(req['governorate_id'] as int?, req['delegation_id'] as int?);
+      if (!mounted) return;
+      setState(() {
+        _req = req;
+        _private = priv;
+        _assign = List<DbRow>.from(assign);
+        _offers = List<DbRow>.from(offers);
+        _files = List<DbRow>.from(files);
+        _names = names;
+        _place = place;
+        _failed = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  String _name(String id) => (_names[id] ?? '').isEmpty ? tr('professional') : _names[id]!;
+
+  Future<void> _cancel() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(tr('cancel_confirm')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('no'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('yes'), style: const TextStyle(color: AppColors.error))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      await RequestsRepo.cancelRequest(widget.requestId);
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openOffer(DbRow o) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => OfferDetailScreen(offer: o, proName: _name(o['professional_id'] as String), requestActive: _isActive)),
+    );
+    if (changed == true) _load();
+  }
+
+  bool get _isActive => _req != null && (_req!['status'] == 'submitted' || _req!['status'] == 'offers_received');
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = AppBar(title: Text(_req == null ? tr('my_requests') : _req!['number'] as String));
+    if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
+    final r = _req;
+    if (r == null) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
+    final sent = _offers.where((o) => o['status'] == 'sent' || o['status'] == 'accepted').toList();
+    return Scaffold(
+      appBar: bar,
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(20), children: [
+          Row(children: [
+            Expanded(child: Text(nameOf(Map<String, dynamic>.from(r['categories'] as Map)), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark))),
+            statusChip('rs', r['status'] as String),
+          ]),
+          const SizedBox(height: 12),
+          if (((r['service_type'] as String?) ?? '').isNotEmpty) kv(tr('service_type_opt'), r['service_type'] as String),
+          kv(tr('need_description'), r['description'] as String),
+          kv(tr('urgency'), tr('urg_${r['urgency']}')),
+          kv(tr('intervention_address'), '${_private?['street'] ?? ''}${_place.isEmpty ? '' : ', $_place'}'),
+          if (r['preferred_date'] != null) kv(tr('preferred_date'), '${fmtDate(r['preferred_date'] as String)}${r['preferred_slot'] == null ? '' : ' · ${tr('slot_${r['preferred_slot']}')}'}'),
+          if (_files.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Wrap(spacing: 8, runSpacing: 8, children: [for (final f in _files) SignedImage(path: f['storage_path'] as String)]),
+          ],
+          sectionTitle(context, tr('sent_to')),
+          for (final a in _assign)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: const Icon(Icons.person_outline),
+              title: Text(_name(a['professional_id'] as String)),
+              trailing: statusChip('as', a['status'] as String),
+            ),
+          sectionTitle(context, tr('quotes')),
+          if (sent.isEmpty) Text(tr('no_quotes_yet'), style: const TextStyle(color: AppColors.textSecondary)),
+          for (final o in sent)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: cardBox(),
+              child: ListTile(
+                title: Text(_name(o['professional_id'] as String), style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: Text('${o['delay_days'] == null ? '' : '${tr('delay')} : ${o['delay_days']} ${tr('days')}'}'),
+                trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text('${fmtNum(o['total_price'] as num)} ${tr('tnd')}', style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w700)),
+                  statusChip('os', o['status'] as String),
+                ]),
+                onTap: () => _openOffer(o),
+              ),
+            ),
+          if (_isActive && sent.where((o) => o['status'] == 'sent').length >= 2)
+            AppButton(
+              label: tr('compare_quotes'),
+              secondary: true,
+              onPressed: () async {
+                final changed = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(builder: (_) => CompareOffersScreen(offers: sent.where((o) => o['status'] == 'sent').toList(), names: _names)),
+                );
+                if (changed == true) _load();
+              },
+            ),
+          if (_isActive) ...[
+            const SizedBox(height: 16),
+            AppButton(label: tr('cancel_request'), secondary: true, loading: _busy, onPressed: _cancel),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+// C26 — Comparaison des devis (côte à côte)
+class CompareOffersScreen extends StatelessWidget {
+  final List<DbRow> offers;
+  final Map<String, String> names;
+  const CompareOffersScreen({super.key, required this.offers, required this.names});
+
+  @override
+  Widget build(BuildContext context) {
+    final best = offers.map((o) => (o['total_price'] as num).toDouble()).reduce((a, b) => a < b ? a : b);
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('compare_quotes'))),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          scrollDirection: Axis.horizontal,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final o in offers)
+              Container(
+                width: 200,
+                margin: const EdgeInsetsDirectional.only(end: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: cardBox(),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text((names[o['professional_id']] ?? '').isEmpty ? tr('professional') : names[o['professional_id']]!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                  const SizedBox(height: 8),
+                  Text('${fmtNum(o['total_price'] as num)} ${tr('tnd')}', style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w800, fontSize: 18)),
+                  if ((o['total_price'] as num).toDouble() == best) Padding(padding: const EdgeInsets.only(top: 4), child: StatusBadge(label: tr('best_price'))),
+                  const SizedBox(height: 12),
+                  kv(tr('delay'), o['delay_days'] == null ? '-' : '${o['delay_days']} ${tr('days')}'),
+                  kv(tr('valid_until'), fmtDate(o['valid_until'] as String?)),
+                  Text(tr('included'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                  const SizedBox(height: 4),
+                  for (final it in (List<Map<String, dynamic>>.from(o['offer_items'] as List)..sort((a, b) => (a['sort_order'] as int).compareTo(b['sort_order'] as int))))
+                    Padding(padding: const EdgeInsets.only(bottom: 2), child: Text('• ${it['label']}', style: const TextStyle(fontSize: 13))),
+                  const SizedBox(height: 12),
+                  AppButton(
+                    label: tr('quote_detail'),
+                    secondary: true,
+                    onPressed: () async {
+                      final changed = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(builder: (_) => OfferDetailScreen(offer: o, proName: (names[o['professional_id']] ?? '').isEmpty ? tr('professional') : names[o['professional_id']]!, requestActive: true)),
+                      );
+                      if (changed == true && context.mounted) Navigator.pop(context, true);
+                    },
+                  ),
+                ]),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// C27 — Détail d'un devis : accepter ou refuser
+class OfferDetailScreen extends StatefulWidget {
+  final DbRow offer;
+  final String proName;
+  final bool requestActive;
+  const OfferDetailScreen({super.key, required this.offer, required this.proName, required this.requestActive});
+  @override
+  State<OfferDetailScreen> createState() => _OfferDetailScreenState();
+}
+
+class _OfferDetailScreenState extends State<OfferDetailScreen> {
+  bool _busy = false;
+
+  Future<void> _accept() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(tr('accept_confirm')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('accept_quote'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      await RequestsRepo.acceptOffer(widget.offer['id'] as String);
+      if (mounted) {
+        showMsg(context, tr('quote_accepted_msg'));
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _decline() async {
+    setState(() => _busy = true);
+    try {
+      await RequestsRepo.declineOffer(widget.offer['id'] as String);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final o = widget.offer;
+    final items = List<Map<String, dynamic>>.from(o['offer_items'] as List)..sort((a, b) => (a['sort_order'] as int).compareTo(b['sort_order'] as int));
+    final canAct = widget.requestActive && o['status'] == 'sent';
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('quote_detail'))),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(20), children: [
+          Row(children: [
+            Expanded(child: Text(widget.proName, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark))),
+            statusChip('os', o['status'] as String),
+          ]),
+          const SizedBox(height: 16),
+          Text(tr('total_price'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+          Text('${fmtNum(o['total_price'] as num)} ${tr('tnd')}', style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w800, fontSize: 28)),
+          sectionTitle(context, tr('included')),
+          for (final it in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(children: [
+                Expanded(child: Text(it['label'] as String)),
+                if (it['amount'] != null) Text('${fmtNum(it['amount'] as num)} ${tr('tnd')}', style: const TextStyle(color: AppColors.textSecondary)),
+              ]),
+            ),
+          const Divider(),
+          if (o['delay_days'] != null) kv(tr('delay'), '${o['delay_days']} ${tr('days')}'),
+          kv(tr('valid_until'), fmtDate(o['valid_until'] as String?)),
+          if (((o['message'] as String?) ?? '').isNotEmpty) kv(tr('message_opt'), o['message'] as String),
+          if (((o['conditions'] as String?) ?? '').isNotEmpty) kv(tr('conditions'), o['conditions'] as String),
+          if (canAct) ...[
+            const SizedBox(height: 20),
+            AppButton(label: tr('accept_quote'), loading: _busy, onPressed: _accept),
+            const SizedBox(height: 10),
+            AppButton(label: tr('decline_quote'), secondary: true, onPressed: _busy ? null : _decline),
+          ],
+        ]),
+      ),
+    );
+  }
+}
