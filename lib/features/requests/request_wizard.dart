@@ -46,6 +46,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
   String? _slot;
   bool _loading = true;
   bool _failed = false;
+  String _error = '';
   bool _busy = false;
 
   @override
@@ -85,8 +86,8 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
       final subs = cat == null ? <DbRow>[] : await CatalogRepo.subcategories(cat);
       await _loadAddresses();
       if (mounted) setState(() { _cats = cats; _cat = cat; _subs = subs; _loading = false; });
-    } catch (_) {
-      if (mounted) setState(() { _failed = true; _loading = false; });
+    } catch (e) {
+      if (mounted) setState(() { _failed = true; _error = e.toString(); _loading = false; });
     }
   }
 
@@ -234,7 +235,23 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
   Widget build(BuildContext context) {
     final bar = AppBar(title: Text(tr('new_request')));
     if (_loading) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
-    if (_failed) return Scaffold(appBar: bar, body: Center(child: Text(tr('error_generic'))));
+    if (_failed) {
+      return Scaffold(
+        appBar: bar,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(tr('error_generic')),
+              const SizedBox(height: 12),
+              SelectableText(_error, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: () { setState(() { _failed = false; _loading = true; }); _init(); }, child: Text(tr('retry'))),
+            ]),
+          ),
+        ),
+      );
+    }
     if (_cats.isEmpty) return Scaffold(appBar: bar, body: EmptyState(icon: Icons.category_outlined, message: tr('no_common_category')));
     return Scaffold(
       appBar: bar,
