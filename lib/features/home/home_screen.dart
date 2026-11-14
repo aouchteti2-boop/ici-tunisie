@@ -16,6 +16,7 @@ import '../bookings/booking_screens.dart';
 import '../chat/chat_screens.dart';
 import '../chat/notifications_screen.dart';
 import '../search/favorites_controller.dart';
+import '../subscription/payments_screens.dart';
 import '../search/search_screens.dart';
 import '../pro/pro_screens.dart';
 
@@ -232,6 +233,14 @@ class _ProfileTabState extends State<_ProfileTab> {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressesScreen())),
         ),
+        if (widget.profile['role'] != 'professional')
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.payments_outlined, color: AppColors.primary),
+            title: Text(tr('my_payments')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentsScreen(asPro: false))),
+          ),
         const Divider(),
         Align(alignment: AlignmentDirectional.centerStart, child: Text(tr('language'))),
         const SizedBox(height: 8),

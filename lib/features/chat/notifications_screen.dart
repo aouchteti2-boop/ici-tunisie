@@ -8,6 +8,7 @@ import '../bookings/bookings_common.dart';
 import '../requests/client_requests.dart';
 import '../requests/pro_requests.dart';
 import '../requests/requests_common.dart';
+import '../subscription/subscription_screens.dart';
 import 'chat_screens.dart';
 
 Stream<List<Map<String, dynamic>>> _notifStream() => supabase
@@ -52,6 +53,10 @@ IconData _icon(String kind) {
     case 'offer_accepted':
     case 'offer_declined':
       return Icons.request_quote_outlined;
+    case 'subscription_activated':
+    case 'subscription_expiring':
+    case 'subscription_expired':
+      return Icons.workspace_premium_outlined;
     default:
       return Icons.inbox_outlined;
   }
@@ -97,6 +102,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'booking_created':
       case 'booking_status':
         page = BookingDetailScreen(bookingId: data['booking_id'] as String);
+        break;
+      case 'subscription_activated':
+      case 'subscription_expiring':
+      case 'subscription_expired':
+        page = const SubscriptionScreen();
         break;
       case 'message':
         page = ChatScreen(conversationId: data['conversation_id'] as String, title: '');

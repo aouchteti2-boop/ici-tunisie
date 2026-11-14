@@ -10,6 +10,7 @@ import '../../core/widgets.dart';
 import '../catalog/catalog_repo.dart';
 import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
+import '../subscription/subscription_screens.dart';
 
 Color proStatusColor(String s) {
   switch (s) {
@@ -123,6 +124,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
           ]),
         ),
       ),
+      if (s == 'approved') const SubscriptionBanner(),
     ]);
   }
 }

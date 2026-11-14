@@ -259,6 +259,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
           if (isPro && status == 'scheduled') ...[const SizedBox(height: 16), AppButton(label: tr('act_on_way'), loading: _busy, onPressed: () => _do('on_way'))],
           if (isPro && (status == 'scheduled' || status == 'pro_on_way')) ...[const SizedBox(height: 10), AppButton(label: tr('act_start'), loading: _busy, onPressed: () => _do('start'))],
           if (isPro && status == 'in_progress') ...[const SizedBox(height: 16), AppButton(label: tr('act_finish'), loading: _busy, onPressed: () => _do('finish'))],
+          if (isPro && status == 'completed') ...[const SizedBox(height: 16), AppButton(label: tr('act_mark_paid'), loading: _busy, onPressed: () => _do('mark_paid'))],
           if (isClient && status == 'awaiting_confirmation') ...[const SizedBox(height: 16), AppButton(label: tr('act_confirm'), loading: _busy, onPressed: () => _do('confirm'))],
           if ((isClient && status == 'scheduled') || (isPro && (status == 'scheduled' || status == 'pro_on_way'))) ...[
             const SizedBox(height: 10),
