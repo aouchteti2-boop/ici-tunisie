@@ -1,0 +1,279 @@
+import 'package:flutter/material.dart';
+import '../../core/config.dart';
+import '../../core/l10n.dart';
+import '../../core/names.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../geo/geo_repo.dart';
+import '../pro/price.dart';
+import '../requests/client_requests.dart';
+import '../requests/pro_requests.dart';
+import '../requests/requests_common.dart';
+import 'bookings_common.dart';
+
+/// Onglet « Demandes / Réservations » (client ou professionnel).
+class RequestsHub extends StatefulWidget {
+  final bool pro;
+  const RequestsHub({super.key, required this.pro});
+  @override
+  State<RequestsHub> createState() => _RequestsHubState();
+}
+
+class _RequestsHubState extends State<RequestsHub> {
+  int _section = 0;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment(value: 0, label: Text(tr('seg_requests'))),
+                ButtonSegment(value: 1, label: Text(tr('seg_bookings'))),
+              ],
+              selected: {_section},
+              onSelectionChanged: (s) => setState(() => _section = s.first),
+            ),
+          ),
+        ),
+        Expanded(
+          child: _section == 0
+              ? (widget.pro ? const ProRequestsTab() : const RequestsTab())
+              : BookingsList(key: ValueKey('b-${widget.pro}'), pro: widget.pro),
+        ),
+      ]);
+}
+
+// C34 / P15 — Mes réservations
+class BookingsList extends StatefulWidget {
+  final bool pro;
+  const BookingsList({super.key, required this.pro});
+  @override
+  State<BookingsList> createState() => _BookingsListState();
+}
+
+class _BookingsListState extends State<BookingsList> {
+  List<DbRow>? _items;
+  Map<String, String> _names = {};
+  bool _failed = false;
+  String _filter = 'active';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await supabase
+          .from('bookings')
+          .select('*, requests(number, categories(name_fr, name_ar))')
+          .eq(widget.pro ? 'professional_id' : 'client_id', supabase.auth.currentUser!.id)
+          .order('starts_at');
+      final list = List<DbRow>.from(data);
+      final names = widget.pro ? <String, String>{} : await proNames([for (final b in list) b['professional_id'] as String]);
+      if (mounted) setState(() { _items = list; _names = names; _failed = false; });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  bool _match(String s) {
+    switch (_filter) {
+      case 'done':
+        return s == 'completed' || s == 'payment_pending' || s == 'paid' || s == 'refunded' || s == 'disputed';
+      case 'cancelled':
+        return s == 'cancelled';
+      default:
+        return s == 'scheduled' || s == 'pro_on_way' || s == 'in_progress' || s == 'awaiting_confirmation';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) return Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))));
+    final all = _items;
+    if (all == null) return const Center(child: CircularProgressIndicator());
+    final list = all.where((b) => _match(b['status'] as String)).toList();
+    return Column(children: [
+      SizedBox(
+        height: 52,
+        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), children: [
+          for (final f in ['active', 'done', 'cancelled'])
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: ChoiceChip(label: Text(tr('bf_$f')), selected: _filter == f, onSelected: (_) => setState(() => _filter = f)),
+            ),
+        ]),
+      ),
+      Expanded(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: list.isEmpty
+              ? ListView(children: [SizedBox(height: 320, child: EmptyState(icon: Icons.event_available_outlined, message: tr('no_bookings')))])
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (_, i) {
+                    final b = list[i];
+                    final req = Map<String, dynamic>.from(b['requests'] as Map);
+                    final who = widget.pro ? '' : ' · ${(_names[b['professional_id']] ?? '').isEmpty ? tr('professional') : _names[b['professional_id']]!}';
+                    return Container(
+                      decoration: cardBox(),
+                      child: ListTile(
+                        title: Row(children: [
+                          Expanded(child: Text('${b['number']} · ${nameOf(Map<String, dynamic>.from(req['categories'] as Map))}', style: const TextStyle(fontWeight: FontWeight.w600))),
+                          bookingChip(b['status'] as String),
+                        ]),
+                        subtitle: Text('${fmtDateTime(b['starts_at'] as String?)}$who · ${fmtNum(b['price'] as num)} ${tr('tnd')}'),
+                        onTap: () async {
+                          await Navigator.push(context, MaterialPageRoute(builder: (_) => BookingDetailScreen(bookingId: b['id'] as String)));
+                          _load();
+                        },
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ),
+    ]);
+  }
+}
+
+// C29 / C30 / C31 — Détail d'une réservation, suivi et actions selon le rôle
+class BookingDetailScreen extends StatefulWidget {
+  final String bookingId;
+  const BookingDetailScreen({super.key, required this.bookingId});
+  @override
+  State<BookingDetailScreen> createState() => _BookingDetailScreenState();
+}
+
+class _BookingDetailScreenState extends State<BookingDetailScreen> {
+  final String _uid = supabase.auth.currentUser!.id;
+  DbRow? _b;
+  DbRow? _private;
+  List<DbRow> _history = [];
+  String _proName = '';
+  String _place = '';
+  bool _failed = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final b = await supabase
+          .from('bookings')
+          .select('*, requests(number, description, service_type, governorate_id, delegation_id, categories(name_fr, name_ar))')
+          .eq('id', widget.bookingId)
+          .single();
+      final priv = await supabase.from('request_private').select().eq('request_id', b['request_id']).maybeSingle();
+      final hist = await supabase.from('booking_status_history').select().eq('booking_id', widget.bookingId).order('changed_at');
+      final names = await proNames([b['professional_id'] as String]);
+      final req = Map<String, dynamic>.from(b['requests'] as Map);
+      final place = await GeoRepo.placeLabel(req['governorate_id'] as int?, req['delegation_id'] as int?);
+      if (!mounted) return;
+      setState(() {
+        _b = b;
+        _private = priv;
+        _history = List<DbRow>.from(hist);
+        _proName = names[b['professional_id']] ?? '';
+        _place = place;
+        _failed = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<void> _do(String action, {String? reason}) async {
+    setState(() => _busy = true);
+    try {
+      await BookingsRepo.action(widget.bookingId, action, reason: reason);
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancel() async {
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('cancel_booking_confirm')),
+        content: TextField(controller: reason, decoration: InputDecoration(labelText: tr('cancel_reason'))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('no'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('yes'), style: const TextStyle(color: AppColors.error))),
+        ],
+      ),
+    );
+    final text = reason.text.trim();
+    reason.dispose();
+    if (ok == true) await _do('cancel', reason: text.isEmpty ? null : text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = _b;
+    final bar = AppBar(title: Text(b == null ? tr('seg_bookings') : b['number'] as String));
+    if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
+    if (b == null) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
+    final req = Map<String, dynamic>.from(b['requests'] as Map);
+    final status = b['status'] as String;
+    final isPro = b['professional_id'] == _uid;
+    final isClient = b['client_id'] == _uid;
+    final cancelledBy = b['cancelled_by'] as String?;
+    return Scaffold(
+      appBar: bar,
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(20), children: [
+          Row(children: [
+            Expanded(child: Text(nameOf(Map<String, dynamic>.from(req['categories'] as Map)), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark))),
+            bookingChip(status),
+          ]),
+          const SizedBox(height: 16),
+          kv(tr('appointment'), fmtDateTime(b['starts_at'] as String?)),
+          if (isClient) kv(tr('professional'), _proName.isEmpty ? tr('professional') : _proName),
+          kv(tr('agreed_price'), '${fmtNum(b['price'] as num)} ${tr('tnd')}'),
+          kv(tr('need_description'), req['description'] as String),
+          kv(tr('intervention_address'), '${_private?['street'] ?? ''}${_place.isEmpty ? '' : ', $_place'}'),
+          if (_private?['instructions'] != null) kv(tr('instructions'), _private!['instructions'] as String),
+          if (status == 'cancelled') ...[
+            kv(tr('bs_cancelled'), cancelledBy == 'professional' ? tr('cancelled_by_professional') : tr('cancelled_by_client')),
+            if (((b['cancel_reason'] as String?) ?? '').isNotEmpty) kv(tr('cancel_reason'), b['cancel_reason'] as String),
+          ],
+          if (status == 'completed') Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('booking_note_pay'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12))),
+          if (isPro && status == 'scheduled') ...[const SizedBox(height: 16), AppButton(label: tr('act_on_way'), loading: _busy, onPressed: () => _do('on_way'))],
+          if (isPro && (status == 'scheduled' || status == 'pro_on_way')) ...[const SizedBox(height: 10), AppButton(label: tr('act_start'), loading: _busy, onPressed: () => _do('start'))],
+          if (isPro && status == 'in_progress') ...[const SizedBox(height: 16), AppButton(label: tr('act_finish'), loading: _busy, onPressed: () => _do('finish'))],
+          if (isClient && status == 'awaiting_confirmation') ...[const SizedBox(height: 16), AppButton(label: tr('act_confirm'), loading: _busy, onPressed: () => _do('confirm'))],
+          if ((isClient && status == 'scheduled') || (isPro && (status == 'scheduled' || status == 'pro_on_way'))) ...[
+            const SizedBox(height: 10),
+            AppButton(label: tr('act_cancel'), secondary: true, onPressed: _busy ? null : _cancel),
+          ],
+          sectionTitle(context, tr('history')),
+          for (final h in _history)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: const Icon(Icons.circle, size: 10, color: AppColors.primary),
+              title: Text(tr('bs_${h['to_status']}')),
+              trailing: Text(fmtDateTime(h['changed_at'] as String?), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            ),
+        ]),
+      ),
+    );
+  }
+}

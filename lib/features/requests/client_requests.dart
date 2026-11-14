@@ -5,6 +5,8 @@ import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../geo/geo_repo.dart';
+import '../bookings/booking_screens.dart';
+import '../bookings/schedule_screen.dart';
 import '../pro/price.dart';
 import 'requests_common.dart';
 
@@ -123,6 +125,7 @@ class RequestDetailScreen extends StatefulWidget {
 class _RequestDetailScreenState extends State<RequestDetailScreen> {
   DbRow? _req;
   DbRow? _private;
+  DbRow? _booking;
   List<DbRow> _assign = [];
   List<DbRow> _offers = [];
   List<DbRow> _files = [];
@@ -144,6 +147,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
       final assign = await supabase.from('request_assignments').select().eq('request_id', widget.requestId);
       final offers = await supabase.from('offers').select('*, offer_items(label, amount, sort_order)').eq('request_id', widget.requestId).order('total_price');
       final files = await supabase.from('request_attachments').select().eq('request_id', widget.requestId);
+      final booking = await supabase.from('bookings').select('id, status').eq('request_id', widget.requestId).neq('status', 'cancelled').maybeSingle();
       final names = await proNames([
         for (final a in assign) a['professional_id'] as String,
       ]);
@@ -152,6 +156,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
       setState(() {
         _req = req;
         _private = priv;
+        _booking = booking;
         _assign = List<DbRow>.from(assign);
         _offers = List<DbRow>.from(offers);
         _files = List<DbRow>.from(files);
@@ -249,6 +254,27 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                 onTap: () => _openOffer(o),
               ),
             ),
+          if (r['status'] == 'accepted') ...[
+            const SizedBox(height: 8),
+            if (_booking == null)
+              AppButton(
+                label: tr('schedule_visit'),
+                onPressed: () async {
+                  final accepted = _offers.firstWhere((o) => o['status'] == 'accepted');
+                  final proId = accepted['professional_id'] as String;
+                  await Navigator.push(context, MaterialPageRoute(builder: (_) => ScheduleScreen(requestId: widget.requestId, proId: proId, proName: _name(proId))));
+                  _load();
+                },
+              )
+            else
+              AppButton(
+                label: tr('view_booking'),
+                onPressed: () async {
+                  await Navigator.push(context, MaterialPageRoute(builder: (_) => BookingDetailScreen(bookingId: _booking!['id'] as String)));
+                  _load();
+                },
+              ),
+          ],
           if (_isActive && sent.where((o) => o['status'] == 'sent').length >= 2)
             AppButton(
               label: tr('compare_quotes'),

@@ -10,6 +10,7 @@ String proErrMsg(Object e) {
     if (m.contains('conflit')) return tr('slot_conflict');
     if (m.contains('zone')) return tr('min_one_zone');
     if (m.contains('sensible')) return tr('sensitive_note');
+    if (e.code == 'P0001') return m;
   }
   return tr('error_generic');
 }

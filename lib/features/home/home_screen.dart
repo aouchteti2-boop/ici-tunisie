@@ -12,8 +12,7 @@ import '../catalog/categories_screens.dart';
 import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
 import '../pro/pro_activity.dart';
-import '../requests/client_requests.dart';
-import '../requests/pro_requests.dart';
+import '../bookings/booking_screens.dart';
 import '../search/favorites_controller.dart';
 import '../search/search_screens.dart';
 import '../pro/pro_screens.dart';
@@ -68,7 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final isPro = p['role'] == 'professional';
     final pages = <Widget>[
       _HomeTab(profile: p, isPro: isPro, onOpenCategories: () => setState(() => _tab = 1)),
-      if (!isPro) ...[const CategoriesTab(), const RequestsTab(), const FavoritesTab()] else ...[const ProRequestsTab(), const ActivityTab()],
+      if (!isPro) ...[const CategoriesTab(), const RequestsHub(pro: false), const FavoritesTab()] else ...[const RequestsHub(pro: true), const ActivityTab()],
       _ProfileTab(profile: p, onSaved: _load),
     ];
     final destinations = <NavigationDestination>[
