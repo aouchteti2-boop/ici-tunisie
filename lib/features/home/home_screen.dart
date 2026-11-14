@@ -13,6 +13,8 @@ import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
 import '../pro/pro_activity.dart';
 import '../bookings/booking_screens.dart';
+import '../chat/chat_screens.dart';
+import '../chat/notifications_screen.dart';
 import '../search/favorites_controller.dart';
 import '../search/search_screens.dart';
 import '../pro/pro_screens.dart';
@@ -83,7 +85,17 @@ class _HomeScreenState extends State<HomeScreen> {
       NavigationDestination(icon: const Icon(Icons.person_outline), label: tr('profile')),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('ICI TUNISIE')),
+      appBar: AppBar(
+        title: const Text('ICI TUNISIE'),
+        actions: [
+          IconButton(
+            tooltip: tr('messages'),
+            icon: const Icon(Icons.chat_bubble_outline),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ConversationsScreen())),
+          ),
+          const NotificationsBell(),
+        ],
+      ),
       body: pages[_tab],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,

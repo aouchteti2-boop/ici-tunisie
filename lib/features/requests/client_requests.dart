@@ -7,6 +7,7 @@ import '../../core/widgets.dart';
 import '../geo/geo_repo.dart';
 import '../bookings/booking_screens.dart';
 import '../bookings/schedule_screen.dart';
+import '../chat/chat_screens.dart';
 import '../pro/price.dart';
 import 'requests_common.dart';
 
@@ -236,7 +237,15 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
               dense: true,
               leading: const Icon(Icons.person_outline),
               title: Text(_name(a['professional_id'] as String)),
-              trailing: statusChip('as', a['status'] as String),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (const ['pending', 'offered', 'accepted'].contains(a['status']))
+                  IconButton(
+                    tooltip: tr('write_message'),
+                    icon: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
+                    onPressed: () => openChat(context, widget.requestId, a['professional_id'] as String, _name(a['professional_id'] as String)),
+                  ),
+                statusChip('as', a['status'] as String),
+              ]),
             ),
           sectionTitle(context, tr('quotes')),
           if (sent.isEmpty) Text(tr('no_quotes_yet'), style: const TextStyle(color: AppColors.textSecondary)),

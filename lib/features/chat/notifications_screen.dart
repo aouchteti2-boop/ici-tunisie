@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import '../../core/config.dart';
+import '../../core/l10n.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../bookings/booking_screens.dart';
+import '../bookings/bookings_common.dart';
+import '../requests/client_requests.dart';
+import '../requests/pro_requests.dart';
+import '../requests/requests_common.dart';
+import 'chat_screens.dart';
+
+Stream<List<Map<String, dynamic>>> _notifStream() => supabase
+    .from('notifications')
+    .stream(primaryKey: ['id'])
+    .eq('user_id', supabase.auth.currentUser!.id)
+    .order('created_at', ascending: false)
+    .limit(50);
+
+/// Cloche avec le nombre de notifications non lues (mise à jour en temps réel).
+class NotificationsBell extends StatefulWidget {
+  const NotificationsBell({super.key});
+  @override
+  State<NotificationsBell> createState() => _NotificationsBellState();
+}
+
+class _NotificationsBellState extends State<NotificationsBell> {
+  late final Stream<List<Map<String, dynamic>>> _stream = _notifStream();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<Map<String, dynamic>>>(
+        stream: _stream,
+        builder: (_, snap) {
+          final unread = (snap.data ?? const <Map<String, dynamic>>[]).where((n) => n['is_read'] == false).length;
+          return IconButton(
+            tooltip: tr('notifications'),
+            icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_outlined)),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+          );
+        },
+      );
+}
+
+IconData _icon(String kind) {
+  switch (kind) {
+    case 'message':
+      return Icons.chat_bubble_outline;
+    case 'booking_created':
+    case 'booking_status':
+      return Icons.event_available_outlined;
+    case 'offer_received':
+    case 'offer_accepted':
+    case 'offer_declined':
+      return Icons.request_quote_outlined;
+    default:
+      return Icons.inbox_outlined;
+  }
+}
+
+String _text(Map<String, dynamic> n) {
+  final kind = n['kind'] as String;
+  final data = Map<String, dynamic>.from(n['data'] as Map);
+  if (kind == 'booking_status') return '${tr('n_booking_status')} ${tr('bs_${data['status']}')}';
+  return tr('n_$kind');
+}
+
+// C36 / P22 — Notifications
+class NotificationsScreen extends StatefulWidget {
+  const NotificationsScreen({super.key});
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  late final Stream<List<Map<String, dynamic>>> _stream = _notifStream();
+
+  Future<void> _markRead(List<String> ids) async {
+    try {
+      await supabase.rpc('mark_notifications_read', params: {'p_ids': ids});
+    } catch (_) {}
+  }
+
+  void _open(Map<String, dynamic> n) {
+    _markRead([n['id'] as String]);
+    final data = Map<String, dynamic>.from(n['data'] as Map);
+    Widget? page;
+    switch (n['kind'] as String) {
+      case 'request_received':
+      case 'offer_accepted':
+      case 'offer_declined':
+      case 'request_cancelled':
+        page = ProRequestDetailScreen(requestId: data['request_id'] as String);
+        break;
+      case 'offer_received':
+        page = RequestDetailScreen(requestId: data['request_id'] as String);
+        break;
+      case 'booking_created':
+      case 'booking_status':
+        page = BookingDetailScreen(bookingId: data['booking_id'] as String);
+        break;
+      case 'message':
+        page = ChatScreen(conversationId: data['conversation_id'] as String, title: '');
+        break;
+    }
+    if (page != null) {
+      final p = page;
+      Navigator.push(context, MaterialPageRoute(builder: (_) => p));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<Map<String, dynamic>>>(
+        stream: _stream,
+        builder: (_, snap) {
+          final items = snap.data;
+          final unreadIds = [for (final n in items ?? const <Map<String, dynamic>>[]) if (n['is_read'] == false) n['id'] as String];
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(tr('notifications')),
+              actions: [if (unreadIds.isNotEmpty) TextButton(onPressed: () => _markRead(unreadIds), child: Text(tr('mark_all_read')))],
+            ),
+            body: snap.hasError
+                ? Center(child: Text(tr('error_generic')))
+                : items == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : items.isEmpty
+                        ? EmptyState(icon: Icons.notifications_none, message: tr('no_notifications'))
+                        : ListView.separated(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: items.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 8),
+                            itemBuilder: (_, i) {
+                              final n = items[i];
+                              final unread = n['is_read'] == false;
+                              return Container(
+                                decoration: cardBox(),
+                                child: ListTile(
+                                  leading: Icon(_icon(n['kind'] as String), color: unread ? AppColors.primary : AppColors.textSecondary),
+                                  title: Text(_text(n), style: TextStyle(fontWeight: unread ? FontWeight.w700 : FontWeight.w400)),
+                                  subtitle: Text(fmtDateTime(n['created_at'] as String?)),
+                                  trailing: unread ? const Icon(Icons.circle, size: 10, color: AppColors.primary) : null,
+                                  onTap: () => _open(n),
+                                ),
+                              );
+                            },
+                          ),
+          );
+        },
+      );
+}

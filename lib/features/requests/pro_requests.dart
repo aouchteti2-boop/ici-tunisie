@@ -4,6 +4,7 @@ import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../chat/chat_screens.dart';
 import '../geo/geo_repo.dart';
 import '../pro/price.dart';
 import 'requests_common.dart';
@@ -237,6 +238,10 @@ class _ProRequestDetailScreenState extends State<ProRequestDetailScreen> {
                 Text('${tr('valid_until')} ${fmtDate(o['valid_until'] as String?)}', style: const TextStyle(color: AppColors.textSecondary)),
               ]),
             ),
+          ],
+          if (const ['pending', 'offered', 'accepted'].contains(status)) ...[
+            const SizedBox(height: 20),
+            AppButton(label: tr('write_to_client'), secondary: true, onPressed: () => openChat(context, widget.requestId, _uid, tr('client'))),
           ],
           if (status == 'pending') ...[
             const SizedBox(height: 20),

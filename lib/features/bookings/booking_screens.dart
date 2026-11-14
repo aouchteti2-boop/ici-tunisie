@@ -4,6 +4,7 @@ import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../chat/chat_screens.dart';
 import '../geo/geo_repo.dart';
 import '../pro/price.dart';
 import '../requests/client_requests.dart';
@@ -262,6 +263,14 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
           if ((isClient && status == 'scheduled') || (isPro && (status == 'scheduled' || status == 'pro_on_way'))) ...[
             const SizedBox(height: 10),
             AppButton(label: tr('act_cancel'), secondary: true, onPressed: _busy ? null : _cancel),
+          ],
+          if (status != 'cancelled') ...[
+            const SizedBox(height: 10),
+            AppButton(
+              label: tr('write_message'),
+              secondary: true,
+              onPressed: () => openChat(context, b['request_id'] as String, b['professional_id'] as String, isPro ? tr('client') : (_proName.isEmpty ? tr('professional') : _proName)),
+            ),
           ],
           sectionTitle(context, tr('history')),
           for (final h in _history)
