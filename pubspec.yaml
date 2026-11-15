@@ -9,7 +9,8 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  supabase_flutter: ^2.8.0  flutter_map: ^8.0.0
+  supabase_flutter: ^2.8.0
+  flutter_map: ^8.0.0
   latlong2: ^0.9.1
   geolocator: ^14.0.0
   shared_preferences: ^2.3.0
