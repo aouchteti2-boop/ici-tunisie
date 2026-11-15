@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ICI TUNISIE · Administration</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  :root {
+    --primary: #0B7A5A; --primary-dark: #064E3B; --primary-soft: #E6F4EF;
+    --gold: #C9A227; --gold-soft: #FBF5E1;
+    --bg: #F6F7F9; --card: #FFFFFF; --text: #1F2933; --muted: #6B7280; --line: #E5E7EB;
+    --red: #C62828; --red-soft: #FDECEC; --orange: #B45309; --orange-soft: #FEF3C7;
+    --blue: #1D4ED8; --blue-soft: #E0E7FF; --grey-soft: #F1F3F5;
+    --radius: 12px; --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Arabic", sans-serif;
+         background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45; }
+  [dir="rtl"] body, body[dir="rtl"] { font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: var(--primary); }
+  .hidden { display: none !important; }
+
+  /* Écran de connexion */
+  .center-page { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .login-card { width: 100%; max-width: 400px; background: var(--card); border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.08); padding: 32px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .brand-pin { width: 38px; height: 38px; border-radius: 10px; background: var(--primary); display: grid; place-items: center; }
+  .brand-name { font-size: 22px; font-weight: 800; color: var(--primary-dark); letter-spacing: .5px; }
+  .brand-name span { color: var(--gold); font-size: 12px; letter-spacing: 3px; display: block; margin-top: -4px; }
+  .login-card h1 { font-size: 18px; margin: 18px 0 4px; }
+  .login-card p.sub { color: var(--muted); margin: 0 0 20px; }
+
+  /* Formulaires */
+  label.field { display: block; margin-bottom: 14px; }
+  label.field > span { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; }
+  input[type=text], input[type=email], input[type=password], input[type=number], input[type=url], select, textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+  textarea { min-height: 90px; resize: vertical; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+  /* Boutons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 14px; border-radius: 10px;
+         border: 1px solid transparent; cursor: pointer; font-weight: 600; white-space: nowrap; background: var(--grey-soft); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+  .btn-outline { background: #fff; border-color: var(--line); }
+  .btn-outline:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-warn { background: var(--orange-soft); color: var(--orange); border-color: #F5D58A; }
+  .btn-gold { background: var(--gold); color: #fff; }
+  .btn-sm { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+  .btn-block { width: 100%; padding: 12px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* Mise en page */
+  .layout { display: flex; min-height: 100%; }
+  .sidebar { width: 240px; background: var(--primary-dark); color: #E6F4EF; display: flex; flex-direction: column; flex-shrink: 0;
+             position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .sidebar .brand { padding: 20px 18px 10px; }
+  .sidebar .brand-name { color: #fff; }
+  .sidebar .brand-pin { background: rgba(255,255,255,.12); }
+  .nav { padding: 8px; flex: 1; }
+  .nav button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: none;
+                background: transparent; color: #CDE7DD; cursor: pointer; text-align: start; font-weight: 500; margin-bottom: 2px; }
+  .nav button svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .nav button:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .nav button.active { background: #fff; color: var(--primary-dark); font-weight: 700; }
+  .nav .badge { margin-inline-start: auto; background: var(--gold); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+  .sidebar-foot { padding: 14px 18px; border-top: 1px solid rgba(255,255,255,.1); font-size: 12px; }
+  .sidebar-foot .who { color: #fff; font-weight: 600; word-break: break-all; }
+  .sidebar-foot .role { color: var(--gold); margin-bottom: 10px; }
+  .sidebar-foot .btn { background: rgba(255,255,255,.1); color: #fff; width: 100%; margin-top: 6px; }
+  .main { flex: 1; min-width: 0; padding: 24px 28px 60px; }
+  .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .page-head h2 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+  .page-head h2 svg { width: 26px; height: 26px; color: var(--primary); }
+  .page-head .desc { color: var(--muted); margin: 2px 0 0; font-weight: 400; font-size: 13px; }
+  .mobile-top { display: none; }
+
+  /* Cartes */
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px; }
+  .card h3 { margin: 0 0 12px; font-size: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .stat { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; display: flex; gap: 12px;
+          align-items: center; border: 2px solid transparent; cursor: default; text-align: start; }
+  button.stat { cursor: pointer; }
+  button.stat:hover { border-color: var(--primary-soft); }
+  .stat .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; }
+  .stat .ic svg { width: 22px; height: 22px; }
+  .stat .num { font-size: 24px; font-weight: 800; line-height: 1.1; }
+  .stat .lbl { color: var(--muted); font-size: 13px; }
+  .stat.alert { border-color: #F5D58A; }
+  .tone-green { background: var(--primary-soft); color: var(--primary); }
+  .tone-gold { background: var(--gold-soft); color: #9A7B0A; }
+  .tone-red { background: var(--red-soft); color: var(--red); }
+  .tone-blue { background: var(--blue-soft); color: var(--blue); }
+  .tone-orange { background: var(--orange-soft); color: var(--orange); }
+  .tone-grey { background: var(--grey-soft); color: var(--muted); }
+
+  /* Onglets et barre d'outils */
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-weight: 600; font-size: 13px; }
+  .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .search { flex: 1; min-width: 200px; max-width: 360px; position: relative; }
+  .search input { padding-inline-start: 36px; }
+  .search svg { position: absolute; inset-inline-start: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); }
+
+  /* Tableaux */
+  .table-wrap { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 11px 14px; text-align: start; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); background: #FAFBFC; font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: #FAFDFB; }
+  .cell-main { font-weight: 600; }
+  .cell-sub { color: var(--muted); font-size: 12px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--primary-soft); color: var(--primary);
+            display: inline-grid; place-items: center; font-weight: 700; flex-shrink: 0; }
+  .with-avatar { display: flex; align-items: center; gap: 10px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 16px; }
+  .empty svg { width: 40px; height: 40px; color: #CBD5E1; display: block; margin: 0 auto 8px; }
+
+  /* Pastilles */
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  /* Fenêtres */
+  .overlay { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: flex; align-items: flex-start; justify-content: center;
+             padding: 40px 16px; z-index: 50; overflow-y: auto; }
+  .modal { background: #fff; border-radius: 16px; width: 100%; max-width: 560px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .modal.wide { max-width: 920px; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); gap: 10px; }
+  .modal-head h3 { margin: 0; font-size: 17px; }
+  .modal-body { padding: 20px; }
+  .modal-foot { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .icon-btn { border: none; background: var(--grey-soft); width: 34px; height: 34px; border-radius: 10px; cursor: pointer; display: grid; place-items: center; }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; font-weight: 500; word-break: break-word; }
+  .section-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 18px 0 10px; }
+  .doc { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  .doc .doc-ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--blue-soft); color: var(--blue); }
+  .doc .doc-ic svg { width: 20px; height: 20px; }
+  .doc .doc-txt { flex: 1; min-width: 160px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--grey-soft); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+  .warn-box { background: var(--orange-soft); color: var(--orange); border-radius: 10px; padding: 10px 12px; font-weight: 600; margin-bottom: 12px; }
+  .info-box { background: var(--primary-soft); color: var(--primary-dark); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .item-card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px; }
+  .item-card .top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .item-card .title { font-weight: 700; font-size: 15px; }
+  .quote { background: #FAFBFC; border-inline-start: 3px solid var(--line); padding: 8px 12px; border-radius: 6px; margin: 8px 0; white-space: pre-wrap; }
+  .stars { color: var(--gold); letter-spacing: 1px; font-size: 15px; }
+  .msg { padding: 8px 12px; border-radius: 10px; background: var(--grey-soft); margin-bottom: 6px; }
+  .msg b { font-size: 12px; }
+  .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }
+  .switch input { width: 42px; height: 24px; appearance: none; background: #CBD5E1; border-radius: 999px; position: relative; cursor: pointer; transition: .2s; }
+  .switch input::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: .2s; }
+  .switch input:checked { background: var(--primary); }
+  .switch input:checked::after { inset-inline-start: 21px; }
+  .sub-list { margin: 10px 0 0; padding: 0; list-style: none; }
+  .sub-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; }
+  .sub-list li:nth-child(odd) { background: #FAFBFC; }
+  .muted { color: var(--muted); }
+  .lang-btn { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; font-weight: 700; }
+
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .toast { background: #111827; color: #fff; padding: 12px 18px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.2); font-weight: 600; max-width: 90vw; }
+  .toast.err { background: var(--red); }
+  .toast.ok { background: var(--primary); }
+  .spinner { width: 28px; height: 28px; border: 3px solid var(--primary-soft); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; margin: 40px auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 860px) {
+    .layout { flex-direction: column; }
+    .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 40; transform: translateX(-100%); transition: .2s; height: 100%; }
+    [dir="rtl"] .sidebar { inset: 0 0 0 auto; transform: translateX(100%); }
+    .sidebar.open { transform: none; }
+    .mobile-top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--primary-dark); color: #fff; position: sticky; top: 0; z-index: 30; }
+    .mobile-top .icon-btn { background: rgba(255,255,255,.12); color: #fff; }
+    .main { padding: 16px 14px 60px; }
+    .grid2 { grid-template-columns: 1fr; }
+    .kv { grid-template-columns: 1fr; }
+    .kv dt { margin-top: 6px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+
+<script>
+/* =====================================================================================
+   ICI TUNISIE — Administration web (M11)
+   Une seule page. Toutes les actions passent par des fonctions serveur « admin_* » (voir
+   supabase/migrations/016_admin_web.sql) qui vérifient le rôle de l'administrateur.
+   Optionnel : pour héberger le site, écrire ici l'URL et la clé « anon public » de Supabase.
+   Sinon la page les demande au premier lancement et les garde dans ce navigateur.
+   ===================================================================================== */
+const CONFIG = { url: '', anonKey: '' };
+const IDLE_MINUTES = 30;
+
+/* ----------------------------------- Icônes ----------------------------------- */
+const ICONS = {
+  pin: '<path d="M12 22s-7-6.3-7-12a7 7 0 1 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="10" r="2.6"/>',
+  dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  pros: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+  card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  gavel: '<path d="m14 13-7.5 7.5a2.1 2.1 0 0 1-3-3L11 10"/><path d="m16 16 6-6M8 8l6-6M9 7l8 8M21 11l-8-8"/>',
+  flag: '<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  close: '<path d="M18 6 6 18M6 6l12 12"/>',
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M17.9 17.9A10 10 0 0 1 12 19c-6.4 0-10-7-10-7a18 18 0 0 1 4.1-4.9M9.9 5.2A9 9 0 0 1 12 5c6.4 0 10 7 10 7a18 18 0 0 1-2.2 3.2M1 1l22 22"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  play: '<path d="m6 4 14 8-14 8z"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+};
+function icon(name, extra = '') {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${ICONS[name] || ''}</svg>`;
+}
+
+/* ----------------------------------- Langues ----------------------------------- */
+const T = {
+  fr: {
+    admin: 'Administration', login_title: 'Connexion administrateur', login_sub: 'Réservé à l’équipe ICI TUNISIE.',
+    email: 'E-mail', password: 'Mot de passe', sign_in: 'Se connecter', sign_out: 'Se déconnecter',
+    not_admin: 'Ce compte n’est pas un compte administrateur.', bad_login: 'E-mail ou mot de passe incorrect.',
+    setup_title: 'Première configuration', setup_sub: 'Collez les informations de votre projet Supabase (Project Settings > API). Elles restent dans ce navigateur.',
+    project_url: 'Project URL', anon_key: 'Clé anon public', save: 'Enregistrer', change_project: 'Changer de projet',
+    nav_dashboard: 'Tableau de bord', nav_pros: 'Professionnels', nav_subs: 'Abonnements', nav_plans: 'Formules et prix',
+    nav_disputes: 'Litiges', nav_reports: 'Signalements', nav_reviews: 'Avis', nav_catalog: 'Catégories',
+    nav_users: 'Utilisateurs', nav_settings: 'Paramètres', nav_audit: 'Journal',
+    d_dashboard: 'Ce qui demande votre attention aujourd’hui.', d_pros: 'Valider les dossiers et gérer les comptes professionnels.',
+    d_subs: 'Confirmer les paiements et suivre les abonnements.', d_plans: 'Prix et durées proposés aux professionnels.',
+    d_disputes: 'Problèmes signalés sur une réservation.', d_reports: 'Contenus signalés par les utilisateurs.',
+    d_reviews: 'Modérer les avis des clients.', d_catalog: 'Catégories, sous-catégories et documents exigés.',
+    d_users: 'Tous les comptes : clients, professionnels, administrateurs.', d_settings: 'Réglages généraux de l’application.',
+    d_audit: 'Toutes les actions faites dans l’administration (non modifiable).',
+    s_pending: 'Dossiers à valider', s_subs_pending: 'Paiements à confirmer', s_disputes: 'Litiges ouverts', s_reports: 'Signalements',
+    s_visible: 'Pros visibles', s_clients: 'Clients', s_revenue_month: 'Revenus du mois', s_revenue_total: 'Revenus total',
+    s_bookings_month: 'Réservations du mois', s_requests_month: 'Demandes du mois', s_expiring: 'Abonnements expirant (7 j)',
+    s_new_users: 'Nouveaux comptes (7 j)', waiting_list: 'Dossiers en attente', see_all: 'Voir tout', nothing: 'Rien pour le moment.',
+    all: 'Tous', search_ph: 'Rechercher…', name: 'Nom', contact: 'Contact', status: 'Statut', date: 'Date', actions: 'Actions',
+    governorate: 'Gouvernorat', subscription: 'Abonnement', until: 'jusqu’au', none: 'Aucun', open: 'Ouvrir', loading: 'Chargement…',
+    st_draft: 'Brouillon', st_pending: 'À valider', st_correction_requested: 'Correction demandée', st_approved: 'Approuvé',
+    st_rejected: 'Refusé', st_suspended: 'Suspendu', visible: 'Visible', hidden_pro: 'Masqué aux clients',
+    pro_file: 'Dossier professionnel', manager: 'Responsable', phone: 'Téléphone', address: 'Adresse', description: 'Présentation',
+    categories: 'Catégories', zones: 'Zones', documents: 'Documents', missing: 'Il manque encore', history: 'Historique',
+    account: 'Compte', created: 'Créé le', last_login: 'Dernière connexion', stats: 'Activité', services: 'Prestations',
+    rating: 'Note', bookings: 'Réservations', completed: 'Terminées', view: 'Voir', accept: 'Accepter', refuse: 'Refuser',
+    doc_uploaded: 'À vérifier', doc_accepted: 'Accepté', doc_rejected: 'Refusé',
+    approve: 'Approuver', request_correction: 'Demander une correction', reject: 'Refuser le dossier', suspend: 'Suspendre',
+    reactivate: 'Réactiver', reason: 'Motif (visible par le professionnel)', reason_req: 'Le motif est obligatoire.',
+    trial_days: 'Offrir un essai gratuit (jours)', trial_hint: '0 = pas d’essai. Sans abonnement actif, le professionnel reste masqué aux clients.',
+    give_trial: 'Offrir un essai', days: 'Jours', confirm: 'Confirmer', cancel: 'Annuler', close: 'Fermer',
+    sub_pending_payment: 'En attente de paiement', sub_active: 'Actif', sub_expired: 'Expiré', sub_cancelled: 'Annulé',
+    number: 'N°', plan: 'Formule', price: 'Prix', method: 'Paiement', period: 'Période', confirm_payment: 'Paiement reçu',
+    m_cash: 'Espèces', m_transfer: 'Virement', m_d17: 'D17', m_trial: 'Essai', m_online: 'En ligne',
+    cancel_request: 'Annuler la demande', stop_sub: 'Arrêter', confirm_pay_title: 'Confirmer le paiement',
+    confirm_pay_text: 'Confirmez seulement si l’argent a bien été reçu. L’abonnement démarre tout de suite (ou à la fin de l’abonnement en cours).',
+    months: 'Mois', code: 'Code', name_fr: 'Nom (français)', name_ar: 'Nom (arabe)', order: 'Ordre', active: 'Actif',
+    add_plan: 'Ajouter une formule', plan_code_hint: 'Ex. : monthly. Ne peut plus être changé.',
+    dsp_open: 'Ouvert', dsp_in_review: 'En cours d’examen', dsp_resolved: 'Résolu', dsp_closed: 'Fermé', in_progress: 'En cours',
+    take_charge: 'Prendre en charge', resolve: 'Résoudre', decision: 'Décision (envoyée aux deux parties)',
+    booking_after: 'Statut de la réservation après décision', opened_by: 'Ouvert par', against: 'Contre', client: 'Client', pro: 'Professionnel',
+    response: 'Réponse de l’autre partie', no_response: 'Pas encore de réponse.', booking: 'Réservation',
+    bs_completed: 'Terminée', bs_paid: 'Payée', bs_cancelled: 'Annulée', bs_refunded: 'Remboursée', bs_disputed: 'Litige',
+    r_not_done: 'Prestation non faite', r_late: 'Retard', r_poor_quality: 'Mauvaise qualité', r_price: 'Problème de prix',
+    r_payment: 'Problème de paiement', r_abuse: 'Comportement abusif', r_other: 'Autre',
+    rr_abusive: 'Propos abusifs', rr_spam: 'Spam', rr_fraud: 'Fraude', rr_inappropriate: 'Contenu inapproprié', rr_other: 'Autre',
+    rp_open: 'Nouveau', rp_reviewed: 'Traité', rp_closed: 'Classé', mark_reviewed: 'Marquer traité', mark_closed: 'Classer', reopen: 'Rouvrir',
+    t_review: 'Avis', t_conversation: 'Conversation', t_professional: 'Professionnel', reported_by: 'Signalé par',
+    hide_review: 'Masquer l’avis', show_review: 'Afficher l’avis', see_messages: 'Voir les messages', open_pro: 'Ouvrir le dossier',
+    review_hidden: 'Masqué', review_visible: 'Visible', reply: 'Réponse du pro', reports_count: 'signalement(s)',
+    add_category: 'Ajouter une catégorie', add_sub: 'Ajouter une sous-catégorie', edit: 'Modifier', slug: 'Identifiant',
+    slug_hint: 'Minuscules et tirets, ex. : plomberie. Ne peut plus être changé.', icon_name: 'Icône (nom)',
+    icon_hint: 'plumbing, electrical_services, ac_unit, cleaning_services, build, format_paint, carpenter, lock, yard, local_shipping, delivery_dining, computer, kitchen, spa, photo_camera, school, directions_car, home_repair_service, construction',
+    required_docs: 'Documents exigés en plus (CIN toujours exigée)', pros_count: 'pros', subcategories: 'Sous-catégories',
+    cache_note: 'Les changements apparaissent dans l’application au prochain lancement.',
+    role: 'Rôle', ro_client: 'Client', ro_professional: 'Professionnel', ro_admin_main: 'Super admin', ro_admin_validation: 'Admin validation',
+    ro_admin_ops: 'Admin opérations', ro_admin_finance: 'Admin finance', ro_support: 'Support', admins: 'Administrateurs',
+    deactivate: 'Désactiver', activate: 'Activer', inactive: 'Désactivé', change_role: 'Changer le rôle',
+    role_note: 'Pour ajouter un administrateur : créez d’abord son compte (Supabase > Authentication > Add user), puis donnez-lui un rôle ici.',
+    require_sub: 'Abonnement obligatoire pour être visible', require_sub_hint: 'Désactivez pendant les tests : tous les professionnels approuvés deviennent visibles.',
+    pay_instr: 'Instructions de paiement (montrées au professionnel)', support_contact: 'Contact du support (e-mail ou téléphone)',
+    saved: 'Enregistré.', done: 'C’est fait.', error: 'Une erreur est survenue.', action: 'Action', target: 'Cible', by: 'Par', details: 'Détails',
+    session_expired: 'Session fermée après 30 minutes d’inactivité.', refresh: 'Actualiser', more: 'Afficher plus',
+    are_you_sure: 'Êtes-vous sûr ?', photo: 'photo', messages: 'messages',
+  },
+  ar: {
+    admin: 'الإدارة', login_title: 'دخول المشرف', login_sub: 'مخصّص لفريق ICI TUNISIE.',
+    email: 'البريد الإلكتروني', password: 'كلمة المرور', sign_in: 'دخول', sign_out: 'خروج',
+    not_admin: 'هذا الحساب ليس حساب مشرف.', bad_login: 'البريد أو كلمة المرور غير صحيحة.',
+    setup_title: 'الإعداد الأول', setup_sub: 'الصق معلومات مشروع Supabase (Project Settings > API). تبقى في هذا المتصفّح.',
+    project_url: 'Project URL', anon_key: 'مفتاح anon public', save: 'حفظ', change_project: 'تغيير المشروع',
+    nav_dashboard: 'لوحة القيادة', nav_pros: 'المهنيون', nav_subs: 'الاشتراكات', nav_plans: 'الباقات والأسعار',
+    nav_disputes: 'النزاعات', nav_reports: 'البلاغات', nav_reviews: 'التقييمات', nav_catalog: 'الأصناف',
+    nav_users: 'المستخدمون', nav_settings: 'الإعدادات', nav_audit: 'السجلّ',
+    d_dashboard: 'ما يحتاج انتباهك اليوم.', d_pros: 'المصادقة على الملفات وإدارة حسابات المهنيين.',
+    d_subs: 'تأكيد الدفعات ومتابعة الاشتراكات.', d_plans: 'الأسعار والمدد المقترحة على المهنيين.',
+    d_disputes: 'مشاكل مُبلّغ عنها في حجز.', d_reports: 'محتويات أبلغ عنها المستخدمون.',
+    d_reviews: 'مراقبة تقييمات الحرفاء.', d_catalog: 'الأصناف والأصناف الفرعية والوثائق المطلوبة.',
+    d_users: 'كل الحسابات: حرفاء، مهنيون، مشرفون.', d_settings: 'الإعدادات العامة للتطبيق.',
+    d_audit: 'كل العمليات المنجزة في الإدارة (غير قابل للتعديل).',
+    s_pending: 'ملفات للمصادقة', s_subs_pending: 'دفعات للتأكيد', s_disputes: 'نزاعات مفتوحة', s_reports: 'بلاغات',
+    s_visible: 'مهنيون ظاهرون', s_clients: 'الحرفاء', s_revenue_month: 'مداخيل الشهر', s_revenue_total: 'مجموع المداخيل',
+    s_bookings_month: 'حجوزات الشهر', s_requests_month: 'طلبات الشهر', s_expiring: 'اشتراكات تنتهي (7 أيام)',
+    s_new_users: 'حسابات جديدة (7 أيام)', waiting_list: 'ملفات في الانتظار', see_all: 'عرض الكل', nothing: 'لا شيء حاليا.',
+    all: 'الكل', search_ph: 'بحث…', name: 'الاسم', contact: 'الاتصال', status: 'الحالة', date: 'التاريخ', actions: 'إجراءات',
+    governorate: 'الولاية', subscription: 'الاشتراك', until: 'إلى غاية', none: 'لا يوجد', open: 'فتح', loading: 'جار التحميل…',
+    st_draft: 'مسودة', st_pending: 'للمصادقة', st_correction_requested: 'تصحيح مطلوب', st_approved: 'مصادق عليه',
+    st_rejected: 'مرفوض', st_suspended: 'موقوف', visible: 'ظاهر', hidden_pro: 'مخفي عن الحرفاء',
+    pro_file: 'ملف المهني', manager: 'المسؤول', phone: 'الهاتف', address: 'العنوان', description: 'التقديم',
+    categories: 'الأصناف', zones: 'المناطق', documents: 'الوثائق', missing: 'ينقص بعد', history: 'التاريخ',
+    account: 'الحساب', created: 'أُنشئ في', last_login: 'آخر دخول', stats: 'النشاط', services: 'الخدمات',
+    rating: 'التقييم', bookings: 'الحجوزات', completed: 'منتهية', view: 'عرض', accept: 'قبول', refuse: 'رفض',
+    doc_uploaded: 'للتثبّت', doc_accepted: 'مقبول', doc_rejected: 'مرفوض',
+    approve: 'مصادقة', request_correction: 'طلب تصحيح', reject: 'رفض الملف', suspend: 'إيقاف',
+    reactivate: 'إعادة التفعيل', reason: 'السبب (يراه المهني)', reason_req: 'السبب إجباري.',
+    trial_days: 'إهداء فترة تجربة مجانية (أيام)', trial_hint: '0 = بدون تجربة. بدون اشتراك نشط يبقى المهني مخفيا عن الحرفاء.',
+    give_trial: 'إهداء تجربة', days: 'أيام', confirm: 'تأكيد', cancel: 'إلغاء', close: 'إغلاق',
+    sub_pending_payment: 'في انتظار الدفع', sub_active: 'نشط', sub_expired: 'منتهي', sub_cancelled: 'ملغى',
+    number: 'رقم', plan: 'الباقة', price: 'السعر', method: 'الدفع', period: 'المدة', confirm_payment: 'تم استلام الدفع',
+    m_cash: 'نقدا', m_transfer: 'تحويل', m_d17: 'D17', m_trial: 'تجربة', m_online: 'عبر الإنترنت',
+    cancel_request: 'إلغاء الطلب', stop_sub: 'إيقاف', confirm_pay_title: 'تأكيد الدفع',
+    confirm_pay_text: 'أكّد فقط إذا وصل المبلغ فعلا. يبدأ الاشتراك حالا (أو بعد نهاية الاشتراك الحالي).',
+    months: 'أشهر', code: 'الرمز', name_fr: 'الاسم (فرنسية)', name_ar: 'الاسم (عربية)', order: 'الترتيب', active: 'نشط',
+    add_plan: 'إضافة باقة', plan_code_hint: 'مثال: monthly. لا يمكن تغييره لاحقا.',
+    dsp_open: 'مفتوح', dsp_in_review: 'قيد الدراسة', dsp_resolved: 'محلول', dsp_closed: 'مغلق', in_progress: 'جارية',
+    take_charge: 'التكفّل', resolve: 'حلّ', decision: 'القرار (يُرسل للطرفين)',
+    booking_after: 'حالة الحجز بعد القرار', opened_by: 'فتحه', against: 'ضد', client: 'الحريف', pro: 'المهني',
+    response: 'ردّ الطرف الآخر', no_response: 'لا يوجد ردّ بعد.', booking: 'الحجز',
+    bs_completed: 'منتهي', bs_paid: 'مدفوع', bs_cancelled: 'ملغى', bs_refunded: 'مسترجع', bs_disputed: 'نزاع',
+    r_not_done: 'الخدمة لم تُنجز', r_late: 'تأخير', r_poor_quality: 'جودة رديئة', r_price: 'مشكل في السعر',
+    r_payment: 'مشكل في الدفع', r_abuse: 'سلوك مسيء', r_other: 'أخرى',
+    rr_abusive: 'كلام مسيء', rr_spam: 'رسائل مزعجة', rr_fraud: 'احتيال', rr_inappropriate: 'محتوى غير لائق', rr_other: 'أخرى',
+    rp_open: 'جديد', rp_reviewed: 'تمت المعالجة', rp_closed: 'مُغلق', mark_reviewed: 'تمت المعالجة', mark_closed: 'إغلاق', reopen: 'إعادة فتح',
+    t_review: 'تقييم', t_conversation: 'محادثة', t_professional: 'مهني', reported_by: 'أبلغ عنه',
+    hide_review: 'إخفاء التقييم', show_review: 'إظهار التقييم', see_messages: 'عرض الرسائل', open_pro: 'فتح الملف',
+    review_hidden: 'مخفي', review_visible: 'ظاهر', reply: 'ردّ المهني', reports_count: 'بلاغ',
+    add_category: 'إضافة صنف', add_sub: 'إضافة صنف فرعي', edit: 'تعديل', slug: 'المعرّف',
+    slug_hint: 'حروف لاتينية صغيرة وشرطات، مثال: plomberie. لا يمكن تغييره لاحقا.', icon_name: 'الأيقونة (اسم)',
+    icon_hint: 'plumbing, electrical_services, ac_unit, cleaning_services, build, format_paint, carpenter, lock, yard, local_shipping, delivery_dining, computer, kitchen, spa, photo_camera, school, directions_car, home_repair_service, construction',
+    required_docs: 'وثائق إضافية مطلوبة (بطاقة التعريف دائما مطلوبة)', pros_count: 'مهني', subcategories: 'الأصناف الفرعية',
+    cache_note: 'تظهر التغييرات في التطبيق عند الفتح القادم.',
+    role: 'الدور', ro_client: 'حريف', ro_professional: 'مهني', ro_admin_main: 'مشرف عام', ro_admin_validation: 'مشرف المصادقة',
+    ro_admin_ops: 'مشرف العمليات', ro_admin_finance: 'مشرف المالية', ro_support: 'الدعم', admins: 'المشرفون',
+    deactivate: 'تعطيل', activate: 'تفعيل', inactive: 'معطّل', change_role: 'تغيير الدور',
+    role_note: 'لإضافة مشرف: أنشئ حسابه أولا (Supabase > Authentication > Add user)، ثم أعطه دورا هنا.',
+    require_sub: 'الاشتراك إجباري للظهور', require_sub_hint: 'عطّله أثناء التجارب: يصبح كل المهنيين المصادق عليهم ظاهرين.',
+    pay_instr: 'تعليمات الدفع (تظهر للمهني)', support_contact: 'اتصال الدعم (بريد أو هاتف)',
+    saved: 'تم الحفظ.', done: 'تم.', error: 'حدث خطأ.', action: 'العملية', target: 'الهدف', by: 'بواسطة', details: 'تفاصيل',
+    session_expired: 'أُغلقت الجلسة بعد 30 دقيقة دون نشاط.', refresh: 'تحديث', more: 'عرض المزيد',
+    are_you_sure: 'هل أنت متأكد؟', photo: 'صورة', messages: 'رسائل',
+  }
+};
+let LANG = safeGet('ici_admin_lang') || 'fr';
+const t = (k) => (T[LANG] && T[LANG][k]) || T.fr[k] || k;
+
+/* ----------------------------------- Outils ----------------------------------- */
+function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function safeDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const locale = () => (LANG === 'ar' ? 'ar-TN' : 'fr-FR');
+function fmtDate(d, withTime) {
+  if (!d) return '—';
+  const o = { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Africa/Tunis' };
+  if (withTime) { o.hour = '2-digit'; o.minute = '2-digit'; }
+  try { return new Date(d).toLocaleString(locale(), o); } catch (e) { return new Date(d).toLocaleString(); }
+}
+function fmtMoney(n) {
+  const v = Number(n || 0);
+  return v.toLocaleString(locale(), { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + (LANG === 'ar' ? ' د.ت' : ' TND');
+}
+function initials(s) { return esc((s || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()); }
+function toast(msg, kind) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.textContent = msg;
+  document.getElementById('toast').appendChild(el);
+  setTimeout(() => el.remove(), kind === 'err' ? 6000 : 3000);
+}
+function errMsg(e) {
+  const m = (e && (e.message || e.error_description || e.msg)) || '';
+  if (!m) return t('error');
+  if (/Accès refusé/i.test(m)) return LANG === 'ar' ? 'غير مسموح لك بهذه العملية.' : 'Vous n’avez pas le droit de faire cette action.';
+  if (/dossier incomplet/i.test(m)) return (LANG === 'ar' ? 'الملف غير مكتمل: ' : 'Dossier incomplet : ') + m.split(':').slice(1).join(':');
+  if (/Failed to fetch|NetworkError/i.test(m)) return LANG === 'ar' ? 'لا يوجد اتصال بالإنترنت.' : 'Pas de connexion internet.';
+  return m;
+}
+async function rpc(name, params) {
+  const { data, error } = await sb.rpc(name, params || {});
+  if (error) throw error;
+  return data;
+}
+function pill(text, tone) { return `<span class="pill tone-${tone}">${esc(text)}</span>`; }
+const PRO_TONE = { draft: 'grey', pending: 'orange', correction_requested: 'blue', approved: 'green', rejected: 'red', suspended: 'red' };
+const SUB_TONE = { pending_payment: 'orange', active: 'green', expired: 'grey', cancelled: 'grey' };
+const DSP_TONE = { open: 'red', in_review: 'orange', resolved: 'green', closed: 'grey' };
+const RP_TONE = { open: 'red', reviewed: 'green', closed: 'grey' };
+const DOC_TONE = { uploaded: 'orange', accepted: 'green', rejected: 'red' };
+function stars(n) { const v = Math.round(Number(n) || 0); return '★★★★★'.slice(0, v) + '☆☆☆☆☆'.slice(0, 5 - v); }
+function emptyBox(text) { return `<div class="empty">${icon('inbox')}${esc(text || t('nothing'))}</div>`; }
+function photoUrl(path) { return path ? `${sbUrl}/storage/v1/object/public/pro-portfolio/${path.split('/').map(encodeURIComponent).join('/')}` : null; }
+function avatar(name, path) {
+  const u = photoUrl(path);
+  return u ? `<img class="avatar" src="${esc(u)}" alt="" onerror="this.style.visibility='hidden'">`
+           : `<span class="avatar">${initials(name)}</span>`;
+}
+
+/* ----------------------------------- Fenêtres ----------------------------------- */
+function openModal({ title, body, foot, wide, onMount }) {
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">
+      <div class="modal-head"><h3>${title}</h3><button class="icon-btn" data-close aria-label="${esc(t('close'))}">${icon('close')}</button></div>
+      <div class="modal-body">${body || ''}</div>${foot ? `<div class="modal-foot">${foot}</div>` : ''}</div>`;
+  const close = () => ov.remove();
+  ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+  document.body.appendChild(ov);
+  if (onMount) onMount(ov, close);
+  return { el: ov, close };
+}
+/* Petite fenêtre de confirmation avec un champ texte optionnel. Renvoie la valeur ou null. */
+function ask({ title, text, field, fieldRequired, number, numberLabel, numberValue, select, confirmLabel, danger }) {
+  return new Promise((resolve) => {
+    const body = `${text ? `<p>${text}</p>` : ''}
+      ${select ? `<label class="field"><span>${esc(select.label)}</span><select id="ask-select">${select.options.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select></label>` : ''}
+      ${field ? `<label class="field"><span>${esc(field)}</span><textarea id="ask-text"></textarea></label>` : ''}
+      ${number ? `<label class="field"><span>${esc(numberLabel)}</span><input type="number" id="ask-num" min="0" max="365" value="${esc(numberValue || 0)}"></label><div class="hint">${esc(number)}</div>` : ''}
+      <div id="ask-err" class="warn-box hidden"></div>`;
+    const foot = `<button class="btn btn-outline" data-close>${esc(t('cancel'))}</button>
+      <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="ask-ok">${esc(confirmLabel || t('confirm'))}</button>`;
+    let done = false;
+    const m = openModal({ title: esc(title), body, foot, onMount: (ov, close) => {
+      const ta = ov.querySelector('#ask-text');
+      if (ta) ta.focus();
+      ov.querySelector('#ask-ok').onclick = () => {
+        const v = { text: ta ? ta.value.trim() : null,
+                    num: ov.querySelector('#ask-num') ? Number(ov.querySelector('#ask-num').value || 0) : null,
+                    select: ov.querySelector('#ask-select') ? ov.querySelector('#ask-select').value : null };
+        if (field && fieldRequired && !v.text) {
+          const e = ov.querySelector('#ask-err'); e.textContent = t('reason_req'); e.classList.remove('hidden'); return;
+        }
+        done = true; close(); resolve(v);
+      };
+    }});
+    const obs = new MutationObserver(() => { if (!document.body.contains(m.el)) { obs.disconnect(); if (!done) resolve(null); } });
+    obs.observe(document.body, { childList: true });
+  });
+}
+/* Exécute une action serveur avec message de succès ou d'erreur. */
+async function act(fn, okMsg) {
+  try { const r = await fn(); toast(okMsg || t('done'), 'ok'); refreshBadges(); return r === undefined ? true : r; }
+  catch (e) { toast(errMsg(e), 'err'); return null; }
+}
+
+/* ----------------------------------- Démarrage ----------------------------------- */
+let sb = null, sbUrl = '', ME = null, VIEW = 'dashboard', BADGES = {};
+const app = document.getElementById('app');
+
+function applyDir() {
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+}
+function setLang(l) { LANG = l; safeSet('ici_admin_lang', l); applyDir(); ME ? renderShell() : boot(); }
+const langSwitch = () => `<button class="lang-btn" onclick="setLang('${LANG === 'ar' ? 'fr' : 'ar'}')">${LANG === 'ar' ? 'Français' : 'العربية'}</button>`;
+
+function boot() {
+  applyDir();
+  const url = CONFIG.url || safeGet('ici_admin_url');
+  const key = CONFIG.anonKey || safeGet('ici_admin_key');
+  if (!window.supabase) {
+    app.innerHTML = `<div class="center-page"><div class="login-card"><div class="warn-box">Impossible de charger Supabase. Vérifiez la connexion internet puis rechargez la page.</div></div></div>`;
+    return;
+  }
+  if (!url || !key) return renderSetup();
+  sbUrl = url.replace(/\/+$/, '');
+  sb = window.supabase.createClient(sbUrl, key, { auth: { persistSession: true, storageKey: 'ici-admin-auth' } });
+  checkSession();
+}
+
+function brand() {
+  return `<div class="brand"><div class="brand-pin">${icon('pin', 'style="width:22px;height:22px;color:#C9A227"')}</div>
+          <div class="brand-name">ICI<span>TUNISIE</span></div></div>`;
+}
+
+function renderSetup() {
+  app.innerHTML = `<div class="center-page"><div class="login-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">${brand()}${langSwitch()}</div>
+    <h1>${t('setup_title')}</h1><p class="sub">${t('setup_sub')}</p>
+    <label class="field"><span>${t('project_url')}</span><input type="url" id="cfg-url" placeholder="https://xxxx.supabase.co"></label>
+    <label class="field"><span>${t('anon_key')}</span><textarea id="cfg-key" style="min-height:70px" placeholder="eyJhbGciOi..."></textarea></label>
+    <div id="cfg-err" class="warn-box hidden"></div>
+    <button class="btn btn-primary btn-block" id="cfg-save">${t('save')}</button></div></div>`;
+  document.getElementById('cfg-save').onclick = () => {
+    const u = document.getElementById('cfg-url').value.trim();
+    const k = document.getElementById('cfg-key').value.trim();
+    if (!/^https:\/\/.+/.test(u) || k.length < 20) {
+      const e = document.getElementById('cfg-err'); e.textContent = 'URL ou clé invalide.'; e.classList.remove('hidden'); return;
+    }
+    safeSet('ici_admin_url', u); safeSet('ici_admin_key', k); boot();
+  };
+}
+
+function renderLogin(message) {
+  app.innerHTML = `<div class="center-page"><div class="login-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">${brand()}${langSwitch()}</div>
+    <h1>${t('login_title')}</h1><p class="sub">${t('login_sub')}</p>
+    ${message ? `<div class="warn-box">${esc(message)}</div>` : ''}
+    <form id="login-form">
+      <label class="field"><span>${t('email')}</span><input type="email" id="lg-email" autocomplete="username" required></label>
+      <label class="field"><span>${t('password')}</span><input type="password" id="lg-pass" autocomplete="current-password" required></label>
+      <button class="btn btn-primary btn-block" id="lg-btn" type="submit">${icon('lock')} ${t('sign_in')}</button>
+    </form>
+    ${CONFIG.url ? '' : `<p style="text-align:center;margin:18px 0 0"><a href="#" id="chg-proj" class="muted">${t('change_project')}</a></p>`}
+    </div></div>`;
+  document.getElementById('login-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('lg-btn'); btn.disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: document.getElementById('lg-email').value.trim(),
+                                                         password: document.getElementById('lg-pass').value });
+    btn.disabled = false;
+    if (error) return renderLogin(/fetch/i.test(error.message) ? errMsg(error) : t('bad_login'));
+    checkSession();
+  };
+  const c = document.getElementById('chg-proj');
+  if (c) c.onclick = (e) => { e.preventDefault(); safeDel('ici_admin_url'); safeDel('ici_admin_key'); boot(); };
+}
+
+async function checkSession() {
+  app.innerHTML = '<div class="spinner"></div>';
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return renderLogin();
+  try {
+    ME = await rpc('admin_whoami');
+  } catch (e) { ME = null; return renderLogin(errMsg(e)); }
+  if (!ME) { await sb.auth.signOut(); return renderLogin(t('not_admin')); }
+  startIdleTimer();
+  renderShell();
+}
+
+async function signOut(msg) {
+  ME = null;
+  try { await sb.auth.signOut(); } catch (e) {}
+  renderLogin(msg);
+}
+
+/* Déconnexion automatique après 30 minutes sans activité */
+let idleTimer = null;
+function startIdleTimer() {
+  const reset = () => {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => { if (ME) signOut(t('session_expired')); }, IDLE_MINUTES * 60 * 1000);
+  };
+  ['click', 'keydown', 'mousemove', 'touchstart', 'scroll'].forEach((ev) => document.addEventListener(ev, reset, { passive: true }));
+  reset();
+}
+
+/* ----------------------------------- Menu ----------------------------------- */
+const AREAS = {
+  admin_main: ['dashboard', 'pros', 'subs', 'plans', 'disputes', 'reports', 'reviews', 'catalog', 'users', 'settings', 'audit'],
+  admin_validation: ['dashboard', 'pros', 'reviews', 'catalog', 'audit'],
+  admin_finance: ['dashboard', 'pros', 'subs', 'plans', 'audit'],
+  admin_ops: ['dashboard', 'pros', 'disputes', 'reports', 'reviews', 'users', 'audit'],
+  support: ['dashboard', 'pros', 'disputes', 'reports', 'audit'],
+};
+const NAV = [
+  ['dashboard', 'dashboard'], ['pros', 'pros'], ['subs', 'card'], ['plans', 'tag'], ['disputes', 'gavel'], ['reports', 'flag'],
+  ['reviews', 'star'], ['catalog', 'grid'], ['users', 'users'], ['settings', 'settings'], ['audit', 'history'],
+];
+const can = (area) => (AREAS[ME.role] || []).includes(area);
+const canWritePros = () => ['admin_main', 'admin_validation'].includes(ME.role);
+
+function renderShell() {
+  const items = NAV.filter(([k]) => can(k));
+  if (!can(VIEW)) VIEW = 'dashboard';
+  const who = [ME.first_name, ME.last_name].filter(Boolean).join(' ') || ME.email;
+  app.innerHTML = `
+    <div class="mobile-top"><button class="icon-btn" id="menu-btn" aria-label="Menu">${icon('menu')}</button><b>ICI TUNISIE · ${t('admin')}</b></div>
+    <div class="layout">
+      <aside class="sidebar" id="sidebar">
+        ${brand()}
+        <nav class="nav">${items.map(([k, ic]) => `<button data-view="${k}" class="${VIEW === k ? 'active' : ''}">${icon(ic)}<span>${t('nav_' + k)}</span>${BADGES[k] ? `<span class="badge">${BADGES[k]}</span>` : ''}</button>`).join('')}</nav>
+        <div class="sidebar-foot">
+          <div class="who">${esc(who)}</div><div class="role">${esc(t('ro_' + ME.role))}</div>
+          ${langSwitch().replace('lang-btn', 'btn btn-sm')}
+          <button class="btn btn-sm" id="logout">${icon('logout')} ${t('sign_out')}</button>
+        </div>
+      </aside>
+      <main class="main" id="main"></main>
+    </div>`;
+  document.querySelectorAll('.nav button').forEach((b) => b.onclick = () => go(b.dataset.view));
+  document.getElementById('logout').onclick = () => signOut();
+  document.getElementById('menu-btn').onclick = () => document.getElementById('sidebar').classList.toggle('open');
+  renderView();
+}
+function go(v) {
+  VIEW = v;
+  document.querySelectorAll('.nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
+  document.getElementById('sidebar').classList.remove('open');
+  renderView();
+}
+function head(key, ic, extra) {
+  return `<div class="page-head"><div><h2>${icon(ic)}${t('nav_' + key)}</h2><p class="desc">${t('d_' + key)}</p></div>
+          <div class="btn-row">${extra || ''}<button class="btn btn-outline btn-sm" onclick="renderView()">${icon('refresh')} ${t('refresh')}</button></div></div>`;
+}
+function renderView() {
+  const main = document.getElementById('main');
+  main.innerHTML = '<div class="spinner"></div>';
+  window.scrollTo(0, 0);
+  const views = { dashboard: viewDashboard, pros: viewPros, subs: viewSubs, plans: viewPlans, disputes: viewDisputes,
+                  reports: viewReports, reviews: viewReviews, catalog: viewCatalog, users: viewUsers, settings: viewSettings, audit: viewAudit };
+  (views[VIEW] || viewDashboard)(main).catch((e) => { main.innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; });
+}
+async function refreshBadges() { try { updateBadges(await rpc('admin_dashboard')); } catch (e) {} }
+function updateBadges(d) {
+  BADGES = { pros: d.pros_pending || 0, subs: d.subs_pending || 0, disputes: d.disputes_open || 0, reports: d.reports_open || 0 };
+  document.querySelectorAll('.nav button').forEach((b) => {
+    const k = b.dataset.view; let s = b.querySelector('.badge');
+    if (BADGES[k]) { if (!s) { s = document.createElement('span'); s.className = 'badge'; b.appendChild(s); } s.textContent = BADGES[k]; }
+    else if (s) s.remove();
+  });
+}
+
+/* ----------------------------------- Tableau de bord ----------------------------------- */
+async function viewDashboard(main) {
+  const d = await rpc('admin_dashboard');
+  updateBadges(d);
+  const stat = (k, n, ic, tone, view, alert) =>
+    `<${view && can(view) ? `button onclick="go('${view}')"` : 'div'} class="stat ${alert ? 'alert' : ''}">
+       <div class="ic tone-${tone}">${icon(ic)}</div><div><div class="num">${n}</div><div class="lbl">${t(k)}</div></div>
+     </${view && can(view) ? 'button' : 'div'}>`;
+  main.innerHTML = head('dashboard', 'dashboard') + `
+    <div class="stats">
+      ${stat('s_pending', d.pros_pending, 'pros', 'orange', 'pros', d.pros_pending > 0)}
+      ${stat('s_subs_pending', d.subs_pending, 'money', 'gold', 'subs', d.subs_pending > 0)}
+      ${stat('s_disputes', d.disputes_open, 'gavel', 'red', 'disputes', d.disputes_open > 0)}
+      ${stat('s_reports', d.reports_open, 'flag', 'red', 'reports', d.reports_open > 0)}
+    </div>
+    <div class="stats">
+      ${stat('s_visible', d.pros_visible, 'eye', 'green', 'pros')}
+      ${stat('s_clients', d.clients, 'users', 'blue', 'users')}
+      ${stat('s_revenue_month', fmtMoney(d.revenue_month), 'money', 'green', 'subs')}
+      ${stat('s_revenue_total', fmtMoney(d.revenue_total), 'money', 'grey', 'subs')}
+      ${stat('s_bookings_month', d.bookings_month, 'clock', 'blue')}
+      ${stat('s_requests_month', d.requests_month, 'inbox', 'blue')}
+      ${stat('s_expiring', d.subs_expiring_7d, 'alert', 'orange', 'subs')}
+      ${stat('s_new_users', d.new_users_7d, 'plus', 'grey', 'users')}
+    </div>
+    <div class="card"><h3>${t('waiting_list')}</h3>
+      ${(d.latest_pending || []).length ? `<ul class="sub-list">${d.latest_pending.map((p) => `
+        <li><span><b>${esc(p.business_name || '—')}</b> <span class="muted">· ${fmtDate(p.submitted_at, true)}</span></span>
+        <button class="btn btn-primary btn-sm" onclick="openPro('${p.user_id}')">${t('open')}</button></li>`).join('')}</ul>
+        <div style="margin-top:10px"><button class="btn btn-outline btn-sm" onclick="go('pros')">${t('see_all')}</button></div>`
+      : `<p class="muted">${t('nothing')}</p>`}
+    </div>`;
+}
+
+/* ----------------------------------- Professionnels ----------------------------------- */
+let prosFilter = { status: 'pending', q: '' };
+async function viewPros(main) {
+  const list = await rpc('admin_list_pros', { p_status: prosFilter.status || null, p_q: prosFilter.q || null });
+  const tabs = ['pending', 'correction_requested', 'approved', 'suspended', 'rejected', 'draft', ''];
+  main.innerHTML = head('pros', 'pros') + `
+    <div class="toolbar">
+      <div class="tabs">${tabs.map((s) => `<button class="tab ${prosFilter.status === s ? 'active' : ''}" data-s="${s}">${s ? t('st_' + s) : t('all')}</button>`).join('')}</div>
+      <div class="search">${icon('search')}<input type="text" id="pro-q" placeholder="${esc(t('search_ph'))}" value="${esc(prosFilter.q)}"></div>
+    </div>
+    <div class="table-wrap">${list.length ? `<table><thead><tr><th>${t('name')}</th><th>${t('contact')}</th><th>${t('governorate')}</th>
+      <th>${t('status')}</th><th>${t('subscription')}</th><th>${t('date')}</th></tr></thead><tbody>
+      ${list.map((p) => `<tr class="clickable" onclick="openPro('${p.user_id}')">
+        <td><div class="with-avatar">${avatar(p.business_name, p.photo_path)}<div><div class="cell-main">${esc(p.business_name || '—')}</div>
+          <div class="cell-sub">${esc(p.manager_name || '')}</div></div></div></td>
+        <td><div>${esc(p.phone || '—')}</div><div class="cell-sub">${esc(p.email || '')}</div></td>
+        <td>${esc(p.governorate || '—')}</td>
+        <td>${pill(t('st_' + p.status), PRO_TONE[p.status])}${p.account_active ? '' : ' ' + pill(t('inactive'), 'red')}</td>
+        <td>${p.visible ? pill(t('visible'), 'green') : pill(t('hidden_pro'), 'grey')}
+          <div class="cell-sub">${p.sub_end ? t('until') + ' ' + fmtDate(p.sub_end) : t('none')}</div></td>
+        <td class="cell-sub">${fmtDate(p.submitted_at || p.created_at)}</td></tr>`).join('')}
+      </tbody></table>` : emptyBox()}</div>`;
+  main.querySelectorAll('.tab').forEach((b) => b.onclick = () => { prosFilter.status = b.dataset.s; renderView(); });
+  let tm; const q = main.querySelector('#pro-q');
+  q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { prosFilter.q = q.value.trim(); renderView(); }, 400); };
+  if (prosFilter.q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+
+async function openPro(uid) {
+  const m = openModal({ title: t('pro_file'), body: '<div class="spinner"></div>', wide: true });
+  let d;
+  try { d = await rpc('admin_pro_detail', { p_user: uid }); }
+  catch (e) { m.el.querySelector('.modal-body').innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; return; }
+  const p = d.pro, a = d.account, s = p.status;
+  const w = canWritePros();
+  const docs = d.documents || [];
+  const actions = [];
+  if (w && ['pending', 'correction_requested', 'suspended'].includes(s)) actions.push(`<button class="btn btn-primary" data-act="approved">${icon('check')} ${s === 'suspended' ? t('reactivate') : t('approve')}</button>`);
+  if (w && s === 'pending') actions.push(`<button class="btn btn-warn" data-act="correction_requested">${icon('edit')} ${t('request_correction')}</button>`);
+  if (w && ['pending', 'correction_requested'].includes(s)) actions.push(`<button class="btn btn-danger" data-act="rejected">${icon('x')} ${t('reject')}</button>`);
+  if (w && s === 'approved') actions.push(`<button class="btn btn-danger" data-act="suspended">${icon('pause')} ${t('suspend')}</button>`);
+  if (can('subs')) actions.push(`<button class="btn btn-gold" data-act="trial">${icon('gift')} ${t('give_trial')}</button>`);
+
+  m.el.querySelector('.modal-head h3').innerHTML = `<span class="with-avatar">${avatar(p.business_name, p.photo_path)}
+     <span>${esc(p.business_name || '—')}<br><span style="font-weight:400">${pill(t('st_' + s), PRO_TONE[s])}
+     ${d.visible ? pill(t('visible'), 'green') : pill(t('hidden_pro'), 'grey')} ${a.is_active ? '' : pill(t('inactive'), 'red')}</span></span></span>`;
+  m.el.querySelector('.modal-body').innerHTML = `
+    ${p.review_note ? `<div class="info-box"><b>${t('reason')} :</b> ${esc(p.review_note)}</div>` : ''}
+    ${(d.missing || []).length ? `<div class="warn-box">${t('missing')} : ${d.missing.map(esc).join(', ')}</div>` : ''}
+    <div class="grid2">
+      <div><div class="section-title">${t('pro_file')}</div><dl class="kv">
+        <dt>${t('manager')}</dt><dd>${esc(p.manager_name || '—')}</dd>
+        <dt>${t('phone')}</dt><dd>${p.phone ? `<a href="tel:${esc(p.phone)}">${esc(p.phone)}</a>` : '—'}</dd>
+        <dt>${t('email')}</dt><dd>${esc(p.email || '—')}</dd>
+        <dt>${t('address')}</dt><dd>${esc([p.address_text, d.delegation, d.governorate].filter(Boolean).join(', ') || '—')}</dd>
+        <dt>${t('description')}</dt><dd style="white-space:pre-wrap">${esc(p.description || '—')}</dd>
+        <dt>${t('categories')}</dt><dd><div class="chips">${(d.categories || []).map((c) => `<span class="chip">${esc(c)}</span>`).join('') || '—'}</div></dd>
+        <dt>${t('zones')}</dt><dd><div class="chips">${(d.areas || []).map((c) => `<span class="chip">${esc(c)}</span>`).join('') || '—'}</div></dd>
+      </dl></div>
+      <div><div class="section-title">${t('account')}</div><dl class="kv">
+        <dt>${t('email')}</dt><dd>${esc(a.email || '—')}</dd>
+        <dt>${t('created')}</dt><dd>${fmtDate(a.created_at, true)}</dd>
+        <dt>${t('last_login')}</dt><dd>${fmtDate(a.last_sign_in_at, true)}</dd></dl>
+        <div class="section-title">${t('stats')}</div><dl class="kv">
+        <dt>${t('services')}</dt><dd>${d.stats.services}</dd>
+        <dt>${t('rating')}</dt><dd>${d.stats.rating_count ? `<span class="stars">${stars(d.stats.rating_avg)}</span> ${esc(d.stats.rating_avg)} (${d.stats.rating_count})` : '—'}</dd>
+        <dt>${t('bookings')}</dt><dd>${d.stats.bookings} · ${t('completed')} ${d.stats.completed}</dd>
+        <dt>${t('nav_disputes')}</dt><dd>${d.stats.disputes}</dd></dl>
+      </div>
+    </div>
+    <div class="section-title">${t('documents')}</div>
+    ${docs.length ? docs.map((x) => `<div class="doc">
+        <div class="doc-ic">${icon('file')}</div>
+        <div class="doc-txt"><b>${esc(x.type_name)}</b> ${pill(t('doc_' + x.status), DOC_TONE[x.status])}
+          <div class="cell-sub">${esc(x.file_name || '')} · ${fmtDate(x.uploaded_at, true)}</div>
+          ${x.review_note ? `<div class="cell-sub" style="color:var(--red)">${esc(x.review_note)}</div>` : ''}</div>
+        <div class="btn-row"><button class="btn btn-outline btn-sm" data-view-doc="${esc(x.storage_path)}">${icon('eye')} ${t('view')}</button>
+          ${w && x.status !== 'accepted' ? `<button class="btn btn-primary btn-sm" data-doc="${x.id}" data-st="accepted">${icon('check')} ${t('accept')}</button>` : ''}
+          ${w && x.status !== 'rejected' ? `<button class="btn btn-outline btn-sm" data-doc="${x.id}" data-st="rejected">${icon('x')} ${t('refuse')}</button>` : ''}</div>
+      </div>`).join('') : `<p class="muted">${t('none')}</p>`}
+    <div class="section-title">${t('nav_subs')}</div>
+    ${(d.subscriptions || []).length ? `<ul class="sub-list">${d.subscriptions.map((x) => `<li><span><b>${esc(x.number)}</b> · ${esc(x.plan)} · ${fmtMoney(x.price)}
+        <span class="muted">· ${fmtDate(x.starts_at)} → ${fmtDate(x.ends_at)}</span></span>${pill(t('sub_' + x.status), SUB_TONE[x.status])}</li>`).join('')}</ul>`
+      : `<p class="muted">${t('none')}</p>`}
+    <div class="section-title">${t('history')}</div>
+    ${(d.history || []).length ? `<ul class="sub-list">${d.history.map((h) => `<li><span>${esc(t('st_' + (h.from || 'draft')))} → <b>${esc(t('st_' + h.to))}</b>
+        ${h.note ? `<span class="muted">· ${esc(h.note)}</span>` : ''}</span><span class="cell-sub">${fmtDate(h.at, true)}</span></li>`).join('')}</ul>`
+      : `<p class="muted">${t('none')}</p>`}`;
+  if (actions.length) {
+    const f = document.createElement('div'); f.className = 'modal-foot'; f.innerHTML = actions.join('');
+    m.el.querySelector('.modal').appendChild(f);
+  }
+  const reopen = () => { m.close(); openPro(uid); if (VIEW === 'pros' || VIEW === 'dashboard') renderView(); };
+  m.el.querySelectorAll('[data-view-doc]').forEach((b) => b.onclick = async () => {
+    const { data, error } = await sb.storage.from('pro-documents').createSignedUrl(b.dataset.viewDoc, 300);
+    if (error) return toast(errMsg(error), 'err');
+    window.open(data.signedUrl, '_blank', 'noopener');
+  });
+  m.el.querySelectorAll('[data-doc]').forEach((b) => b.onclick = async () => {
+    const st = b.dataset.st; let note = null;
+    if (st === 'rejected') { const v = await ask({ title: t('refuse'), field: t('reason'), fieldRequired: true, danger: true, confirmLabel: t('refuse') }); if (!v) return; note = v.text; }
+    if (await act(() => rpc('admin_set_document_status', { p_doc: b.dataset.doc, p_status: st, p_note: note }))) reopen();
+  });
+  m.el.querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => {
+    const k = b.dataset.act;
+    if (k === 'trial') {
+      const v = await ask({ title: t('give_trial'), number: t('trial_hint'), numberLabel: t('days'), numberValue: 30 });
+      if (!v || !v.num) return;
+      if (await act(() => rpc('admin_give_trial', { p_user: uid, p_days: v.num }))) reopen();
+      return;
+    }
+    let v;
+    if (k === 'approved') {
+      const hasSub = (d.subscriptions || []).some((x) => x.status === 'active' && new Date(x.ends_at) > new Date());
+      v = await ask({ title: b.textContent.trim(), number: hasSub ? null : t('trial_hint'), numberLabel: t('trial_days'), numberValue: hasSub ? 0 : 30 });
+    } else {
+      v = await ask({ title: b.textContent.trim(), field: t('reason'), fieldRequired: true, danger: k !== 'correction_requested', confirmLabel: b.textContent.trim() });
+    }
+    if (!v) return;
+    if (await act(() => rpc('admin_set_pro_status', { p_user: uid, p_status: k, p_note: v.text || null, p_trial_days: v.num || 0 }))) reopen();
+  });
+}
+
+/* ----------------------------------- Abonnements ----------------------------------- */
+let subsFilter = { status: 'pending_payment', q: '' };
+async function viewSubs(main) {
+  const list = await rpc('admin_list_subscriptions', { p_status: subsFilter.status || null, p_q: subsFilter.q || null });
+  const tabs = ['pending_payment', 'active', 'expired', 'cancelled', ''];
+  main.innerHTML = head('subs', 'card') + `
+    <div class="info-box">${t('confirm_pay_text')}</div>
+    <div class="toolbar">
+      <div class="tabs">${tabs.map((s) => `<button class="tab ${subsFilter.status === s ? 'active' : ''}" data-s="${s}">${s ? t('sub_' + s) : t('all')}</button>`).join('')}</div>
+      <div class="search">${icon('search')}<input type="text" id="sub-q" placeholder="${esc(t('search_ph'))}" value="${esc(subsFilter.q)}"></div>
+    </div>
+    <div class="table-wrap">${list.length ? `<table><thead><tr><th>${t('number')}</th><th>${t('pro')}</th><th>${t('plan')}</th><th>${t('price')}</th>
+      <th>${t('status')}</th><th>${t('period')}</th><th>${t('actions')}</th></tr></thead><tbody>
+      ${list.map((s) => `<tr>
+        <td class="cell-main">${esc(s.number)}<div class="cell-sub">${fmtDate(s.created_at, true)}</div></td>
+        <td><a href="#" onclick="openPro('${s.professional_id}');return false" class="cell-main">${esc(s.business_name || '—')}</a><div class="cell-sub">${esc(s.phone || '')}</div></td>
+        <td>${esc(s.plan)} <span class="cell-sub">(${s.months} ${t('months')})</span></td>
+        <td class="cell-main">${fmtMoney(s.price)}</td>
+        <td>${pill(t('sub_' + s.status), SUB_TONE[s.status])}${s.payment_method ? `<div class="cell-sub">${t('m_' + s.payment_method)}</div>` : ''}</td>
+        <td class="cell-sub">${s.starts_at ? fmtDate(s.starts_at) + ' → ' + fmtDate(s.ends_at) : '—'}${s.notes ? `<div>${esc(s.notes)}</div>` : ''}</td>
+        <td><div class="btn-row">
+          ${s.status === 'pending_payment' ? `<button class="btn btn-primary btn-sm" data-confirm="${s.id}" data-label="${esc(s.number + ' · ' + (s.business_name || '') + ' · ' + fmtMoney(s.price))}">${icon('check')} ${t('confirm_payment')}</button>
+            <button class="btn btn-outline btn-sm" data-cancel="${s.id}">${t('cancel_request')}</button>` : ''}
+          ${s.status === 'active' ? `<button class="btn btn-outline btn-sm" data-end="${s.id}">${icon('pause')} ${t('stop_sub')}</button>` : ''}
+        </div></td></tr>`).join('')}
+      </tbody></table>` : emptyBox()}</div>`;
+  main.querySelectorAll('.tab').forEach((b) => b.onclick = () => { subsFilter.status = b.dataset.s; renderView(); });
+  let tm; const q = main.querySelector('#sub-q');
+  q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { subsFilter.q = q.value.trim(); renderView(); }, 400); };
+  main.querySelectorAll('[data-confirm]').forEach((b) => b.onclick = async () => {
+    const v = await ask({ title: t('confirm_pay_title'), text: `<b>${esc(b.dataset.label)}</b><br><br>${esc(t('confirm_pay_text'))}`,
+      select: { label: t('method'), options: ['cash', 'transfer', 'd17'].map((x) => ({ value: x, label: t('m_' + x) })) }, confirmLabel: t('confirm_payment') });
+    if (v && await act(() => rpc('admin_confirm_sub', { p_id: b.dataset.confirm, p_method: v.select }))) renderView();
+  });
+  main.querySelectorAll('[data-cancel]').forEach((b) => b.onclick = async () => {
+    const v = await ask({ title: t('cancel_request'), field: t('reason'), danger: true, confirmLabel: t('cancel_request') });
+    if (v && await act(() => rpc('admin_cancel_sub', { p_id: b.dataset.cancel, p_note: v.text }))) renderView();
+  });
+  main.querySelectorAll('[data-end]').forEach((b) => b.onclick = async () => {
+    const v = await ask({ title: t('stop_sub'), field: t('reason'), fieldRequired: true, danger: true, confirmLabel: t('stop_sub') });
+    if (v && await act(() => rpc('admin_end_sub', { p_id: b.dataset.end, p_note: v.text }))) renderView();
+  });
+}
+
+/* ----------------------------------- Formules ----------------------------------- */
+async function viewPlans(main) {
+  const plans = await rpc('admin_list_plans');
+  const row = (p, isNew) => `<tr data-row>
+    <td><input type="text" data-f="code" value="${esc(p.code || '')}" ${isNew ? '' : 'disabled'} style="width:110px"></td>
+    <td><input type="text" data-f="name_fr" value="${esc(p.name_fr || '')}"></td>
+    <td><input type="text" data-f="name_ar" value="${esc(p.name_ar || '')}" dir="rtl"></td>
+    <td><input type="number" data-f="months" value="${esc(p.months || 1)}" min="1" max="36" style="width:70px"></td>
+    <td><input type="number" data-f="price" value="${esc(p.price == null ? '' : p.price)}" min="0" step="0.5" style="width:100px"></td>
+    <td><input type="number" data-f="sort_order" value="${esc(p.sort_order || 0)}" style="width:60px"></td>
+    <td><label class="switch"><input type="checkbox" data-f="is_active" ${p.is_active !== false ? 'checked' : ''}></label></td>
+    <td><button class="btn btn-primary btn-sm" data-save>${t('save')}</button></td></tr>`;
+  main.innerHTML = head('plans', 'tag', `<button class="btn btn-primary btn-sm" id="add-plan">${icon('plus')} ${t('add_plan')}</button>`) + `
+    <div class="table-wrap"><table><thead><tr><th>${t('code')}</th><th>${t('name_fr')}</th><th>${t('name_ar')}</th><th>${t('months')}</th>
+      <th>${t('price')} (TND)</th><th>${t('order')}</th><th>${t('active')}</th><th></th></tr></thead>
+      <tbody id="plans-body">${plans.map((p) => row(p)).join('')}</tbody></table></div>
+    <p class="hint">${t('plan_code_hint')}</p>`;
+  const bind = () => main.querySelectorAll('[data-save]').forEach((b) => b.onclick = async () => {
+    const tr = b.closest('tr'); const g = (f) => tr.querySelector(`[data-f="${f}"]`);
+    const ok = await act(() => rpc('admin_save_plan', { p_code: g('code').value.trim(), p_name_fr: g('name_fr').value, p_name_ar: g('name_ar').value,
+      p_months: Number(g('months').value), p_price: Number(g('price').value), p_sort: Number(g('sort_order').value), p_active: g('is_active').checked }), t('saved'));
+    if (ok) renderView();
+  });
+  bind();
+  main.querySelector('#add-plan').onclick = () => { main.querySelector('#plans-body').insertAdjacentHTML('beforeend', row({}, true)); bind(); };
+}
+
+/* ----------------------------------- Litiges ----------------------------------- */
+let dspFilter = 'active';
+async function viewDisputes(main) {
+  const list = await rpc('admin_list_disputes', { p_status: dspFilter || null });
+  const tabs = [['active', t('in_progress')], ['resolved', t('dsp_resolved')], ['', t('all')]];
+  main.innerHTML = head('disputes', 'gavel') + `
+    <div class="toolbar"><div class="tabs">${tabs.map(([s, l]) => `<button class="tab ${dspFilter === s ? 'active' : ''}" data-s="${s}">${esc(l)}</button>`).join('')}</div></div>
+    ${list.length ? list.map((d) => `<div class="item-card">
+      <div class="top"><div class="title">${esc(d.number)} · ${esc(t('r_' + d.reason))}</div>
+        <div>${pill(t('dsp_' + d.status), DSP_TONE[d.status])} <span class="cell-sub">${fmtDate(d.created_at, true)}</span></div></div>
+      <div class="grid2">
+        <dl class="kv"><dt>${t('opened_by')}</dt><dd>${esc(d.opened_by_name)} <span class="cell-sub">(${esc(t('ro_' + d.opened_by_role))})</span></dd>
+          <dt>${t('against')}</dt><dd>${esc(d.against_name)}</dd>
+          <dt>${t('booking')}</dt><dd>${esc(d.booking_number)} · ${fmtMoney(d.price)} · ${fmtDate(d.starts_at, true)} ${pill(t('bs_' + d.booking_status), 'grey')}</dd></dl>
+        <dl class="kv"><dt>${t('client')}</dt><dd>${esc(d.client_name)} ${d.client_phone ? `· <a href="tel:${esc(d.client_phone)}">${esc(d.client_phone)}</a>` : ''}</dd>
+          <dt>${t('pro')}</dt><dd>${esc(d.pro_name)} ${d.pro_phone ? `· <a href="tel:${esc(d.pro_phone)}">${esc(d.pro_phone)}</a>` : ''}</dd></dl>
+      </div>
+      <div class="quote">${esc(d.description)}</div>
+      <div class="cell-sub" style="margin-top:6px"><b>${t('response')} :</b></div>
+      <div class="quote">${d.response ? esc(d.response) : `<span class="muted">${t('no_response')}</span>`}</div>
+      ${d.resolution ? `<div class="info-box"><b>${t('decision')} :</b> ${esc(d.resolution)}</div>` : ''}
+      ${['open', 'in_review'].includes(d.status) ? `<div class="btn-row">
+        ${d.status === 'open' ? `<button class="btn btn-outline btn-sm" data-review="${d.id}">${icon('eye')} ${t('take_charge')}</button>` : ''}
+        <button class="btn btn-primary btn-sm" data-resolve="${d.id}">${icon('check')} ${t('resolve')}</button></div>` : ''}
+    </div>`).join('') : `<div class="card">${emptyBox()}</div>`}`;
+  main.querySelectorAll('.tab').forEach((b) => b.onclick = () => { dspFilter = b.dataset.s; renderView(); });
+  main.querySelectorAll('[data-review]').forEach((b) => b.onclick = async () => {
+    if (await act(() => rpc('admin_dispute_in_review', { p_id: b.dataset.review }))) renderView();
+  });
+  main.querySelectorAll('[data-resolve]').forEach((b) => b.onclick = async () => {
+    const v = await ask({ title: t('resolve'), field: t('decision'), fieldRequired: true,
+      select: { label: t('booking_after'), options: ['completed', 'paid', 'cancelled', 'refunded'].map((x) => ({ value: x, label: t('bs_' + x) })) },
+      confirmLabel: t('resolve') });
+    if (v && await act(() => rpc('admin_resolve_dispute_id', { p_id: b.dataset.resolve, p_resolution: v.text, p_booking_status: v.select }))) renderView();
+  });
+}
+
+/* ----------------------------------- Signalements ----------------------------------- */
+let rpFilter = 'open';
+async function viewReports(main) {
+  const list = await rpc('admin_list_reports', { p_status: rpFilter || null });
+  const tabs = ['open', 'reviewed', 'closed', ''];
+  const canReviews = can('reviews');
+  main.innerHTML = head('reports', 'flag') + `
+    <div class="toolbar"><div class="tabs">${tabs.map((s) => `<button class="tab ${rpFilter === s ? 'active' : ''}" data-s="${s}">${s ? t('rp_' + s) : t('all')}</button>`).join('')}</div></div>
+    ${list.length ? list.map((r) => { const g = r.target || {}; return `<div class="item-card">
+      <div class="top"><div class="title">${esc(t('t_' + r.target_type))} · ${esc(t('rr_' + r.reason))}</div>
+        <div>${pill(t('rp_' + r.status), RP_TONE[r.status])} <span class="cell-sub">${fmtDate(r.created_at, true)}</span></div></div>
+      <div class="cell-sub">${t('reported_by')} : <b>${esc(r.reporter_name)}</b> (${esc(t('ro_' + r.reporter_role))})</div>
+      ${r.details ? `<div class="quote">${esc(r.details)}</div>` : ''}
+      ${r.target_type === 'review' && r.target ? `<div class="quote"><span class="stars">${stars(g.rating)}</span> · ${esc(g.client)} → ${esc(g.pro)}
+          ${g.is_hidden ? pill(t('review_hidden'), 'grey') : ''}<br>${esc(g.comment || '')}</div>` : ''}
+      ${r.target_type === 'conversation' && r.target ? `<div class="quote">${esc(g.client)} ↔ ${esc(g.pro)} · ${g.messages} ${t('messages')}</div>` : ''}
+      ${r.target_type === 'professional' && r.target ? `<div class="quote">${esc(g.pro)} ${pill(t('st_' + g.status), PRO_TONE[g.status])}</div>` : ''}
+      <div class="btn-row">
+        ${r.target_type === 'review' && r.target && canReviews ? `<button class="btn btn-outline btn-sm" data-hide="${r.target_id}" data-v="${!g.is_hidden}">${icon(g.is_hidden ? 'eye' : 'eyeoff')} ${g.is_hidden ? t('show_review') : t('hide_review')}</button>` : ''}
+        ${r.target_type === 'conversation' ? `<button class="btn btn-outline btn-sm" data-msgs="${r.id}">${icon('chat')} ${t('see_messages')}</button>` : ''}
+        ${r.target_type === 'professional' ? `<button class="btn btn-outline btn-sm" onclick="openPro('${r.target_id}')">${icon('pros')} ${t('open_pro')}</button>` : ''}
+        ${r.status !== 'reviewed' ? `<button class="btn btn-primary btn-sm" data-st="reviewed" data-id="${r.id}">${icon('check')} ${t('mark_reviewed')}</button>` : ''}
+        ${r.status !== 'closed' ? `<button class="btn btn-outline btn-sm" data-st="closed" data-id="${r.id}">${t('mark_closed')}</button>` : ''}
+        ${r.status !== 'open' ? `<button class="btn btn-outline btn-sm" data-st="open" data-id="${r.id}">${t('reopen')}</button>` : ''}
+      </div></div>`; }).join('') : `<div class="card">${emptyBox()}</div>`}`;
+  main.querySelectorAll('.tab').forEach((b) => b.onclick = () => { rpFilter = b.dataset.s; renderView(); });
+  main.querySelectorAll('[data-st]').forEach((b) => b.onclick = async () => {
+    if (await act(() => rpc('admin_set_report_status', { p_id: b.dataset.id, p_status: b.dataset.st }))) renderView();
+  });
+  main.querySelectorAll('[data-hide]').forEach((b) => b.onclick = async () => {
+    if (await act(() => rpc('admin_set_review_hidden', { p_id: b.dataset.hide, p_hidden: b.dataset.v === 'true', p_note: 'signalement' }))) renderView();
+  });
+  main.querySelectorAll('[data-msgs]').forEach((b) => b.onclick = async () => {
+    const m = openModal({ title: t('see_messages'), body: '<div class="spinner"></div>' });
+    try {
+      const msgs = await rpc('admin_conversation_messages', { p_report: b.dataset.msgs });
+      m.el.querySelector('.modal-body').innerHTML = msgs.length ? msgs.map((x) => `<div class="msg"><b>${esc(x.sender)}</b> <span class="cell-sub">${fmtDate(x.created_at, true)}</span>
+        <div style="white-space:pre-wrap">${esc(x.body || '')}${x.has_photo ? ` <span class="chip">${t('photo')}</span>` : ''}</div></div>`).join('') : emptyBox();
+    } catch (e) { m.el.querySelector('.modal-body').innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; }
+  });
+}
+
+/* ----------------------------------- Avis ----------------------------------- */
+let rvFilter = { hidden: '', q: '' };
+async function viewReviews(main) {
+  const list = await rpc('admin_list_reviews', { p_hidden: rvFilter.hidden === '' ? null : rvFilter.hidden === 'true', p_q: rvFilter.q || null });
+  const tabs = [['', t('all')], ['false', t('review_visible')], ['true', t('review_hidden')]];
+  main.innerHTML = head('reviews', 'star') + `
+    <div class="toolbar"><div class="tabs">${tabs.map(([s, l]) => `<button class="tab ${rvFilter.hidden === s ? 'active' : ''}" data-s="${s}">${esc(l)}</button>`).join('')}</div>
+      <div class="search">${icon('search')}<input type="text" id="rv-q" placeholder="${esc(t('search_ph'))}" value="${esc(rvFilter.q)}"></div></div>
+    ${list.length ? list.map((r) => `<div class="item-card">
+      <div class="top"><div><span class="stars">${stars(r.rating)}</span> <b>${esc(r.client_name)}</b> → <b>${esc(r.pro_name)}</b></div>
+        <div>${r.is_hidden ? pill(t('review_hidden'), 'grey') : pill(t('review_visible'), 'green')}
+        ${r.reports ? pill(r.reports + ' ' + t('reports_count'), 'red') : ''} <span class="cell-sub">${fmtDate(r.created_at)}</span></div></div>
+      ${r.comment ? `<div class="quote">${esc(r.comment)}</div>` : ''}
+      ${r.reply ? `<div class="cell-sub"><b>${t('reply')} :</b> ${esc(r.reply)}</div>` : ''}
+      <div class="btn-row" style="margin-top:8px"><button class="btn btn-outline btn-sm" data-hide="${r.id}" data-v="${!r.is_hidden}">
+        ${icon(r.is_hidden ? 'eye' : 'eyeoff')} ${r.is_hidden ? t('show_review') : t('hide_review')}</button></div>
+    </div>`).join('') : `<div class="card">${emptyBox()}</div>`}`;
+  main.querySelectorAll('.tab').forEach((b) => b.onclick = () => { rvFilter.hidden = b.dataset.s; renderView(); });
+  let tm; const q = main.querySelector('#rv-q');
+  q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { rvFilter.q = q.value.trim(); renderView(); }, 400); };
+  main.querySelectorAll('[data-hide]').forEach((b) => b.onclick = async () => {
+    if (await act(() => rpc('admin_set_review_hidden', { p_id: b.dataset.hide, p_hidden: b.dataset.v === 'true', p_note: null }))) renderView();
+  });
+}
+
+/* ----------------------------------- Catégories ----------------------------------- */
+async function viewCatalog(main) {
+  const data = await rpc('admin_list_categories');
+  const cats = data.categories || [], dtypes = data.document_types || [];
+  const optional = dtypes.filter((d) => !d.required_by_default);
+  main.innerHTML = head('catalog', 'grid', `<button class="btn btn-primary btn-sm" id="add-cat">${icon('plus')} ${t('add_category')}</button>`) + `
+    <div class="info-box">${t('cache_note')}</div>
+    ${cats.map((c) => `<div class="item-card">
+      <div class="top"><div class="title">${esc(c.name_fr)} <span class="muted" dir="rtl">· ${esc(c.name_ar)}</span></div>
+        <div>${c.is_active ? pill(t('active'), 'green') : pill(t('inactive'), 'grey')} <span class="chip">${c.pros} ${t('pros_count')}</span>
+          <button class="btn btn-outline btn-sm" data-edit-cat="${c.id}">${icon('edit')} ${t('edit')}</button></div></div>
+      <div class="cell-sub">${t('slug')} : ${esc(c.slug)} · ${t('icon_name')} : ${esc(c.icon || '—')} · ${t('order')} : ${c.sort_order}</div>
+      <div class="section-title">${t('required_docs')}</div>
+      <div class="chips">${optional.map((d) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-cat-doc="${c.id}" value="${esc(d.code)}"
+        ${(c.documents || []).includes(d.code) ? 'checked' : ''}> ${esc(d.name_fr)}</label>`).join('')}</div>
+      <div class="section-title">${t('subcategories')} (${(c.subcategories || []).length})</div>
+      <ul class="sub-list">${(c.subcategories || []).map((s) => `<li><span>${esc(s.name_fr)} <span class="muted" dir="rtl">· ${esc(s.name_ar)}</span>
+          ${s.is_active ? '' : pill(t('inactive'), 'grey')}</span>
+          <button class="btn btn-outline btn-sm" data-edit-sub="${s.id}" data-cat="${c.id}">${icon('edit')}</button></li>`).join('')}</ul>
+      <button class="btn btn-outline btn-sm" style="margin-top:8px" data-add-sub="${c.id}">${icon('plus')} ${t('add_sub')}</button>
+    </div>`).join('')}`;
+  const catById = Object.fromEntries(cats.map((c) => [c.id, c]));
+  const catForm = (c) => {
+    const isNew = !c;
+    c = c || { is_active: true, sort_order: (cats.length + 1) * 10 };
+    const m = openModal({ title: isNew ? t('add_category') : t('edit'), body: `
+      ${isNew ? `<label class="field"><span>${t('slug')}</span><input type="text" id="c-slug"><div class="hint">${t('slug_hint')}</div></label>` : ''}
+      <label class="field"><span>${t('name_fr')}</span><input type="text" id="c-fr" value="${esc(c.name_fr || '')}"></label>
+      <label class="field"><span>${t('name_ar')}</span><input type="text" id="c-ar" dir="rtl" value="${esc(c.name_ar || '')}"></label>
+      <label class="field"><span>${t('icon_name')}</span><input type="text" id="c-icon" value="${esc(c.icon || '')}"><div class="hint">${t('icon_hint')}</div></label>
+      <label class="field"><span>${t('order')}</span><input type="number" id="c-sort" value="${esc(c.sort_order)}"></label>
+      <label class="switch"><input type="checkbox" id="c-act" ${c.is_active ? 'checked' : ''}> ${t('active')}</label>`,
+      foot: `<button class="btn btn-outline" data-close>${t('cancel')}</button><button class="btn btn-primary" id="c-save">${t('save')}</button>` });
+    m.el.querySelector('#c-save').onclick = async () => {
+      const g = (id) => m.el.querySelector(id);
+      const ok = await act(() => rpc('admin_save_category', { p_id: isNew ? null : c.id, p_slug: isNew ? g('#c-slug').value.trim() : c.slug,
+        p_name_fr: g('#c-fr').value, p_name_ar: g('#c-ar').value, p_icon: g('#c-icon').value, p_sort: Number(g('#c-sort').value || 0), p_active: g('#c-act').checked }), t('saved'));
+      if (ok) { m.close(); renderView(); }
+    };
+  };
+  const subForm = (catId, s) => {
+    const isNew = !s;
+    s = s || { is_active: true, sort_order: ((catById[catId].subcategories || []).length + 1) * 10 };
+    const m = openModal({ title: (isNew ? t('add_sub') : t('edit')) + ' · ' + esc(catById[catId].name_fr), body: `
+      <label class="field"><span>${t('name_fr')}</span><input type="text" id="s-fr" value="${esc(s.name_fr || '')}"></label>
+      <label class="field"><span>${t('name_ar')}</span><input type="text" id="s-ar" dir="rtl" value="${esc(s.name_ar || '')}"></label>
+      <label class="field"><span>${t('order')}</span><input type="number" id="s-sort" value="${esc(s.sort_order)}"></label>
+      <label class="switch"><input type="checkbox" id="s-act" ${s.is_active ? 'checked' : ''}> ${t('active')}</label>`,
+      foot: `<button class="btn btn-outline" data-close>${t('cancel')}</button><button class="btn btn-primary" id="s-save">${t('save')}</button>` });
+    m.el.querySelector('#s-save').onclick = async () => {
+      const g = (id) => m.el.querySelector(id);
+      const ok = await act(() => rpc('admin_save_subcategory', { p_id: isNew ? null : s.id, p_category: catId, p_name_fr: g('#s-fr').value,
+        p_name_ar: g('#s-ar').value, p_sort: Number(g('#s-sort').value || 0), p_active: g('#s-act').checked }), t('saved'));
+      if (ok) { m.close(); renderView(); }
+    };
+  };
+  main.querySelector('#add-cat').onclick = () => catForm(null);
+  main.querySelectorAll('[data-edit-cat]').forEach((b) => b.onclick = () => catForm(catById[b.dataset.editCat]));
+  main.querySelectorAll('[data-add-sub]').forEach((b) => b.onclick = () => subForm(b.dataset.addSub, null));
+  main.querySelectorAll('[data-edit-sub]').forEach((b) => b.onclick = () =>
+    subForm(b.dataset.cat, (catById[b.dataset.cat].subcategories || []).find((x) => x.id === b.dataset.editSub)));
+  main.querySelectorAll('[data-cat-doc]').forEach((cb) => cb.onchange = async () => {
+    const id = cb.dataset.catDoc;
+    const codes = [...main.querySelectorAll(`[data-cat-doc="${id}"]:checked`)].map((x) => x.value);
+    if (!(await act(() => rpc('admin_set_category_docs', { p_category: id, p_codes: codes }), t('saved')))) cb.checked = !cb.checked;
+  });
+}
+
+/* ----------------------------------- Utilisateurs ----------------------------------- */
+let usFilter = { role: '', q: '' };
+const ROLES = ['client', 'professional', 'admin_main', 'admin_validation', 'admin_ops', 'admin_finance', 'support'];
+const ADMIN_ROLES = ['client', 'admin_main', 'admin_validation', 'admin_ops', 'admin_finance', 'support'];
+async function viewUsers(main) {
+  const list = await rpc('admin_list_users', { p_role: usFilter.role || null, p_q: usFilter.q || null, p_offset: 0 });
+  const isMain = ME.role === 'admin_main';
+  const tabs = [['', t('all')], ['client', t('ro_client')], ['professional', t('ro_professional')], ['admins', t('admins')]];
+  main.innerHTML = head('users', 'users') + `
+    ${isMain ? `<div class="info-box">${t('role_note')}</div>` : ''}
+    <div class="toolbar"><div class="tabs">${tabs.map(([s, l]) => `<button class="tab ${usFilter.role === s ? 'active' : ''}" data-s="${s}">${esc(l)}</button>`).join('')}</div>
+      <div class="search">${icon('search')}<input type="text" id="us-q" placeholder="${esc(t('search_ph'))}" value="${esc(usFilter.q)}"></div></div>
+    <div class="table-wrap">${list.length ? `<table><thead><tr><th>${t('name')}</th><th>${t('contact')}</th><th>${t('role')}</th><th>${t('status')}</th>
+      <th>${t('created')}</th><th>${t('actions')}</th></tr></thead><tbody>
+      ${list.map((u) => { const nm = u.business_name || [u.first_name, u.last_name].filter(Boolean).join(' ') || '—';
+        const isAdmin = !['client', 'professional'].includes(u.role);
+        const canToggle = u.id !== ME.id && (!isAdmin || isMain);
+        return `<tr>
+        <td><div class="with-avatar"><span class="avatar">${initials(nm)}</span><div><div class="cell-main">${esc(nm)}</div>
+          ${u.pro_status ? `<div class="cell-sub">${esc(t('st_' + u.pro_status))}</div>` : ''}</div></div></td>
+        <td><div>${esc(u.email || '—')}</div><div class="cell-sub">${esc(u.phone || '')}</div></td>
+        <td>${isMain && u.id !== ME.id && u.role !== 'professional'
+          ? `<select data-role="${u.id}" style="width:auto">${ADMIN_ROLES.map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${esc(t('ro_' + r))}</option>`).join('')}</select>`
+          : pill(t('ro_' + u.role), isAdmin ? 'gold' : 'grey')}</td>
+        <td>${u.is_active ? pill(t('active'), 'green') : pill(t('inactive'), 'red')}<div class="cell-sub">${t('last_login')} : ${fmtDate(u.last_sign_in_at)}</div></td>
+        <td class="cell-sub">${fmtDate(u.created_at)}</td>
+        <td><div class="btn-row">
+          ${u.role === 'professional' ? `<button class="btn btn-outline btn-sm" onclick="openPro('${u.id}')">${icon('pros')}</button>` : ''}
+          ${canToggle ? (u.is_active ? `<button class="btn btn-outline btn-sm" data-off="${u.id}">${icon('pause')} ${t('deactivate')}</button>`
+                                     : `<button class="btn btn-primary btn-sm" data-on="${u.id}">${icon('play')} ${t('activate')}</button>`) : ''}
+        </div></td></tr>`; }).join('')}
+      </tbody></table>` : emptyBox()}</div>`;
+  main.querySelectorAll('.tab').forEach((b) => b.onclick = () => { usFilter.role = b.dataset.s; renderView(); });
+  let tm; const q = main.querySelector('#us-q');
+  q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { usFilter.q = q.value.trim(); renderView(); }, 400); };
+  main.querySelectorAll('[data-off]').forEach((b) => b.onclick = async () => {
+    const v = await ask({ title: t('deactivate'), field: t('reason'), fieldRequired: true, danger: true, confirmLabel: t('deactivate') });
+    if (v && await act(() => rpc('admin_set_user_active', { p_user: b.dataset.off, p_active: false, p_note: v.text }))) renderView();
+  });
+  main.querySelectorAll('[data-on]').forEach((b) => b.onclick = async () => {
+    if (await act(() => rpc('admin_set_user_active', { p_user: b.dataset.on, p_active: true, p_note: null }))) renderView();
+  });
+  main.querySelectorAll('[data-role]').forEach((s) => s.onchange = async () => {
+    const before = list.find((u) => u.id === s.dataset.role).role;
+    const v = await ask({ title: t('change_role'), text: `${esc(t('ro_' + before))} → <b>${esc(t('ro_' + s.value))}</b><br>${esc(t('are_you_sure'))}` });
+    if (!v || !(await act(() => rpc('admin_set_user_role', { p_user: s.dataset.role, p_role: s.value })))) { s.value = before; return; }
+    renderView();
+  });
+}
+
+/* ----------------------------------- Paramètres ----------------------------------- */
+async function viewSettings(main) {
+  const { data, error } = await sb.from('app_settings').select('key,value');
+  if (error) throw error;
+  const S = Object.fromEntries((data || []).map((r) => [r.key, r.value]));
+  const req = S.require_subscription !== false;
+  const pi = S.payment_instructions || {};
+  const sc = S.support_contact || {};
+  main.innerHTML = head('settings', 'settings') + `
+    <div class="card"><label class="switch"><input type="checkbox" id="st-req" ${req ? 'checked' : ''}> ${t('require_sub')}</label>
+      <div class="hint">${t('require_sub_hint')}</div></div>
+    <div class="card"><h3>${t('pay_instr')}</h3>
+      <label class="field"><span>Français</span><textarea id="st-pi-fr">${esc(pi.fr || '')}</textarea></label>
+      <label class="field"><span>العربية</span><textarea id="st-pi-ar" dir="rtl">${esc(pi.ar || '')}</textarea></label>
+      <button class="btn btn-primary" id="st-pi-save">${t('save')}</button></div>
+    <div class="card"><h3>${t('support_contact')}</h3>
+      <label class="field"><span>${t('email')}</span><input type="text" id="st-sc-email" value="${esc(sc.email || '')}"></label>
+      <label class="field"><span>${t('phone')}</span><input type="text" id="st-sc-phone" value="${esc(sc.phone || '')}"></label>
+      <button class="btn btn-primary" id="st-sc-save">${t('save')}</button></div>`;
+  main.querySelector('#st-req').onchange = async (e) => {
+    if (!(await act(() => rpc('admin_save_setting', { p_key: 'require_subscription', p_value: e.target.checked }), t('saved')))) e.target.checked = !e.target.checked;
+  };
+  main.querySelector('#st-pi-save').onclick = () => act(() => rpc('admin_save_setting', { p_key: 'payment_instructions',
+    p_value: { fr: main.querySelector('#st-pi-fr').value.trim(), ar: main.querySelector('#st-pi-ar').value.trim() } }), t('saved'));
+  main.querySelector('#st-sc-save').onclick = () => act(() => rpc('admin_save_setting', { p_key: 'support_contact',
+    p_value: { email: main.querySelector('#st-sc-email').value.trim(), phone: main.querySelector('#st-sc-phone').value.trim() } }), t('saved'));
+}
+
+/* ----------------------------------- Journal ----------------------------------- */
+async function viewAudit(main) {
+  const list = await rpc('admin_list_audit', { p_limit: 300 });
+  main.innerHTML = head('audit', 'history') + `
+    <div class="table-wrap">${list.length ? `<table><thead><tr><th>${t('date')}</th><th>${t('by')}</th><th>${t('action')}</th><th>${t('target')}</th><th>${t('details')}</th></tr></thead><tbody>
+      ${list.map((l) => `<tr><td class="cell-sub">${fmtDate(l.created_at, true)}</td><td>${esc(l.admin)}</td><td class="cell-main">${esc(l.action)}</td>
+        <td class="cell-sub">${esc(l.target_type || '')}<br>${esc((l.target_id || '').slice(0, 13))}</td>
+        <td class="cell-sub" style="max-width:360px;word-break:break-word">${esc(Object.entries(l.details || {}).filter(([, v]) => v !== null && v !== '').map(([k, v]) => k + ': ' + (typeof v === 'object' ? JSON.stringify(v) : v)).join(' · '))}</td></tr>`).join('')}
+      </tbody></table>` : emptyBox()}</div>`;
+}
+
+boot();
+</script>
+</body>
+</html>

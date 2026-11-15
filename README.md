@@ -20,3 +20,22 @@ M02 : inscription, connexion, code OTP par e-mail, mot de passe oublié, profil,
 ## Données à vérifier
 - La liste des délégations vient de Wikipédia (279 lignes, alors que le total officiel annoncé est 272) : à vérifier avec la liste du ministère de l'Intérieur (opendata.interieur.gov.tn). Les noms arabes des délégations sont à compléter depuis l'administration (A15, module M11) ; en attendant l'app affiche le français.
 - Les sous-catégories (58) sont une proposition de départ ; l'administration (M11) permettra de les modifier.
+
+## M11 : administration web (back-office)
+Fichiers : `admin/index.html` (le site) et `supabase/migrations/016_admin_web.sql` (les fonctions serveur).
+
+1. **Supabase** > SQL Editor : exécuter `016_admin_web.sql` (après 015). Peut être relancé sans risque.
+2. **Créer le compte admin** : Supabase > Authentication > Users > *Add user* > *Create new user* (e-mail + mot de passe, cocher *Auto Confirm User*).
+   Puis dans le SQL Editor (remplacer l'e-mail) :
+   ```sql
+   update public.profiles set role = 'admin_main'
+   where id = (select id from auth.users where email = 'admin@exemple.com');
+   ```
+3. **Ouvrir le site** : télécharger `admin/index.html` sur l'ordinateur et l'ouvrir avec Google Chrome.
+   Au premier lancement, coller *Project URL* et la clé *anon public* (Supabase > Project Settings > API).
+4. Se connecter avec l'e-mail et le mot de passe de l'étape 2.
+
+Sécurité : le site n'a aucun accès direct aux tables. Chaque action passe par une fonction `admin_*` qui vérifie le rôle
+côté serveur et l'inscrit dans le journal (non modifiable). Déconnexion automatique après 30 minutes sans activité.
+Rôles : `admin_main` (tout), `admin_validation`, `admin_finance`, `admin_ops`, `support`.
+À faire avant la publication (M12) : double authentification (2FA) des admins et hébergement du site.

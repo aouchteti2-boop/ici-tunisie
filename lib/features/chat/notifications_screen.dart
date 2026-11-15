@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../bookings/booking_screens.dart';
 import '../bookings/bookings_common.dart';
+import '../pro/pro_screens.dart' show DossierScreen;
 import '../requests/client_requests.dart';
 import '../requests/pro_requests.dart';
 import '../requests/requests_common.dart';
@@ -62,6 +63,12 @@ IconData _icon(String kind) {
       return Icons.star_outline;
     case 'dispute_resolved':
       return Icons.gavel_outlined;
+    case 'pro_approved':
+      return Icons.verified_outlined;
+    case 'pro_correction_requested':
+    case 'pro_rejected':
+    case 'pro_suspended':
+      return Icons.assignment_late_outlined;
     default:
       return Icons.inbox_outlined;
   }
@@ -71,6 +78,8 @@ String _text(Map<String, dynamic> n) {
   final kind = n['kind'] as String;
   final data = Map<String, dynamic>.from(n['data'] as Map);
   if (kind == 'booking_status') return '${tr('n_booking_status')} ${tr('bs_${data['status']}')}';
+  final note = data['note'];
+  if (kind.startsWith('pro_') && note is String && note.isNotEmpty) return '${tr('n_$kind')} : $note';
   return tr('n_$kind');
 }
 
@@ -118,6 +127,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'subscription_expiring':
       case 'subscription_expired':
         page = const SubscriptionScreen();
+        break;
+      case 'pro_approved':
+      case 'pro_correction_requested':
+      case 'pro_rejected':
+      case 'pro_suspended':
+        page = const DossierScreen();
         break;
       case 'message':
         page = ChatScreen(conversationId: data['conversation_id'] as String, title: '');
