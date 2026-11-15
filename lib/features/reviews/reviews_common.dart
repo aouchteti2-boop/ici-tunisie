@@ -13,7 +13,7 @@ class Stars extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 1; i <= 5; i++)
-          Icon(value >= i ? Icons.star : (value >= i - 0.5 ? Icons.star_half : Icons.star_border), size: size, color: AppColors.warning),
+          Icon(value >= i ? Icons.star : (value >= i - 0.5 ? Icons.star_half : Icons.star_border), size: size, color: AppColors.gold),
       ]);
 }
 
@@ -29,7 +29,7 @@ class StarPicker extends StatelessWidget {
             iconSize: 36,
             padding: EdgeInsets.zero,
             onPressed: () => onChanged(i),
-            icon: Icon(value >= i ? Icons.star : Icons.star_border, color: AppColors.warning),
+            icon: Icon(value >= i ? Icons.star : Icons.star_border, color: AppColors.gold),
           ),
       ]);
 }

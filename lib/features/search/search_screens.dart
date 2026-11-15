@@ -8,6 +8,8 @@ import '../../core/widgets.dart';
 import '../catalog/catalog_repo.dart';
 import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
+import '../map/map_screen.dart';
+import '../map/user_location.dart';
 import '../pro/price.dart';
 import '../pro/pro_extras.dart';
 import '../requests/request_wizard.dart';
@@ -179,6 +181,11 @@ class _ResultsScreenState extends State<ResultsScreen> {
         title: Text(_f.q.isEmpty ? tr('professionals') : _f.q),
         actions: [
           IconButton(
+            tooltip: tr('map'),
+            icon: const Icon(Icons.map_outlined),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MapScreen(filters: _f))),
+          ),
+          IconButton(
             tooltip: tr('select_pros'),
             icon: Icon(_select ? Icons.close : Icons.checklist),
             onPressed: () => setState(() { _select = !_select; _picked.clear(); }),
@@ -346,6 +353,26 @@ class _FiltersSheetState extends State<FiltersSheet> {
               Expanded(child: AppField(controller: _max, label: tr('price_max'), keyboard: const TextInputType.numberWithOptions(decimal: true))),
             ]),
             DropdownButtonFormField<double>(
+              key: ValueKey('km-${_f.maxKm}'),
+              initialValue: _f.maxKm,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: tr('max_distance')),
+              items: [
+                DropdownMenuItem<double>(value: null, child: Text(tr('all'))),
+                for (final k in [5.0, 10.0, 25.0, 50.0, 100.0]) DropdownMenuItem(value: k, child: Text('${k.toInt()} ${tr('km')}')),
+              ],
+              onChanged: (v) async {
+                if (v == null) {
+                  setState(() => _f.maxKm = null);
+                  return;
+                }
+                final p = await getUserLocation(context);
+                if (p == null || !mounted) return;
+                setState(() { _f.maxKm = v; _f.lat = p.latitude; _f.lng = p.longitude; });
+              },
+            ),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<double>(
               key: ValueKey('rt-${_f.minRating}'),
               initialValue: _f.minRating,
               isExpanded: true,
@@ -424,6 +451,10 @@ class ProCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text('${pro['rating_avg']} (${pro['rating_count']})', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                       ]),
+                    ],
+                    if (pro['distance_km'] != null) ...[
+                      const SizedBox(height: 2),
+                      Text('${pro['is_exact'] == true ? '' : '≈ '}${pro['distance_km']} ${tr('km')}', style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w600)),
                     ],
                     const SizedBox(height: 4),
                     Text(minPrice != null ? formatPrice('from', minPrice) : tr('price_quote'), style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w600)),

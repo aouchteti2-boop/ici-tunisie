@@ -13,8 +13,11 @@ class SearchFilters {
   double? maxPrice;
   int? weekday;
   double? minRating;
+  double? lat;
+  double? lng;
+  double? maxKm;
 
-  SearchFilters({this.q = '', this.categoryId, this.subcategoryId, this.governorateId, this.delegationId, this.minPrice, this.maxPrice, this.weekday, this.minRating});
+  SearchFilters({this.q = '', this.categoryId, this.subcategoryId, this.governorateId, this.delegationId, this.minPrice, this.maxPrice, this.weekday, this.minRating, this.lat, this.lng, this.maxKm});
 
   /// Démarre avec la zone choisie par le client sur l'accueil.
   factory SearchFilters.withLocation({String q = '', String? categoryId, String? subcategoryId}) => SearchFilters(
@@ -35,10 +38,13 @@ class SearchFilters {
         maxPrice: maxPrice,
         weekday: weekday,
         minRating: minRating,
+        lat: lat,
+        lng: lng,
+        maxKm: maxKm,
       );
 
   /// Nombre de filtres actifs (le mot-clé n'est pas compté).
-  int get activeCount => [categoryId, subcategoryId, governorateId, minPrice, maxPrice, weekday, minRating].where((v) => v != null).length;
+  int get activeCount => [categoryId, subcategoryId, governorateId, minPrice, maxPrice, weekday, minRating, maxKm].where((v) => v != null).length;
 
   Map<String, dynamic> toParams() => {
         'p_q': q.trim().isEmpty ? null : q.trim(),
@@ -50,6 +56,9 @@ class SearchFilters {
         'p_max_price': maxPrice,
         'p_weekday': weekday,
         'p_min_rating': minRating,
+        'p_lat': lat,
+        'p_lng': lng,
+        'p_max_km': maxKm,
       };
 }
 

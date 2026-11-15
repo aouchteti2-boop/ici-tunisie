@@ -7,6 +7,7 @@ import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../geo/geo_picker.dart';
+import '../map/position_picker.dart';
 import '../geo/geo_repo.dart';
 import 'pro_errors.dart';
 import 'pro_screens.dart';
@@ -345,6 +346,18 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           AppField(controller: _desc, label: tr('description'), maxLines: 5),
           AppButton(label: tr('save'), loading: _busy, onPressed: _save),
           const SizedBox(height: 16),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.location_on_outlined, color: AppColors.primary),
+            title: Text(tr('set_position')),
+            subtitle: Text(pro['latitude'] == null ? tr('position_none') : tr('position_set')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const PositionPickerScreen()));
+              _load();
+            },
+          ),
+          const SizedBox(height: 8),
           Text(tr('sensitive_note'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
         ]),
       ),

@@ -13,7 +13,7 @@ class Logo extends StatelessWidget {
           child: const Text('ICI', style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800)),
         ),
         const SizedBox(height: 10),
-        const Text('TUNISIE', style: TextStyle(color: AppColors.dark, fontWeight: FontWeight.w700, letterSpacing: 3)),
+        const Text('TUNISIE', style: TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w700, letterSpacing: 3)),
       ]);
 }
 
