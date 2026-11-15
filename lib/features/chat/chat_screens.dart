@@ -8,6 +8,7 @@ import '../../core/widgets.dart';
 import '../bookings/bookings_common.dart';
 import '../geo/geo_repo.dart';
 import '../requests/requests_common.dart';
+import '../reviews/reviews_common.dart';
 import 'chat_repo.dart';
 
 /// Ouvre la conversation d'une demande avec un professionnel puis affiche le chat.
@@ -97,7 +98,10 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.title.isEmpty ? tr('messages') : widget.title)),
+        appBar: AppBar(
+          title: Text(widget.title.isEmpty ? tr('messages') : widget.title),
+          actions: [IconButton(tooltip: tr('report'), icon: const Icon(Icons.flag_outlined), onPressed: () => showReportDialog(context, type: 'conversation', targetId: widget.conversationId))],
+        ),
         body: SafeArea(
           child: Column(children: [
             Expanded(

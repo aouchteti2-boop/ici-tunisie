@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../catalog/catalog_repo.dart';
 import '../geo/geo_repo.dart';
+import '../reviews/review_screens.dart';
 import '../subscription/payments_screens.dart';
 import '../subscription/subscription_screens.dart';
 import 'price.dart';
@@ -57,6 +58,8 @@ class _ActivityTabState extends State<ActivityTab> {
       _tile(Icons.map_outlined, tr('areas_section'), const ZonesScreen()),
       const SizedBox(height: 8),
       _tile(Icons.badge_outlined, tr('public_profile'), const PublicProfileScreen()),
+      const SizedBox(height: 8),
+      _tile(Icons.star_outline, tr('reviews'), const ProReviewsScreen()),
       const SizedBox(height: 8),
       _tile(Icons.workspace_premium_outlined, tr('subscription'), const SubscriptionScreen()),
       const SizedBox(height: 8),

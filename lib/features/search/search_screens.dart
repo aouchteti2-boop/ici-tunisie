@@ -11,6 +11,7 @@ import '../geo/geo_repo.dart';
 import '../pro/price.dart';
 import '../pro/pro_extras.dart';
 import '../requests/request_wizard.dart';
+import '../reviews/reviews_common.dart';
 import 'favorites_controller.dart';
 import 'pro_profile_screen.dart';
 import 'search_repo.dart';
@@ -344,6 +345,18 @@ class _FiltersSheetState extends State<FiltersSheet> {
               const SizedBox(width: 12),
               Expanded(child: AppField(controller: _max, label: tr('price_max'), keyboard: const TextInputType.numberWithOptions(decimal: true))),
             ]),
+            DropdownButtonFormField<double>(
+              key: ValueKey('rt-${_f.minRating}'),
+              initialValue: _f.minRating,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: tr('min_rating')),
+              items: [
+                DropdownMenuItem<double>(value: null, child: Text(tr('all'))),
+                for (final r in [3.0, 4.0, 4.5]) DropdownMenuItem(value: r, child: Text('$r ★ ${tr('rating_and_up')}')),
+              ],
+              onChanged: (v) => setState(() => _f.minRating = v),
+            ),
+            const SizedBox(height: 14),
             DropdownButtonFormField<int>(
               key: ValueKey('wd-${_f.weekday}'),
               initialValue: _f.weekday,
@@ -404,6 +417,14 @@ class ProCard extends StatelessWidget {
                       future: GeoRepo.placeLabel(pro['governorate_id'] as int?, pro['delegation_id'] as int?),
                       builder: (_, s) => Text(s.data ?? '', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                     ),
+                    if (((pro['rating_count'] as num?) ?? 0) > 0) ...[
+                      const SizedBox(height: 4),
+                      Row(children: [
+                        Stars(value: (pro['rating_avg'] as num).toDouble(), size: 14),
+                        const SizedBox(width: 4),
+                        Text('${pro['rating_avg']} (${pro['rating_count']})', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                      ]),
+                    ],
                     const SizedBox(height: 4),
                     Text(minPrice != null ? formatPrice('from', minPrice) : tr('price_quote'), style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w600)),
                     if (((pro['description'] as String?) ?? '').isNotEmpty) ...[

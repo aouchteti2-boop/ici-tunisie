@@ -7,6 +7,9 @@ import '../../core/widgets.dart';
 import '../chat/chat_screens.dart';
 import '../geo/geo_repo.dart';
 import '../pro/price.dart';
+import '../reviews/dispute_screens.dart';
+import '../reviews/review_screens.dart';
+import '../reviews/reviews_common.dart';
 import '../requests/client_requests.dart';
 import '../requests/pro_requests.dart';
 import '../requests/requests_common.dart';
@@ -157,6 +160,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   final String _uid = supabase.auth.currentUser!.id;
   DbRow? _b;
   DbRow? _private;
+  DbRow? _review;
   List<DbRow> _history = [];
   String _proName = '';
   String _place = '';
@@ -177,6 +181,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
           .eq('id', widget.bookingId)
           .single();
       final priv = await supabase.from('request_private').select().eq('request_id', b['request_id']).maybeSingle();
+      final review = await supabase.from('reviews').select('id, rating').eq('booking_id', widget.bookingId).maybeSingle();
       final hist = await supabase.from('booking_status_history').select().eq('booking_id', widget.bookingId).order('changed_at');
       final names = await proNames([b['professional_id'] as String]);
       final req = Map<String, dynamic>.from(b['requests'] as Map);
@@ -185,6 +190,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
       setState(() {
         _b = b;
         _private = priv;
+        _review = review;
         _history = List<DbRow>.from(hist);
         _proName = names[b['professional_id']] ?? '';
         _place = place;
@@ -271,6 +277,30 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
               label: tr('write_message'),
               secondary: true,
               onPressed: () => openChat(context, b['request_id'] as String, b['professional_id'] as String, isPro ? tr('client') : (_proName.isEmpty ? tr('professional') : _proName)),
+            ),
+          ],
+          if (isClient && const ['completed', 'payment_pending', 'paid'].contains(status)) ...[
+            const SizedBox(height: 10),
+            if (_review == null)
+              AppButton(
+                label: tr('rate_service'),
+                onPressed: () async {
+                  final done = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ReviewFormScreen(bookingId: widget.bookingId, proName: _proName.isEmpty ? tr('professional') : _proName)));
+                  if (done == true) _load();
+                },
+              )
+            else
+              Row(children: [Text('${tr('your_rating')} : '), Stars(value: (_review!['rating'] as num).toDouble(), size: 20)]),
+          ],
+          if (const ['in_progress', 'awaiting_confirmation', 'completed', 'payment_pending', 'paid', 'disputed'].contains(status)) ...[
+            const SizedBox(height: 10),
+            AppButton(
+              label: status == 'disputed' ? tr('view_dispute') : tr('report_problem'),
+              secondary: true,
+              onPressed: () async {
+                await Navigator.push(context, MaterialPageRoute(builder: (_) => DisputeScreen(bookingId: widget.bookingId)));
+                _load();
+              },
             ),
           ],
           sectionTitle(context, tr('history')),

@@ -10,6 +10,7 @@ import '../geo/geo_repo.dart';
 import '../pro/price.dart';
 import '../pro/pro_extras.dart';
 import '../requests/request_wizard.dart';
+import '../reviews/reviews_common.dart';
 import 'favorites_controller.dart';
 import 'search_repo.dart';
 
@@ -28,6 +29,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
   List<DbRow> _rules = [];
   List<DbRow> _photos = [];
   List<DbRow> _cats = [];
+  List<DbRow> _reviews = [];
   String _place = '';
   bool _loading = true;
   bool _failed = false;
@@ -53,6 +55,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
           .eq('user_id', widget.proId);
       final rules = await supabase.from('availability_rules').select().eq('user_id', widget.proId).order('weekday').order('start_time');
       final photos = await supabase.from('portfolio_items').select().eq('user_id', widget.proId).order('created_at', ascending: false);
+      final reviews = await supabase.from('reviews').select('rating, comment, reply, created_at').eq('professional_id', widget.proId).eq('is_hidden', false).order('created_at', ascending: false).limit(10);
       final sel = await supabase.from('professional_categories').select('category_id').eq('user_id', widget.proId);
       final ids = {for (final r in sel) r['category_id'] as String};
       final cats = (await CatalogRepo.categories()).where((c) => ids.contains(c['id'])).toList();
@@ -66,6 +69,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
         _rules = List<DbRow>.from(rules);
         _photos = List<DbRow>.from(photos);
         _cats = cats;
+        _reviews = List<DbRow>.from(reviews);
         _place = place;
         _loading = false;
         _failed = false;
@@ -113,6 +117,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
     return Scaffold(
       appBar: AppBar(
         actions: [
+          IconButton(tooltip: tr('report'), icon: const Icon(Icons.flag_outlined), onPressed: () => showReportDialog(context, type: 'professional', targetId: widget.proId)),
           AnimatedBuilder(
             animation: FavoritesController.i,
             builder: (_, __) {
@@ -151,6 +156,12 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text((pro['business_name'] as String?) ?? '', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
                 if (_place.isNotEmpty) Text(_place, style: const TextStyle(color: AppColors.textSecondary)),
+                if (((pro['rating_count'] as num?) ?? 0) > 0)
+                  Row(children: [
+                    Stars(value: (pro['rating_avg'] as num).toDouble()),
+                    const SizedBox(width: 6),
+                    Text('${pro['rating_avg']} (${pro['rating_count']})', style: const TextStyle(color: AppColors.textSecondary)),
+                  ]),
               ]),
             ),
           ]),
@@ -209,7 +220,22 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             ),
           ],
           _section(tr('reviews')),
-          Text(tr('no_reviews'), style: const TextStyle(color: AppColors.textSecondary)),
+          if (_reviews.isEmpty) Text(tr('no_reviews'), style: const TextStyle(color: AppColors.textSecondary)),
+          for (final r in _reviews)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE3E8EF))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Stars(value: (r['rating'] as num).toDouble(), size: 15),
+                  const Spacer(),
+                  Text((r['created_at'] as String).substring(0, 10), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                ]),
+                if (((r['comment'] as String?) ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(r['comment'] as String)),
+                if (((r['reply'] as String?) ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${tr('pro_reply')} : ${r['reply']}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 13))),
+              ]),
+            ),
           const SizedBox(height: 24),
         ]),
       ),

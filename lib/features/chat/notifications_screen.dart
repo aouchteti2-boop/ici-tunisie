@@ -8,6 +8,7 @@ import '../bookings/bookings_common.dart';
 import '../requests/client_requests.dart';
 import '../requests/pro_requests.dart';
 import '../requests/requests_common.dart';
+import '../reviews/review_screens.dart';
 import '../subscription/subscription_screens.dart';
 import 'chat_screens.dart';
 
@@ -57,6 +58,10 @@ IconData _icon(String kind) {
     case 'subscription_expiring':
     case 'subscription_expired':
       return Icons.workspace_premium_outlined;
+    case 'review_received':
+      return Icons.star_outline;
+    case 'dispute_resolved':
+      return Icons.gavel_outlined;
     default:
       return Icons.inbox_outlined;
   }
@@ -98,6 +103,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         break;
       case 'offer_received':
         page = RequestDetailScreen(requestId: data['request_id'] as String);
+        break;
+      case 'review_received':
+        page = const ProReviewsScreen();
+        break;
+      case 'dispute_resolved':
+        page = BookingDetailScreen(bookingId: data['booking_id'] as String);
         break;
       case 'booking_created':
       case 'booking_status':
