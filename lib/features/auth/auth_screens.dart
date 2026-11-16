@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/brand.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
 import '../../core/widgets.dart';
@@ -37,41 +39,130 @@ class LanguageScreen extends StatelessWidget {
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
-  Widget build(BuildContext context) => const Scaffold(backgroundColor: Colors.white, body: Center(child: Logo(size: 120)));
+  Widget build(BuildContext context) => const Scaffold(
+        backgroundColor: Colors.white,
+        body: Stack(children: [
+          Center(child: Padding(padding: EdgeInsets.only(bottom: 80), child: Logo(size: 120))),
+          Positioned(left: 0, right: 0, bottom: 0, child: RedWave(height: 170)),
+        ]),
+      );
 }
 
 // C03 — Bienvenue
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  onPressed: () => L10n.i.set(L10n.i.locale.languageCode == 'ar' ? 'fr' : 'ar'),
-                  child: Text(L10n.i.locale.languageCode == 'ar' ? 'Français' : 'العربية'),
-                ),
+  Widget build(BuildContext context) {
+    final title = Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900, height: 1.15);
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: () => L10n.i.set(L10n.i.locale.languageCode == 'ar' ? 'fr' : 'ar'),
+                child: Text(L10n.i.locale.languageCode == 'ar' ? 'Français' : 'العربية'),
               ),
-              const Spacer(),
-              const Center(child: Logo()),
-              const SizedBox(height: 32),
-              Text(tr('welcome_title'),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
-              const SizedBox(height: 8),
-              Text(tr('welcome_sub'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
-              const Spacer(),
-              AppButton(label: tr('login'), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen()))),
-              const SizedBox(height: 12),
-              AppButton(label: tr('register'), secondary: true, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen()))),
-            ]),
-          ),
+            ),
+            FadeSlideIn(child: Text(tr('welcome_on'), style: title?.copyWith(color: AppColors.text))),
+            FadeSlideIn(delayMs: 120, child: Text('ICI TUNISIE !', style: title?.copyWith(color: AppColors.primary))),
+            const SizedBox(height: 10),
+            FadeSlideIn(
+              delayMs: 220,
+              child: Text(tr('welcome_title'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 16, height: 1.4)),
+            ),
+            const Expanded(child: Center(child: _WelcomeArt())),
+            AppButton(label: tr('login'), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen()))),
+            const SizedBox(height: 12),
+            AppButton(label: tr('register'), secondary: true, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen()))),
+          ]),
         ),
-      );
+      ),
+    );
+  }
+}
+
+/// Illustration animée : un téléphone avec le pin ICI qui flotte au-dessus d'une carte.
+class _WelcomeArt extends StatefulWidget {
+  const _WelcomeArt();
+  @override
+  State<_WelcomeArt> createState() => _WelcomeArtState();
+}
+
+class _WelcomeArtState extends State<_WelcomeArt> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final s = (box.maxHeight * 0.9).clamp(160.0, 300.0);
+        return AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final v = Curves.easeInOut.transform(_c.value);
+            return SizedBox(
+              width: s,
+              height: s,
+              child: Stack(alignment: Alignment.center, children: [
+                Container(width: s * 0.95, height: s * 0.95, decoration: const BoxDecoration(color: AppColors.soft, shape: BoxShape.circle)),
+                Positioned(
+                  bottom: s * 0.08,
+                  child: Container(
+                    width: s * 0.46,
+                    height: s * 0.78,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(s * 0.07),
+                      border: Border.all(color: AppColors.text, width: s * 0.025),
+                      boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 20, offset: Offset(0, 10))],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(s * 0.05),
+                      child: CustomPaint(painter: _MiniMapPainter()),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: s * 0.08 - v * s * 0.05,
+                  child: IciMark(size: s * 0.34),
+                ),
+                Positioned(
+                  top: s * 0.42,
+                  child: Opacity(
+                    opacity: 0.18 * (1 - v * 0.5),
+                    child: Container(width: s * 0.16 * (1 - v * 0.3), height: s * 0.03, decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(s))),
+                  ),
+                ),
+              ]),
+            );
+          },
+        );
+      });
+}
+
+class _MiniMapPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    canvas.drawRect(Offset.zero & s, Paint()..color = const Color(0xFFF2F2F2));
+    final road = Paint()
+      ..color = Colors.white
+      ..strokeWidth = s.width * 0.08;
+    canvas.drawLine(Offset(0, s.height * 0.3), Offset(s.width, s.height * 0.45), road);
+    canvas.drawLine(Offset(s.width * 0.35, 0), Offset(s.width * 0.55, s.height), road);
+    canvas.drawLine(Offset(0, s.height * 0.75), Offset(s.width, s.height * 0.68), road);
+    canvas.drawRect(Rect.fromLTWH(s.width * 0.62, s.height * 0.08, s.width * 0.3, s.height * 0.16), Paint()..color = const Color(0xFFDDEFD9));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 // C04 — Connexion

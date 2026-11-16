@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
+import '../../core/motion.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -342,9 +343,26 @@ class RequestSentScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Icon(Icons.check_circle, size: 80, color: AppColors.green),
-              const SizedBox(height: 16),
-              Text(tr('request_sent'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
+              Center(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 700),
+                  curve: Curves.elasticOut,
+                  builder: (context, v, child) => Transform.scale(scale: v, child: child),
+                  child: Container(
+                    width: 110,
+                    height: 110,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                      boxShadow: [BoxShadow(color: Color(0x55E3141B), blurRadius: 30, offset: Offset(0, 12))],
+                    ),
+                    child: const Icon(Icons.check_rounded, size: 70, color: Colors.white),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              FadeSlideIn(delayMs: 200, child: Text(tr('request_sent'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900))),
               const SizedBox(height: 8),
               Text('${tr('request_number')} : $number', textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
               const SizedBox(height: 8),

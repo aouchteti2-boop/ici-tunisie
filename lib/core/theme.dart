@@ -1,27 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Style « noir et blanc » minimaliste (inspiré des apps de mobilité) :
-/// fond blanc, texte et boutons noirs, gris clairs pour les champs et les puces, une seule couleur d'accent (vert) pour les succès.
+/// Identité ICI TUNISIE : rouge et blanc. Le rouge sert aux actions principales, le reste reste sobre (blanc, gris, noir).
 class AppColors {
-  static const primary = Color(0xFF000000); // noir : boutons, liens, éléments actifs
-  static const dark = Color(0xFF000000); // titres
-  static const green = Color(0xFF06C167); // succès / prix / disponible
-  static const gold = Color(0xFF000000); // étoiles (noires, comme le reste)
-  static const goldDark = Color(0xFF000000);
-  static const bg = Color(0xFFFFFFFF); // blanc
-  static const surface = Color(0xFFF3F3F3); // gris très clair : champs, puces, cartes
-  static const text = Color(0xFF000000);
-  static const textSecondary = Color(0xFF5E5E5E);
-  static const border = Color(0xFFE2E2E2);
-  static const error = Color(0xFFE11900);
-  static const warning = Color(0xFFFFC043);
+  static const primary = Color(0xFFE3141B); // rouge ICI
+  static const dark = Color(0xFFB30F15); // rouge foncé (appui, dégradés)
+  static const soft = Color(0xFFFDECEC); // rouge très clair (fonds d'icônes)
+  static const green = Color(0xFF16A34A); // succès / disponible
+  static const gold = Color(0xFFF5A623); // étoiles
+  static const goldDark = Color(0xFFB45309);
+  static const bg = Color(0xFFFFFFFF);
+  static const surface = Color(0xFFF4F4F5); // champs, puces
+  static const text = Color(0xFF1A1A1A);
+  static const textSecondary = Color(0xFF6B6B6B);
+  static const border = Color(0xFFECECEC);
+  static const error = Color(0xFFD32F2F);
+  static const warning = Color(0xFFF59E0B);
 }
 
 /// Cairo pour l'arabe, Inter pour le français.
 ThemeData buildTheme(Locale locale) {
   final base = locale.languageCode == 'ar' ? GoogleFonts.cairoTextTheme() : GoogleFonts.interTextTheme();
-  final radius = BorderRadius.circular(8);
+  final radius = BorderRadius.circular(14);
+  final pill = BorderRadius.circular(30);
   final noBorder = OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none);
   const bold = TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.1);
   return ThemeData(
@@ -35,11 +36,6 @@ ThemeData buildTheme(Locale locale) {
       error: AppColors.error,
     ),
     scaffoldBackgroundColor: AppColors.bg,
-    // Transitions fluides entre les écrans (glissement), identiques sur Android et iPhone
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-    }),
     splashFactory: InkSparkle.splashFactory,
     textTheme: base.apply(bodyColor: AppColors.text, displayColor: AppColors.text).copyWith(
           titleLarge: base.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: AppColors.text),
@@ -59,10 +55,10 @@ ThemeData buildTheme(Locale locale) {
       fillColor: AppColors.surface,
       border: noBorder,
       enabledBorder: noBorder,
-      focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: AppColors.primary, width: 2)),
+      focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: AppColors.primary, width: 1.6)),
       errorBorder: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: AppColors.error, width: 1.5)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      prefixIconColor: AppColors.text,
+      prefixIconColor: AppColors.textSecondary,
       hintStyle: const TextStyle(color: AppColors.textSecondary),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -72,25 +68,26 @@ ThemeData buildTheme(Locale locale) {
         disabledBackgroundColor: AppColors.border,
         disabledForegroundColor: AppColors.textSecondary,
         textStyle: bold,
-        shape: RoundedRectangleBorder(borderRadius: radius),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: pill),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.text,
-        backgroundColor: AppColors.surface,
-        side: BorderSide.none,
+        backgroundColor: Colors.white,
+        side: const BorderSide(color: AppColors.text, width: 1.4),
         textStyle: bold,
-        shape: RoundedRectangleBorder(borderRadius: radius),
+        shape: RoundedRectangleBorder(borderRadius: pill),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: AppColors.text, textStyle: const TextStyle(fontWeight: FontWeight.w700)),
+      style: TextButton.styleFrom(foregroundColor: AppColors.primary, textStyle: const TextStyle(fontWeight: FontWeight.w700)),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.surface,
-      selectedColor: const Color(0xFFD6D6D6),
-      checkmarkColor: AppColors.text,
+      selectedColor: AppColors.soft,
+      checkmarkColor: AppColors.primary,
       labelStyle: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
       side: BorderSide.none,
       shape: const StadiumBorder(),
@@ -98,25 +95,25 @@ ThemeData buildTheme(Locale locale) {
     cardTheme: CardThemeData(
       color: Colors.white,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AppColors.border)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.border)),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.white,
-      indicatorColor: AppColors.surface,
+      indicatorColor: AppColors.soft,
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-            color: s.contains(WidgetState.selected) ? AppColors.text : AppColors.textSecondary,
+            color: s.contains(WidgetState.selected) ? AppColors.primary : AppColors.textSecondary,
           )),
       labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
             fontSize: 12,
             fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-            color: s.contains(WidgetState.selected) ? AppColors.text : AppColors.textSecondary,
+            color: s.contains(WidgetState.selected) ? AppColors.primary : AppColors.textSecondary,
           )),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
     progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.primary),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: AppColors.primary,
+      backgroundColor: AppColors.text,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: radius),
     ),

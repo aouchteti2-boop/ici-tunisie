@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/brand.dart';
 import '../../core/config.dart';
+import '../../core/motion.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
@@ -139,36 +141,77 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: AppButton(label: tr('request_quote'), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: [pro])))),
+          child: AppButton(label: tr('request_quote'), icon: Icons.send_rounded, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: [pro])))),
         ),
       ),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(20), children: [
-          Row(children: [
-            CircleAvatar(
-              radius: 38,
-              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-              backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
-              child: photo == null ? const Icon(Icons.person, size: 36, color: AppColors.primary) : null,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text((pro['business_name'] as String?) ?? '', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
-                if (_place.isNotEmpty) Text(_place, style: const TextStyle(color: AppColors.textSecondary)),
-                if (((pro['rating_count'] as num?) ?? 0) > 0)
-                  Row(children: [
-                    Stars(value: (pro['rating_avg'] as num).toDouble()),
-                    const SizedBox(width: 6),
-                    Text('${pro['rating_avg']} (${pro['rating_count']})', style: const TextStyle(color: AppColors.textSecondary)),
-                  ]),
+          FadeSlideIn(
+            child: SizedBox(
+              height: 230,
+              child: Stack(clipBehavior: Clip.none, children: [
+                // Couverture : première photo du portfolio, sinon dégradé rouge
+                Positioned.fill(
+                  bottom: 50,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: _photos.isNotEmpty
+                        ? Image.network(publicPhotoUrl(_photos.first['storage_path'] as String), fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) => const _CoverFallback())
+                        : const _CoverFallback(),
+                  ),
+                ),
+                PositionedDirectional(
+                  start: 16,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 12)]),
+                    child: CircleAvatar(
+                      radius: 46,
+                      backgroundColor: AppColors.soft,
+                      backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
+                      child: photo == null ? const Icon(Icons.person, size: 44, color: AppColors.primary) : null,
+                    ),
+                  ),
+                ),
               ]),
             ),
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            Flexible(
+              child: Text((pro['business_name'] as String?) ?? '', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+            ),
+            const SizedBox(width: 6),
+            Tooltip(message: tr('verified'), child: const Icon(Icons.verified, color: Color(0xFF1D9BF0), size: 24)),
           ]),
+          if (_cats.isNotEmpty) Text(_cats.map(nameOf).join(' · '), style: const TextStyle(color: AppColors.textSecondary, fontSize: 15)),
+          if (_place.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(children: [
+                const Icon(Icons.place_outlined, size: 16, color: AppColors.textSecondary),
+                const SizedBox(width: 4),
+                Expanded(child: Text(_place, style: const TextStyle(color: AppColors.textSecondary))),
+              ]),
+            ),
+          if (((pro['rating_count'] as num?) ?? 0) > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(children: [
+                const Icon(Icons.star_rounded, color: AppColors.gold, size: 22),
+                const SizedBox(width: 4),
+                Text('${pro['rating_avg']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const SizedBox(width: 4),
+                Text('(${pro['rating_count']} ${tr('reviews_word')})', style: const TextStyle(color: AppColors.textSecondary)),
+              ]),
+            ),
           if (_cats.isNotEmpty) ...[
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [for (final c in _cats) Chip(label: Text(nameOf(c)))]),
           ],
+
           if (desc.isNotEmpty) ...[_section(tr('about')), Text(desc)],
           _section(tr('services')),
           if (_services.isEmpty) Text(tr('no_services_public'), style: const TextStyle(color: AppColors.textSecondary)),
@@ -241,4 +284,18 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
       ),
     );
   }
+}
+
+/// Couverture quand le professionnel n'a pas encore de photo : dégradé rouge avec le symbole ICI.
+class _CoverFallback extends StatelessWidget {
+  const _CoverFallback();
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(colors: [AppColors.primary, AppColors.dark], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        ),
+        alignment: AlignmentDirectional.centerEnd,
+        padding: const EdgeInsetsDirectional.only(end: 24),
+        child: Opacity(opacity: 0.25, child: IciMark(size: 120, color: Colors.white)),
+      );
 }

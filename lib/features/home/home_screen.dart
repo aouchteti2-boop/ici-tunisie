@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/brand.dart';
 import '../../core/config.dart';
 import '../../core/category_visual.dart';
 import '../../core/l10n.dart';
@@ -157,11 +158,21 @@ class _HomeTab extends StatelessWidget {
       TextField(
         readOnly: true,
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
-        decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: tr('search_category')),
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          hintText: tr('search_category'),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+        ),
       ),
-      const SizedBox(height: 20),
-      Text(tr('categories'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 12),
+      const SizedBox(height: 16),
+      FadeSlideIn(child: _PromoBanner(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())))),
+      const SizedBox(height: 22),
+      Row(children: [
+        Expanded(child: Text(tr('categories'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+        TextButton(onPressed: onOpenCategories, child: Text('${tr('see_all')} ›')),
+      ]),
+      const SizedBox(height: 4),
       FutureBuilder<List<DbRow>>(
         future: CatalogRepo.categories(),
         builder: (_, snap) {
@@ -202,7 +213,7 @@ class _HomeTab extends StatelessWidget {
           });
         },
       ),
-      TextButton(onPressed: onOpenCategories, child: Text('${tr('categories')} →')),
+      const SizedBox(height: 8),
     ]);
   }
 }
@@ -252,6 +263,8 @@ class _ProfileTabState extends State<_ProfileTab> {
 
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(24), children: [
+        _ProfileHeader(profile: widget.profile),
+        const SizedBox(height: 20),
         Form(
           key: _form,
           child: Column(children: [
@@ -288,4 +301,89 @@ class _ProfileTabState extends State<_ProfileTab> {
         const SizedBox(height: 12),
         AppButton(label: tr('logout'), secondary: true, onPressed: () => supabase.auth.signOut()),
       ]);
+}
+
+/// Bannière rouge de l'accueil (style ICI) : message + flèche.
+class _PromoBanner extends StatelessWidget {
+  final VoidCallback onTap;
+  const _PromoBanner({required this.onTap});
+  @override
+  Widget build(BuildContext context) => Pressable(
+        child: GestureDetector(
+          onTap: () {
+            tapFeedback();
+            onTap();
+          },
+          child: Container(
+            height: 150,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(colors: [AppColors.primary, AppColors.dark], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              boxShadow: const [BoxShadow(color: Color(0x40E3141B), blurRadius: 18, offset: Offset(0, 8))],
+            ),
+            child: Stack(children: [
+              PositionedDirectional(
+                end: -10,
+                top: -6,
+                child: Opacity(opacity: 0.18, child: IciMark(size: 150, color: Colors.white)),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr('promo_title'), style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, height: 1.15)),
+                  const SizedBox(height: 6),
+                  Text(tr('promo_sub'), style: const TextStyle(color: Colors.white70, fontSize: 14)),
+                  const Spacer(),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                    child: const Icon(Icons.arrow_forward_rounded, color: AppColors.primary),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+class _ProfileHeader extends StatelessWidget {
+  final Map<String, dynamic> profile;
+  const _ProfileHeader({required this.profile});
+  @override
+  Widget build(BuildContext context) {
+    final name = '${profile['first_name'] ?? ''} ${profile['last_name'] ?? ''}'.trim();
+    final initials = name.isEmpty ? '?' : name.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w.characters.first.toUpperCase()).join();
+    final isPro = profile['role'] == 'professional';
+    return FadeSlideIn(
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: const LinearGradient(colors: [AppColors.primary, AppColors.dark], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        ),
+        child: Row(children: [
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            child: CircleAvatar(
+              radius: 30,
+              backgroundColor: AppColors.soft,
+              child: Text(initials, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900, fontSize: 20)),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name.isEmpty ? tr('profile') : name, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(isPro ? tr('role_pro') : tr('role_client'), style: const TextStyle(color: Colors.white70)),
+            ]),
+          ),
+          const IciMark(size: 34, color: Colors.white),
+        ]),
+      ),
+    );
+  }
 }

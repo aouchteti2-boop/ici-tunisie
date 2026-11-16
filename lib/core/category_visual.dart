@@ -22,7 +22,7 @@ class CategoryVisual extends StatelessWidget {
     final fallback = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(radius)),
+      decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(radius)),
       child: Icon(iconFor(category['icon'] as String?), color: AppColors.primary, size: size * 0.5),
     );
     if (url == null) return fallback;

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'brand.dart';
+import 'l10n.dart';
 import 'motion.dart';
 import 'theme.dart';
 
@@ -62,7 +64,7 @@ class _LogoState extends State<Logo> with TickerProviderStateMixin {
                 bottom: s * 0.04,
                 child: Transform.translate(
                   offset: Offset(0, -(1 - drop) * s * 1.3 - lift),
-                  child: Icon(Icons.location_on, size: s, color: AppColors.primary),
+                  child: IciMark(size: s),
                 ),
               ),
             ]),
@@ -71,12 +73,12 @@ class _LogoState extends State<Logo> with TickerProviderStateMixin {
             scale: 0.6 + 0.4 * word,
             child: Opacity(
               opacity: word.clamp(0.0, 1.0),
-              child: Text('ICI', style: TextStyle(color: AppColors.text, fontSize: s * 0.44, fontWeight: FontWeight.w900, letterSpacing: s * 0.03, height: 1.05)),
+              child: Text('ICI TUNISIE', style: TextStyle(color: AppColors.text, fontSize: s * 0.36, fontWeight: FontWeight.w900, letterSpacing: -0.5, height: 1.15)),
             ),
           ),
           Opacity(
             opacity: _sub.value.clamp(0.0, 1.0),
-            child: Text('TUNISIE', style: TextStyle(color: AppColors.textSecondary, fontSize: s * 0.13, fontWeight: FontWeight.w700, letterSpacing: s * 0.07)),
+            child: Text(tr('tagline'), style: TextStyle(color: AppColors.textSecondary, fontSize: s * 0.14, fontWeight: FontWeight.w500)),
           ),
         ]);
       },
@@ -93,11 +95,11 @@ class LogoMark extends StatelessWidget {
         duration: const Duration(milliseconds: 900),
         curve: Curves.bounceOut,
         builder: (context, v, child) => Row(mainAxisSize: MainAxisSize.min, children: [
-          Transform.translate(offset: Offset(0, -(1 - v) * 24), child: const Icon(Icons.location_on, size: 28, color: AppColors.primary)),
-          const SizedBox(width: 2),
+          Transform.translate(offset: Offset(0, -(1 - v) * 24), child: const IciMark(size: 32)),
+          const SizedBox(width: 6),
           Opacity(
             opacity: v.clamp(0.0, 1.0),
-            child: const Text('ICI', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 1, color: AppColors.text)),
+            child: const Text('ICI TUNISIE', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -0.3, color: AppColors.text)),
           ),
         ]),
       );
