@@ -28,6 +28,8 @@ const TEXTS: Record<string, [string, string]> = {
   pro_correction_requested: ["Votre dossier doit être corrigé", "ملفك يحتاج إلى تصحيح"],
   pro_rejected: ["Votre dossier n'a pas été accepté", "لم يتم قبول ملفك"],
   pro_suspended: ["Votre compte professionnel est suspendu", "تم إيقاف حسابك المهني"],
+  cbooking_new: ["Nouvelle réservation dans votre commerce 📅", "حجز جديد في محلك 📅"],
+  cbooking_status: ["Votre réservation a été mise à jour", "تم تحديث حجزك"],
 };
 
 function textFor(kind: string, lang: Lang): string {

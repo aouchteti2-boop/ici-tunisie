@@ -22,6 +22,15 @@ Future<void> openDirections(BuildContext context, num? lat, num? lng) async {
   if (!ok && context.mounted) showMsg(context, tr('error_generic'), error: true);
 }
 
+/// Écrire au commerce sur WhatsApp (commande, question…), gratuit.
+Future<void> openWhatsApp(BuildContext context, String? phone) async {
+  if (phone == null || phone.isEmpty) return;
+  tapFeedback();
+  final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+  final ok = await launchUrl(Uri.parse('https://wa.me/$digits'), mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) showMsg(context, tr('error_generic'), error: true);
+}
+
 /// Pastille « Ouvert » / « Fermé ».
 class OpenBadge extends StatelessWidget {
   final bool open;
@@ -64,6 +73,19 @@ class CommerceActions extends StatelessWidget {
             ),
           ),
         ),
+      if (phone != null && phone.isNotEmpty && !compact) ...[
+        const SizedBox(width: 8),
+        SizedBox(
+          height: h,
+          width: h,
+          child: IconButton.filled(
+            tooltip: 'WhatsApp',
+            style: IconButton.styleFrom(backgroundColor: const Color(0xFF25D366), foregroundColor: Colors.white),
+            onPressed: () => openWhatsApp(context, phone),
+            icon: const Icon(Icons.chat_rounded),
+          ),
+        ),
+      ],
       if (phone != null && phone.isNotEmpty && exact) const SizedBox(width: 8),
       if (exact)
         Expanded(

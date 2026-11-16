@@ -11,6 +11,7 @@ import '../requests/pro_requests.dart';
 import '../requests/requests_common.dart';
 import '../reviews/review_screens.dart';
 import '../subscription/subscription_screens.dart';
+import '../commerce/commerce_bookings.dart' show CommerceBookingsScreen;
 import 'chat_screens.dart';
 
 Stream<List<Map<String, dynamic>>> _notifStream() => supabase
@@ -91,6 +92,9 @@ IconData notificationIcon(String kind) {
       return Icons.gavel_outlined;
     case 'pro_approved':
       return Icons.verified_outlined;
+    case 'cbooking_new':
+    case 'cbooking_status':
+      return Icons.event_available_rounded;
     case 'pro_correction_requested':
     case 'pro_rejected':
     case 'pro_suspended':
@@ -104,6 +108,7 @@ String notificationText(Map<String, dynamic> n) {
   final kind = n['kind'] as String;
   final data = n['data'] is Map ? Map<String, dynamic>.from(n['data'] as Map) : <String, dynamic>{};
   if (kind == 'booking_status') return '${tr('n_booking_status')} ${tr('bs_${data['status']}')}';
+  if (kind == 'cbooking_status') return '${tr('n_cbooking_status')} ${tr('cbs_${data['status']}')}';
   final note = data['note'];
   if (kind.startsWith('pro_') && note is String && note.isNotEmpty) return '${tr('n_$kind')} : $note';
   return tr('n_$kind');
@@ -210,6 +215,10 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
     case 'pro_rejected':
     case 'pro_suspended':
       page = const DossierScreen();
+      break;
+    case 'cbooking_new':
+    case 'cbooking_status':
+      page = CommerceBookingsScreen(asCommerce: data['role'] == 'commerce');
       break;
     case 'message':
       page = ChatScreen(conversationId: data['conversation_id'] as String, title: '');

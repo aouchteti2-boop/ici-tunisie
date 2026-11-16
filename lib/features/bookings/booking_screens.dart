@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../commerce/commerce_bookings.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
@@ -25,29 +26,52 @@ class RequestsHub extends StatefulWidget {
 
 class _RequestsHubState extends State<RequestsHub> {
   int _section = 0;
+  bool _isCommerce = false;
 
   @override
-  Widget build(BuildContext context) => Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<int>(
-              segments: [
-                ButtonSegment(value: 0, label: Text(tr('seg_requests'))),
-                ButtonSegment(value: 1, label: Text(tr('seg_bookings'))),
-              ],
-              selected: {_section},
-              onSelectionChanged: (s) => setState(() => _section = s.first),
-            ),
+  void initState() {
+    super.initState();
+    if (widget.pro) _checkKind();
+  }
+
+  Future<void> _checkKind() async {
+    try {
+      final p = await supabase.from('professional_profiles').select('account_kind').eq('user_id', supabase.auth.currentUser!.id).maybeSingle();
+      if (mounted && p?['account_kind'] == 'commerce') setState(() => _isCommerce = true);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Commerçant : pas de devis, seulement les réservations de son commerce
+    if (widget.pro && _isCommerce) return const CommerceBookingsList(asCommerce: true);
+    final segments = [
+      ButtonSegment(value: 0, label: Text(tr('seg_requests'))),
+      ButtonSegment(value: 1, label: Text(tr('seg_bookings'))),
+      if (!widget.pro) ButtonSegment(value: 2, label: Text(tr('seg_shops'))),
+    ];
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<int>(
+            segments: segments,
+            selected: {_section},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setState(() => _section = s.first),
           ),
         ),
-        Expanded(
-          child: _section == 0
-              ? (widget.pro ? const ProRequestsTab() : const RequestsTab())
-              : BookingsList(key: ValueKey('b-${widget.pro}'), pro: widget.pro),
-        ),
-      ]);
+      ),
+      Expanded(
+        child: _section == 0
+            ? (widget.pro ? const ProRequestsTab() : const RequestsTab())
+            : _section == 1
+                ? BookingsList(key: ValueKey('b-${widget.pro}'), pro: widget.pro)
+                : const CommerceBookingsList(asCommerce: false),
+      ),
+    ]);
+  }
 }
 
 // C34 / P15 — Mes réservations

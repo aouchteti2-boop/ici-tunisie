@@ -12,6 +12,7 @@ import '../catalog/catalog_repo.dart';
 import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
 import '../subscription/subscription_screens.dart';
+import '../commerce/commerce_bookings.dart' show CommerceBookingsScreen, BookingSettingsScreen;
 import '../map/position_picker.dart' show PositionPickerScreen;
 import 'pro_activity.dart' show AvailabilityScreen;
 import 'pro_extras.dart' show publicPhotoUrl, PortfolioScreen;
@@ -183,6 +184,12 @@ class _ProHomeTabState extends State<ProHomeTab> {
             _tile(emoji: '📸', value: '', label: tr('my_photos'), hot: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PortfolioScreen()))),
             const SizedBox(width: 10),
             _tile(emoji: '📍', value: '', label: tr('my_position'), hot: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PositionPickerScreen()))),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            _tile(emoji: '📅', value: '', label: tr('cb_my_shop'), hot: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CommerceBookingsScreen(asCommerce: true)))),
+            const SizedBox(width: 10),
+            _tile(emoji: '⚙️', value: '', label: tr('cb_settings'), hot: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BookingSettingsScreen()))),
           ]),
           const SizedBox(height: 12),
           const SubscriptionBanner(),

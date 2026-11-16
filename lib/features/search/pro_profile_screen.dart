@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/brand.dart';
 import '../../core/config.dart';
 import '../../core/contact.dart';
+import '../commerce/commerce_bookings.dart';
 import '../../core/motion.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
@@ -143,7 +144,24 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
           child: pro['account_kind'] == 'commerce'
-              ? CommerceActions(pro: pro)
+              ? FutureBuilder<dynamic>(
+                  future: supabase.rpc('commerce_booking_info', params: {'p_commerce': widget.proId}),
+                  builder: (context, snap) {
+                    final info = snap.data;
+                    final accepts = info is Map && info['accepts'] == true;
+                    return Column(mainAxisSize: MainAxisSize.min, children: [
+                      if (accepts) ...[
+                        AppButton(
+                          label: tr('book_title'),
+                          icon: Icons.event_available_rounded,
+                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CommerceBookingScreen(pro: pro))),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      CommerceActions(pro: pro),
+                    ]);
+                  },
+                )
               : AppButton(label: tr('request_quote'), icon: Icons.send_rounded, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: [pro])))),
         ),
       ),
