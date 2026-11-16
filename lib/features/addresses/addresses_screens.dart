@@ -91,7 +91,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                         return Card(
                           elevation: 0,
                           color: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE3E8EF))),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
                           child: ListTile(
                             title: Row(children: [
                               Flexible(child: Text((a['label'] as String).isEmpty ? place : a['label'] as String, style: const TextStyle(fontWeight: FontWeight.w600))),

@@ -174,6 +174,10 @@
   .sub-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; }
   .sub-list li:nth-child(odd) { background: #FAFBFC; }
   .muted { color: var(--muted); }
+  .cat-row { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .cat-photo { width: 120px; height: 120px; border-radius: 14px; object-fit: cover; background: var(--grey-soft); flex-shrink: 0;
+               display: grid; place-items: center; color: var(--muted); font-size: 12px; text-align: center; }
+  .cat-photo svg { width: 34px; height: 34px; }
   .lang-btn { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; cursor: pointer; font-weight: 700; }
 
   #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: 8px; align-items: center; }
@@ -306,6 +310,7 @@ const T = {
     t_review: 'Avis', t_conversation: 'Conversation', t_professional: 'Professionnel', reported_by: 'Signalé par',
     hide_review: 'Masquer l’avis', show_review: 'Afficher l’avis', see_messages: 'Voir les messages', open_pro: 'Ouvrir le dossier',
     review_hidden: 'Masqué', review_visible: 'Visible', reply: 'Réponse du pro', reports_count: 'signalement(s)',
+    cat_photo: 'Photo', change_photo: 'Changer la photo', add_photo: 'Ajouter une photo', remove_photo: 'Retirer', photo_hint: 'Photo réelle et claire (JPG ou PNG). Elle est réduite automatiquement.', uploading: 'Envoi de la photo…',
     add_category: 'Ajouter une catégorie', add_sub: 'Ajouter une sous-catégorie', edit: 'Modifier', slug: 'Identifiant',
     slug_hint: 'Minuscules et tirets, ex. : plomberie. Ne peut plus être changé.', icon_name: 'Icône (nom)',
     icon_hint: 'plumbing, electrical_services, ac_unit, cleaning_services, build, format_paint, carpenter, lock, yard, local_shipping, delivery_dining, computer, kitchen, spa, photo_camera, school, directions_car, home_repair_service, construction',
@@ -372,6 +377,7 @@ const T = {
     t_review: 'تقييم', t_conversation: 'محادثة', t_professional: 'مهني', reported_by: 'أبلغ عنه',
     hide_review: 'إخفاء التقييم', show_review: 'إظهار التقييم', see_messages: 'عرض الرسائل', open_pro: 'فتح الملف',
     review_hidden: 'مخفي', review_visible: 'ظاهر', reply: 'ردّ المهني', reports_count: 'بلاغ',
+    cat_photo: 'الصورة', change_photo: 'تغيير الصورة', add_photo: 'إضافة صورة', remove_photo: 'حذف', photo_hint: 'صورة حقيقية وواضحة (JPG أو PNG). يتم تصغيرها آليا.', uploading: 'جار إرسال الصورة…',
     add_category: 'إضافة صنف', add_sub: 'إضافة صنف فرعي', edit: 'تعديل', slug: 'المعرّف',
     slug_hint: 'حروف لاتينية صغيرة وشرطات، مثال: plomberie. لا يمكن تغييره لاحقا.', icon_name: 'الأيقونة (اسم)',
     icon_hint: 'plumbing, electrical_services, ac_unit, cleaning_services, build, format_paint, carpenter, lock, yard, local_shipping, delivery_dining, computer, kitchen, spa, photo_camera, school, directions_car, home_repair_service, construction',
@@ -439,6 +445,23 @@ const DOC_TONE = { uploaded: 'orange', accepted: 'green', rejected: 'red' };
 function stars(n) { const v = Math.round(Number(n) || 0); return '★★★★★'.slice(0, v) + '☆☆☆☆☆'.slice(0, 5 - v); }
 function emptyBox(text) { return `<div class="empty">${icon('inbox')}${esc(text || t('nothing'))}</div>`; }
 function photoUrl(path) { return path ? `${sbUrl}/storage/v1/object/public/pro-portfolio/${path.split('/').map(encodeURIComponent).join('/')}` : null; }
+function catPhotoUrl(path) { return `${sbUrl}/storage/v1/object/public/category-images/${path.split('/').map(encodeURIComponent).join('/')}`; }
+/* Réduit la photo (côté le plus long = max px) et la convertit en JPEG pour un chargement rapide dans l'application */
+function shrinkImage(file, max) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error('Image illisible.'))), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => reject(new Error('Image illisible.'));
+    img.src = URL.createObjectURL(file);
+  });
+}
 function avatar(name, path) {
   const u = photoUrl(path);
   return u ? `<img class="avatar" src="${esc(u)}" alt="" onerror="this.style.visibility='hidden'">`
@@ -512,11 +535,19 @@ function boot() {
     return;
   }
   if (!url || !key) return renderSetup();
-  sbUrl = url.replace(/\/+$/, '');
+  sbUrl = cleanUrl(url);
   sb = window.supabase.createClient(sbUrl, key, { auth: { persistSession: true, storageKey: 'ici-admin-auth' } });
   checkSession();
 }
 
+/* Accepte aussi une adresse avec un chemin (…/rest/v1) ou le lien du tableau de bord Supabase */
+function cleanUrl(u) {
+  u = String(u || '').trim();
+  const dash = u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
+  if (dash) return 'https://' + dash[1].toLowerCase() + '.supabase.co';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try { return new URL(u).origin; } catch (e) { return u.replace(/\/+$/, ''); }
+}
 function brand() {
   return `<div class="brand"><div class="brand-pin">${icon('pin', 'style="width:22px;height:22px;color:#C9A227"')}</div>
           <div class="brand-name">ICI<span>TUNISIE</span></div></div>`;
@@ -531,7 +562,7 @@ function renderSetup() {
     <div id="cfg-err" class="warn-box hidden"></div>
     <button class="btn btn-primary btn-block" id="cfg-save">${t('save')}</button></div></div>`;
   document.getElementById('cfg-save').onclick = () => {
-    const u = document.getElementById('cfg-url').value.trim();
+    const u = cleanUrl(document.getElementById('cfg-url').value);
     const k = document.getElementById('cfg-key').value.trim();
     if (!/^https:\/\/.+/.test(u) || k.length < 20) {
       const e = document.getElementById('cfg-err'); e.textContent = 'URL ou clé invalide.'; e.classList.remove('hidden'); return;
@@ -558,7 +589,13 @@ function renderLogin(message) {
     const { error } = await sb.auth.signInWithPassword({ email: document.getElementById('lg-email').value.trim(),
                                                          password: document.getElementById('lg-pass').value });
     btn.disabled = false;
-    if (error) return renderLogin(/fetch/i.test(error.message) ? errMsg(error) : t('bad_login'));
+    if (error) {
+      const m = String(error.message || '');
+      if (/invalid login credentials/i.test(m)) return renderLogin(t('bad_login'));
+      if (/email not confirmed/i.test(m)) return renderLogin('E-mail non confirmé (Auto Confirm User). — ' + m);
+      if (/api key|apikey|jwt|unauthorized/i.test(m)) return renderLogin('Clé Supabase invalide : cliquez sur « Changer de projet » et recollez la clé anon. — ' + m);
+      return renderLogin((/fetch/i.test(m) ? 'URL Supabase injoignable ou pas d’internet : vérifiez le Project URL. — ' : '') + m);
+    }
     checkSession();
   };
   const c = document.getElementById('chg-proj');
@@ -999,7 +1036,14 @@ async function viewCatalog(main) {
   const optional = dtypes.filter((d) => !d.required_by_default);
   main.innerHTML = head('catalog', 'grid', `<button class="btn btn-primary btn-sm" id="add-cat">${icon('plus')} ${t('add_category')}</button>`) + `
     <div class="info-box">${t('cache_note')}</div>
-    ${cats.map((c) => `<div class="item-card">
+    ${cats.map((c) => `<div class="item-card"><div class="cat-row">
+      <div><div class="cat-photo">${c.image_path ? `<img class="cat-photo" src="${esc(catPhotoUrl(c.image_path))}" alt="" onerror="this.style.visibility='hidden'">` : icon('file')}</div>
+        <div class="btn-row" style="margin-top:8px;flex-direction:column">
+          <label class="btn btn-outline btn-sm" style="cursor:pointer">${icon('plus')} ${c.image_path ? t('change_photo') : t('add_photo')}
+            <input type="file" accept="image/jpeg,image/png,image/webp" data-photo="${c.id}" data-slug="${esc(c.slug)}" hidden></label>
+          ${c.image_path ? `<button class="btn btn-outline btn-sm" data-rm-photo="${c.id}">${icon('x')} ${t('remove_photo')}</button>` : ''}
+        </div></div>
+      <div style="flex:1;min-width:240px">
       <div class="top"><div class="title">${esc(c.name_fr)} <span class="muted" dir="rtl">· ${esc(c.name_ar)}</span></div>
         <div>${c.is_active ? pill(t('active'), 'green') : pill(t('inactive'), 'grey')} <span class="chip">${c.pros} ${t('pros_count')}</span>
           <button class="btn btn-outline btn-sm" data-edit-cat="${c.id}">${icon('edit')} ${t('edit')}</button></div></div>
@@ -1012,7 +1056,8 @@ async function viewCatalog(main) {
           ${s.is_active ? '' : pill(t('inactive'), 'grey')}</span>
           <button class="btn btn-outline btn-sm" data-edit-sub="${s.id}" data-cat="${c.id}">${icon('edit')}</button></li>`).join('')}</ul>
       <button class="btn btn-outline btn-sm" style="margin-top:8px" data-add-sub="${c.id}">${icon('plus')} ${t('add_sub')}</button>
-    </div>`).join('')}`;
+    </div></div></div>`).join('')}
+    <p class="hint">${t('photo_hint')}</p>`;
   const catById = Object.fromEntries(cats.map((c) => [c.id, c]));
   const catForm = (c) => {
     const isNew = !c;
@@ -1053,6 +1098,21 @@ async function viewCatalog(main) {
   main.querySelectorAll('[data-add-sub]').forEach((b) => b.onclick = () => subForm(b.dataset.addSub, null));
   main.querySelectorAll('[data-edit-sub]').forEach((b) => b.onclick = () =>
     subForm(b.dataset.cat, (catById[b.dataset.cat].subcategories || []).find((x) => x.id === b.dataset.editSub)));
+  main.querySelectorAll('[data-photo]').forEach((inp) => inp.onchange = async () => {
+    const file = inp.files && inp.files[0];
+    if (!file) return;
+    toast(t('uploading'));
+    try {
+      const blob = await shrinkImage(file, 1000);
+      const path = `${inp.dataset.slug}/${Date.now()}.jpg`;
+      const { error } = await sb.storage.from('category-images').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+      if (error) throw error;
+      if (await act(() => rpc('admin_set_category_image', { p_id: inp.dataset.photo, p_path: path }), t('saved'))) renderView();
+    } catch (e) { toast(errMsg(e), 'err'); }
+  });
+  main.querySelectorAll('[data-rm-photo]').forEach((b) => b.onclick = async () => {
+    if (await act(() => rpc('admin_set_category_image', { p_id: b.dataset.rmPhoto, p_path: null }))) renderView();
+  });
   main.querySelectorAll('[data-cat-doc]').forEach((cb) => cb.onchange = async () => {
     const id = cb.dataset.catDoc;
     const codes = [...main.querySelectorAll(`[data-cat-doc="${id}"]:checked`)].map((x) => x.value);

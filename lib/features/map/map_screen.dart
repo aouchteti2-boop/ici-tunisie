@@ -140,7 +140,7 @@ class _MapScreenState extends State<MapScreen> {
             mapController: _map,
             options: const MapOptions(initialCenter: tunisiaCenter, initialZoom: 6.3),
             children: [
-              TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'tn.ici.ici_tunisie'),
+              TileLayer(urlTemplate: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png', subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.ici.ici_tunisie', maxZoom: 20),
               MarkerLayer(markers: _markers()),
             ],
           ),
@@ -192,7 +192,7 @@ class _PhotoPin extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: Colors.white,
-          border: Border.all(color: AppColors.gold, width: 3),
+          border: Border.all(color: AppColors.primary, width: 3),
           boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
         ),
         child: ClipOval(
@@ -211,7 +211,7 @@ class _ClusterPin extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: AppColors.primary,
-          border: Border.all(color: AppColors.gold, width: 3),
+          border: Border.all(color: AppColors.primary, width: 3),
           boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
         ),
         alignment: Alignment.center,

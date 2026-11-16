@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config.dart';
 import 'core/l10n.dart';
+import 'core/notifier.dart';
 import 'core/theme.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/geo/location_controller.dart';
@@ -36,6 +37,7 @@ class IciApp extends StatelessWidget {
         animation: L10n.i,
         builder: (_, __) => MaterialApp(
           title: 'ICI TUNISIE',
+          navigatorKey: appNavigatorKey,
           debugShowCheckedModeBanner: false,
           locale: L10n.i.locale,
           supportedLocales: const [Locale('ar'), Locale('fr')],
@@ -50,21 +52,43 @@ class IciApp extends StatelessWidget {
       );
 }
 
-/// Décide quel écran afficher : langue → bienvenue (pas connecté) → accueil (connecté).
-class Gate extends StatelessWidget {
+/// Décide quel écran afficher : logo animé → langue → bienvenue (pas connecté) → accueil (connecté).
+class Gate extends StatefulWidget {
   const Gate({super.key});
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: L10n.i,
-        builder: (_, __) {
-          if (!L10n.i.hasChosen) return const LanguageScreen();
-          return StreamBuilder<AuthState>(
-            stream: supabase.auth.onAuthStateChange,
-            builder: (_, snap) {
-              if (snap.connectionState == ConnectionState.waiting) return const SplashScreen();
-              return supabase.auth.currentSession == null ? const WelcomeScreen() : const HomeScreen();
-            },
-          );
-        },
+  State<Gate> createState() => _GateState();
+}
+
+class _GateState extends State<Gate> {
+  bool _introDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Laisse le temps au logo de faire son animation à l'ouverture de l'application
+    Future.delayed(const Duration(milliseconds: 1700), () {
+      if (mounted) setState(() => _introDone = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 450),
+        child: !_introDone
+            ? const SplashScreen(key: ValueKey('splash'))
+            : AnimatedBuilder(
+                key: const ValueKey('app'),
+                animation: L10n.i,
+                builder: (_, __) {
+                  if (!L10n.i.hasChosen) return const LanguageScreen();
+                  return StreamBuilder<AuthState>(
+                    stream: supabase.auth.onAuthStateChange,
+                    builder: (_, snap) {
+                      if (snap.connectionState == ConnectionState.waiting) return const SplashScreen();
+                      return supabase.auth.currentSession == null ? const WelcomeScreen() : const HomeScreen();
+                    },
+                  );
+                },
+              ),
       );
 }

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/icons.dart';
+import '../../core/category_visual.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
@@ -81,13 +81,11 @@ class CategoryCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         elevation: 0,
         color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE3E8EF))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
         child: ListTile(
-          leading: CircleAvatar(
-            backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-            child: Icon(iconFor(category['icon'] as String?), color: AppColors.primary),
-          ),
-          title: Text(nameOf(category), style: const TextStyle(fontWeight: FontWeight.w600)),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          leading: CategoryVisual(category: category, size: 60, radius: 12),
+          title: Text(nameOf(category), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CategoryDetailScreen(category: category))),
         ),
@@ -128,15 +126,16 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(nameOf(c))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Row(children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-            child: Icon(iconFor(c['icon'] as String?), color: AppColors.primary, size: 28),
-          ),
-          const SizedBox(width: 14),
-          Expanded(child: Text(nameOf(c), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark))),
-        ]),
+        if (categoryPhotoUrl(c) != null) ...[
+          LayoutBuilder(builder: (_, box) => CategoryVisual(category: c, size: box.maxWidth, radius: 18)),
+          const SizedBox(height: 14),
+          Text(nameOf(c), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: AppColors.dark)),
+        ] else
+          Row(children: [
+            CategoryVisual(category: c, size: 64, radius: 16),
+            const SizedBox(width: 14),
+            Expanded(child: Text(nameOf(c), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: AppColors.dark))),
+          ]),
         if (desc.isNotEmpty) ...[const SizedBox(height: 12), Text(desc)],
         const SizedBox(height: 20),
         Text(tr('subcategories'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),

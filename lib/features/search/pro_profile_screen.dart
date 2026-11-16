@@ -176,7 +176,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             Card(
               elevation: 0,
               color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE3E8EF))),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -214,7 +214,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                 onTap: () => _showPhoto(_photos[i]),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.network(publicPhotoUrl(_photos[i]['storage_path'] as String), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFE3E8EF), child: Icon(Icons.broken_image_outlined))),
+                  child: Image.network(publicPhotoUrl(_photos[i]['storage_path'] as String), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFE2E2E2), child: Icon(Icons.broken_image_outlined))),
                 ),
               ),
             ),
@@ -225,7 +225,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             Container(
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE3E8EF))),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E2E2))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Stars(value: (r['rating'] as num).toDouble(), size: 15),

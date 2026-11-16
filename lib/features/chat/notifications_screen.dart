@@ -44,7 +44,7 @@ class _NotificationsBellState extends State<NotificationsBell> {
       );
 }
 
-IconData _icon(String kind) {
+IconData notificationIcon(String kind) {
   switch (kind) {
     case 'message':
       return Icons.chat_bubble_outline;
@@ -74,9 +74,9 @@ IconData _icon(String kind) {
   }
 }
 
-String _text(Map<String, dynamic> n) {
+String notificationText(Map<String, dynamic> n) {
   final kind = n['kind'] as String;
-  final data = Map<String, dynamic>.from(n['data'] as Map);
+  final data = n['data'] is Map ? Map<String, dynamic>.from(n['data'] as Map) : <String, dynamic>{};
   if (kind == 'booking_status') return '${tr('n_booking_status')} ${tr('bs_${data['status']}')}';
   final note = data['note'];
   if (kind.startsWith('pro_') && note is String && note.isNotEmpty) return '${tr('n_$kind')} : $note';
@@ -99,50 +99,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     } catch (_) {}
   }
 
-  void _open(Map<String, dynamic> n) {
-    _markRead([n['id'] as String]);
-    final data = Map<String, dynamic>.from(n['data'] as Map);
-    Widget? page;
-    switch (n['kind'] as String) {
-      case 'request_received':
-      case 'offer_accepted':
-      case 'offer_declined':
-      case 'request_cancelled':
-        page = ProRequestDetailScreen(requestId: data['request_id'] as String);
-        break;
-      case 'offer_received':
-        page = RequestDetailScreen(requestId: data['request_id'] as String);
-        break;
-      case 'review_received':
-        page = const ProReviewsScreen();
-        break;
-      case 'dispute_resolved':
-        page = BookingDetailScreen(bookingId: data['booking_id'] as String);
-        break;
-      case 'booking_created':
-      case 'booking_status':
-        page = BookingDetailScreen(bookingId: data['booking_id'] as String);
-        break;
-      case 'subscription_activated':
-      case 'subscription_expiring':
-      case 'subscription_expired':
-        page = const SubscriptionScreen();
-        break;
-      case 'pro_approved':
-      case 'pro_correction_requested':
-      case 'pro_rejected':
-      case 'pro_suspended':
-        page = const DossierScreen();
-        break;
-      case 'message':
-        page = ChatScreen(conversationId: data['conversation_id'] as String, title: '');
-        break;
-    }
-    if (page != null) {
-      final p = page;
-      Navigator.push(context, MaterialPageRoute(builder: (_) => p));
-    }
-  }
+  void _open(Map<String, dynamic> n) => openNotification(context, n);
 
   @override
   Widget build(BuildContext context) => StreamBuilder<List<Map<String, dynamic>>>(
@@ -171,8 +128,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               return Container(
                                 decoration: cardBox(),
                                 child: ListTile(
-                                  leading: Icon(_icon(n['kind'] as String), color: unread ? AppColors.primary : AppColors.textSecondary),
-                                  title: Text(_text(n), style: TextStyle(fontWeight: unread ? FontWeight.w700 : FontWeight.w400)),
+                                  leading: Icon(notificationIcon(n['kind'] as String), color: unread ? AppColors.primary : AppColors.textSecondary),
+                                  title: Text(notificationText(n), style: TextStyle(fontWeight: unread ? FontWeight.w700 : FontWeight.w400)),
                                   subtitle: Text(fmtDateTime(n['created_at'] as String?)),
                                   trailing: unread ? const Icon(Icons.circle, size: 10, color: AppColors.primary) : null,
                                   onTap: () => _open(n),
@@ -183,4 +140,57 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           );
         },
       );
+}
+
+/// Ouvre l'écran lié à une notification (aussi utilisé par la bannière en direct).
+void openNotification(BuildContext context, Map<String, dynamic> n) {
+  final id = n['id'];
+  if (id is String) {
+    () async {
+      try {
+        await supabase.rpc('mark_notifications_read', params: {'p_ids': [id]});
+      } catch (_) {}
+    }();
+  }
+  final data = n['data'] is Map ? Map<String, dynamic>.from(n['data'] as Map) : <String, dynamic>{};
+  Widget? page;
+  switch (n['kind'] as String) {
+    case 'request_received':
+    case 'offer_accepted':
+    case 'offer_declined':
+    case 'request_cancelled':
+      page = ProRequestDetailScreen(requestId: data['request_id'] as String);
+      break;
+    case 'offer_received':
+      page = RequestDetailScreen(requestId: data['request_id'] as String);
+      break;
+    case 'review_received':
+      page = const ProReviewsScreen();
+      break;
+    case 'dispute_resolved':
+      page = BookingDetailScreen(bookingId: data['booking_id'] as String);
+      break;
+    case 'booking_created':
+    case 'booking_status':
+      page = BookingDetailScreen(bookingId: data['booking_id'] as String);
+      break;
+    case 'subscription_activated':
+    case 'subscription_expiring':
+    case 'subscription_expired':
+      page = const SubscriptionScreen();
+      break;
+    case 'pro_approved':
+    case 'pro_correction_requested':
+    case 'pro_rejected':
+    case 'pro_suspended':
+      page = const DossierScreen();
+      break;
+    case 'message':
+      page = ChatScreen(conversationId: data['conversation_id'] as String, title: '');
+      break;
+  }
+  if (page != null) {
+    final p = page;
+    Navigator.push(context, MaterialPageRoute(builder: (_) => p));
+  }
 }

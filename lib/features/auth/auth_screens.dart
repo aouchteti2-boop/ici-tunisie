@@ -37,7 +37,7 @@ class LanguageScreen extends StatelessWidget {
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
-  Widget build(BuildContext context) => const Scaffold(body: Center(child: Logo()));
+  Widget build(BuildContext context) => const Scaffold(backgroundColor: Colors.white, body: Center(child: Logo(size: 120)));
 }
 
 // C03 — Bienvenue

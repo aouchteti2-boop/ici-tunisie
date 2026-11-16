@@ -422,7 +422,7 @@ class ProCard extends StatelessWidget {
         return Card(
           elevation: 0,
           color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE3E8EF))),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: selecting ? onToggle : () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: id))),

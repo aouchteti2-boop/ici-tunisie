@@ -1,39 +1,147 @@
 import 'package:flutter/material.dart';
+import 'motion.dart';
 import 'theme.dart';
 
-class Logo extends StatelessWidget {
-  const Logo({super.key});
+/// Logo animé : le pin tombe et rebondit, « ICI » apparaît, puis le pin flotte doucement.
+class Logo extends StatefulWidget {
+  final double size;
+  const Logo({super.key, this.size = 96});
   @override
-  Widget build(BuildContext context) => Column(children: [
-        Container(
-          width: 88,
-          height: 88,
-          decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(24)),
-          alignment: Alignment.center,
-          child: const Text('ICI', style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800)),
-        ),
-        const SizedBox(height: 10),
-        const Text('TUNISIE', style: TextStyle(color: AppColors.goldDark, fontWeight: FontWeight.w700, letterSpacing: 3)),
-      ]);
+  State<Logo> createState() => _LogoState();
 }
 
+class _LogoState extends State<Logo> with TickerProviderStateMixin {
+  late final AnimationController _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+  late final AnimationController _float = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  late final Animation<double> _drop = CurvedAnimation(parent: _intro, curve: const Interval(0, 0.55, curve: Curves.bounceOut));
+  late final Animation<double> _word = CurvedAnimation(parent: _intro, curve: const Interval(0.45, 0.85, curve: Curves.easeOutBack));
+  late final Animation<double> _sub = CurvedAnimation(parent: _intro, curve: const Interval(0.7, 1, curve: Curves.easeOut));
+
+  @override
+  void initState() {
+    super.initState();
+    _intro.addStatusListener((s) {
+      if (s == AnimationStatus.completed && mounted) _float.repeat(reverse: true);
+    });
+    _intro.forward();
+  }
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    _float.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.size;
+    return AnimatedBuilder(
+      animation: Listenable.merge([_intro, _float]),
+      builder: (context, _) {
+        final drop = _drop.value;
+        final lift = _float.isAnimating ? Curves.easeInOut.transform(_float.value) * s * 0.07 : 0.0;
+        final word = _word.value;
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+            width: s,
+            height: s * 1.08,
+            child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
+              Positioned(
+                bottom: 0,
+                child: Opacity(
+                  opacity: (0.18 * drop * (1 - lift / (s * 0.14))).clamp(0.0, 1.0),
+                  child: Container(
+                    width: s * 0.46 * (0.5 + 0.5 * drop) * (1 - lift / s),
+                    height: s * 0.08,
+                    decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(s)),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: s * 0.04,
+                child: Transform.translate(
+                  offset: Offset(0, -(1 - drop) * s * 1.3 - lift),
+                  child: Icon(Icons.location_on, size: s, color: AppColors.primary),
+                ),
+              ),
+            ]),
+          ),
+          Transform.scale(
+            scale: 0.6 + 0.4 * word,
+            child: Opacity(
+              opacity: word.clamp(0.0, 1.0),
+              child: Text('ICI', style: TextStyle(color: AppColors.text, fontSize: s * 0.44, fontWeight: FontWeight.w900, letterSpacing: s * 0.03, height: 1.05)),
+            ),
+          ),
+          Opacity(
+            opacity: _sub.value.clamp(0.0, 1.0),
+            child: Text('TUNISIE', style: TextStyle(color: AppColors.textSecondary, fontSize: s * 0.13, fontWeight: FontWeight.w700, letterSpacing: s * 0.07)),
+          ),
+        ]);
+      },
+    );
+  }
+}
+
+/// Petit logo pour la barre du haut : le pin saute une fois à l'ouverture.
+class LogoMark extends StatelessWidget {
+  const LogoMark({super.key});
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.bounceOut,
+        builder: (context, v, child) => Row(mainAxisSize: MainAxisSize.min, children: [
+          Transform.translate(offset: Offset(0, -(1 - v) * 24), child: const Icon(Icons.location_on, size: 28, color: AppColors.primary)),
+          const SizedBox(width: 2),
+          Opacity(
+            opacity: v.clamp(0.0, 1.0),
+            child: const Text('ICI', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 1, color: AppColors.text)),
+          ),
+        ]),
+      );
+}
+
+/// Bouton principal : grand, clair, avec effet à l'appui et vibration légère.
 class AppButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool loading;
   final bool secondary;
-  const AppButton({super.key, required this.label, this.onPressed, this.loading = false, this.secondary = false});
+  final IconData? icon;
+  const AppButton({super.key, required this.label, this.onPressed, this.loading = false, this.secondary = false, this.icon});
 
   @override
   Widget build(BuildContext context) {
-    final cb = loading ? null : onPressed;
-    final child = loading
-        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-        : Text(label);
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: secondary ? OutlinedButton(onPressed: cb, child: child) : FilledButton(onPressed: cb, child: child),
+    final action = onPressed;
+    final VoidCallback? cb = (loading || action == null)
+        ? null
+        : () {
+            tapFeedback();
+            action();
+          };
+    final Widget child = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      child: loading
+          ? SizedBox(
+              key: const ValueKey('loading'),
+              height: 22,
+              width: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: secondary ? AppColors.primary : Colors.white),
+            )
+          : Row(key: const ValueKey('label'), mainAxisSize: MainAxisSize.min, children: [
+              if (icon != null) ...[Icon(icon, size: 22), const SizedBox(width: 10)],
+              Flexible(child: Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis)),
+            ]),
+    );
+    return Pressable(
+      enabled: cb != null,
+      child: SizedBox(
+        width: double.infinity,
+        height: 56,
+        child: secondary ? OutlinedButton(onPressed: cb, child: child) : FilledButton(onPressed: cb, child: child),
+      ),
     );
   }
 }

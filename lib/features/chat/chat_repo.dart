@@ -22,4 +22,14 @@ class ChatRepo {
     final data = await supabase.rpc('my_conversations');
     return List<DbRow>.from(data as List);
   }
+
+  /// Dernière lecture de la conversation par l'autre personne (pour afficher « Vu »).
+  static Future<DateTime?> otherReadAt(String conversationId) async {
+    try {
+      final v = await supabase.rpc('conversation_other_read', params: {'p_conversation': conversationId});
+      return v is String ? DateTime.tryParse(v) : null;
+    } catch (_) {
+      return null;
+    }
+  }
 }

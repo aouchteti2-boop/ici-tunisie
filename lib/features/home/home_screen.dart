@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
-import '../../core/icons.dart';
+import '../../core/category_visual.dart';
 import '../../core/l10n.dart';
+import '../../core/motion.dart';
+import '../../core/notifier.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
@@ -37,6 +39,18 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _load();
+    // Son + bannière quand une notification arrive (application ouverte)
+    InAppNotifier.i
+      ..textOf = notificationText
+      ..iconOf = notificationIcon
+      ..onOpen = openNotification
+      ..start();
+  }
+
+  @override
+  void dispose() {
+    InAppNotifier.i.stop();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -87,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ICI TUNISIE'),
+        title: const LogoMark(),
         actions: [
           IconButton(
             tooltip: tr('messages'),
@@ -97,10 +111,21 @@ class _HomeScreenState extends State<HomeScreen> {
           const NotificationsBell(),
         ],
       ),
-      body: pages[_tab],
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 260),
+        switchInCurve: Curves.easeOutCubic,
+        transitionBuilder: (child, a) => FadeTransition(
+          opacity: a,
+          child: SlideTransition(position: Tween(begin: const Offset(0, 0.03), end: Offset.zero).animate(a), child: child),
+        ),
+        child: KeyedSubtree(key: ValueKey(_tab), child: pages[_tab]),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: (i) {
+          tapFeedback();
+          setState(() => _tab = i);
+        },
         destinations: destinations,
       ),
     );
@@ -143,29 +168,38 @@ class _HomeTab extends StatelessWidget {
           if (snap.hasError) return Text(tr('error_generic'), style: const TextStyle(color: AppColors.error));
           final cats = snap.data;
           if (cats == null) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
-          return GridView.count(
-            crossAxisCount: 4,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            childAspectRatio: 0.8,
-            children: [
-              for (final c in cats.take(8))
-                InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CategoryDetailScreen(category: c))),
-                  child: Column(children: [
-                    CircleAvatar(
-                      radius: 26,
-                      backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                      child: Icon(iconFor(c['icon'] as String?), color: AppColors.primary),
+          return LayoutBuilder(builder: (context, box) {
+            final tile = (box.maxWidth - 24) / 3;
+            return GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 12,
+              childAspectRatio: tile / (tile + 40),
+              children: [
+                for (final (k, c) in cats.take(9).indexed)
+                  FadeSlideIn(
+                    delayMs: k * 45,
+                    child: Pressable(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          tapFeedback();
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => CategoryDetailScreen(category: c)));
+                        },
+                        child: Column(children: [
+                          CategoryVisual(category: c, size: tile, radius: 16),
+                          const SizedBox(height: 6),
+                          Text(nameOf(c), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, height: 1.15)),
+                        ]),
+                      ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(nameOf(c), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11)),
-                  ]),
-                ),
-            ],
-          );
+                  ),
+              ],
+            );
+          });
         },
       ),
       TextButton(onPressed: onOpenCategories, child: Text('${tr('categories')} →')),
