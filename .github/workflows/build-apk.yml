@@ -16,6 +16,13 @@ jobs:
           flutter create --platforms=android,ios --org tn.ici --project-name ici_tunisie .
           rm -f test/widget_test.dart
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          # Identifiant de l'application (Google Play) et icône Houmti
+          for f in android/app/build.gradle.kts android/app/build.gradle; do
+            if [ -f "$f" ]; then sed -i 's/applicationId = "tn.ici.ici_tunisie"/applicationId = "tn.houmti.app"/; s/applicationId "tn.ici.ici_tunisie"/applicationId "tn.houmti.app"/' "$f"; grep -n "applicationId" "$f" || true; fi
+          done
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp assets/icon/mipmap-$d/ic_launcher.png android/app/src/main/res/mipmap-$d/ic_launcher.png
+          done
           # Nom affiché sous l'icône du téléphone
           sed -i 's/android:label="[^"]*"/android:label="Houmti"/' android/app/src/main/AndroidManifest.xml
           # Firebase (notifications push) demande Android 6 minimum
