@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>ICI TUNISIE · Administration</title>
+<title>Houmti · Administration</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
   :root {
@@ -207,7 +207,7 @@
 
 <script>
 /* =====================================================================================
-   ICI TUNISIE — Administration web (M11)
+   Houmti — Administration web (M11)
    Une seule page. Toutes les actions passent par des fonctions serveur « admin_* » (voir
    supabase/migrations/016_admin_web.sql) qui vérifient le rôle de l'administrateur.
    Optionnel : pour héberger le site, écrire ici l'URL et la clé « anon public » de Supabase.
@@ -260,7 +260,7 @@ function icon(name, extra = '') {
 /* ----------------------------------- Langues ----------------------------------- */
 const T = {
   fr: {
-    admin: 'Administration', login_title: 'Connexion administrateur', login_sub: 'Réservé à l’équipe ICI TUNISIE.',
+    admin: 'Administration', login_title: 'Connexion administrateur', login_sub: 'Réservé à l’équipe Houmti.',
     email: 'E-mail', password: 'Mot de passe', sign_in: 'Se connecter', sign_out: 'Se déconnecter',
     not_admin: 'Ce compte n’est pas un compte administrateur.', bad_login: 'E-mail ou mot de passe incorrect.',
     setup_title: 'Première configuration', setup_sub: 'Collez les informations de votre projet Supabase (Project Settings > API). Elles restent dans ce navigateur.',
@@ -310,7 +310,7 @@ const T = {
     t_review: 'Avis', t_conversation: 'Conversation', t_professional: 'Professionnel', reported_by: 'Signalé par',
     hide_review: 'Masquer l’avis', show_review: 'Afficher l’avis', see_messages: 'Voir les messages', open_pro: 'Ouvrir le dossier',
     review_hidden: 'Masqué', review_visible: 'Visible', reply: 'Réponse du pro', reports_count: 'signalement(s)',
-    cat_photo: 'Photo', change_photo: 'Changer la photo', add_photo: 'Ajouter une photo', remove_photo: 'Retirer', photo_hint: 'Photo réelle et claire (JPG ou PNG). Elle est réduite automatiquement.', uploading: 'Envoi de la photo…',
+    kind_service: 'Service', kind_commerce: 'Commerce', cat_photo: 'Photo', change_photo: 'Changer la photo', add_photo: 'Ajouter une photo', remove_photo: 'Retirer', photo_hint: 'Photo réelle et claire (JPG ou PNG). Elle est réduite automatiquement.', uploading: 'Envoi de la photo…',
     add_category: 'Ajouter une catégorie', add_sub: 'Ajouter une sous-catégorie', edit: 'Modifier', slug: 'Identifiant',
     slug_hint: 'Minuscules et tirets, ex. : plomberie. Ne peut plus être changé.', icon_name: 'Icône (nom)',
     icon_hint: 'plumbing, electrical_services, ac_unit, cleaning_services, build, format_paint, carpenter, lock, yard, local_shipping, delivery_dining, computer, kitchen, spa, photo_camera, school, directions_car, home_repair_service, construction',
@@ -327,7 +327,7 @@ const T = {
     are_you_sure: 'Êtes-vous sûr ?', photo: 'photo', messages: 'messages',
   },
   ar: {
-    admin: 'الإدارة', login_title: 'دخول المشرف', login_sub: 'مخصّص لفريق ICI TUNISIE.',
+    admin: 'الإدارة', login_title: 'دخول المشرف', login_sub: 'مخصّص لفريق حومتي.',
     email: 'البريد الإلكتروني', password: 'كلمة المرور', sign_in: 'دخول', sign_out: 'خروج',
     not_admin: 'هذا الحساب ليس حساب مشرف.', bad_login: 'البريد أو كلمة المرور غير صحيحة.',
     setup_title: 'الإعداد الأول', setup_sub: 'الصق معلومات مشروع Supabase (Project Settings > API). تبقى في هذا المتصفّح.',
@@ -377,7 +377,7 @@ const T = {
     t_review: 'تقييم', t_conversation: 'محادثة', t_professional: 'مهني', reported_by: 'أبلغ عنه',
     hide_review: 'إخفاء التقييم', show_review: 'إظهار التقييم', see_messages: 'عرض الرسائل', open_pro: 'فتح الملف',
     review_hidden: 'مخفي', review_visible: 'ظاهر', reply: 'ردّ المهني', reports_count: 'بلاغ',
-    cat_photo: 'الصورة', change_photo: 'تغيير الصورة', add_photo: 'إضافة صورة', remove_photo: 'حذف', photo_hint: 'صورة حقيقية وواضحة (JPG أو PNG). يتم تصغيرها آليا.', uploading: 'جار إرسال الصورة…',
+    kind_service: 'خدمة', kind_commerce: 'محل', cat_photo: 'الصورة', change_photo: 'تغيير الصورة', add_photo: 'إضافة صورة', remove_photo: 'حذف', photo_hint: 'صورة حقيقية وواضحة (JPG أو PNG). يتم تصغيرها آليا.', uploading: 'جار إرسال الصورة…',
     add_category: 'إضافة صنف', add_sub: 'إضافة صنف فرعي', edit: 'تعديل', slug: 'المعرّف',
     slug_hint: 'حروف لاتينية صغيرة وشرطات، مثال: plomberie. لا يمكن تغييره لاحقا.', icon_name: 'الأيقونة (اسم)',
     icon_hint: 'plumbing, electrical_services, ac_unit, cleaning_services, build, format_paint, carpenter, lock, yard, local_shipping, delivery_dining, computer, kitchen, spa, photo_camera, school, directions_car, home_repair_service, construction',
@@ -551,7 +551,7 @@ function cleanUrl(u) {
 const ICI_MARK = '<svg viewBox="0 0 100 100" width="30" height="30"><path d="M12 38 50 6 88 38" fill="none" stroke="#E3141B" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="66" y="10" width="10" height="14" fill="#E3141B"/><circle cx="50" cy="56" r="23" fill="#E3141B"/><path d="M36.5 74.6 50 98 63.5 74.6Z" fill="#E3141B"/><circle cx="50" cy="56" r="9.7" fill="#fff"/></svg>';
 function brand() {
   return `<div class="brand"><div class="brand-pin" style="background:#fff">${ICI_MARK}</div>
-          <div class="brand-name">ICI<span>TUNISIE</span></div></div>`;
+          <div class="brand-name">Houmti<span>حومتي</span></div></div>`;
 }
 
 function renderSetup() {
@@ -652,7 +652,7 @@ function renderShell() {
   if (!can(VIEW)) VIEW = 'dashboard';
   const who = [ME.first_name, ME.last_name].filter(Boolean).join(' ') || ME.email;
   app.innerHTML = `
-    <div class="mobile-top"><button class="icon-btn" id="menu-btn" aria-label="Menu">${icon('menu')}</button><b>ICI TUNISIE · ${t('admin')}</b></div>
+    <div class="mobile-top"><button class="icon-btn" id="menu-btn" aria-label="Menu">${icon('menu')}</button><b>Houmti · ${t('admin')}</b></div>
     <div class="layout">
       <aside class="sidebar" id="sidebar">
         ${brand()}
@@ -1046,7 +1046,8 @@ async function viewCatalog(main) {
         </div></div>
       <div style="flex:1;min-width:240px">
       <div class="top"><div class="title">${esc(c.name_fr)} <span class="muted" dir="rtl">· ${esc(c.name_ar)}</span></div>
-        <div>${c.is_active ? pill(t('active'), 'green') : pill(t('inactive'), 'grey')} <span class="chip">${c.pros} ${t('pros_count')}</span>
+        <div><button class="btn btn-outline btn-sm" data-kind="${c.id}" data-v="${c.kind === 'commerce' ? 'service' : 'commerce'}">${c.kind === 'commerce' ? '🏪 ' + t('kind_commerce') : '🛠️ ' + t('kind_service')}</button>
+          ${c.is_active ? pill(t('active'), 'green') : pill(t('inactive'), 'grey')} <span class="chip">${c.pros} ${t('pros_count')}</span>
           <button class="btn btn-outline btn-sm" data-edit-cat="${c.id}">${icon('edit')} ${t('edit')}</button></div></div>
       <div class="cell-sub">${t('slug')} : ${esc(c.slug)} · ${t('icon_name')} : ${esc(c.icon || '—')} · ${t('order')} : ${c.sort_order}</div>
       <div class="section-title">${t('required_docs')}</div>
@@ -1110,6 +1111,9 @@ async function viewCatalog(main) {
       if (error) throw error;
       if (await act(() => rpc('admin_set_category_image', { p_id: inp.dataset.photo, p_path: path }), t('saved'))) renderView();
     } catch (e) { toast(errMsg(e), 'err'); }
+  });
+  main.querySelectorAll('[data-kind]').forEach((b) => b.onclick = async () => {
+    if (await act(() => rpc('admin_set_category_kind', { p_id: b.dataset.kind, p_kind: b.dataset.v }), t('saved'))) renderView();
   });
   main.querySelectorAll('[data-rm-photo]').forEach((b) => b.onclick = async () => {
     if (await act(() => rpc('admin_set_category_image', { p_id: b.dataset.rmPhoto, p_path: null }))) renderView();

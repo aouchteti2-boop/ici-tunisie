@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'l10n.dart';
+import 'motion.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// Appeler un commerce (ouvre le téléphone).
+Future<void> callPhone(BuildContext context, String? phone) async {
+  if (phone == null || phone.isEmpty) return;
+  tapFeedback();
+  final ok = await launchUrl(Uri(scheme: 'tel', path: phone));
+  if (!ok && context.mounted) showMsg(context, tr('error_generic'), error: true);
+}
+
+/// Itinéraire vers un commerce (ouvre Google Maps ou l'application de cartes du téléphone, gratuitement).
+Future<void> openDirections(BuildContext context, num? lat, num? lng) async {
+  if (lat == null || lng == null) return;
+  tapFeedback();
+  final uri = Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng');
+  final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) showMsg(context, tr('error_generic'), error: true);
+}
+
+/// Pastille « Ouvert » / « Fermé ».
+class OpenBadge extends StatelessWidget {
+  final bool open;
+  const OpenBadge({super.key, required this.open});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: open ? const Color(0xFFDCFCE7) : AppColors.surface, borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.circle, size: 8, color: open ? AppColors.green : AppColors.textSecondary),
+          const SizedBox(width: 4),
+          Text(open ? tr('open_now') : tr('closed_now'),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: open ? AppColors.green : AppColors.textSecondary)),
+        ]),
+      );
+}
+
+/// Boutons d'un commerce : Appeler + Itinéraire.
+class CommerceActions extends StatelessWidget {
+  final Map<String, dynamic> pro;
+  final bool compact;
+  const CommerceActions({super.key, required this.pro, this.compact = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = pro['public_phone'] as String?;
+    final exact = pro['is_exact'] == true;
+    final h = compact ? 34.0 : 52.0;
+    final style = TextStyle(fontSize: compact ? 13 : 15, fontWeight: FontWeight.w800);
+    return Row(children: [
+      if (phone != null && phone.isNotEmpty)
+        Expanded(
+          child: SizedBox(
+            height: h,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10), textStyle: style),
+              onPressed: () => callPhone(context, phone),
+              icon: Icon(Icons.call_rounded, size: compact ? 16 : 20),
+              label: Text(tr('call')),
+            ),
+          ),
+        ),
+      if (phone != null && phone.isNotEmpty && exact) const SizedBox(width: 8),
+      if (exact)
+        Expanded(
+          child: SizedBox(
+            height: h,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10), textStyle: style),
+              onPressed: () => openDirections(context, pro['latitude'] as num?, pro['longitude'] as num?),
+              icon: Icon(Icons.directions_rounded, size: compact ? 16 : 20),
+              label: Text(tr('directions')),
+            ),
+          ),
+        ),
+    ]);
+  }
+}

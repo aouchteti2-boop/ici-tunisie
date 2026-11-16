@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/brand.dart';
 import '../../core/config.dart';
+import '../../core/contact.dart';
 import '../../core/motion.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
@@ -141,7 +142,9 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: AppButton(label: tr('request_quote'), icon: Icons.send_rounded, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: [pro])))),
+          child: pro['account_kind'] == 'commerce'
+              ? CommerceActions(pro: pro)
+              : AppButton(label: tr('request_quote'), icon: Icons.send_rounded, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: [pro])))),
         ),
       ),
       body: SafeArea(
@@ -185,6 +188,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             ),
             const SizedBox(width: 6),
             Tooltip(message: tr('verified'), child: const Icon(Icons.verified, color: Color(0xFF1D9BF0), size: 24)),
+            if (pro['account_kind'] == 'commerce') ...[const SizedBox(width: 8), OpenBadge(open: pro['open_now'] == true)],
           ]),
           if (_cats.isNotEmpty) Text(_cats.map(nameOf).join(' · '), style: const TextStyle(color: AppColors.textSecondary, fontSize: 15)),
           if (_place.isNotEmpty)
@@ -286,7 +290,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
   }
 }
 
-/// Couverture quand le professionnel n'a pas encore de photo : dégradé rouge avec le symbole ICI.
+/// Couverture quand le professionnel n'a pas encore de photo : dégradé rouge avec le symbole Houmti.
 class _CoverFallback extends StatelessWidget {
   const _CoverFallback();
   @override

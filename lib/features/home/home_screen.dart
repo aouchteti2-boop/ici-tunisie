@@ -214,8 +214,10 @@ class _HomeTab extends StatelessWidget {
         future: CatalogRepo.categories(),
         builder: (_, snap) {
           if (snap.hasError) return Text(tr('error_generic'), style: const TextStyle(color: AppColors.error));
-          final cats = snap.data;
-          if (cats == null) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+          final all = snap.data;
+          if (all == null) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+          final cats = all.where((c) => (c['kind'] ?? 'service') == 'service').toList();
+          final shops = all.where((c) => c['kind'] == 'commerce').toList();
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // Services en tuiles (4 par ligne), style Uber
             LayoutBuilder(builder: (context, box) {
@@ -242,12 +244,18 @@ class _HomeTab extends StatelessWidget {
               ]);
             }),
             const SizedBox(height: 26),
-            Text(tr('popular_services'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: Text('🏪 ${tr('commerces_near')}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
+              TextButton(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExploreScreen(filters: SearchFilters.withLocation()..kind = 'commerce', title: tr('commerces_word')))),
+                child: Text('${tr('see_all')} ›'),
+              ),
+            ]),
+            const SizedBox(height: 8),
             SizedBox(
               height: 190,
               child: ListView(scrollDirection: Axis.horizontal, children: [
-                for (final c in cats.skip(8).take(8).followedBy(cats.take(cats.length < 9 ? 4 : 0)))
+                for (final c in (shops.isEmpty ? cats.skip(8) : shops))
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 12),
                     child: Pressable(
@@ -398,7 +406,7 @@ class _ProfileTabState extends State<_ProfileTab> {
       ]);
 }
 
-/// Bannière rouge de l'accueil (style ICI) : message + flèche.
+/// Bannière rouge de l'accueil (style Houmti) : message + flèche.
 class _PromoBanner extends StatelessWidget {
   final VoidCallback onTap;
   const _PromoBanner({required this.onTap});

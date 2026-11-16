@@ -4,7 +4,7 @@ import 'l10n.dart';
 import 'motion.dart';
 import 'theme.dart';
 
-/// Logo animé : le pin tombe et rebondit, « ICI » apparaît, puis le pin flotte doucement.
+/// Logo animé : le pin tombe et rebondit, « Houmti » apparaît, puis le pin flotte doucement.
 class Logo extends StatefulWidget {
   final double size;
   const Logo({super.key, this.size = 96});
@@ -73,7 +73,7 @@ class _LogoState extends State<Logo> with TickerProviderStateMixin {
             scale: 0.6 + 0.4 * word,
             child: Opacity(
               opacity: word.clamp(0.0, 1.0),
-              child: Text('ICI TUNISIE', style: TextStyle(color: AppColors.text, fontSize: s * 0.36, fontWeight: FontWeight.w900, letterSpacing: -0.5, height: 1.15)),
+              child: Text(tr('brand'), style: TextStyle(color: AppColors.text, fontSize: s * 0.42, fontWeight: FontWeight.w900, letterSpacing: -0.5, height: 1.15)),
             ),
           ),
           Opacity(
@@ -99,7 +99,7 @@ class LogoMark extends StatelessWidget {
           const SizedBox(width: 6),
           Opacity(
             opacity: v.clamp(0.0, 1.0),
-            child: const Text('ICI TUNISIE', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -0.3, color: AppColors.text)),
+            child: Text(tr('brand'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -0.3, color: AppColors.text)),
           ),
         ]),
       );

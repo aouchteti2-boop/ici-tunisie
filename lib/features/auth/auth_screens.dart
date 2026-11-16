@@ -68,7 +68,7 @@ class WelcomeScreen extends StatelessWidget {
               ),
             ),
             FadeSlideIn(child: Text(tr('welcome_on'), style: title?.copyWith(color: AppColors.text))),
-            FadeSlideIn(delayMs: 120, child: Text('ICI TUNISIE !', style: title?.copyWith(color: AppColors.primary))),
+            FadeSlideIn(delayMs: 120, child: Text('${tr('brand')} !', style: title?.copyWith(color: AppColors.primary))),
             const SizedBox(height: 10),
             FadeSlideIn(
               delayMs: 220,
@@ -85,7 +85,7 @@ class WelcomeScreen extends StatelessWidget {
   }
 }
 
-/// Illustration animée : un téléphone avec le pin ICI qui flotte au-dessus d'une carte.
+/// Illustration animée : un téléphone avec le pin Houmti qui flotte au-dessus d'une carte.
 class _WelcomeArt extends StatefulWidget {
   const _WelcomeArt();
   @override

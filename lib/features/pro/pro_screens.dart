@@ -12,7 +12,9 @@ import '../catalog/catalog_repo.dart';
 import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
 import '../subscription/subscription_screens.dart';
-import 'pro_extras.dart' show publicPhotoUrl;
+import '../map/position_picker.dart' show PositionPickerScreen;
+import 'pro_activity.dart' show AvailabilityScreen;
+import 'pro_extras.dart' show publicPhotoUrl, PortfolioScreen;
 
 Color proStatusColor(String s) {
   switch (s) {
@@ -115,8 +117,10 @@ class _ProHomeTabState extends State<ProHomeTab> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(emoji, style: const TextStyle(fontSize: 26)),
                   const SizedBox(height: 8),
-                  Text(value, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: hot ? Colors.white : AppColors.text, height: 1)),
-                  const SizedBox(height: 4),
+                  if (value.isNotEmpty) ...[
+                    Text(value, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: hot ? Colors.white : AppColors.text, height: 1)),
+                    const SizedBox(height: 4),
+                  ],
                   Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: hot ? Colors.white : AppColors.textSecondary, fontSize: 13)),
                 ]),
               ),
@@ -169,7 +173,21 @@ class _ProHomeTabState extends State<ProHomeTab> {
           ]),
         ),
         const SizedBox(height: 20),
-        if (s == 'approved') ...[
+        if (s == 'approved' && pro['account_kind'] == 'commerce') ...[
+          // Commerçant : pas de devis, il soigne sa fiche (horaires, photos, position)
+          Text(tr('commerce_tip'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          const SizedBox(height: 10),
+          Row(children: [
+            _tile(emoji: '🕘', value: '', label: tr('my_hours'), hot: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AvailabilityScreen()))),
+            const SizedBox(width: 10),
+            _tile(emoji: '📸', value: '', label: tr('my_photos'), hot: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PortfolioScreen()))),
+            const SizedBox(width: 10),
+            _tile(emoji: '📍', value: '', label: tr('my_position'), hot: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PositionPickerScreen()))),
+          ]),
+          const SizedBox(height: 12),
+          const SubscriptionBanner(),
+          const SizedBox(height: 8),
+        ] else if (s == 'approved') ...[
           Row(children: [
             _tile(emoji: '📥', value: '$_newRequests', label: tr('new_requests'), hot: _newRequests > 0, onTap: widget.onOpenRequests),
             const SizedBox(width: 12),
@@ -260,6 +278,7 @@ class _DossierScreenState extends State<DossierScreen> {
   List<DbRow> _reqs = [];
   Set<String> _selCats = {};
   String _type = 'independent';
+  String _kind = 'service';
   int? _gov;
   int? _del;
   bool _loading = true;
@@ -305,6 +324,7 @@ class _DossierScreenState extends State<DossierScreen> {
         _reqs = List<DbRow>.from(reqs);
         if (first) {
           _type = pro['activity_type'] as String;
+          _kind = (pro['account_kind'] as String?) ?? 'service';
           _biz.text = pro['business_name'] ?? '';
           _manager.text = pro['manager_name'] ?? '';
           _phone.text = pro['phone'] ?? '';
@@ -352,6 +372,7 @@ class _DossierScreenState extends State<DossierScreen> {
     try {
       await supabase.from('professional_profiles').update({
         'activity_type': _type,
+        'account_kind': _kind,
         'business_name': n(_biz),
         'manager_name': n(_manager),
         'phone': phone,
@@ -530,6 +551,54 @@ class _DossierScreenState extends State<DossierScreen> {
     }
   }
 
+  /// Carte de choix : prestataire de services ou commerçant.
+  Widget _kindCard(String kind, String emoji, String title, String sub) {
+    final sel = _kind == kind;
+    return Pressable(
+      child: Material(
+        color: sel ? AppColors.soft : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: !_editable || sel
+              ? null
+              : () async {
+                  tapFeedback();
+                  // Les catégories de l'autre type ne correspondent plus : on les retire
+                  for (final c in _cats) {
+                    if (_selCats.contains(c['id']) && (c['kind'] ?? 'service') != kind) {
+                      try {
+                        await supabase.from('professional_categories').delete().eq('user_id', _uid).eq('category_id', c['id'] as String);
+                      } catch (_) {}
+                    }
+                  }
+                  setState(() => _kind = kind);
+                  await _saveFields();
+                  await _load();
+                },
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: sel ? AppColors.primary : AppColors.border, width: sel ? 2 : 1),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text(emoji, style: const TextStyle(fontSize: 26)),
+                const Spacer(),
+                if (sel) const Icon(Icons.check_circle_rounded, color: AppColors.primary),
+              ]),
+              const SizedBox(height: 8),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 2),
+              Text(sub, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _section(String title) => Padding(
         padding: const EdgeInsets.only(top: 24, bottom: 8),
         child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
@@ -602,6 +671,12 @@ class _DossierScreenState extends State<DossierScreen> {
             Text(tr('review_note'), style: const TextStyle(fontWeight: FontWeight.w600)),
             Text(note),
           ],
+          _section(tr('kind_section')),
+          Row(children: [
+            Expanded(child: _kindCard('service', '🛠️', tr('i_am_service'), tr('kind_service_sub'))),
+            const SizedBox(width: 10),
+            Expanded(child: _kindCard('commerce', '🏪', tr('i_am_commerce'), tr('kind_commerce_sub'))),
+          ]),
           _section(tr('activity_section')),
           SegmentedButton<String>(
             segments: [
@@ -625,7 +700,7 @@ class _DossierScreenState extends State<DossierScreen> {
           AppField(controller: _addr, label: tr('address_text'), enabled: _editable),
           _section(tr('categories_section')),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final c in _cats)
+            for (final c in _cats.where((c) => (c['kind'] ?? 'service') == _kind))
               FilterChip(
                 label: Text(nameOf(c)),
                 selected: _selCats.contains(c['id']),

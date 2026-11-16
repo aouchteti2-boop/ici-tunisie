@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           message: {
             token,
-            notification: { title: "ICI TUNISIE", body },
+            notification: { title: lang === "ar" ? "حومتي" : "Houmti", body },
             data: { id: String(n.id), kind: String(n.kind), data: JSON.stringify(n.data ?? {}) },
             android: {
               priority: "HIGH",

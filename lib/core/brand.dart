@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'theme.dart';
 
-/// Le symbole ICI : un pin de localisation surmonté d'un toit (la maison = les services à domicile).
+/// Le symbole Houmti : un pin de localisation surmonté d'un toit (la maison = les services à domicile).
 class IciMark extends StatelessWidget {
   final double size;
   final Color color;

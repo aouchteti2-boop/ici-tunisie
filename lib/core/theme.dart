@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Identité ICI TUNISIE : rouge et blanc. Le rouge sert aux actions principales, le reste reste sobre (blanc, gris, noir).
+/// Identité Houmti : rouge et blanc. Le rouge sert aux actions principales, le reste reste sobre (blanc, gris, noir).
 class AppColors {
-  static const primary = Color(0xFFE3141B); // rouge ICI
+  static const primary = Color(0xFFE3141B); // rouge Houmti
   static const dark = Color(0xFFB30F15); // rouge foncé (appui, dégradés)
   static const soft = Color(0xFFFDECEC); // rouge très clair (fonds d'icônes)
   static const green = Color(0xFF16A34A); // succès / disponible

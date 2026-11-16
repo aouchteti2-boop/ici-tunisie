@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/category_visual.dart';
+import '../../core/contact.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/names.dart';
@@ -431,6 +432,8 @@ class ProCard extends StatelessWidget {
     final photo = pro['photo_path'] as String?;
     final minPrice = pro['min_price'] as num?;
     final rated = ((pro['rating_count'] as num?) ?? 0) > 0;
+    final commerce = pro['account_kind'] == 'commerce';
+    final mainCat = pro['main_category'] is Map ? Map<String, dynamic>.from(pro['main_category'] as Map) : null;
     return AnimatedBuilder(
       animation: FavoritesController.i,
       builder: (context, _) {
@@ -478,6 +481,17 @@ class ProCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         const Icon(Icons.verified, size: 16, color: Color(0xFF1D9BF0)),
                       ]),
+                      if (mainCat != null || commerce) ...[
+                        const SizedBox(height: 3),
+                        Row(children: [
+                          if (mainCat != null)
+                            Flexible(
+                              child: Text(nameOf(mainCat), maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+                            ),
+                          if (commerce) ...[const SizedBox(width: 6), OpenBadge(open: pro['open_now'] == true)],
+                        ]),
+                      ],
                       const SizedBox(height: 3),
                       Row(children: [
                         if (rated) ...[
@@ -499,6 +513,9 @@ class ProCard extends StatelessWidget {
                             style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                       ),
                       const SizedBox(height: 6),
+                      if (commerce)
+                        CommerceActions(pro: pro, compact: true)
+                      else
                       Row(children: [
                         Expanded(
                           child: Text(minPrice != null ? formatPrice('from', minPrice) : tr('price_quote'),

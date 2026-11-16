@@ -36,7 +36,7 @@ class IciApp extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: L10n.i,
         builder: (_, __) => MaterialApp(
-          title: 'ICI TUNISIE',
+          title: 'Houmti',
           navigatorKey: appNavigatorKey,
           debugShowCheckedModeBanner: false,
           locale: L10n.i.locale,

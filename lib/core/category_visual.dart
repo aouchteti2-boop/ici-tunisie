@@ -31,6 +31,25 @@ const Map<String, (String, Color)> _looks = {
   'services-domicile': ('🏠', Color(0xFFFDECEC)),
   'travaux-renovation': ('🏗️', Color(0xFFFFEDD5)),
   'autres': ('✨', Color(0xFFF4F4F5)),
+  // Commerces
+  'restaurants': ('🍽️', Color(0xFFFFEDD5)),
+  'cafes': ('☕', Color(0xFFF5E6D3)),
+  'patisseries': ('🍰', Color(0xFFFCE7F3)),
+  'boulangeries': ('🥖', Color(0xFFFEF3C7)),
+  'fruits-legumes': ('🥬', Color(0xFFDCFCE7)),
+  'epiceries': ('🛒', Color(0xFFE0F2FE)),
+  'supermarches': ('🏬', Color(0xFFE0E7FF)),
+  'boucheries': ('🥩', Color(0xFFFEE2E2)),
+  'poissonneries': ('🐟', Color(0xFFE0F7FA)),
+  'pharmacies': ('💊', Color(0xFFDCFCE7)),
+  'lavage-auto': ('🚿', Color(0xFFE0F2FE)),
+  'coiffure': ('💈', Color(0xFFF3E8FF)),
+  'vetements': ('👕', Color(0xFFFCE7F3)),
+  'telephonie': ('📱', Color(0xFFF1F5F9)),
+  'quincaillerie': ('🔩', Color(0xFFF1F5F9)),
+  'librairies': ('📖', Color(0xFFFEF9C3)),
+  'fleuristes': ('💐', Color(0xFFFCE7F3)),
+  'autres-commerces': ('🏪', Color(0xFFFDECEC)),
 };
 
 /// Émoji et couleur de fond d'une catégorie (par son identifiant).

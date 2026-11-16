@@ -203,7 +203,15 @@ class _ExploreViewState extends State<ExploreView> {
     final cid = _f.categoryId;
     final children = <Widget>[];
     if (cid == null) {
-      for (final c in _cats) {
+      Future<void> setKind(String? k) async {
+        tapFeedback();
+        setState(() => _f.kind = _f.kind == k ? null : k);
+        await _load();
+      }
+
+      children.add(_chip(leading: const Text('🛠️', style: TextStyle(fontSize: 20)), label: tr('services_word'), selected: _f.kind == 'service', onTap: () => setKind('service')));
+      children.add(_chip(leading: const Text('🏪', style: TextStyle(fontSize: 20)), label: tr('commerces_word'), selected: _f.kind == 'commerce', onTap: () => setKind('commerce')));
+      for (final c in _cats.where((c) => _f.kind == null || (c['kind'] ?? 'service') == _f.kind)) {
         children.add(_chip(leading: CategoryVisual(category: c, size: 30, radius: 15), label: nameOf(c), selected: false, onTap: () => _pickCategory(c['id'] as String)));
       }
     } else {

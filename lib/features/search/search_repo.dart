@@ -16,8 +16,10 @@ class SearchFilters {
   double? lat;
   double? lng;
   double? maxKm;
+  /// 'service', 'commerce' ou null (tous)
+  String? kind;
 
-  SearchFilters({this.q = '', this.categoryId, this.subcategoryId, this.governorateId, this.delegationId, this.minPrice, this.maxPrice, this.weekday, this.minRating, this.lat, this.lng, this.maxKm});
+  SearchFilters({this.q = '', this.categoryId, this.subcategoryId, this.governorateId, this.delegationId, this.minPrice, this.maxPrice, this.weekday, this.minRating, this.lat, this.lng, this.maxKm, this.kind});
 
   /// Démarre avec la zone choisie par le client sur l'accueil.
   factory SearchFilters.withLocation({String q = '', String? categoryId, String? subcategoryId}) => SearchFilters(
@@ -41,6 +43,7 @@ class SearchFilters {
         lat: lat,
         lng: lng,
         maxKm: maxKm,
+        kind: kind,
       );
 
   /// Nombre de filtres actifs (le mot-clé n'est pas compté).
@@ -59,6 +62,7 @@ class SearchFilters {
         'p_lat': lat,
         'p_lng': lng,
         'p_max_km': maxKm,
+        'p_kind': kind,
       };
 }
 
