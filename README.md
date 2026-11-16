@@ -39,3 +39,38 @@ Sécurité : le site n'a aucun accès direct aux tables. Chaque action passe par
 côté serveur et l'inscrit dans le journal (non modifiable). Déconnexion automatique après 30 minutes sans activité.
 Rôles : `admin_main` (tout), `admin_validation`, `admin_finance`, `admin_ops`, `support`.
 À faire avant la publication (M12) : double authentification (2FA) des admins et hébergement du site.
+
+## Nouveau design (thème rouge tunisien, carte, photos des catégories)
+1. **Supabase** > SQL Editor : exécuter `017_category_images.sql` (après 016).
+2. **GitHub** : renvoyer `lib`, `supabase` et `admin`.
+3. **Site admin** > Catégories : bouton « Ajouter une photo » pour chaque catégorie (photo réelle, réduite automatiquement).
+4. Carte : fond CARTO Positron (gris clair, sobre, gratuit pour les tests). Thème noir et blanc minimaliste. Avant la publication publique, choisir un fournisseur avec contrat.
+
+## Finition « pro » : animations, son des notifications, messagerie style Messenger
+1. **Supabase** > SQL Editor : exécuter `018_chat_seen.sql` (pour « Vu » dans la messagerie).
+2. **GitHub** : renvoyer `lib`, `assets`, `supabase` et `pubspec.yaml` (nouveau paquet : audioplayers ; nouveau son : `assets/sounds/notification.wav`).
+3. Contenu : logo ICI animé à l'ouverture, boutons animés avec vibration légère, transitions fluides entre les écrans,
+   bannière + son + vibration quand une notification arrive (application ouverte), messagerie avec bulles, « en train d'écrire… », « Vu », 👍 rapide, photos en plein écran.
+4. Son quand l'application est fermée : nécessite les notifications push (Firebase), prévues avant la publication.
+
+## Design ICI (rouge et blanc, d'après la maquette)
+Logo maison + pin (dessiné dans `lib/core/brand.dart`), écran d'ouverture avec vague rouge, page de bienvenue animée,
+accueil avec bannière rouge, profil du professionnel avec couverture et badge vérifié, « Demande envoyée » animée,
+en-tête de profil rouge. Le site admin reprend les mêmes couleurs.
+
+## Houmti (حومتي) — nouveau nom + commerces
+1. **Supabase** > SQL Editor : exécuter `020_houmti_commerces.sql` (18 catégories de commerces, type de compte, recherche avec « ouvert maintenant » et téléphone des commerces).
+2. **GitHub** : renvoyer `lib`, `assets`, `supabase`, `admin`, `pubspec.yaml` (nouveau paquet : url_launcher) et `.github/workflows/build-apk.yml` (nom « Houmti » sous l'icône).
+3. Un commerçant s'inscrit comme professionnel puis choisit « Commerçant » dans son dossier (patente obligatoire). Le client voit sa fiche : photos, horaires, ouvert/fermé, Appeler, Itinéraire.
+4. L'identifiant technique Android reste `tn.ici.ici_tunisie` (invisible pour l'utilisateur) ; on le changera juste avant la publication sur Google Play.
+
+## Réservations chez les commerces + WhatsApp
+1. **Supabase** > SQL Editor : exécuter `021_commerce_bookings.sql`.
+2. **GitHub** : renvoyer `lib` et `supabase`.
+3. Commerçant : Accueil > « Réglages réservation » (activer, durée d'un créneau, nombre de clients en même temps). Les créneaux suivent « Mes horaires ».
+4. Client : fiche du commerce > « Réserver » (prestation, jour, heure, personnes, message). Suivi dans Demandes > Commerces.
+5. Commandes : bouton WhatsApp sur la fiche du commerce (gratuit). Une vraie commande en ligne (panier, livraison, paiement) viendra plus tard.
+
+## M12 — Sécurité et publication
+Voir `PUBLICATION.md` (2FA admin, suppression de compte, signature Google Play, icône, politique de confidentialité, fiche Play Store)
+et `FIREBASE.md` (notifications push, identifiant Android `tn.houmti.app`).

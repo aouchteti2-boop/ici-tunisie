@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../core/brand.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import '../../core/config.dart';
 import '../../core/contact.dart';
 import '../commerce/commerce_bookings.dart';
+import '../map/map_screen.dart' show freeMapTiles;
 import '../../core/motion.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
@@ -235,6 +238,10 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
           ],
 
           if (desc.isNotEmpty) ...[_section(tr('about')), Text(desc)],
+          if (pro['is_exact'] == true && pro['latitude'] != null) ...[
+            _section(tr('mini_map')),
+            _MiniMap(lat: (pro['latitude'] as num).toDouble(), lng: (pro['longitude'] as num).toDouble()),
+          ],
           _section(tr('services')),
           if (_services.isEmpty) Text(tr('no_services_public'), style: const TextStyle(color: AppColors.textSecondary)),
           for (final s in _services)
@@ -319,5 +326,56 @@ class _CoverFallback extends StatelessWidget {
         alignment: AlignmentDirectional.centerEnd,
         padding: const EdgeInsetsDirectional.only(end: 24),
         child: Opacity(opacity: 0.25, child: IciMark(size: 120, color: Colors.white)),
+      );
+}
+
+/// Petite carte (gratuite) avec la position exacte ; un appui ouvre l'itinéraire.
+class _MiniMap extends StatelessWidget {
+  final double lat;
+  final double lng;
+  const _MiniMap({required this.lat, required this.lng});
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: SizedBox(
+          height: 180,
+          child: Stack(children: [
+            FlutterMap(
+              options: MapOptions(
+                initialCenter: LatLng(lat, lng),
+                initialZoom: 15,
+                interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                onTap: (_, __) => openDirections(context, lat, lng),
+              ),
+              children: [
+                TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.houmti.app', maxZoom: 20),
+                MarkerLayer(markers: [
+                  Marker(point: LatLng(lat, lng), width: 46, height: 46, child: const IciMark(size: 46)),
+                ]),
+              ],
+            ),
+            PositionedDirectional(
+              end: 10,
+              bottom: 10,
+              child: Material(
+                color: Colors.white,
+                elevation: 3,
+                borderRadius: BorderRadius.circular(20),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => openDirections(context, lat, lng),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.directions_rounded, size: 18, color: AppColors.primary),
+                      const SizedBox(width: 6),
+                      Text(tr('directions'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ),
       );
 }

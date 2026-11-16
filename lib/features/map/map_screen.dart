@@ -13,8 +13,9 @@ import '../search/search_repo.dart';
 import '../search/search_screens.dart';
 import 'user_location.dart';
 
-/// Fond de carte gratuit (CARTO, données OpenStreetMap), clair et sobre.
-const String freeMapTiles = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png';
+/// Fond de carte gratuit (CARTO Voyager, données OpenStreetMap). Peut être remplacé sans toucher au code
+/// (secret GitHub MAP_TILES_URL), par exemple par un fournisseur avec offre gratuite (MapTiler, Stadia…).
+const String freeMapTiles = String.fromEnvironment('MAP_TILES_URL', defaultValue: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png');
 
 /// C15 — Carte des professionnels (écran plein, depuis les résultats).
 class MapScreen extends StatelessWidget {
@@ -246,7 +247,7 @@ class _ExploreViewState extends State<ExploreView> {
           mapController: _map,
           options: const MapOptions(initialCenter: tunisiaCenter, initialZoom: 6.3),
           children: [
-            TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.ici.ici_tunisie', maxZoom: 20),
+            TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.houmti.app', maxZoom: 20),
             MarkerLayer(markers: _markers()),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 import '../../core/brand.dart';
 import '../../core/config.dart';
 import '../../core/category_visual.dart';
@@ -403,7 +404,54 @@ class _ProfileTabState extends State<_ProfileTab> {
         AppButton(label: tr('save'), loading: _loading, onPressed: _save),
         const SizedBox(height: 12),
         AppButton(label: tr('logout'), secondary: true, onPressed: _logout),
+        const SizedBox(height: 28),
+        Center(
+          child: TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+            onPressed: _deleteAccount,
+            icon: const Icon(Icons.delete_forever_outlined, size: 20),
+            label: Text(tr('delete_account')),
+          ),
+        ),
       ]);
+
+  /// Suppression du compte (demandée par Google Play / App Store) : confirmation, puis fonction serveur.
+  Future<void> _deleteAccount() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded, color: AppColors.primary, size: 44),
+        title: Text(tr('delete_account')),
+        content: Text(tr('delete_account_text')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('delete_forever'))),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _loading = true);
+    try {
+      await PushService.i.forget();
+      final res = await supabase.functions.invoke('delete-account');
+      final data = res.data;
+      if (data is Map && data['ok'] == true) {
+        if (mounted) showMsg(context, tr('account_deleted'));
+        await supabase.auth.signOut();
+        return;
+      }
+      if (mounted) showMsg(context, data is Map && data['error'] is String ? data['error'] as String : tr('error_generic'), error: true);
+    } catch (e) {
+      var msg = tr('error_generic');
+      if (e is FunctionException) {
+        final d = e.details;
+        if (d is Map && d['error'] is String) msg = d['error'] as String;
+      }
+      if (mounted) showMsg(context, msg, error: true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 }
 
 /// Bannière rouge de l'accueil (style Houmti) : message + flèche.

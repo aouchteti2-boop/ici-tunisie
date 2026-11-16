@@ -324,6 +324,7 @@ const T = {
     pay_instr: 'Instructions de paiement (montrées au professionnel)', support_contact: 'Contact du support (e-mail ou téléphone)',
     saved: 'Enregistré.', done: 'C’est fait.', error: 'Une erreur est survenue.', action: 'Action', target: 'Cible', by: 'Par', details: 'Détails',
     session_expired: 'Session fermée après 30 minutes d’inactivité.', refresh: 'Actualiser', more: 'Afficher plus',
+    mfa_title: 'Double authentification', mfa_setup: '1) Installez Google Authenticator (ou Microsoft Authenticator) sur votre téléphone. 2) Scannez ce code. 3) Tapez le code à 6 chiffres affiché.', mfa_enter: 'Tapez le code à 6 chiffres de votre application d’authentification.', mfa_secret: 'Ou saisissez cette clé :', mfa_code: 'Code à 6 chiffres', mfa_verify: 'Valider', mfa_wrong: 'Code incorrect. Réessayez avec le nouveau code.',
     are_you_sure: 'Êtes-vous sûr ?', photo: 'photo', messages: 'messages',
   },
   ar: {
@@ -391,6 +392,7 @@ const T = {
     pay_instr: 'تعليمات الدفع (تظهر للمهني)', support_contact: 'اتصال الدعم (بريد أو هاتف)',
     saved: 'تم الحفظ.', done: 'تم.', error: 'حدث خطأ.', action: 'العملية', target: 'الهدف', by: 'بواسطة', details: 'تفاصيل',
     session_expired: 'أُغلقت الجلسة بعد 30 دقيقة دون نشاط.', refresh: 'تحديث', more: 'عرض المزيد',
+    mfa_title: 'التحقق بخطوتين', mfa_setup: '1) ثبّت Google Authenticator (أو Microsoft Authenticator) على هاتفك. 2) امسح هذا الرمز. 3) اكتب الرمز المكوّن من 6 أرقام.', mfa_enter: 'اكتب الرمز المكوّن من 6 أرقام من تطبيق التحقق.', mfa_secret: 'أو أدخل هذا المفتاح:', mfa_code: 'رمز من 6 أرقام', mfa_verify: 'تأكيد', mfa_wrong: 'رمز خاطئ. أعد المحاولة بالرمز الجديد.',
     are_you_sure: 'هل أنت متأكد؟', photo: 'صورة', messages: 'رسائل',
   }
 };
@@ -611,8 +613,62 @@ async function checkSession() {
     ME = await rpc('admin_whoami');
   } catch (e) { ME = null; return renderLogin(errMsg(e)); }
   if (!ME) { await sb.auth.signOut(); return renderLogin(t('not_admin')); }
+  if (ME.aal !== 'aal2') return renderMfa();
   startIdleTimer();
   renderShell();
+}
+
+/* Double authentification (2FA) : code à 6 chiffres d'une application (Google Authenticator, Microsoft Authenticator…) */
+async function renderMfa(errorText) {
+  app.innerHTML = '<div class="spinner"></div>';
+  let factors;
+  try {
+    const { data, error } = await sb.auth.mfa.listFactors();
+    if (error) throw error;
+    factors = data;
+  } catch (e) { return renderLogin(errMsg(e)); }
+  const verified = (factors.totp || []).filter((f) => f.status === 'verified');
+  let factorId = verified.length ? verified[0].id : null;
+  let qr = '', secret = '';
+  if (!factorId) {
+    // Première fois : on crée le code pour l'application d'authentification
+    for (const f of (factors.all || [])) {
+      if (f.status !== 'verified') { try { await sb.auth.mfa.unenroll({ factorId: f.id }); } catch (e) {} }
+    }
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Houmti admin ' + Date.now() });
+    if (error) return renderLogin(errMsg(error));
+    factorId = data.id; qr = data.totp.qr_code; secret = data.totp.secret;
+  }
+  app.innerHTML = `<div class="center-page"><div class="login-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">${brand()}${langSwitch()}</div>
+    <h1>${t('mfa_title')}</h1>
+    <p class="sub">${qr ? t('mfa_setup') : t('mfa_enter')}</p>
+    ${qr ? `<div style="text-align:center;margin:8px 0 12px"><img src="${esc(qr)}" alt="QR" style="width:200px;height:200px;border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff"></div>
+      <div class="hint" style="text-align:center;margin-bottom:14px">${t('mfa_secret')} <b style="word-break:break-all">${esc(secret)}</b></div>` : ''}
+    ${errorText ? `<div class="warn-box">${esc(errorText)}</div>` : ''}
+    <form id="mfa-form">
+      <label class="field"><span>${t('mfa_code')}</span>
+        <input type="text" id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required style="font-size:24px;letter-spacing:8px;text-align:center"></label>
+      <button class="btn btn-primary btn-block" id="mfa-btn" type="submit">${icon('lock')} ${t('mfa_verify')}</button>
+    </form>
+    <p style="text-align:center;margin:16px 0 0"><a href="#" id="mfa-out" class="muted">${t('sign_out')}</a></p>
+  </div></div>`;
+  document.getElementById('mfa-code').focus();
+  document.getElementById('mfa-out').onclick = (e) => { e.preventDefault(); signOut(); };
+  document.getElementById('mfa-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('mfa-btn'); btn.disabled = true;
+    const code = document.getElementById('mfa-code').value.trim();
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code });
+    btn.disabled = false;
+    if (error) {
+      // on garde le même QR si c'est la première configuration
+      if (qr) { const w = document.querySelector('.warn-box') || document.createElement('div'); w.className = 'warn-box'; w.textContent = t('mfa_wrong');
+        document.getElementById('mfa-form').before(w); return; }
+      return renderMfa(t('mfa_wrong'));
+    }
+    checkSession();
+  };
 }
 
 async function signOut(msg) {

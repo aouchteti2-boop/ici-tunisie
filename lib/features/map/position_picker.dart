@@ -8,6 +8,7 @@ import '../../core/widgets.dart';
 import '../geo/geo_repo.dart';
 import '../pro/pro_errors.dart';
 import '../pro/pro_screens.dart';
+import 'map_screen.dart' show freeMapTiles;
 import 'user_location.dart';
 
 /// Le professionnel place son lieu de travail sur la carte (facultatif, visible par les clients).
@@ -91,7 +92,7 @@ class _PositionPickerScreenState extends State<PositionPickerScreen> {
           mapController: _map,
           options: MapOptions(initialCenter: _center, initialZoom: _zoom, onTap: (_, p) => setState(() => _pos = p)),
           children: [
-            TileLayer(urlTemplate: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png', subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.ici.ici_tunisie', maxZoom: 20),
+            TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.houmti.app', maxZoom: 20),
             if (_pos != null) MarkerLayer(markers: [Marker(point: _pos!, width: 46, height: 46, child: const Icon(Icons.location_on, size: 46, color: AppColors.primary))]),
           ],
         ),
