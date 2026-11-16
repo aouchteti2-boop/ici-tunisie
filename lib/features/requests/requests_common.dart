@@ -156,3 +156,94 @@ BoxDecoration cardBox() => BoxDecoration(color: Colors.white, borderRadius: Bord
 
 /// Pastille de statut traduite : prefix = rs (demande), as (destinataire), os (devis).
 Widget statusChip(String prefix, String status) => StatusBadge(label: tr('${prefix}_$status'), color: statusColor(status));
+
+/// Barre d'avancement d'une demande (3 étapes) : le client et le pro voient tout de suite où en est la demande.
+class RequestProgress extends StatelessWidget {
+  /// Libellés des 3 étapes.
+  final List<String> steps;
+  /// Étape atteinte : 0, 1 ou 2. -1 = demande fermée (annulée, expirée…).
+  final int current;
+  const RequestProgress({super.key, required this.steps, required this.current});
+
+  @override
+  Widget build(BuildContext context) {
+    final closed = current < 0;
+    return Row(children: [
+      for (var i = 0; i < steps.length; i++) ...[
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 400),
+              height: 6,
+              decoration: BoxDecoration(
+                color: closed ? AppColors.border : (i <= current ? AppColors.primary : AppColors.border),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              steps[i],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: !closed && i == current ? FontWeight.w800 : FontWeight.w500,
+                color: !closed && i <= current ? AppColors.text : AppColors.textSecondary,
+              ),
+            ),
+          ]),
+        ),
+        if (i < steps.length - 1) const SizedBox(width: 6),
+      ],
+    ]);
+  }
+}
+
+/// Phrase « que faire maintenant ? » sous une demande. [action] = l'utilisateur doit agir (en rouge).
+class NextStepHint extends StatelessWidget {
+  final String text;
+  final bool action;
+  const NextStepHint({super.key, required this.text, this.action = false});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(color: action ? AppColors.soft : AppColors.surface, borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          Icon(action ? Icons.touch_app_rounded : Icons.hourglass_top_rounded, size: 20, color: action ? AppColors.primary : AppColors.textSecondary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: action ? AppColors.primary : AppColors.text, fontSize: 13)),
+          ),
+          Icon(Icons.chevron_right_rounded, color: action ? AppColors.primary : AppColors.textSecondary),
+        ]),
+      );
+}
+
+/// Avancement d'une demande vue par le client.
+int clientStep(String status) {
+  switch (status) {
+    case 'submitted':
+    case 'matching':
+      return 0;
+    case 'offers_received':
+      return 1;
+    case 'accepted':
+      return 2;
+    default:
+      return -1;
+  }
+}
+
+/// Avancement d'une demande vue par le professionnel (statut de son affectation).
+int proStep(String status) {
+  switch (status) {
+    case 'pending':
+      return 0;
+    case 'offered':
+      return 1;
+    case 'accepted':
+      return 2;
+    default:
+      return -1;
+  }
+}

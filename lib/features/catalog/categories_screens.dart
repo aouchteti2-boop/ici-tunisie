@@ -5,6 +5,7 @@ import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../geo/geo_repo.dart';
+import '../map/map_screen.dart';
 import '../search/search_repo.dart';
 import '../search/search_screens.dart';
 import 'catalog_repo.dart';
@@ -87,7 +88,7 @@ class CategoryCard extends StatelessWidget {
           leading: CategoryVisual(category: category, size: 60, radius: 12),
           title: Text(nameOf(category), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CategoryDetailScreen(category: category))),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExploreScreen(filters: SearchFilters.withLocation(categoryId: category['id'] as String), title: nameOf(category)))),
         ),
       );
 }

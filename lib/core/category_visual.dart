@@ -1,14 +1,40 @@
 import 'package:flutter/material.dart';
 import 'config.dart';
-import 'icons.dart';
 import 'theme.dart';
 
-/// Photo de la catégorie (ajoutée depuis l'administration). Sans photo : grande icône sur fond coloré.
+/// Photo de la catégorie (ajoutée depuis l'administration). Sans photo : une image expressive (émoji en couleur)
+/// sur un fond coloré propre à chaque service.
 String? categoryPhotoUrl(Map<String, dynamic> c) {
   final p = c['image_path'] as String?;
   if (p == null || p.isEmpty) return null;
   return supabase.storage.from('category-images').getPublicUrl(p);
 }
+
+const Map<String, (String, Color)> _looks = {
+  'plomberie': ('🚰', Color(0xFFE0F2FE)),
+  'electricite': ('⚡', Color(0xFFFEF9C3)),
+  'climatisation-chauffage': ('❄️', Color(0xFFE0F7FA)),
+  'menage-nettoyage': ('🧹', Color(0xFFF3E8FF)),
+  'reparation-bricolage': ('🛠️', Color(0xFFFFEDD5)),
+  'peinture-decoration': ('🎨', Color(0xFFFCE7F3)),
+  'menuiserie': ('🪚', Color(0xFFFEF3C7)),
+  'serrurerie': ('🔑', Color(0xFFF1F5F9)),
+  'jardinage': ('🌿', Color(0xFFDCFCE7)),
+  'demenagement': ('📦', Color(0xFFFFEDD5)),
+  'transport-livraison': ('🚚', Color(0xFFE0E7FF)),
+  'informatique': ('💻', Color(0xFFE0F2FE)),
+  'electromenager': ('🧺', Color(0xFFF1F5F9)),
+  'beaute-bien-etre': ('💇', Color(0xFFFCE7F3)),
+  'photo-evenements': ('📸', Color(0xFFEDE9FE)),
+  'cours-formation': ('📚', Color(0xFFFEF9C3)),
+  'services-automobiles': ('🚗', Color(0xFFFEE2E2)),
+  'services-domicile': ('🏠', Color(0xFFFDECEC)),
+  'travaux-renovation': ('🏗️', Color(0xFFFFEDD5)),
+  'autres': ('✨', Color(0xFFF4F4F5)),
+};
+
+/// Émoji et couleur de fond d'une catégorie (par son identifiant).
+(String, Color) categoryLook(Map<String, dynamic> c) => _looks[c['slug']] ?? ('🧰', AppColors.soft);
 
 class CategoryVisual extends StatelessWidget {
   final Map<String, dynamic> category;
@@ -19,11 +45,13 @@ class CategoryVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = categoryPhotoUrl(category);
+    final (emoji, bg) = categoryLook(category);
     final fallback = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(radius)),
-      child: Icon(iconFor(category['icon'] as String?), color: AppColors.primary, size: size * 0.5),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(radius)),
+      child: Text(emoji, style: TextStyle(fontSize: size * 0.5, height: 1)),
     );
     if (url == null) return fallback;
     return ClipRRect(
@@ -34,7 +62,7 @@ class CategoryVisual extends StatelessWidget {
         height: size,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stack) => fallback,
-        loadingBuilder: (context, child, progress) => progress == null ? child : Container(width: size, height: size, color: const Color(0xFFF1F1F3)),
+        loadingBuilder: (context, child, progress) => progress == null ? child : Container(width: size, height: size, color: bg),
       ),
     );
   }

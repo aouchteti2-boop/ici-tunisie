@@ -5,6 +5,7 @@ import '../../core/category_visual.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/notifier.dart';
+import '../../core/push.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
@@ -14,13 +15,16 @@ import '../catalog/catalog_repo.dart';
 import '../catalog/categories_screens.dart';
 import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
+import '../map/map_screen.dart';
 import '../pro/pro_activity.dart';
+import '../search/search_repo.dart';
 import '../bookings/booking_screens.dart';
 import '../chat/chat_screens.dart';
 import '../chat/notifications_screen.dart';
 import '../search/favorites_controller.dart';
 import '../subscription/payments_screens.dart';
 import '../search/search_screens.dart';
+import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../pro/pro_screens.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
@@ -46,6 +50,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ..iconOf = notificationIcon
       ..onOpen = openNotification
       ..start();
+    // Notifications push (téléphone qui sonne même application fermée)
+    PushService.i.start();
   }
 
   @override
@@ -75,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Text(tr('error_generic')),
             const SizedBox(height: 12),
             FilledButton(onPressed: _load, child: Text(tr('retry'))),
-            TextButton(onPressed: () => supabase.auth.signOut(), child: Text(tr('logout'))),
+            TextButton(onPressed: _logout, child: Text(tr('logout'))),
           ]),
         ),
       );
@@ -84,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final isPro = p['role'] == 'professional';
     final pages = <Widget>[
-      _HomeTab(profile: p, isPro: isPro, onOpenCategories: () => setState(() => _tab = 1)),
+      _HomeTab(profile: p, isPro: isPro, onOpenCategories: () => setState(() => _tab = 1), onOpenRequests: () => setState(() => _tab = isPro ? 1 : 2)),
       if (!isPro) ...[const CategoriesTab(), const RequestsHub(pro: false), const FavoritesTab()] else ...[const RequestsHub(pro: true), const ActivityTab()],
       _ProfileTab(profile: p, onSaved: _load),
     ];
@@ -103,13 +109,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const LogoMark(),
-        actions: [
-          IconButton(
-            tooltip: tr('messages'),
-            icon: const Icon(Icons.chat_bubble_outline),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ConversationsScreen())),
-          ),
-          const NotificationsBell(),
+        toolbarHeight: 64,
+        actions: const [
+          MessagesButton(),
+          NotificationsBell(),
+          SizedBox(width: 10),
         ],
       ),
       body: AnimatedSwitcher(
@@ -138,7 +142,8 @@ class _HomeTab extends StatelessWidget {
   final Map<String, dynamic> profile;
   final bool isPro;
   final VoidCallback onOpenCategories;
-  const _HomeTab({required this.profile, required this.isPro, required this.onOpenCategories});
+  final VoidCallback onOpenRequests;
+  const _HomeTab({required this.profile, required this.isPro, required this.onOpenCategories, required this.onOpenRequests});
 
   @override
   Widget build(BuildContext context) {
@@ -149,72 +154,162 @@ class _HomeTab extends StatelessWidget {
       ),
       StatusBadge(label: isPro ? tr('role_pro') : tr('role_client'), color: isPro ? AppColors.primary : AppColors.green),
     ]);
-    if (isPro) return ProHomeTab(greeting: greeting);
-    return ListView(padding: const EdgeInsets.all(20), children: [
-      greeting,
-      const SizedBox(height: 12),
-      const LocationChip(),
-      const SizedBox(height: 12),
-      TextField(
-        readOnly: true,
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
-          hintText: tr('search_category'),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+    if (isPro) return ProHomeTab(greeting: greeting, onOpenRequests: onOpenRequests);
+    final first = ((profile['first_name'] as String?) ?? '').trim();
+    void explore(DbRow c) {
+      tapFeedback();
+      Navigator.push(context, MaterialPageRoute(builder: (_) => ExploreScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String), title: nameOf(c))));
+    }
+
+    return ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 28), children: [
+      FadeSlideIn(
+        child: Text('${tr('hello')} ${first.isEmpty ? '' : first} 👋', style: const TextStyle(fontSize: 16, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+      ),
+      const SizedBox(height: 2),
+      FadeSlideIn(
+        delayMs: 80,
+        child: Text(tr('what_need'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900, height: 1.15)),
+      ),
+      const SizedBox(height: 14),
+      // Barre de recherche : ouvre la carte des services
+      Pressable(
+        scale: 0.98,
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(30),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(30),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+              child: Row(children: [
+                const Icon(Icons.search_rounded, size: 26),
+                const SizedBox(width: 12),
+                Expanded(child: Text(tr('search_category'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 15))),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.map_rounded, size: 16, color: AppColors.primary),
+                    const SizedBox(width: 4),
+                    Text(tr('map'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
         ),
       ),
-      const SizedBox(height: 16),
-      FadeSlideIn(child: _PromoBanner(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())))),
-      const SizedBox(height: 22),
+      const SizedBox(height: 10),
+      const LocationChip(),
+      const SizedBox(height: 14),
+      FadeSlideIn(delayMs: 120, child: _PromoBanner(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())))),
+      const SizedBox(height: 24),
       Row(children: [
-        Expanded(child: Text(tr('categories'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+        Expanded(child: Text(tr('categories'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
         TextButton(onPressed: onOpenCategories, child: Text('${tr('see_all')} ›')),
       ]),
-      const SizedBox(height: 4),
+      const SizedBox(height: 6),
       FutureBuilder<List<DbRow>>(
         future: CatalogRepo.categories(),
         builder: (_, snap) {
           if (snap.hasError) return Text(tr('error_generic'), style: const TextStyle(color: AppColors.error));
           final cats = snap.data;
           if (cats == null) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
-          return LayoutBuilder(builder: (context, box) {
-            final tile = (box.maxWidth - 24) / 3;
-            return GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 14,
-              crossAxisSpacing: 12,
-              childAspectRatio: tile / (tile + 40),
-              children: [
-                for (final (k, c) in cats.take(9).indexed)
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // Services en tuiles (4 par ligne), style Uber
+            LayoutBuilder(builder: (context, box) {
+              final tile = (box.maxWidth - 30) / 4;
+              return Wrap(spacing: 10, runSpacing: 14, children: [
+                for (final (k, c) in cats.take(8).indexed)
                   FadeSlideIn(
-                    delayMs: k * 45,
-                    child: Pressable(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () {
-                          tapFeedback();
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => CategoryDetailScreen(category: c)));
-                        },
-                        child: Column(children: [
-                          CategoryVisual(category: c, size: tile, radius: 16),
-                          const SizedBox(height: 6),
-                          Text(nameOf(c), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, height: 1.15)),
-                        ]),
+                    delayMs: 150 + k * 40,
+                    child: SizedBox(
+                      width: tile,
+                      child: Pressable(
+                        child: GestureDetector(
+                          onTap: () => explore(c),
+                          child: Column(children: [
+                            CategoryVisual(category: c, size: tile, radius: 18),
+                            const SizedBox(height: 6),
+                            Text(nameOf(c), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, height: 1.15)),
+                          ]),
+                        ),
                       ),
                     ),
                   ),
-              ],
-            );
-          });
+              ]);
+            }),
+            const SizedBox(height: 26),
+            Text(tr('popular_services'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 190,
+              child: ListView(scrollDirection: Axis.horizontal, children: [
+                for (final c in cats.skip(8).take(8).followedBy(cats.take(cats.length < 9 ? 4 : 0)))
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 12),
+                    child: Pressable(
+                      child: GestureDetector(
+                        onTap: () => explore(c),
+                        child: SizedBox(
+                          width: 150,
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            CategoryVisual(category: c, size: 150, radius: 18),
+                            const SizedBox(height: 8),
+                            Text(nameOf(c), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
+          ]);
         },
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 24),
+      const _HowItWorks(),
     ]);
+  }
+}
+
+/// « Comment ça marche ? » : les 3 étapes d'une demande, pour que le client comprenne tout de suite.
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks();
+  @override
+  Widget build(BuildContext context) {
+    Widget step(String n, String emoji, String title, String sub) => Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Row(children: [
+            Container(
+              width: 46,
+              height: 46,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+              child: Text(emoji, style: const TextStyle(fontSize: 22)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('$n. $title', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                Text(sub, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+              ]),
+            ),
+          ]),
+        );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(22)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(tr('how_title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 14),
+        step('1', '🔎', tr('how_1'), tr('how_1_sub')),
+        step('2', '💬', tr('how_2'), tr('how_2_sub')),
+        step('3', '✅', tr('how_3'), tr('how_3_sub')),
+      ]),
+    );
   }
 }
 
@@ -299,7 +394,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         const SizedBox(height: 20),
         AppButton(label: tr('save'), loading: _loading, onPressed: _save),
         const SizedBox(height: 12),
-        AppButton(label: tr('logout'), secondary: true, onPressed: () => supabase.auth.signOut()),
+        AppButton(label: tr('logout'), secondary: true, onPressed: _logout),
       ]);
 }
 
@@ -367,10 +462,25 @@ class _ProfileHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(3),
             decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            child: CircleAvatar(
-              radius: 30,
-              backgroundColor: AppColors.soft,
-              child: Text(initials, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900, fontSize: 20)),
+            child: FutureBuilder<String?>(
+              // Le professionnel voit sa photo ; le client voit ses initiales
+              future: isPro
+                  ? supabase
+                      .from('professional_profiles')
+                      .select('photo_path')
+                      .eq('user_id', supabase.auth.currentUser!.id)
+                      .maybeSingle()
+                      .then((r) => r?['photo_path'] as String?)
+                  : Future<String?>.value(null),
+              builder: (context, snap) {
+                final photo = snap.data;
+                return CircleAvatar(
+                  radius: 30,
+                  backgroundColor: AppColors.soft,
+                  backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
+                  child: photo == null ? Text(initials, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w900, fontSize: 20)) : null,
+                );
+              },
             ),
           ),
           const SizedBox(width: 14),
@@ -386,4 +496,9 @@ class _ProfileHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> _logout() async {
+  await PushService.i.forget();
+  await supabase.auth.signOut();
 }

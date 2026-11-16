@@ -1,0 +1,75 @@
+import 'dart:convert';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'config.dart';
+import 'notifier.dart';
+
+/// Notifications push (Firebase) : le téléphone sonne même quand l'application est fermée.
+/// Les clés viennent de GitHub (secrets FIREBASE_*). Sans clés, rien ne se passe et l'application marche normalement.
+class PushService {
+  PushService._();
+  static final PushService i = PushService._();
+
+  static const _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
+  static const _appId = String.fromEnvironment('FIREBASE_APP_ID');
+  static const _senderId = String.fromEnvironment('FIREBASE_SENDER_ID');
+  static const _projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
+
+  bool _listening = false;
+
+  bool get enabled => !kIsWeb && _apiKey.isNotEmpty && _appId.isNotEmpty && _senderId.isNotEmpty && _projectId.isNotEmpty;
+
+  /// À appeler une fois connecté : demande l'autorisation, enregistre le téléphone et écoute les ouvertures.
+  Future<void> start() async {
+    if (!enabled) return;
+    try {
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp(
+          options: const FirebaseOptions(apiKey: _apiKey, appId: _appId, messagingSenderId: _senderId, projectId: _projectId),
+        );
+      }
+      final fm = FirebaseMessaging.instance;
+      await fm.requestPermission(alert: true, badge: true, sound: true);
+      final token = await fm.getToken();
+      if (token != null) await _register(token);
+      if (!_listening) {
+        _listening = true;
+        fm.onTokenRefresh.listen(_register);
+        FirebaseMessaging.onMessageOpenedApp.listen(_open);
+        final initial = await fm.getInitialMessage();
+        if (initial != null) _open(initial);
+      }
+    } catch (e) {
+      debugPrint('Push: $e');
+    }
+  }
+
+  /// À appeler avant la déconnexion : ce téléphone ne reçoit plus les notifications de ce compte.
+  Future<void> forget() async {
+    if (!enabled || Firebase.apps.isEmpty) return;
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null) await supabase.rpc('unregister_device', params: {'p_token': token});
+    } catch (_) {}
+  }
+
+  Future<void> _register(String token) async {
+    try {
+      await supabase.rpc('register_device', params: {'p_token': token, 'p_platform': defaultTargetPlatform.name});
+    } catch (_) {}
+  }
+
+  /// L'utilisateur a touché la notification : on ouvre le bon écran.
+  void _open(RemoteMessage m) {
+    final ctx = appNavigatorKey.currentContext;
+    final open = InAppNotifier.i.onOpen;
+    if (ctx == null || open == null) return;
+    var data = <String, dynamic>{};
+    try {
+      final raw = m.data['data'];
+      if (raw is String && raw.isNotEmpty) data = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    } catch (_) {}
+    open(ctx, {'id': m.data['id'], 'kind': (m.data['kind'] as String?) ?? '', 'data': data});
+  }
+}

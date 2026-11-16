@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/category_visual.dart';
 import '../../core/config.dart';
+import '../../core/motion.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
@@ -35,7 +37,7 @@ class _RequestsTabState extends State<RequestsTab> {
       await RequestsRepo.expire();
       final data = await supabase
           .from('requests')
-          .select('*, categories(name_fr, name_ar)')
+          .select('*, categories(name_fr, name_ar, slug, icon, image_path)')
           .eq('client_id', supabase.auth.currentUser!.id)
           .order('created_at', ascending: false);
       final offers = await supabase.from('offers').select('request_id, status');
@@ -89,22 +91,61 @@ class _RequestsTabState extends State<RequestsTab> {
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: list.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (_, i) {
                     final r = list[i];
                     final n = _offerCount[r['id']] ?? 0;
-                    return Container(
-                      decoration: cardBox(),
-                      child: ListTile(
-                        title: Row(children: [
-                          Expanded(child: Text('${r['number']} · ${nameOf(Map<String, dynamic>.from(r['categories'] as Map))}', style: const TextStyle(fontWeight: FontWeight.w600))),
-                          statusChip('rs', r['status'] as String),
-                        ]),
-                        subtitle: Text('${fmtDate(r['created_at'] as String?)}${n > 0 ? ' · $n ${tr('quotes_count')}' : ''}'),
-                        onTap: () async {
-                          await Navigator.push(context, MaterialPageRoute(builder: (_) => RequestDetailScreen(requestId: r['id'] as String)));
-                          _load();
-                        },
+                    final status = r['status'] as String;
+                    final cat = Map<String, dynamic>.from(r['categories'] as Map);
+                    final step = clientStep(status);
+                    final hint = switch (status) {
+                      'offers_received' => '${tr('hint_c_offers')} ($n)',
+                      'accepted' => tr('hint_c_accepted'),
+                      'submitted' || 'matching' => tr('hint_c_waiting'),
+                      _ => tr('hint_closed'),
+                    };
+                    return FadeSlideIn(
+                      delayMs: (i * 40).clamp(0, 300),
+                      child: Pressable(
+                        scale: 0.98,
+                        child: Material(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () async {
+                              tapFeedback();
+                              await Navigator.push(context, MaterialPageRoute(builder: (_) => RequestDetailScreen(requestId: r['id'] as String)));
+                              _load();
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: AppColors.border),
+                                boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 10, offset: Offset(0, 3))],
+                              ),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Row(children: [
+                                  CategoryVisual(category: cat, size: 52, radius: 14),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Text(nameOf(cat), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                                      const SizedBox(height: 2),
+                                      Text('${r['number']} · ${fmtDate(r['created_at'] as String?)}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                                    ]),
+                                  ),
+                                  statusChip('rs', status),
+                                ]),
+                                const SizedBox(height: 14),
+                                RequestProgress(steps: [tr('step_sent'), tr('step_quotes'), tr('step_accepted')], current: step),
+                                const SizedBox(height: 12),
+                                NextStepHint(text: hint, action: status == 'offers_received' || status == 'accepted'),
+                              ]),
+                            ),
+                          ),
+                        ),
                       ),
                     );
                   },
@@ -220,7 +261,19 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
             Expanded(child: Text(nameOf(Map<String, dynamic>.from(r['categories'] as Map)), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark))),
             statusChip('rs', r['status'] as String),
           ]),
+          const SizedBox(height: 16),
+          RequestProgress(steps: [tr('step_sent'), tr('step_quotes'), tr('step_accepted')], current: clientStep(r['status'] as String)),
           const SizedBox(height: 12),
+          NextStepHint(
+            text: switch (r['status'] as String) {
+              'offers_received' => '${tr('hint_c_offers')} (${sent.length})',
+              'accepted' => tr('hint_c_accepted'),
+              'submitted' || 'matching' => tr('hint_c_waiting'),
+              _ => tr('hint_closed'),
+            },
+            action: r['status'] == 'offers_received' || r['status'] == 'accepted',
+          ),
+          const SizedBox(height: 16),
           if (((r['service_type'] as String?) ?? '').isNotEmpty) kv(tr('service_type_opt'), r['service_type'] as String),
           kv(tr('need_description'), r['description'] as String),
           kv(tr('urgency'), tr('urg_${r['urgency']}')),

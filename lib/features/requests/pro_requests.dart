@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/category_visual.dart';
 import '../../core/config.dart';
+import '../../core/motion.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
@@ -32,7 +34,7 @@ class _ProRequestsTabState extends State<ProRequestsTab> {
       await RequestsRepo.expire();
       final data = await supabase
           .from('request_assignments')
-          .select('*, requests(*, categories(name_fr, name_ar))')
+          .select('*, requests(*, categories(name_fr, name_ar, slug, icon, image_path))')
           .eq('professional_id', supabase.auth.currentUser!.id)
           .order('created_at', ascending: false);
       if (mounted) setState(() { _items = List<DbRow>.from(data); _failed = false; });
@@ -79,25 +81,75 @@ class _ProRequestsTabState extends State<ProRequestsTab> {
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: list.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (_, i) {
                     final a = list[i];
                     final r = Map<String, dynamic>.from(a['requests'] as Map);
-                    return Container(
-                      decoration: cardBox(),
-                      child: ListTile(
-                        title: Row(children: [
-                          Expanded(child: Text('${r['number']} · ${nameOf(Map<String, dynamic>.from(r['categories'] as Map))}', style: const TextStyle(fontWeight: FontWeight.w600))),
-                          statusChip('as', a['status'] as String),
-                        ]),
-                        subtitle: FutureBuilder<String>(
-                          future: GeoRepo.placeLabel(r['governorate_id'] as int?, r['delegation_id'] as int?),
-                          builder: (_, s) => Text('${s.data ?? ''} · ${tr('urg_${r['urgency']}')} · ${fmtDate(r['created_at'] as String?)}'),
+                    final status = a['status'] as String;
+                    final cat = Map<String, dynamic>.from(r['categories'] as Map);
+                    final hint = switch (status) {
+                      'pending' => tr('hint_p_new'),
+                      'offered' => tr('hint_p_offered'),
+                      'accepted' => tr('hint_p_accepted'),
+                      _ => tr('hint_closed'),
+                    };
+                    final desc = (r['description'] as String?) ?? '';
+                    return FadeSlideIn(
+                      delayMs: (i * 40).clamp(0, 300),
+                      child: Pressable(
+                        scale: 0.98,
+                        child: Material(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () async {
+                              tapFeedback();
+                              await Navigator.push(context, MaterialPageRoute(builder: (_) => ProRequestDetailScreen(requestId: r['id'] as String)));
+                              _load();
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: status == 'pending' ? AppColors.primary : AppColors.border, width: status == 'pending' ? 1.6 : 1),
+                                boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 10, offset: Offset(0, 3))],
+                              ),
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Row(children: [
+                                  CategoryVisual(category: cat, size: 52, radius: 14),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Text(nameOf(cat), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                                      const SizedBox(height: 2),
+                                      FutureBuilder<String>(
+                                        future: GeoRepo.placeLabel(r['governorate_id'] as int?, r['delegation_id'] as int?),
+                                        builder: (_, s) => Text('📍 ${s.data ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                                      ),
+                                    ]),
+                                  ),
+                                  statusChip('as', status),
+                                ]),
+                                if (desc.isNotEmpty) ...[
+                                  const SizedBox(height: 10),
+                                  Text(desc, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, height: 1.3)),
+                                ],
+                                const SizedBox(height: 8),
+                                Wrap(spacing: 8, runSpacing: 6, children: [
+                                  _Tag(text: tr('urg_${r['urgency']}'), strong: r['urgency'] == 'urgent'),
+                                  _Tag(text: '${r['number']}'),
+                                  _Tag(text: fmtDate(r['created_at'] as String?)),
+                                ]),
+                                const SizedBox(height: 12),
+                                RequestProgress(steps: [tr('step_received'), tr('step_quoted'), tr('step_won')], current: proStep(status)),
+                                const SizedBox(height: 12),
+                                NextStepHint(text: hint, action: status == 'pending' || status == 'accepted'),
+                              ]),
+                            ),
+                          ),
                         ),
-                        onTap: () async {
-                          await Navigator.push(context, MaterialPageRoute(builder: (_) => ProRequestDetailScreen(requestId: r['id'] as String)));
-                          _load();
-                        },
                       ),
                     );
                   },
@@ -209,7 +261,19 @@ class _ProRequestDetailScreenState extends State<ProRequestDetailScreen> {
             Expanded(child: Text(nameOf(Map<String, dynamic>.from(r['categories'] as Map)), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark))),
             statusChip('as', status),
           ]),
+          const SizedBox(height: 16),
+          RequestProgress(steps: [tr('step_received'), tr('step_quoted'), tr('step_won')], current: proStep(status)),
           const SizedBox(height: 12),
+          NextStepHint(
+            text: switch (status) {
+              'pending' => tr('hint_p_new'),
+              'offered' => tr('hint_p_offered'),
+              'accepted' => tr('hint_p_accepted'),
+              _ => tr('hint_closed'),
+            },
+            action: status == 'pending' || status == 'accepted',
+          ),
+          const SizedBox(height: 16),
           if (((r['service_type'] as String?) ?? '').isNotEmpty) kv(tr('service_type_opt'), r['service_type'] as String),
           kv(tr('need_description'), r['description'] as String),
           kv(tr('urgency'), tr('urg_${r['urgency']}')),
@@ -368,5 +432,17 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
             AppButton(label: tr('send_quote'), loading: _busy, onPressed: _submit),
           ]),
         ),
+      );
+}
+
+class _Tag extends StatelessWidget {
+  final String text;
+  final bool strong;
+  const _Tag({required this.text, this.strong = false});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: strong ? AppColors.primary : AppColors.surface, borderRadius: BorderRadius.circular(20)),
+        child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: strong ? Colors.white : AppColors.text)),
       );
 }

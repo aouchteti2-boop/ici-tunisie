@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/category_visual.dart';
 import '../../core/l10n.dart';
+import '../../core/motion.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/weekdays.dart';
@@ -70,7 +72,7 @@ class _SearchScreenState extends State<SearchScreen> {
       appBar: AppBar(
         title: TextField(
           controller: _ctrl,
-          autofocus: true,
+          autofocus: false,
           textInputAction: TextInputAction.search,
           onChanged: (_) => setState(() {}),
           onSubmitted: _submit,
@@ -78,15 +80,26 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         actions: [IconButton(icon: const Icon(Icons.search), onPressed: () => _submit(_ctrl.text))],
       ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      // Sans texte : carte gratuite avec les services et les professionnels autour (style Uber)
+      body: q.isEmpty
+          ? ExploreView(initial: SearchFilters.withLocation())
+          : ListView(padding: const EdgeInsets.all(16), children: [
+        if (suggestions.isEmpty)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const CircleAvatar(backgroundColor: AppColors.soft, child: Icon(Icons.search, color: AppColors.primary)),
+            title: Text('${tr('search_for')} « ${_ctrl.text.trim()} »', style: const TextStyle(fontWeight: FontWeight.w700)),
+            onTap: () => _submit(_ctrl.text),
+          ),
         if (suggestions.isNotEmpty) ...[
           Text(tr('categories'), style: const TextStyle(fontWeight: FontWeight.w700)),
           for (final c in suggestions)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.grid_view_outlined),
-              title: Text(nameOf(c)),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ResultsScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String)))),
+              leading: CategoryVisual(category: c, size: 44, radius: 12),
+              title: Text(nameOf(c), style: const TextStyle(fontWeight: FontWeight.w700)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExploreScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String), title: nameOf(c)))),
             ),
           const SizedBox(height: 12),
         ],
@@ -227,7 +240,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                           );
                         }
                         final pro = _items[i];
-                        return ProCard(pro: pro, selecting: _select, selected: _picked.containsKey(pro['user_id']), onToggle: () => _toggle(pro));
+                        return ProCard(pro: pro, selecting: _select, selected: _picked.containsKey(pro['user_id']), onToggle: () => _toggle(pro), categoryId: _f.categoryId);
                       },
                     ),
     );
@@ -402,81 +415,126 @@ class _FiltersSheetState extends State<FiltersSheet> {
       );
 }
 
-// Carte d'un professionnel dans les résultats
+// Carte d'un professionnel (style « service card ») : photo, nom, note, distance, prix, bouton devis
 class ProCard extends StatelessWidget {
   final DbRow pro;
   final bool selecting;
   final bool selected;
   final VoidCallback? onToggle;
-  const ProCard({super.key, required this.pro, this.selecting = false, this.selected = false, this.onToggle});
+  /// Catégorie recherchée : la demande de devis s'ouvre directement sur ce service.
+  final String? categoryId;
+  const ProCard({super.key, required this.pro, this.selecting = false, this.selected = false, this.onToggle, this.categoryId});
 
   @override
   Widget build(BuildContext context) {
     final id = pro['user_id'] as String;
     final photo = pro['photo_path'] as String?;
     final minPrice = pro['min_price'] as num?;
+    final rated = ((pro['rating_count'] as num?) ?? 0) > 0;
     return AnimatedBuilder(
       animation: FavoritesController.i,
-      builder: (_, __) {
+      builder: (context, _) {
         final fav = FavoritesController.i.isFav(id);
-        return Card(
-          elevation: 0,
-          color: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: selecting ? onToggle : () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: id))),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                CircleAvatar(
-                  radius: 30,
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                  backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
-                  child: photo == null ? const Icon(Icons.person, color: AppColors.primary) : null,
+        return Pressable(
+          scale: 0.98,
+          child: Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: selecting
+                  ? onToggle
+                  : () {
+                      tapFeedback();
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: id)));
+                    },
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: selected ? 2 : 1),
+                  boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 12, offset: Offset(0, 4))],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text((pro['business_name'] as String?) ?? '', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    const SizedBox(height: 2),
-                    FutureBuilder<String>(
-                      future: GeoRepo.placeLabel(pro['governorate_id'] as int?, pro['delegation_id'] as int?),
-                      builder: (_, s) => Text(s.data ?? '', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: SizedBox(
+                      width: 84,
+                      height: 84,
+                      child: photo == null
+                          ? Container(color: AppColors.soft, child: const Icon(Icons.person_rounded, size: 44, color: AppColors.primary))
+                          : Image.network(publicPhotoUrl(photo), fit: BoxFit.cover,
+                              errorBuilder: (context, error, stack) => Container(color: AppColors.soft, child: const Icon(Icons.person_rounded, size: 44, color: AppColors.primary))),
                     ),
-                    if (((pro['rating_count'] as num?) ?? 0) > 0) ...[
-                      const SizedBox(height: 4),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Stars(value: (pro['rating_avg'] as num).toDouble(), size: 14),
+                        Flexible(
+                          child: Text((pro['business_name'] as String?) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        ),
                         const SizedBox(width: 4),
-                        Text('${pro['rating_avg']} (${pro['rating_count']})', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                        const Icon(Icons.verified, size: 16, color: Color(0xFF1D9BF0)),
                       ]),
-                    ],
-                    if (pro['distance_km'] != null) ...[
+                      const SizedBox(height: 3),
+                      Row(children: [
+                        if (rated) ...[
+                          const Icon(Icons.star_rounded, size: 18, color: AppColors.gold),
+                          Text(' ${pro['rating_avg']} ', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          Text('(${pro['rating_count']})', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                          const SizedBox(width: 8),
+                        ],
+                        if (pro['distance_km'] != null) ...[
+                          const Icon(Icons.near_me_rounded, size: 14, color: AppColors.textSecondary),
+                          Text(' ${pro['is_exact'] == true ? '' : '≈ '}${pro['distance_km']} ${tr('km')}',
+                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+                        ],
+                      ]),
                       const SizedBox(height: 2),
-                      Text('${pro['is_exact'] == true ? '' : '≈ '}${pro['distance_km']} ${tr('km')}', style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w600)),
-                    ],
-                    const SizedBox(height: 4),
-                    Text(minPrice != null ? formatPrice('from', minPrice) : tr('price_quote'), style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w600)),
-                    if (((pro['description'] as String?) ?? '').isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(pro['description'] as String, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
-                    ],
-                  ]),
-                ),
-                selecting
-                    ? Checkbox(value: selected, onChanged: (_) => onToggle?.call())
-                    : IconButton(
-                  icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: fav ? AppColors.error : AppColors.textSecondary),
-                  onPressed: () async {
-                    try {
-                      await FavoritesController.i.toggle(id);
-                    } catch (_) {
-                      if (context.mounted) showMsg(context, tr('error_generic'), error: true);
-                    }
-                  },
-                ),
-              ]),
+                      FutureBuilder<String>(
+                        future: GeoRepo.placeLabel(pro['governorate_id'] as int?, pro['delegation_id'] as int?),
+                        builder: (context, s) => Text(s.data ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(children: [
+                        Expanded(
+                          child: Text(minPrice != null ? formatPrice('from', minPrice) : tr('price_quote'),
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w800, fontSize: 13)),
+                        ),
+                        if (!selecting)
+                          SizedBox(
+                            height: 34,
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14), textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                              onPressed: () {
+                                tapFeedback();
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: [pro], categoryId: categoryId)));
+                              },
+                              child: Text(tr('quote_short')),
+                            ),
+                          ),
+                      ]),
+                    ]),
+                  ),
+                  selecting
+                      ? Checkbox(value: selected, onChanged: (_) => onToggle?.call())
+                      : IconButton(
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: fav ? AppColors.primary : AppColors.textSecondary),
+                          onPressed: () async {
+                            try {
+                              await FavoritesController.i.toggle(id);
+                            } catch (_) {
+                              if (context.mounted) showMsg(context, tr('error_generic'), error: true);
+                            }
+                          },
+                        ),
+                ]),
+              ),
             ),
           ),
         );

@@ -207,3 +207,46 @@ void showMsg(BuildContext context, String text, {bool error = false}) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text), backgroundColor: error ? AppColors.error : AppColors.green));
 }
+
+/// Bouton rond bien visible (messages, notifications…) avec pastille du nombre de nouveautés.
+class RoundAction extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final int badge;
+  final VoidCallback onTap;
+  const RoundAction({super.key, required this.icon, required this.tooltip, required this.onTap, this.badge = 0});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Tooltip(
+          message: tooltip,
+          child: Pressable(
+            scale: 0.9,
+            child: Material(
+              color: AppColors.soft,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  tapFeedback();
+                  onTap();
+                },
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Center(
+                    child: Badge(
+                      isLabelVisible: badge > 0,
+                      backgroundColor: AppColors.primary,
+                      label: Text(badge > 9 ? '9+' : '$badge', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      child: Icon(icon, size: 27, color: AppColors.primary),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}

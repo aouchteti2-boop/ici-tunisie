@@ -34,11 +34,37 @@ class _NotificationsBellState extends State<NotificationsBell> {
   Widget build(BuildContext context) => StreamBuilder<List<Map<String, dynamic>>>(
         stream: _stream,
         builder: (_, snap) {
-          final unread = (snap.data ?? const <Map<String, dynamic>>[]).where((n) => n['is_read'] == false).length;
-          return IconButton(
+          final unread = (snap.data ?? const <Map<String, dynamic>>[]).where((n) => n['is_read'] == false && n['kind'] != 'message').length;
+          return RoundAction(
             tooltip: tr('notifications'),
-            icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_outlined)),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+            icon: Icons.notifications_rounded,
+            badge: unread,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+          );
+        },
+      );
+}
+
+/// Bouton « messages » avec le nombre de messages non lus (en temps réel).
+class MessagesButton extends StatefulWidget {
+  const MessagesButton({super.key});
+  @override
+  State<MessagesButton> createState() => _MessagesButtonState();
+}
+
+class _MessagesButtonState extends State<MessagesButton> {
+  late final Stream<List<Map<String, dynamic>>> _stream = _notifStream();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<Map<String, dynamic>>>(
+        stream: _stream,
+        builder: (_, snap) {
+          final unread = (snap.data ?? const <Map<String, dynamic>>[]).where((n) => n['is_read'] == false && n['kind'] == 'message').length;
+          return RoundAction(
+            tooltip: tr('messages'),
+            icon: Icons.chat_bubble_rounded,
+            badge: unread,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ConversationsScreen())),
           );
         },
       );

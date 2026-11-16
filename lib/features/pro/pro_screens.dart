@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
+import '../../core/motion.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
@@ -11,6 +12,7 @@ import '../catalog/catalog_repo.dart';
 import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
 import '../subscription/subscription_screens.dart';
+import 'pro_extras.dart' show publicPhotoUrl;
 
 Color proStatusColor(String s) {
   switch (s) {
@@ -46,10 +48,11 @@ Future<DbRow> ensureProRow() async {
       .single();
 }
 
-// P09 / P11 — Accueil professionnel : statut du dossier
+// P09 / P11 — Accueil professionnel : photo, demandes à traiter en premier, dossier en bas
 class ProHomeTab extends StatefulWidget {
   final Widget greeting;
-  const ProHomeTab({super.key, required this.greeting});
+  final VoidCallback? onOpenRequests;
+  const ProHomeTab({super.key, required this.greeting, this.onOpenRequests});
   @override
   State<ProHomeTab> createState() => _ProHomeTabState();
 }
@@ -57,6 +60,8 @@ class ProHomeTab extends StatefulWidget {
 class _ProHomeTabState extends State<ProHomeTab> {
   DbRow? _pro;
   int _left = 0;
+  int _newRequests = 0;
+  int _toAnswer = 0;
   bool _failed = false;
 
   @override
@@ -69,7 +74,19 @@ class _ProHomeTabState extends State<ProHomeTab> {
     try {
       final pro = await ensureProRow();
       final missing = (await supabase.rpc('my_pro_missing_items')) as List;
-      if (mounted) setState(() { _pro = pro; _left = missing.length; _failed = false; });
+      var pending = 0, accepted = 0;
+      try {
+        final rows = await supabase
+            .from('request_assignments')
+            .select('status')
+            .eq('professional_id', supabase.auth.currentUser!.id)
+            .inFilter('status', ['pending', 'accepted']);
+        for (final r in rows) {
+          if (r['status'] == 'pending') pending++;
+          if (r['status'] == 'accepted') accepted++;
+        }
+      } catch (_) {}
+      if (mounted) setState(() { _pro = pro; _left = missing.length; _newRequests = pending; _toAnswer = accepted; _failed = false; });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -79,6 +96,34 @@ class _ProHomeTabState extends State<ProHomeTab> {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => const DossierScreen()));
     _load();
   }
+
+  Widget _tile({required String emoji, required String value, required String label, required bool hot, VoidCallback? onTap}) => Expanded(
+        child: Pressable(
+          child: Material(
+            color: hot ? AppColors.primary : AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: onTap == null
+                  ? null
+                  : () {
+                      tapFeedback();
+                      onTap();
+                    },
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(emoji, style: const TextStyle(fontSize: 26)),
+                  const SizedBox(height: 8),
+                  Text(value, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: hot ? Colors.white : AppColors.text, height: 1)),
+                  const SizedBox(height: 4),
+                  Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: hot ? Colors.white : AppColors.textSecondary, fontSize: 13)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -94,39 +139,102 @@ class _ProHomeTabState extends State<ProHomeTab> {
     final s = pro['status'] as String;
     final editable = s == 'draft' || s == 'correction_requested';
     final note = (pro['review_note'] as String?) ?? '';
-    return ListView(padding: const EdgeInsets.all(20), children: [
-      widget.greeting,
-      const SizedBox(height: 16),
-      Card(
-        elevation: 0,
-        color: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
-        child: Padding(
+    final photo = pro['photo_path'] as String?;
+    final name = ((pro['business_name'] as String?) ?? '').trim();
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 28), children: [
+        // En-tête : la photo du pro, son nom et son statut
+        FadeSlideIn(
+          child: Row(children: [
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+              child: CircleAvatar(
+                radius: 34,
+                backgroundColor: AppColors.soft,
+                backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
+                child: photo == null ? const Icon(Icons.person_rounded, size: 38, color: AppColors.primary) : null,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name.isEmpty ? tr('role_pro') : name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                StatusBadge(label: tr('status_$s'), color: proStatusColor(s)),
+              ]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 20),
+        if (s == 'approved') ...[
+          Row(children: [
+            _tile(emoji: '📥', value: '$_newRequests', label: tr('new_requests'), hot: _newRequests > 0, onTap: widget.onOpenRequests),
+            const SizedBox(width: 12),
+            _tile(emoji: '✅', value: '$_toAnswer', label: tr('accepted_requests'), hot: false, onTap: widget.onOpenRequests),
+          ]),
+          const SizedBox(height: 12),
+          if (_newRequests > 0)
+            GestureDetector(
+              onTap: widget.onOpenRequests,
+              child: NextStepBox(text: tr('hint_p_new')),
+            ),
+          const SubscriptionBanner(),
+          const SizedBox(height: 8),
+        ],
+        // Le dossier : en bas, plus discret (sauf s'il reste des choses à faire)
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: editable ? AppColors.primary : AppColors.border, width: editable ? 1.6 : 1),
+          ),
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(tr('pro_dossier'), style: const TextStyle(fontWeight: FontWeight.w700))),
+              const Text('🗂️', style: TextStyle(fontSize: 22)),
+              const SizedBox(width: 10),
+              Expanded(child: Text(tr('pro_dossier'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
               StatusBadge(label: tr('status_$s'), color: proStatusColor(s)),
             ]),
-            const SizedBox(height: 10),
-            Text(tr('status_msg_$s')),
+            const SizedBox(height: 8),
+            Text(tr('status_msg_$s'), style: const TextStyle(color: AppColors.textSecondary)),
             if (note.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(tr('review_note'), style: const TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 10),
+              Text(tr('review_note'), style: const TextStyle(fontWeight: FontWeight.w700)),
               Text(note),
             ],
             if (editable && _left > 0) ...[
-              const SizedBox(height: 12),
-              Text('${tr('items_left')} $_left', style: const TextStyle(color: AppColors.textSecondary)),
+              const SizedBox(height: 10),
+              Text('${tr('items_left')} $_left', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
             ],
-            const SizedBox(height: 16),
-            AppButton(label: editable ? tr('complete_file') : tr('open_file'), onPressed: _open),
+            const SizedBox(height: 14),
+            AppButton(label: editable ? tr('complete_file') : tr('open_file'), secondary: !editable, onPressed: _open),
           ]),
         ),
-      ),
-      if (s == 'approved') const SubscriptionBanner(),
-    ]);
+      ]),
+    );
   }
+}
+
+/// Petit encadré rouge « à faire maintenant ».
+class NextStepBox extends StatelessWidget {
+  final String text;
+  const NextStepBox({super.key, required this.text});
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          const Icon(Icons.touch_app_rounded, color: AppColors.primary),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800))),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
+        ]),
+      );
 }
 
 // P03 à P10 — Dossier : activité, catégories, zones, documents, soumission

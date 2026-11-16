@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
   :root {
-    --primary: #0B7A5A; --primary-dark: #064E3B; --primary-soft: #E6F4EF;
+    --primary: #E3141B; --primary-dark: #1A1A1A; --primary-soft: #FDECEC;
     --gold: #C9A227; --gold-soft: #FBF5E1;
     --bg: #F6F7F9; --card: #FFFFFF; --text: #1F2933; --muted: #6B7280; --line: #E5E7EB;
     --red: #C62828; --red-soft: #FDECEC; --orange: #B45309; --orange-soft: #FEF3C7;
@@ -30,7 +30,7 @@
   .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
   .brand-pin { width: 38px; height: 38px; border-radius: 10px; background: var(--primary); display: grid; place-items: center; }
   .brand-name { font-size: 22px; font-weight: 800; color: var(--primary-dark); letter-spacing: .5px; }
-  .brand-name span { color: var(--gold); font-size: 12px; letter-spacing: 3px; display: block; margin-top: -4px; }
+  .brand-name span { color: var(--primary); font-size: 12px; letter-spacing: 3px; display: block; margin-top: -4px; }
   .login-card h1 { font-size: 18px; margin: 18px 0 4px; }
   .login-card p.sub { color: var(--muted); margin: 0 0 20px; }
 
@@ -61,21 +61,21 @@
 
   /* Mise en page */
   .layout { display: flex; min-height: 100%; }
-  .sidebar { width: 240px; background: var(--primary-dark); color: #E6F4EF; display: flex; flex-direction: column; flex-shrink: 0;
+  .sidebar { width: 240px; background: var(--primary-dark); color: #E5E5E5; display: flex; flex-direction: column; flex-shrink: 0;
              position: sticky; top: 0; height: 100vh; overflow-y: auto; }
   .sidebar .brand { padding: 20px 18px 10px; }
   .sidebar .brand-name { color: #fff; }
   .sidebar .brand-pin { background: rgba(255,255,255,.12); }
   .nav { padding: 8px; flex: 1; }
   .nav button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: none;
-                background: transparent; color: #CDE7DD; cursor: pointer; text-align: start; font-weight: 500; margin-bottom: 2px; }
+                background: transparent; color: #D4D4D4; cursor: pointer; text-align: start; font-weight: 500; margin-bottom: 2px; }
   .nav button svg { width: 20px; height: 20px; flex-shrink: 0; }
   .nav button:hover { background: rgba(255,255,255,.08); color: #fff; }
-  .nav button.active { background: #fff; color: var(--primary-dark); font-weight: 700; }
+  .nav button.active { background: var(--primary); color: #fff; font-weight: 700; }
   .nav .badge { margin-inline-start: auto; background: var(--gold); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
   .sidebar-foot { padding: 14px 18px; border-top: 1px solid rgba(255,255,255,.1); font-size: 12px; }
   .sidebar-foot .who { color: #fff; font-weight: 600; word-break: break-all; }
-  .sidebar-foot .role { color: var(--gold); margin-bottom: 10px; }
+  .sidebar-foot .role { color: #FCA5A5; margin-bottom: 10px; }
   .sidebar-foot .btn { background: rgba(255,255,255,.1); color: #fff; width: 100%; margin-top: 6px; }
   .main { flex: 1; min-width: 0; padding: 24px 28px 60px; }
   .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
@@ -548,8 +548,9 @@ function cleanUrl(u) {
   if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
   try { return new URL(u).origin; } catch (e) { return u.replace(/\/+$/, ''); }
 }
+const ICI_MARK = '<svg viewBox="0 0 100 100" width="30" height="30"><path d="M12 38 50 6 88 38" fill="none" stroke="#E3141B" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="66" y="10" width="10" height="14" fill="#E3141B"/><circle cx="50" cy="56" r="23" fill="#E3141B"/><path d="M36.5 74.6 50 98 63.5 74.6Z" fill="#E3141B"/><circle cx="50" cy="56" r="9.7" fill="#fff"/></svg>';
 function brand() {
-  return `<div class="brand"><div class="brand-pin">${icon('pin', 'style="width:22px;height:22px;color:#C9A227"')}</div>
+  return `<div class="brand"><div class="brand-pin" style="background:#fff">${ICI_MARK}</div>
           <div class="brand-name">ICI<span>TUNISIE</span></div></div>`;
 }
 

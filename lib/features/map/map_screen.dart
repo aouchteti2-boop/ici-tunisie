@@ -1,26 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import '../../core/category_visual.dart';
 import '../../core/l10n.dart';
+import '../../core/motion.dart';
+import '../../core/names.dart';
 import '../../core/theme.dart';
+import '../catalog/catalog_repo.dart';
 import '../geo/geo_repo.dart';
 import '../pro/pro_extras.dart';
 import '../search/search_repo.dart';
 import '../search/search_screens.dart';
 import 'user_location.dart';
 
-/// C15 — Carte des professionnels (OpenStreetMap), distance et position du client.
-class MapScreen extends StatefulWidget {
+/// Fond de carte gratuit (CARTO, données OpenStreetMap), clair et sobre.
+const String freeMapTiles = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png';
+
+/// C15 — Carte des professionnels (écran plein, depuis les résultats).
+class MapScreen extends StatelessWidget {
   final SearchFilters filters;
   const MapScreen({super.key, required this.filters});
   @override
-  State<MapScreen> createState() => _MapScreenState();
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(tr('map'))),
+        body: ExploreView(initial: filters),
+      );
 }
 
-class _MapScreenState extends State<MapScreen> {
-  late SearchFilters _f = widget.filters.copy();
+/// Écran « Explorer » : carte + services + liste des professionnels (ouvert depuis une catégorie de l'accueil).
+class ExploreScreen extends StatelessWidget {
+  final SearchFilters filters;
+  final String title;
+  const ExploreScreen({super.key, required this.filters, this.title = ''});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title.isEmpty ? tr('explore') : title)),
+        body: ExploreView(initial: filters),
+      );
+}
+
+/// Carte (gratuite) avec les professionnels, une barre de services en haut et une liste qui monte en bas,
+/// comme dans les applications de mobilité.
+class ExploreView extends StatefulWidget {
+  final SearchFilters initial;
+  const ExploreView({super.key, required this.initial});
+  @override
+  State<ExploreView> createState() => _ExploreViewState();
+}
+
+class _ExploreViewState extends State<ExploreView> {
+  late SearchFilters _f = widget.initial.copy();
   final MapController _map = MapController();
   List<DbRow> _pros = [];
+  List<DbRow> _cats = [];
+  List<DbRow> _subs = [];
   LatLng? _me;
   bool _loading = true;
   bool _failed = false;
@@ -29,7 +62,17 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     if (_f.lat != null && _f.lng != null) _me = LatLng(_f.lat!, _f.lng!);
+    _loadChips();
     _load();
+  }
+
+  Future<void> _loadChips() async {
+    try {
+      final cats = await CatalogRepo.categories();
+      final cid = _f.categoryId;
+      final subs = cid == null ? <DbRow>[] : await CatalogRepo.subcategories(cid);
+      if (mounted) setState(() { _cats = cats; _subs = subs; });
+    } catch (_) {}
   }
 
   Future<void> _load() async {
@@ -61,7 +104,8 @@ class _MapScreenState extends State<MapScreen> {
     final span = (maxLat - minLat) > (maxLng - minLng) ? (maxLat - minLat) : (maxLng - minLng);
     final zoom = pts.length == 1 || span < 0.1 ? 12.0 : (span < 0.5 ? 10.0 : (span < 1.5 ? 9.0 : (span < 4 ? 7.0 : 6.0)));
     try {
-      _map.move(LatLng((minLat + maxLat) / 2, (minLng + maxLng) / 2), zoom);
+      // un peu plus haut que le centre : la liste du bas cache une partie de la carte
+      _map.move(LatLng((minLat + maxLat) / 2 - (maxLat - minLat) * 0.35, (minLng + maxLng) / 2), zoom);
     } catch (_) {}
   }
 
@@ -72,12 +116,16 @@ class _MapScreenState extends State<MapScreen> {
     await _load();
   }
 
-  Future<void> _setKm(double? km) async {
-    if (km != null && _me == null) {
-      await _locate();
-      if (_me == null) return;
-    }
-    setState(() => _f.maxKm = km);
+  Future<void> _pickCategory(String? id) async {
+    tapFeedback();
+    setState(() { _f.categoryId = id; _f.subcategoryId = null; _subs = []; });
+    _loadChips();
+    await _load();
+  }
+
+  Future<void> _pickSub(String? id) async {
+    tapFeedback();
+    setState(() => _f.subcategoryId = id);
     await _load();
   }
 
@@ -92,10 +140,10 @@ class _MapScreenState extends State<MapScreen> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           itemCount: list.length + (list.length > 1 ? 1 : 0),
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
           itemBuilder: (_, i) {
-            if (list.length > 1 && i == 0) return Text(tr('pros_in_area'), style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.dark));
-            return ProCard(pro: list[list.length > 1 ? i - 1 : i]);
+            if (list.length > 1 && i == 0) return Text(tr('pros_in_area'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16));
+            return ProCard(pro: list[list.length > 1 ? i - 1 : i], categoryId: _f.categoryId);
           },
         ),
       ),
@@ -127,61 +175,148 @@ class _MapScreenState extends State<MapScreen> {
     return out;
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('map'))),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: _locate,
-          icon: const Icon(Icons.my_location),
-          label: Text(tr('my_position')),
-        ),
-        body: Stack(children: [
-          FlutterMap(
-            mapController: _map,
-            options: const MapOptions(initialCenter: tunisiaCenter, initialZoom: 6.3),
-            children: [
-              TileLayer(urlTemplate: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png', subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.ici.ici_tunisie', maxZoom: 20),
-              MarkerLayer(markers: _markers()),
-            ],
-          ),
-          Positioned(
-            left: 8,
-            bottom: 4,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              color: Colors.white70,
-              child: Text(tr('osm_credit'), style: const TextStyle(fontSize: 10)),
-            ),
-          ),
-          Positioned(
-            top: 8,
-            left: 8,
-            right: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)]),
-              child: Wrap(spacing: 6, runSpacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                const Icon(Icons.near_me_outlined, size: 18, color: AppColors.primary),
-                for (final km in [5.0, 10.0, 25.0, 50.0])
-                  ChoiceChip(label: Text('${km.toInt()} ${tr('km')}'), selected: _f.maxKm == km, onSelected: (v) => _setKm(v ? km : null)),
-              ]),
-            ),
-          ),
-          if (_loading) const Positioned(top: 0, left: 0, right: 0, child: LinearProgressIndicator()),
-          if (_failed)
-            Center(
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(tr('error_generic')),
-                  const SizedBox(height: 8),
-                  FilledButton(onPressed: _load, child: Text(tr('retry'))),
+  Widget _chip({required Widget leading, required String label, required bool selected, required VoidCallback onTap}) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: Pressable(
+          child: Material(
+            color: selected ? AppColors.primary : Colors.white,
+            elevation: 3,
+            shadowColor: Colors.black26,
+            borderRadius: BorderRadius.circular(30),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(30),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 14, 6),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  leading,
+                  const SizedBox(width: 8),
+                  Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: selected ? Colors.white : AppColors.text)),
                 ]),
               ),
             ),
-        ]),
+          ),
+        ),
       );
+
+  Widget _chipsBar() {
+    final cid = _f.categoryId;
+    final children = <Widget>[];
+    if (cid == null) {
+      for (final c in _cats) {
+        children.add(_chip(leading: CategoryVisual(category: c, size: 30, radius: 15), label: nameOf(c), selected: false, onTap: () => _pickCategory(c['id'] as String)));
+      }
+    } else {
+      final cat = _cats.where((c) => c['id'] == cid).toList();
+      children.add(_chip(
+        leading: const CircleAvatar(radius: 15, backgroundColor: AppColors.surface, child: Icon(Icons.close_rounded, size: 18, color: AppColors.text)),
+        label: tr('all_services'),
+        selected: false,
+        onTap: () => _pickCategory(null),
+      ));
+      if (cat.isNotEmpty) {
+        children.add(_chip(leading: CategoryVisual(category: cat.first, size: 30, radius: 15), label: nameOf(cat.first), selected: _f.subcategoryId == null, onTap: () => _pickSub(null)));
+      }
+      for (final s in _subs) {
+        children.add(_chip(
+          leading: const SizedBox(width: 4),
+          label: nameOf(s),
+          selected: _f.subcategoryId == s['id'],
+          onTap: () => _pickSub(_f.subcategoryId == s['id'] ? null : s['id'] as String),
+        ));
+      }
+    }
+    return SizedBox(
+      height: 58,
+      child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(12, 8, 12, 8), children: children),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        FlutterMap(
+          mapController: _map,
+          options: const MapOptions(initialCenter: tunisiaCenter, initialZoom: 6.3),
+          children: [
+            TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.ici.ici_tunisie', maxZoom: 20),
+            MarkerLayer(markers: _markers()),
+          ],
+        ),
+        Positioned(top: 0, left: 0, right: 0, child: _chipsBar()),
+        if (_loading) const Positioned(top: 0, left: 0, right: 0, child: LinearProgressIndicator(minHeight: 3)),
+        DraggableScrollableSheet(
+          initialChildSize: 0.38,
+          minChildSize: 0.16,
+          maxChildSize: 0.92,
+          snap: true,
+          snapSizes: const [0.38],
+          builder: (context, scroll) => Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 20, offset: Offset(0, -4))],
+            ),
+            child: ListView(
+              controller: scroll,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+              children: [
+                Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: const Color(0xFFD4D4D4), borderRadius: BorderRadius.circular(3)))),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                    child: Text(
+                      _loading ? tr('loading') : (_pros.isEmpty ? tr('no_pros') : '${_pros.length} ${tr('pros_available')}'),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                  Pressable(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12), minimumSize: const Size(0, 38)),
+                      onPressed: _locate,
+                      icon: Icon(_me == null ? Icons.my_location_rounded : Icons.near_me_rounded, size: 18),
+                      label: Text(tr('near_me'), style: const TextStyle(fontSize: 13)),
+                    ),
+                  ),
+                ]),
+                if (_me != null) ...[
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 8, children: [
+                    for (final km in [5.0, 10.0, 25.0, 50.0])
+                      ChoiceChip(
+                        label: Text('${km.toInt()} ${tr('km')}'),
+                        selected: _f.maxKm == km,
+                        onSelected: (v) async {
+                          setState(() => _f.maxKm = v ? km : null);
+                          await _load();
+                        },
+                      ),
+                  ]),
+                ],
+                const SizedBox(height: 12),
+                if (_failed)
+                  Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
+                else if (!_loading && _pros.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Column(children: [
+                      const Text('🔍', style: TextStyle(fontSize: 44)),
+                      const SizedBox(height: 8),
+                      Text(tr('no_pros_hint'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+                    ]),
+                  )
+                else
+                  for (final (i, p) in _pros.indexed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: FadeSlideIn(delayMs: (i * 50).clamp(0, 400), child: ProCard(pro: p, categoryId: _f.categoryId)),
+                    ),
+                const SizedBox(height: 4),
+                Text(tr('osm_credit'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
+        ),
+      ]);
 }
 
 class _PhotoPin extends StatelessWidget {
@@ -198,7 +333,7 @@ class _PhotoPin extends StatelessWidget {
         child: ClipOval(
           child: photo == null
               ? const Icon(Icons.person, color: AppColors.primary)
-              : Image.network(publicPhotoUrl(photo!), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.person, color: AppColors.primary)),
+              : Image.network(publicPhotoUrl(photo!), fit: BoxFit.cover, errorBuilder: (context, error, stack) => const Icon(Icons.person, color: AppColors.primary)),
         ),
       );
 }
@@ -211,7 +346,7 @@ class _ClusterPin extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: AppColors.primary,
-          border: Border.all(color: AppColors.primary, width: 3),
+          border: Border.all(color: Colors.white, width: 3),
           boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
         ),
         alignment: Alignment.center,
