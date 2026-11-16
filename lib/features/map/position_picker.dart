@@ -92,7 +92,7 @@ class _PositionPickerScreenState extends State<PositionPickerScreen> {
           mapController: _map,
           options: MapOptions(initialCenter: _center, initialZoom: _zoom, onTap: (_, p) => setState(() => _pos = p)),
           children: [
-            TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.houmti.app', maxZoom: 20),
+            TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.houmti.app', maxNativeZoom: 18, maxZoom: 20),
             if (_pos != null) MarkerLayer(markers: [Marker(point: _pos!, width: 46, height: 46, child: const Icon(Icons.location_on, size: 46, color: AppColors.primary))]),
           ],
         ),

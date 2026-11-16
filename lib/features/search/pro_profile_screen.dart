@@ -348,10 +348,19 @@ class _MiniMap extends StatelessWidget {
                 onTap: (_, __) => openDirections(context, lat, lng),
               ),
               children: [
-                TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.houmti.app', maxZoom: 20),
+                TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.houmti.app', maxNativeZoom: 18, maxZoom: 20),
                 MarkerLayer(markers: [
                   Marker(point: LatLng(lat, lng), width: 46, height: 46, child: const IciMark(size: 46)),
                 ]),
+                Align(
+                  alignment: Alignment.bottomRight,
+                  child: Container(
+                    margin: const EdgeInsets.all(4),
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    color: Colors.white70,
+                    child: Text(tr('osm_credit'), style: const TextStyle(fontSize: 9)),
+                  ),
+                ),
               ],
             ),
             PositionedDirectional(

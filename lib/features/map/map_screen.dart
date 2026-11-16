@@ -13,9 +13,15 @@ import '../search/search_repo.dart';
 import '../search/search_screens.dart';
 import 'user_location.dart';
 
-/// Fond de carte gratuit (CARTO Voyager, données OpenStreetMap). Peut être remplacé sans toucher au code
-/// (secret GitHub MAP_TILES_URL), par exemple par un fournisseur avec offre gratuite (MapTiler, Stadia…).
-const String freeMapTiles = String.fromEnvironment('MAP_TILES_URL', defaultValue: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png');
+/// Fond de carte gratuit (CARTO Voyager, données OpenStreetMap).
+/// Depuis septembre 2026, CARTO exige une clé gratuite (secret GitHub CARTO_KEY ; gratuit jusqu'à
+/// 1 million de tuiles par mois pour une application commerciale). Peut aussi être remplacé sans toucher
+/// au code par une autre adresse complète (secret GitHub MAP_TILES_URL).
+const String _cartoKey = String.fromEnvironment('CARTO_KEY');
+const String _customTiles = String.fromEnvironment('MAP_TILES_URL');
+const String freeMapTiles = _customTiles != ''
+    ? _customTiles
+    : 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png?key=$_cartoKey';
 
 /// C15 — Carte des professionnels (écran plein, depuis les résultats).
 class MapScreen extends StatelessWidget {
@@ -247,7 +253,7 @@ class _ExploreViewState extends State<ExploreView> {
           mapController: _map,
           options: const MapOptions(initialCenter: tunisiaCenter, initialZoom: 6.3),
           children: [
-            TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.houmti.app', maxZoom: 20),
+            TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.houmti.app', maxNativeZoom: 18, maxZoom: 20),
             MarkerLayer(markers: _markers()),
           ],
         ),
