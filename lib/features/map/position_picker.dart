@@ -8,7 +8,7 @@ import '../../core/widgets.dart';
 import '../geo/geo_repo.dart';
 import '../pro/pro_errors.dart';
 import '../pro/pro_screens.dart';
-import 'map_screen.dart' show freeMapTiles;
+import 'base_map.dart';
 import 'user_location.dart';
 
 /// Le professionnel place son lieu de travail sur la carte (facultatif, visible par les clients).
@@ -92,7 +92,7 @@ class _PositionPickerScreenState extends State<PositionPickerScreen> {
           mapController: _map,
           options: MapOptions(initialCenter: _center, initialZoom: _zoom, onTap: (_, p) => setState(() => _pos = p)),
           children: [
-            TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.houmti.app', maxNativeZoom: 18, maxZoom: 20),
+            const BaseMapLayer(),
             if (_pos != null) MarkerLayer(markers: [Marker(point: _pos!, width: 46, height: 46, child: const Icon(Icons.location_on, size: 46, color: AppColors.primary))]),
           ],
         ),
@@ -106,7 +106,7 @@ class _PositionPickerScreenState extends State<PositionPickerScreen> {
             child: Text(_pos == null ? '${tr('position_hint')}\n${tr('position_none')}' : tr('position_set'), style: const TextStyle(fontSize: 13)),
           ),
         ),
-        Positioned(left: 8, bottom: 4, child: Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), color: Colors.white70, child: Text(tr('osm_credit'), style: const TextStyle(fontSize: 10)))),
+        const Positioned(left: 0, right: 0, bottom: 0, child: MapCredit()),
         Positioned(
           left: 16,
           right: 16,

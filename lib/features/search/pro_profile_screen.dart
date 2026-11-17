@@ -5,7 +5,8 @@ import 'package:latlong2/latlong.dart';
 import '../../core/config.dart';
 import '../../core/contact.dart';
 import '../commerce/commerce_bookings.dart';
-import '../map/map_screen.dart' show freeMapTiles;
+import '../map/base_map.dart';
+import '../promos/promos.dart' show OwnerPromos;
 import '../../core/motion.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
@@ -174,15 +175,18 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             child: SizedBox(
               height: 230,
               child: Stack(clipBehavior: Clip.none, children: [
-                // Couverture : première photo du portfolio, sinon dégradé rouge
+                // Couverture : la photo du local choisie par le pro, sinon la première photo du portfolio, sinon dégradé rouge
                 Positioned.fill(
                   bottom: 50,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(20),
-                    child: _photos.isNotEmpty
-                        ? Image.network(publicPhotoUrl(_photos.first['storage_path'] as String), fit: BoxFit.cover,
+                    child: pro['cover_path'] != null
+                        ? Image.network(publicPhotoUrl(pro['cover_path'] as String), fit: BoxFit.cover,
                             errorBuilder: (context, error, stack) => const _CoverFallback())
-                        : const _CoverFallback(),
+                        : _photos.isNotEmpty
+                            ? Image.network(publicPhotoUrl(_photos.first['storage_path'] as String), fit: BoxFit.cover,
+                                errorBuilder: (context, error, stack) => const _CoverFallback())
+                            : const _CoverFallback(),
                   ),
                 ),
                 PositionedDirectional(
@@ -237,6 +241,8 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             Wrap(spacing: 8, runSpacing: 8, children: [for (final c in _cats) Chip(label: Text(nameOf(c)))]),
           ],
 
+          const SizedBox(height: 16),
+          OwnerPromos(ownerId: widget.proId),
           if (desc.isNotEmpty) ...[_section(tr('about')), Text(desc)],
           if (pro['is_exact'] == true && pro['latitude'] != null) ...[
             _section(tr('mini_map')),
@@ -348,19 +354,11 @@ class _MiniMap extends StatelessWidget {
                 onTap: (_, __) => openDirections(context, lat, lng),
               ),
               children: [
-                TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.houmti.app', maxNativeZoom: 18, maxZoom: 20),
+                const BaseMapLayer(),
                 MarkerLayer(markers: [
                   Marker(point: LatLng(lat, lng), width: 46, height: 46, child: const IciMark(size: 46)),
                 ]),
-                Align(
-                  alignment: Alignment.bottomRight,
-                  child: Container(
-                    margin: const EdgeInsets.all(4),
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                    color: Colors.white70,
-                    child: Text(tr('osm_credit'), style: const TextStyle(fontSize: 9)),
-                  ),
-                ),
+                const MapCredit(alignment: Alignment.bottomRight),
               ],
             ),
             PositionedDirectional(

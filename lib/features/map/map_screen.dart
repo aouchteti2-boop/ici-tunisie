@@ -1,7 +1,10 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/category_visual.dart';
+import '../../core/contact.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/names.dart';
@@ -9,21 +12,18 @@ import '../../core/theme.dart';
 import '../catalog/catalog_repo.dart';
 import '../geo/geo_repo.dart';
 import '../pro/pro_extras.dart';
+import '../search/pro_profile_screen.dart';
 import '../search/search_repo.dart';
 import '../search/search_screens.dart';
+import 'base_map.dart';
 import 'user_location.dart';
 
-/// Fond de carte gratuit (CARTO Voyager, données OpenStreetMap).
-/// Depuis septembre 2026, CARTO exige une clé gratuite (secret GitHub CARTO_KEY ; gratuit jusqu'à
-/// 1 million de tuiles par mois pour une application commerciale). Peut aussi être remplacé sans toucher
-/// au code par une autre adresse complète (secret GitHub MAP_TILES_URL).
-const String _cartoKey = String.fromEnvironment('CARTO_KEY');
-const String _customTiles = String.fromEnvironment('MAP_TILES_URL');
-const String freeMapTiles = _customTiles != ''
-    ? _customTiles
-    : 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png?key=$_cartoKey';
+export 'base_map.dart' show BaseMapLayer, MapCredit, freeMapTiles;
 
-/// C15 — Carte des professionnels (écran plein, depuis les résultats).
+/// Rayon d'une « 7ouma » (quartier) autour du client, en km.
+const double houmaKm = 3;
+
+/// C15 — Carte des commerces et des pros (écran plein, depuis les résultats).
 class MapScreen extends StatelessWidget {
   final SearchFilters filters;
   const MapScreen({super.key, required this.filters});
@@ -34,7 +34,7 @@ class MapScreen extends StatelessWidget {
       );
 }
 
-/// Écran « Explorer » : carte + services + liste des professionnels (ouvert depuis une catégorie de l'accueil).
+/// Écran « Explorer » : la carte de la 7ouma (ouvert depuis l'accueil ou une catégorie).
 class ExploreScreen extends StatelessWidget {
   final SearchFilters filters;
   final String title;
@@ -46,8 +46,8 @@ class ExploreScreen extends StatelessWidget {
       );
 }
 
-/// Carte (gratuite) avec les professionnels, une barre de services en haut et une liste qui monte en bas,
-/// comme dans les applications de mobilité.
+/// La carte de la 7ouma : les commerces (pins rouges) et les pros (pins blancs) autour du client,
+/// regroupés quand ils sont proches, avec un carrousel de fiches en bas relié à la carte.
 class ExploreView extends StatefulWidget {
   final SearchFilters initial;
   const ExploreView({super.key, required this.initial});
@@ -58,127 +58,234 @@ class ExploreView extends StatefulWidget {
 class _ExploreViewState extends State<ExploreView> {
   late SearchFilters _f = widget.initial.copy();
   final MapController _map = MapController();
+  final PageController _pages = PageController(viewportFraction: 0.88);
   List<DbRow> _pros = [];
   List<DbRow> _cats = [];
   List<DbRow> _subs = [];
   LatLng? _me;
   bool _loading = true;
   bool _failed = false;
+  double _zoom = 6.3;
+  int _selected = 0;
+  bool _mapReady = false;
 
   @override
   void initState() {
     super.initState();
     if (_f.lat != null && _f.lng != null) _me = LatLng(_f.lat!, _f.lng!);
     _loadChips();
-    _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  /// Au démarrage : si la localisation est déjà autorisée, on ouvre directement sur la 7ouma du client.
+  Future<void> _start() async {
+    if (_me == null) {
+      try {
+        final perm = await Geolocator.checkPermission();
+        final on = await Geolocator.isLocationServiceEnabled();
+        if (on && (perm == LocationPermission.always || perm == LocationPermission.whileInUse)) {
+          final last = await Geolocator.getLastKnownPosition();
+          final pos = last ??
+              await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 8)));
+          _setMe(LatLng(pos.latitude, pos.longitude));
+        }
+      } catch (_) {}
+    } else {
+      _f.maxKm ??= houmaKm;
+    }
+    await _load(recenter: true);
+  }
+
+  void _setMe(LatLng p) {
+    _me = p;
+    _f.lat = p.latitude;
+    _f.lng = p.longitude;
+    _f.maxKm = houmaKm;
   }
 
   Future<void> _loadChips() async {
     try {
       final cats = await CatalogRepo.categories();
+      // Les commerces d'abord
+      cats.sort((a, b) => ((a['kind'] == 'commerce') ? 0 : 1).compareTo((b['kind'] == 'commerce') ? 0 : 1));
       final cid = _f.categoryId;
       final subs = cid == null ? <DbRow>[] : await CatalogRepo.subcategories(cid);
       if (mounted) setState(() { _cats = cats; _subs = subs; });
     } catch (_) {}
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool recenter = false}) async {
     setState(() { _loading = true; _failed = false; });
     try {
       final data = await SearchRepo.search(_f, limit: 50);
       if (!mounted) return;
-      setState(() { _pros = data; _loading = false; });
-      WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
+      setState(() { _pros = data; _loading = false; _selected = 0; });
+      if (_pages.hasClients) _pages.jumpToPage(0);
+      if (recenter) WidgetsBinding.instance.addPostFrameCallback((_) => _recenter());
     } catch (_) {
       if (mounted) setState(() { _failed = true; _loading = false; });
     }
   }
 
-  void _fit() {
-    final pts = <LatLng>[
-      for (final p in _pros)
-        if (p['latitude'] != null) LatLng((p['latitude'] as num).toDouble(), (p['longitude'] as num).toDouble()),
-      if (_me != null) _me!,
-    ];
-    if (pts.isEmpty) return;
-    var minLat = pts.first.latitude, maxLat = pts.first.latitude, minLng = pts.first.longitude, maxLng = pts.first.longitude;
-    for (final p in pts) {
-      if (p.latitude < minLat) minLat = p.latitude;
-      if (p.latitude > maxLat) maxLat = p.latitude;
-      if (p.longitude < minLng) minLng = p.longitude;
-      if (p.longitude > maxLng) maxLng = p.longitude;
-    }
-    final span = (maxLat - minLat) > (maxLng - minLng) ? (maxLat - minLat) : (maxLng - minLng);
-    final zoom = pts.length == 1 || span < 0.1 ? 12.0 : (span < 0.5 ? 10.0 : (span < 1.5 ? 9.0 : (span < 4 ? 7.0 : 6.0)));
+  LatLng? _pointOf(DbRow p) =>
+      p['latitude'] == null ? null : LatLng((p['latitude'] as num).toDouble(), (p['longitude'] as num).toDouble());
+
+  void _move(LatLng p, double zoom) {
+    if (!_mapReady) return;
     try {
-      // un peu plus haut que le centre : la liste du bas cache une partie de la carte
-      _map.move(LatLng((minLat + maxLat) / 2 - (maxLat - minLat) * 0.35, (minLng + maxLng) / 2), zoom);
+      _map.move(p, zoom);
+      setState(() => _zoom = zoom);
     } catch (_) {}
   }
 
-  Future<void> _locate() async {
+  /// La 7ouma du client si on la connaît, sinon tous les résultats.
+  void _recenter() {
+    if (_me != null) {
+      _move(_me!, 15);
+      return;
+    }
+    final pts = [for (final p in _pros) if (_pointOf(p) != null) _pointOf(p)!];
+    if (pts.isEmpty) return;
+    var minLat = pts.first.latitude, maxLat = minLat, minLng = pts.first.longitude, maxLng = minLng;
+    for (final p in pts) {
+      minLat = math.min(minLat, p.latitude);
+      maxLat = math.max(maxLat, p.latitude);
+      minLng = math.min(minLng, p.longitude);
+      maxLng = math.max(maxLng, p.longitude);
+    }
+    final span = math.max(maxLat - minLat, maxLng - minLng);
+    final zoom = pts.length == 1 || span < 0.02 ? 15.0 : (span < 0.1 ? 13.0 : (span < 0.5 ? 10.0 : (span < 1.5 ? 9.0 : (span < 4 ? 7.0 : 6.0))));
+    _move(LatLng((minLat + maxLat) / 2, (minLng + maxLng) / 2), zoom);
+  }
+
+  /// Bouton « Ma 7ouma » : demande la position et montre le quartier.
+  Future<void> _goHouma() async {
+    tapFeedback();
     final p = await getUserLocation(context);
     if (p == null || !mounted) return;
-    setState(() { _me = p; _f.lat = p.latitude; _f.lng = p.longitude; });
+    setState(() => _setMe(p));
+    _move(p, 15);
     await _load();
+  }
+
+  Future<void> _widen() async {
+    tapFeedback();
+    setState(() => _f.maxKm = null);
+    await _load(recenter: _me == null);
+    if (_me != null) _move(_me!, 12);
   }
 
   Future<void> _pickCategory(String? id) async {
     tapFeedback();
     setState(() { _f.categoryId = id; _f.subcategoryId = null; _subs = []; });
     _loadChips();
-    await _load();
+    await _load(recenter: _me == null);
   }
 
   Future<void> _pickSub(String? id) async {
     tapFeedback();
     setState(() => _f.subcategoryId = id);
-    await _load();
+    await _load(recenter: _me == null);
   }
 
-  void _showPros(List<DbRow> list) {
+  Future<void> _setKind(String? k) async {
+    tapFeedback();
+    setState(() => _f.kind = _f.kind == k ? null : k);
+    await _load(recenter: _me == null);
+  }
+
+  void _select(DbRow p) {
+    final i = _pros.indexOf(p);
+    if (i < 0) return;
+    tapFeedback();
+    setState(() => _selected = i);
+    if (_pages.hasClients) _pages.animateToPage(i, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
+  }
+
+  void _onPage(int i) {
+    setState(() => _selected = i);
+    final pt = _pointOf(_pros[i]);
+    if (pt != null) _move(pt, math.max(_zoom, _pros[i]['is_exact'] == true ? 15.0 : 12.0));
+  }
+
+  void _showList(List<DbRow> list) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
+      backgroundColor: Colors.white,
       builder: (ctx) => ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.6),
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.75),
         child: ListView.separated(
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          itemCount: list.length + (list.length > 1 ? 1 : 0),
+          itemCount: list.length + 1,
           separatorBuilder: (_, __) => const SizedBox(height: 10),
           itemBuilder: (_, i) {
-            if (list.length > 1 && i == 0) return Text(tr('pros_in_area'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16));
-            return ProCard(pro: list[list.length > 1 ? i - 1 : i], categoryId: _f.categoryId);
+            if (i == 0) return Text('${list.length} ${tr('pros_available')}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18));
+            return ProCard(pro: list[i - 1], categoryId: _f.categoryId);
           },
         ),
       ),
     );
   }
 
+  /// Regroupe les pins proches à l'écran (cellules de ~64 px selon le zoom).
   List<Marker> _markers() {
-    final out = <Marker>[];
-    final groups = <int, List<DbRow>>{};
+    final cellDeg = 64 * 360 / (256 * math.pow(2, _zoom));
+    final cells = <String, List<DbRow>>{};
     for (final p in _pros) {
-      if (p['latitude'] == null) continue;
-      final pt = LatLng((p['latitude'] as num).toDouble(), (p['longitude'] as num).toDouble());
-      if (p['is_exact'] == true) {
-        out.add(Marker(point: pt, width: 58, height: 58, child: GestureDetector(onTap: () => _showPros([p]), child: _PhotoPin(photo: p['photo_path'] as String?))));
+      final pt = _pointOf(p);
+      if (pt == null) continue;
+      final key = '${(pt.latitude / cellDeg).floor()}:${(pt.longitude / cellDeg).floor()}';
+      cells.putIfAbsent(key, () => []).add(p);
+    }
+    final selectedPro = _pros.isEmpty || _selected >= _pros.length ? null : _pros[_selected];
+    final out = <Marker>[];
+    for (final list in cells.values) {
+      if (list.length == 1) {
+        final p = list.first;
+        final sel = identical(p, selectedPro);
+        out.add(Marker(
+          point: _pointOf(p)!,
+          width: sel ? 60 : 48,
+          height: sel ? 72 : 58,
+          alignment: Alignment.topCenter,
+          child: GestureDetector(onTap: () => _select(p), child: _BizPin(pro: p, selected: sel)),
+        ));
       } else {
-        groups.putIfAbsent((p['governorate_id'] as int?) ?? 0, () => []).add(p);
+        var lat = 0.0, lng = 0.0;
+        for (final p in list) {
+          lat += _pointOf(p)!.latitude;
+          lng += _pointOf(p)!.longitude;
+        }
+        final center = LatLng(lat / list.length, lng / list.length);
+        final shops = list.where((p) => p['account_kind'] == 'commerce').length;
+        out.add(Marker(
+          point: center,
+          width: 56,
+          height: 56,
+          child: GestureDetector(
+            onTap: () {
+              tapFeedback();
+              if (_zoom >= 16) {
+                _showList(list);
+              } else {
+                _move(center, math.min(_zoom + 2, 17));
+              }
+            },
+            child: _ClusterPin(count: list.length, shops: shops),
+          ),
+        ));
       }
     }
-    for (final list in groups.values) {
-      final f = list.first;
-      out.add(Marker(
-        point: LatLng((f['latitude'] as num).toDouble(), (f['longitude'] as num).toDouble()),
-        width: 58,
-        height: 58,
-        child: GestureDetector(onTap: () => _showPros(list), child: _ClusterPin(count: list.length)),
-      ));
-    }
-    if (_me != null) out.add(Marker(point: _me!, width: 26, height: 26, child: const _MePin()));
+    if (_me != null) out.add(Marker(point: _me!, width: 34, height: 34, child: const _MePin()));
     return out;
   }
 
@@ -187,7 +294,7 @@ class _ExploreViewState extends State<ExploreView> {
         child: Pressable(
           child: Material(
             color: selected ? AppColors.primary : Colors.white,
-            elevation: 3,
+            elevation: 4,
             shadowColor: Colors.black26,
             borderRadius: BorderRadius.circular(30),
             child: InkWell(
@@ -198,7 +305,7 @@ class _ExploreViewState extends State<ExploreView> {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   leading,
                   const SizedBox(width: 8),
-                  Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: selected ? Colors.white : AppColors.text)),
+                  Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.text)),
                 ]),
               ),
             ),
@@ -210,14 +317,8 @@ class _ExploreViewState extends State<ExploreView> {
     final cid = _f.categoryId;
     final children = <Widget>[];
     if (cid == null) {
-      Future<void> setKind(String? k) async {
-        tapFeedback();
-        setState(() => _f.kind = _f.kind == k ? null : k);
-        await _load();
-      }
-
-      children.add(_chip(leading: const Text('🛠️', style: TextStyle(fontSize: 20)), label: tr('services_word'), selected: _f.kind == 'service', onTap: () => setKind('service')));
-      children.add(_chip(leading: const Text('🏪', style: TextStyle(fontSize: 20)), label: tr('commerces_word'), selected: _f.kind == 'commerce', onTap: () => setKind('commerce')));
+      children.add(_chip(leading: const Text('🏪', style: TextStyle(fontSize: 20)), label: tr('commerces_word'), selected: _f.kind == 'commerce', onTap: () => _setKind('commerce')));
+      children.add(_chip(leading: const Text('🛠️', style: TextStyle(fontSize: 20)), label: tr('services_word'), selected: _f.kind == 'service', onTap: () => _setKind('service')));
       for (final c in _cats.where((c) => _f.kind == null || (c['kind'] ?? 'service') == _f.kind)) {
         children.add(_chip(leading: CategoryVisual(category: c, size: 30, radius: 15), label: nameOf(c), selected: false, onTap: () => _pickCategory(c['id'] as String)));
       }
@@ -242,8 +343,61 @@ class _ExploreViewState extends State<ExploreView> {
       }
     }
     return SizedBox(
-      height: 58,
-      child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(12, 8, 12, 8), children: children),
+      height: 60,
+      child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(12, 10, 12, 8), children: children),
+    );
+  }
+
+  Widget _roundButton({required IconData icon, required String tooltip, required VoidCallback onTap, bool hot = false, String? label}) => Pressable(
+        child: Material(
+          color: hot ? AppColors.primary : Colors.white,
+          elevation: 5,
+          shadowColor: Colors.black38,
+          shape: label == null ? const CircleBorder() : const StadiumBorder(),
+          child: InkWell(
+            customBorder: label == null ? const CircleBorder() : const StadiumBorder(),
+            onTap: onTap,
+            child: Tooltip(
+              message: tooltip,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: label == null ? 12 : 16, vertical: 12),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, size: 22, color: hot ? Colors.white : AppColors.primary),
+                  if (label != null) ...[
+                    const SizedBox(width: 8),
+                    Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: hot ? Colors.white : AppColors.text)),
+                  ],
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _bottom() {
+    if (_failed) {
+      return _InfoCard(emoji: '📡', text: tr('error_generic'), action: tr('retry'), onAction: () => _load());
+    }
+    if (_loading && _pros.isEmpty) {
+      return const _InfoCard(emoji: '📍', text: '', loading: true);
+    }
+    if (_pros.isEmpty) {
+      if (_f.maxKm != null && _me != null) {
+        return _InfoCard(emoji: '🏘️', text: tr('houma_empty'), action: tr('houma_widen'), onAction: _widen);
+      }
+      return _InfoCard(emoji: '🔍', text: tr('no_pros_hint'));
+    }
+    return SizedBox(
+      height: 132,
+      child: PageView.builder(
+        controller: _pages,
+        itemCount: _pros.length,
+        onPageChanged: _onPage,
+        itemBuilder: (_, i) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: _MiniCard(pro: _pros[i], selected: i == _selected),
+        ),
+      ),
     );
   }
 
@@ -251,121 +405,148 @@ class _ExploreViewState extends State<ExploreView> {
   Widget build(BuildContext context) => Stack(children: [
         FlutterMap(
           mapController: _map,
-          options: const MapOptions(initialCenter: tunisiaCenter, initialZoom: 6.3),
+          options: MapOptions(
+            initialCenter: _me ?? tunisiaCenter,
+            initialZoom: _me == null ? 6.3 : 15,
+            maxZoom: 19,
+            minZoom: 5,
+            onMapReady: () {
+              _mapReady = true;
+              if (_me != null) _zoom = 15;
+            },
+            onPositionChanged: (camera, hasGesture) {
+              // On recalcule les regroupements seulement quand le zoom change vraiment
+              if ((camera.zoom - _zoom).abs() >= 0.5) {
+                final z = camera.zoom;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && (z - _zoom).abs() >= 0.5) setState(() => _zoom = z);
+                });
+              }
+            },
+            interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+          ),
           children: [
-            TileLayer(urlTemplate: freeMapTiles, subdomains: const ['a', 'b', 'c', 'd'], userAgentPackageName: 'tn.houmti.app', maxNativeZoom: 18, maxZoom: 20),
+            const BaseMapLayer(),
+            if (_me != null && _f.maxKm != null)
+              CircleLayer(circles: [
+                CircleMarker(
+                  point: _me!,
+                  radius: _f.maxKm! * 1000,
+                  useRadiusInMeter: true,
+                  color: AppColors.primary.withValues(alpha: 0.05),
+                  borderColor: AppColors.primary.withValues(alpha: 0.35),
+                  borderStrokeWidth: 1.5,
+                ),
+              ]),
             MarkerLayer(markers: _markers()),
           ],
         ),
         Positioned(top: 0, left: 0, right: 0, child: _chipsBar()),
         if (_loading) const Positioned(top: 0, left: 0, right: 0, child: LinearProgressIndicator(minHeight: 3)),
-        DraggableScrollableSheet(
-          initialChildSize: 0.38,
-          minChildSize: 0.16,
-          maxChildSize: 0.92,
-          snap: true,
-          snapSizes: const [0.38],
-          builder: (context, scroll) => Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 20, offset: Offset(0, -4))],
-            ),
-            child: ListView(
-              controller: scroll,
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-              children: [
-                Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: const Color(0xFFD4D4D4), borderRadius: BorderRadius.circular(3)))),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(
-                    child: Text(
-                      _loading ? tr('loading') : (_pros.isEmpty ? tr('no_pros') : '${_pros.length} ${tr('pros_available')}'),
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-                    ),
-                  ),
-                  Pressable(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12), minimumSize: const Size(0, 38)),
-                      onPressed: _locate,
-                      icon: Icon(_me == null ? Icons.my_location_rounded : Icons.near_me_rounded, size: 18),
-                      label: Text(tr('near_me'), style: const TextStyle(fontSize: 13)),
-                    ),
-                  ),
-                ]),
-                if (_me != null) ...[
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 8, children: [
-                    for (final km in [5.0, 10.0, 25.0, 50.0])
-                      ChoiceChip(
-                        label: Text('${km.toInt()} ${tr('km')}'),
-                        selected: _f.maxKm == km,
-                        onSelected: (v) async {
-                          setState(() => _f.maxKm = v ? km : null);
-                          await _load();
-                        },
-                      ),
-                  ]),
-                ],
-                const SizedBox(height: 12),
-                if (_failed)
-                  Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
-                else if (!_loading && _pros.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Column(children: [
-                      const Text('🔍', style: TextStyle(fontSize: 44)),
-                      const SizedBox(height: 8),
-                      Text(tr('no_pros_hint'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
-                    ]),
-                  )
-                else
-                  for (final (i, p) in _pros.indexed)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: FadeSlideIn(delayMs: (i * 50).clamp(0, 400), child: ProCard(pro: p, categoryId: _f.categoryId)),
-                    ),
-                const SizedBox(height: 4),
-                Text(tr('osm_credit'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: AppColors.textSecondary)),
-              ],
-            ),
-          ),
+        PositionedDirectional(
+          end: 12,
+          top: 72,
+          child: Column(children: [
+            _roundButton(icon: Icons.my_location_rounded, tooltip: tr('my_houma'), onTap: _goHouma, hot: _me == null),
+            const SizedBox(height: 10),
+            _roundButton(icon: Icons.view_list_rounded, tooltip: tr('see_list'), onTap: () => _showList(_pros)),
+          ]),
         ),
+        if (_me != null && _f.maxKm != null && _pros.isNotEmpty)
+          PositionedDirectional(
+            start: 12,
+            top: 72,
+            child: _roundButton(icon: Icons.zoom_out_map_rounded, tooltip: tr('houma_widen'), label: tr('houma_widen'), onTap: _widen),
+          ),
+        const Positioned(left: 0, right: 0, bottom: 146, child: MapCredit()),
+        Positioned(left: 0, right: 0, bottom: 12, child: _bottom()),
       ]);
 }
 
-class _PhotoPin extends StatelessWidget {
-  final String? photo;
-  const _PhotoPin({required this.photo});
+/// Pin d'un commerce (rouge, avec l'émoji de son activité) ou d'un pro (blanc bordé de rouge, avec sa photo).
+class _BizPin extends StatelessWidget {
+  final DbRow pro;
+  final bool selected;
+  const _BizPin({required this.pro, required this.selected});
+
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white,
-          border: Border.all(color: AppColors.primary, width: 3),
-          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
-        ),
-        child: ClipOval(
-          child: photo == null
-              ? const Icon(Icons.person, color: AppColors.primary)
-              : Image.network(publicPhotoUrl(photo!), fit: BoxFit.cover, errorBuilder: (context, error, stack) => const Icon(Icons.person, color: AppColors.primary)),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final commerce = pro['account_kind'] == 'commerce';
+    final mainCat = pro['main_category'] is Map ? Map<String, dynamic>.from(pro['main_category'] as Map) : null;
+    final emoji = mainCat == null ? (commerce ? '🏪' : '🛠️') : categoryLook(mainCat).$1;
+    final photo = pro['photo_path'] as String?;
+    final open = pro['open_now'] == true;
+    final head = Container(
+      width: selected ? 52 : 42,
+      height: selected ? 52 : 42,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: commerce ? AppColors.primary : Colors.white,
+        border: Border.all(color: commerce ? Colors.white : AppColors.primary, width: 3),
+        boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
+      ),
+      alignment: Alignment.center,
+      child: !commerce && photo != null
+          ? ClipOval(
+              child: Image.network(publicPhotoUrl(photo), width: 40, height: 40, fit: BoxFit.cover,
+                  errorBuilder: (context, error, stack) => Text(emoji, style: const TextStyle(fontSize: 18))),
+            )
+          : Text(emoji, style: TextStyle(fontSize: selected ? 24 : 19, height: 1)),
+    );
+    return AnimatedScale(
+      scale: 1,
+      duration: const Duration(milliseconds: 200),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Stack(clipBehavior: Clip.none, children: [
+          head,
+          if (commerce)
+            Positioned(
+              right: -1,
+              top: -1,
+              child: Container(
+                width: 13,
+                height: 13,
+                decoration: BoxDecoration(color: open ? AppColors.green : const Color(0xFF9CA3AF), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+              ),
+            ),
+        ]),
+        CustomPaint(size: const Size(14, 9), painter: _TailPainter(commerce ? AppColors.primary : AppColors.primary)),
+      ]),
+    );
+  }
+}
+
+class _TailPainter extends CustomPainter {
+  final Color color;
+  _TailPainter(this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TailPainter old) => old.color != color;
 }
 
 class _ClusterPin extends StatelessWidget {
   final int count;
-  const _ClusterPin({required this.count});
+  final int shops;
+  const _ClusterPin({required this.count, required this.shops});
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.primary,
+          gradient: const LinearGradient(colors: [AppColors.primary, AppColors.dark], begin: Alignment.topLeft, end: Alignment.bottomRight),
           border: Border.all(color: Colors.white, width: 3),
-          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
+          boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
         ),
         alignment: Alignment.center,
-        child: Text('$count', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 18)),
+        child: Text('$count', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
       );
 }
 
@@ -373,11 +554,144 @@ class _MePin extends StatelessWidget {
   const _MePin();
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: const Color(0xFF2563EB),
-          border: Border.all(color: Colors.white, width: 3),
-          boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
+        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF2563EB).withValues(alpha: 0.18)),
+        alignment: Alignment.center,
+        child: Container(
+          width: 18,
+          height: 18,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF2563EB),
+            border: Border.all(color: Colors.white, width: 3),
+            boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
+          ),
+        ),
+      );
+}
+
+/// Fiche courte dans le carrousel du bas : photo, nom, activité, distance, ouvert / note, promo.
+class _MiniCard extends StatelessWidget {
+  final DbRow pro;
+  final bool selected;
+  const _MiniCard({required this.pro, required this.selected});
+
+  @override
+  Widget build(BuildContext context) {
+    final commerce = pro['account_kind'] == 'commerce';
+    final mainCat = pro['main_category'] is Map ? Map<String, dynamic>.from(pro['main_category'] as Map) : null;
+    final img = (pro['cover_path'] as String?) ?? (pro['photo_path'] as String?);
+    final dist = pro['distance_km'] as num?;
+    final rated = ((pro['rating_count'] as num?) ?? 0) > 0;
+    final promos = (pro['promo_count'] as num?) ?? 0;
+    final fallback = mainCat == null
+        ? Container(width: 104, height: 112, color: AppColors.soft, alignment: Alignment.center, child: Text(commerce ? '🏪' : '🛠️', style: const TextStyle(fontSize: 34)))
+        : CategoryVisual(category: mainCat, size: 104, radius: 0);
+    return AnimatedScale(
+      scale: selected ? 1 : 0.96,
+      duration: const Duration(milliseconds: 220),
+      child: Pressable(
+        scale: 0.98,
+        child: Material(
+          color: Colors.white,
+          elevation: selected ? 8 : 3,
+          shadowColor: Colors.black38,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              tapFeedback();
+              Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: pro['user_id'] as String)));
+            },
+            child: Row(children: [
+              SizedBox(
+                width: 104,
+                height: 132,
+                child: img == null
+                    ? fallback
+                    : Image.network(publicPhotoUrl(img), fit: BoxFit.cover, errorBuilder: (context, error, stack) => fallback),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Row(children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(color: commerce ? AppColors.primary : AppColors.surface, borderRadius: BorderRadius.circular(20)),
+                        child: Text(commerce ? tr('kind_commerce') : tr('kind_pro'),
+                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: commerce ? Colors.white : AppColors.text)),
+                      ),
+                      if (promos > 0) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(color: const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(20)),
+                          child: Text('🔥 ${tr('promo_word')}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.goldDark)),
+                        ),
+                      ],
+                    ]),
+                    const SizedBox(height: 6),
+                    Text((pro['business_name'] as String?) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    const SizedBox(height: 2),
+                    Text(
+                      [if (mainCat != null) nameOf(mainCat), if (dist != null) '${dist.toStringAsFixed(dist < 10 ? 1 : 0)} ${tr('km')}'].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      if (commerce) OpenBadge(open: pro['open_now'] == true),
+                      if (commerce && rated) const SizedBox(width: 8),
+                      if (rated) ...[
+                        const Icon(Icons.star_rounded, size: 16, color: AppColors.gold),
+                        const SizedBox(width: 2),
+                        Text('${pro['rating_avg']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                      ],
+                      const Spacer(),
+                      const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textSecondary),
+                    ]),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  final String emoji;
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+  final bool loading;
+  const _InfoCard({required this.emoji, required this.text, this.action, this.onAction, this.loading = false});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Material(
+          color: Colors.white,
+          elevation: 4,
+          shadowColor: Colors.black26,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: loading
+                ? const SizedBox(height: 40, child: Center(child: CircularProgressIndicator()))
+                : Row(children: [
+                    Text(emoji, style: const TextStyle(fontSize: 30)),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600))),
+                    if (action != null) ...[
+                      const SizedBox(width: 8),
+                      FilledButton(onPressed: onAction, child: Text(action!)),
+                    ],
+                  ]),
+          ),
         ),
       );
 }

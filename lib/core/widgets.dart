@@ -137,12 +137,36 @@ class AppButton extends StatelessWidget {
               Flexible(child: Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis)),
             ]),
     );
+    if (secondary) {
+      return Pressable(
+        enabled: cb != null,
+        child: SizedBox(width: double.infinity, height: 56, child: OutlinedButton(onPressed: cb, child: child)),
+      );
+    }
+    // Bouton principal : dégradé rouge Houmti + ombre douce (reste rouge pendant le chargement)
+    final lit = action != null;
     return Pressable(
       enabled: cb != null,
-      child: SizedBox(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
         width: double.infinity,
         height: 56,
-        child: secondary ? OutlinedButton(onPressed: cb, child: child) : FilledButton(onPressed: cb, child: child),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          gradient: lit ? const LinearGradient(colors: [Color(0xFFF0262D), AppColors.primary, AppColors.dark], begin: Alignment.topLeft, end: Alignment.bottomRight) : null,
+          color: lit ? null : AppColors.border,
+          boxShadow: lit ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.32), blurRadius: 18, offset: const Offset(0, 8))] : null,
+        ),
+        child: FilledButton(
+          style: ButtonStyle(
+            backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+            shadowColor: const WidgetStatePropertyAll(Colors.transparent),
+            elevation: const WidgetStatePropertyAll(0),
+            foregroundColor: WidgetStatePropertyAll(lit ? Colors.white : AppColors.textSecondary),
+          ),
+          onPressed: cb,
+          child: child,
+        ),
       ),
     );
   }

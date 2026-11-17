@@ -15,7 +15,8 @@ import '../subscription/subscription_screens.dart';
 import '../commerce/commerce_bookings.dart' show CommerceBookingsScreen, BookingSettingsScreen;
 import '../map/position_picker.dart' show PositionPickerScreen;
 import 'pro_activity.dart' show AvailabilityScreen;
-import 'pro_extras.dart' show publicPhotoUrl, PortfolioScreen;
+import 'pro_extras.dart' show publicPhotoUrl, PortfolioScreen, pickAndUploadProPhoto, removeProPhotoQuietly;
+import 'pro_errors.dart' show proErrMsg;
 
 Color proStatusColor(String s) {
   switch (s) {
@@ -55,7 +56,8 @@ Future<DbRow> ensureProRow() async {
 class ProHomeTab extends StatefulWidget {
   final Widget greeting;
   final VoidCallback? onOpenRequests;
-  const ProHomeTab({super.key, required this.greeting, this.onOpenRequests});
+  final VoidCallback? onOpenPromos;
+  const ProHomeTab({super.key, required this.greeting, this.onOpenRequests, this.onOpenPromos});
   @override
   State<ProHomeTab> createState() => _ProHomeTabState();
 }
@@ -98,6 +100,113 @@ class _ProHomeTabState extends State<ProHomeTab> {
   Future<void> _open() async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => const DossierScreen()));
     _load();
+  }
+
+  bool _coverBusy = false;
+
+  /// Photo de couverture : la photo du local (commerce) ou du travail (pro), en grand en haut.
+  Future<void> _changeCover() async {
+    final path = await pickAndUploadProPhoto(context, 'cover');
+    if (path == null || !mounted) return;
+    final old = _pro?['cover_path'] as String?;
+    setState(() => _coverBusy = true);
+    try {
+      await supabase.from('professional_profiles').update({'cover_path': path}).eq('user_id', supabase.auth.currentUser!.id);
+      await removeProPhotoQuietly(old);
+      await _load();
+    } catch (e) {
+      await removeProPhotoQuietly(path);
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _coverBusy = false);
+    }
+  }
+
+  Widget _hero(DbRow pro, String s) {
+    final cover = pro['cover_path'] as String?;
+    final photo = pro['photo_path'] as String?;
+    final name = ((pro['business_name'] as String?) ?? '').trim();
+    final commerce = pro['account_kind'] == 'commerce';
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(26),
+      child: SizedBox(
+        height: 230,
+        child: Stack(fit: StackFit.expand, children: [
+          if (cover != null)
+            Image.network(publicPhotoUrl(cover), fit: BoxFit.cover, errorBuilder: (context, error, stack) => const ColoredBox(color: AppColors.dark))
+          else
+            Container(
+              decoration: const BoxDecoration(gradient: LinearGradient(colors: [AppColors.primary, AppColors.dark], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+              alignment: const Alignment(0, -0.35),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(commerce ? '🏪' : '🛠️', style: const TextStyle(fontSize: 46)),
+                const SizedBox(height: 6),
+                Text(tr('cover_hint'), style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0x00000000), Color(0xB3000000)]),
+            ),
+          ),
+          PositionedDirectional(
+            top: 12,
+            end: 12,
+            child: Pressable(
+              child: Material(
+                color: Colors.white,
+                elevation: 3,
+                shape: const StadiumBorder(),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: _coverBusy ? null : _changeCover,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      _coverBusy
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.photo_camera_rounded, size: 18, color: AppColors.primary),
+                      const SizedBox(width: 6),
+                      Text(cover == null ? tr('cover_add') : tr('cover_change'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            start: 16,
+            end: 16,
+            bottom: 16,
+            child: Row(children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                child: CircleAvatar(
+                  radius: 30,
+                  backgroundColor: AppColors.soft,
+                  backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
+                  child: photo == null ? const Icon(Icons.person_rounded, size: 32, color: AppColors.primary) : null,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(name.isEmpty ? tr('role_pro') : name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Colors.white)),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                    child: Text(tr('status_$s'), style: TextStyle(color: proStatusColor(s), fontWeight: FontWeight.w800, fontSize: 12)),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
   }
 
   Widget _tile({required String emoji, required String value, required String label, required bool hot, VoidCallback? onTap}) => Expanded(
@@ -144,35 +253,11 @@ class _ProHomeTabState extends State<ProHomeTab> {
     final s = pro['status'] as String;
     final editable = s == 'draft' || s == 'correction_requested';
     final note = (pro['review_note'] as String?) ?? '';
-    final photo = pro['photo_path'] as String?;
-    final name = ((pro['business_name'] as String?) ?? '').trim();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 28), children: [
-        // En-tête : la photo du pro, son nom et son statut
-        FadeSlideIn(
-          child: Row(children: [
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-              child: CircleAvatar(
-                radius: 34,
-                backgroundColor: AppColors.soft,
-                backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
-                child: photo == null ? const Icon(Icons.person_rounded, size: 38, color: AppColors.primary) : null,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name.isEmpty ? tr('role_pro') : name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 4),
-                StatusBadge(label: tr('status_$s'), color: proStatusColor(s)),
-              ]),
-            ),
-          ]),
-        ),
+        // En-tête : la photo du local / du pro en grand, son nom et son statut
+        FadeSlideIn(child: _hero(pro, s)),
         const SizedBox(height: 20),
         if (s == 'approved' && pro['account_kind'] == 'commerce') ...[
           // Commerçant : pas de devis, il soigne sa fiche (horaires, photos, position)
@@ -190,6 +275,8 @@ class _ProHomeTabState extends State<ProHomeTab> {
             _tile(emoji: '📅', value: '', label: tr('cb_my_shop'), hot: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CommerceBookingsScreen(asCommerce: true)))),
             const SizedBox(width: 10),
             _tile(emoji: '⚙️', value: '', label: tr('cb_settings'), hot: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BookingSettingsScreen()))),
+            const SizedBox(width: 10),
+            _tile(emoji: '📣', value: '', label: tr('my_promos'), hot: false, onTap: widget.onOpenPromos),
           ]),
           const SizedBox(height: 12),
           const SubscriptionBanner(),
@@ -199,6 +286,12 @@ class _ProHomeTabState extends State<ProHomeTab> {
             _tile(emoji: '📥', value: '$_newRequests', label: tr('new_requests'), hot: _newRequests > 0, onTap: widget.onOpenRequests),
             const SizedBox(width: 12),
             _tile(emoji: '✅', value: '$_toAnswer', label: tr('accepted_requests'), hot: false, onTap: widget.onOpenRequests),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            _tile(emoji: '📣', value: '', label: tr('my_promos'), hot: false, onTap: widget.onOpenPromos),
+            const SizedBox(width: 12),
+            _tile(emoji: '📸', value: '', label: tr('my_photos'), hot: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PortfolioScreen()))),
           ]),
           const SizedBox(height: 12),
           if (_newRequests > 0)

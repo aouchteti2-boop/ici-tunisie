@@ -2,7 +2,7 @@
 // 1) efface / rend anonymes ses données (fonction SQL delete_my_account, avec SA connexion)
 // 2) supprime son accès (e-mail et mot de passe) avec la clé de service (suppression « douce » : l'historique des
 //    autres utilisateurs reste cohérent, mais plus personne ne peut se connecter à ce compte).
-// Garder « Verify JWT » ACTIVÉ pour cette fonction.
+// « Verify JWT » peut rester désactivé : la fonction vérifie elle-même la connexion (auth/v1/user).
 
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";

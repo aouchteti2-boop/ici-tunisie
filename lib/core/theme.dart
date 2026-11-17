@@ -61,28 +61,72 @@ ThemeData buildTheme(Locale locale) {
       prefixIconColor: AppColors.textSecondary,
       hintStyle: const TextStyle(color: AppColors.textSecondary),
     ),
+    // Boutons : forme « pilule », rouge plein pour l'action principale, ombre douce, retour visuel à l'appui
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        disabledBackgroundColor: AppColors.border,
-        disabledForegroundColor: AppColors.textSecondary,
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled)
+            ? AppColors.border
+            : (s.contains(WidgetState.pressed) ? AppColors.dark : AppColors.primary)),
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? AppColors.textSecondary : Colors.white),
+        overlayColor: const WidgetStatePropertyAll(Color(0x1FFFFFFF)),
+        elevation: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) || s.contains(WidgetState.pressed) ? 0 : 3),
+        shadowColor: WidgetStatePropertyAll(AppColors.primary.withValues(alpha: 0.45)),
+        textStyle: const WidgetStatePropertyAll(bold),
+        minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 22, vertical: 12)),
+        iconSize: const WidgetStatePropertyAll(20),
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: pill)),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.text,
+        elevation: 3,
+        shadowColor: Colors.black26,
         textStyle: bold,
-        elevation: 0,
+        minimumSize: const Size(64, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: pill),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.text,
-        backgroundColor: Colors.white,
-        side: const BorderSide(color: AppColors.text, width: 1.4),
-        textStyle: bold,
-        shape: RoundedRectangleBorder(borderRadius: pill),
+      style: ButtonStyle(
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? AppColors.textSecondary : AppColors.text),
+        iconColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? AppColors.textSecondary : AppColors.primary),
+        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.pressed) ? AppColors.soft : Colors.white),
+        overlayColor: WidgetStatePropertyAll(AppColors.primary.withValues(alpha: 0.06)),
+        side: WidgetStateProperty.resolveWith((s) => BorderSide(
+              color: s.contains(WidgetState.pressed) ? AppColors.primary : const Color(0xFFDDDDE0),
+              width: 1.5,
+            )),
+        textStyle: const WidgetStatePropertyAll(bold),
+        minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 12)),
+        iconSize: const WidgetStatePropertyAll(20),
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: pill)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: AppColors.primary, textStyle: const TextStyle(fontWeight: FontWeight.w700)),
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
+        shape: RoundedRectangleBorder(borderRadius: pill),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(highlightColor: AppColors.soft),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: pill)),
+        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.primary : Colors.white),
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.text),
+        iconColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.text),
+        side: const WidgetStatePropertyAll(BorderSide(color: Color(0xFFDDDDE0), width: 1.5)),
+        textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
+      ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.surface,
@@ -110,7 +154,14 @@ ThemeData buildTheme(Locale locale) {
             color: s.contains(WidgetState.selected) ? AppColors.primary : AppColors.textSecondary,
           )),
     ),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: AppColors.primary,
+      foregroundColor: Colors.white,
+      elevation: 4,
+      highlightElevation: 1,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      extendedTextStyle: bold,
+    ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.primary),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.text,

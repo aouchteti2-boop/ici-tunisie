@@ -268,6 +268,8 @@ const T = {
     nav_dashboard: 'Tableau de bord', nav_pros: 'Professionnels', nav_subs: 'Abonnements', nav_plans: 'Formules et prix',
     nav_disputes: 'Litiges', nav_reports: 'Signalements', nav_reviews: 'Avis', nav_catalog: 'Catégories',
     nav_users: 'Utilisateurs', nav_settings: 'Paramètres', nav_audit: 'Journal',
+    nav_promos: 'Promos', d_promos: 'Vérifier les publicités des commerces et des pros avant qu’elles soient visibles.',
+    ps_pending: 'À valider', ps_approved: 'En ligne', ps_rejected: 'Refusées', ps_hidden: 'Masquées', promo_publish: 'Publier', promo_refuse: 'Refuser', promo_hide: 'Masquer', promo_until: 'Jusqu’au',
     d_dashboard: 'Ce qui demande votre attention aujourd’hui.', d_pros: 'Valider les dossiers et gérer les comptes professionnels.',
     d_subs: 'Confirmer les paiements et suivre les abonnements.', d_plans: 'Prix et durées proposés aux professionnels.',
     d_disputes: 'Problèmes signalés sur une réservation.', d_reports: 'Contenus signalés par les utilisateurs.',
@@ -336,6 +338,8 @@ const T = {
     nav_dashboard: 'لوحة القيادة', nav_pros: 'المهنيون', nav_subs: 'الاشتراكات', nav_plans: 'الباقات والأسعار',
     nav_disputes: 'النزاعات', nav_reports: 'البلاغات', nav_reviews: 'التقييمات', nav_catalog: 'الأصناف',
     nav_users: 'المستخدمون', nav_settings: 'الإعدادات', nav_audit: 'السجلّ',
+    nav_promos: 'العروض', d_promos: 'التثبت من إشهارات المحلات والمهنيين قبل ظهورها.',
+    ps_pending: 'للمصادقة', ps_approved: 'منشورة', ps_rejected: 'مرفوضة', ps_hidden: 'مخفية', promo_publish: 'نشر', promo_refuse: 'رفض', promo_hide: 'إخفاء', promo_until: 'إلى غاية',
     d_dashboard: 'ما يحتاج انتباهك اليوم.', d_pros: 'المصادقة على الملفات وإدارة حسابات المهنيين.',
     d_subs: 'تأكيد الدفعات ومتابعة الاشتراكات.', d_plans: 'الأسعار والمدد المقترحة على المهنيين.',
     d_disputes: 'مشاكل مُبلّغ عنها في حجز.', d_reports: 'محتويات أبلغ عنها المستخدمون.',
@@ -690,15 +694,15 @@ function startIdleTimer() {
 
 /* ----------------------------------- Menu ----------------------------------- */
 const AREAS = {
-  admin_main: ['dashboard', 'pros', 'subs', 'plans', 'disputes', 'reports', 'reviews', 'catalog', 'users', 'settings', 'audit'],
-  admin_validation: ['dashboard', 'pros', 'reviews', 'catalog', 'audit'],
+  admin_main: ['dashboard', 'pros', 'subs', 'plans', 'disputes', 'reports', 'reviews', 'promos', 'catalog', 'users', 'settings', 'audit'],
+  admin_validation: ['dashboard', 'pros', 'reviews', 'promos', 'catalog', 'audit'],
   admin_finance: ['dashboard', 'pros', 'subs', 'plans', 'audit'],
-  admin_ops: ['dashboard', 'pros', 'disputes', 'reports', 'reviews', 'users', 'audit'],
+  admin_ops: ['dashboard', 'pros', 'disputes', 'reports', 'reviews', 'promos', 'users', 'audit'],
   support: ['dashboard', 'pros', 'disputes', 'reports', 'audit'],
 };
 const NAV = [
   ['dashboard', 'dashboard'], ['pros', 'pros'], ['subs', 'card'], ['plans', 'tag'], ['disputes', 'gavel'], ['reports', 'flag'],
-  ['reviews', 'star'], ['catalog', 'grid'], ['users', 'users'], ['settings', 'settings'], ['audit', 'history'],
+  ['reviews', 'star'], ['promos', 'tag'], ['catalog', 'grid'], ['users', 'users'], ['settings', 'settings'], ['audit', 'history'],
 ];
 const can = (area) => (AREAS[ME.role] || []).includes(area);
 const canWritePros = () => ['admin_main', 'admin_validation'].includes(ME.role);
@@ -741,12 +745,16 @@ function renderView() {
   main.innerHTML = '<div class="spinner"></div>';
   window.scrollTo(0, 0);
   const views = { dashboard: viewDashboard, pros: viewPros, subs: viewSubs, plans: viewPlans, disputes: viewDisputes,
-                  reports: viewReports, reviews: viewReviews, catalog: viewCatalog, users: viewUsers, settings: viewSettings, audit: viewAudit };
+                  reports: viewReports, reviews: viewReviews, promos: viewPromos, catalog: viewCatalog, users: viewUsers, settings: viewSettings, audit: viewAudit };
   (views[VIEW] || viewDashboard)(main).catch((e) => { main.innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; });
 }
 async function refreshBadges() { try { updateBadges(await rpc('admin_dashboard')); } catch (e) {} }
 function updateBadges(d) {
-  BADGES = { pros: d.pros_pending || 0, subs: d.subs_pending || 0, disputes: d.disputes_open || 0, reports: d.reports_open || 0 };
+  BADGES = { pros: d.pros_pending || 0, subs: d.subs_pending || 0, disputes: d.disputes_open || 0, reports: d.reports_open || 0, promos: BADGES.promos || 0 };
+  if (can('promos')) rpc('admin_pending_promotions').then((n) => { if ((n || 0) !== BADGES.promos) { BADGES.promos = n || 0; paintBadges(); } }).catch(() => {});
+  paintBadges();
+}
+function paintBadges() {
   document.querySelectorAll('.nav button').forEach((b) => {
     const k = b.dataset.view; let s = b.querySelector('.badge');
     if (BADGES[k]) { if (!s) { s = document.createElement('span'); s.className = 'badge'; b.appendChild(s); } s.textContent = BADGES[k]; }
@@ -1083,6 +1091,38 @@ async function viewReviews(main) {
   q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { rvFilter.q = q.value.trim(); renderView(); }, 400); };
   main.querySelectorAll('[data-hide]').forEach((b) => b.onclick = async () => {
     if (await act(() => rpc('admin_set_review_hidden', { p_id: b.dataset.hide, p_hidden: b.dataset.v === 'true', p_note: null }))) renderView();
+  });
+}
+
+/* ----------------------------------- Promos ----------------------------------- */
+let prFilter = 'pending';
+async function viewPromos(main) {
+  const list = await rpc('admin_list_promotions', { p_status: prFilter });
+  const tabs = [['pending', t('ps_pending')], ['approved', t('ps_approved')], ['rejected', t('ps_rejected')], ['hidden', t('ps_hidden')]];
+  main.innerHTML = head('promos', 'tag') + `
+    <div class="toolbar"><div class="tabs">${tabs.map(([s, l]) => `<button class="tab ${prFilter === s ? 'active' : ''}" data-s="${s}">${esc(l)}</button>`).join('')}</div></div>
+    ${list.length ? list.map((p) => `<div class="item-card"><div class="cat-row">
+      <div>${p.image_path ? `<img class="cat-photo" src="${esc(photoUrl(p.image_path))}" alt="" onerror="this.style.visibility='hidden'">` : `<div class="cat-photo">${icon('tag')}</div>`}</div>
+      <div style="flex:1;min-width:240px">
+        <div class="top"><div class="title">${esc(p.title)}</div>
+          <div>${p.account_kind === 'commerce' ? pill(t('kind_commerce'), 'red') : pill(t('kind_service'), 'grey')} <span class="cell-sub">${fmtDate(p.created_at)}</span></div></div>
+        <div class="cell-sub"><b>${esc(p.business_name)}</b> · ${t('promo_until')} ${fmtDate(p.ends_at)}</div>
+        ${p.body ? `<div class="quote">${esc(p.body)}</div>` : ''}
+        ${p.review_note ? `<div class="info-box"><b>${t('reason')} :</b> ${esc(p.review_note)}</div>` : ''}
+        <div class="btn-row" style="margin-top:8px">
+          ${p.status !== 'approved' ? `<button class="btn btn-primary btn-sm" data-pr="${p.id}" data-a="approve">${icon('eye')} ${t('promo_publish')}</button>` : ''}
+          ${p.status === 'pending' ? `<button class="btn btn-danger btn-sm" data-pr="${p.id}" data-a="reject">${icon('x')} ${t('promo_refuse')}</button>` : ''}
+          ${p.status === 'approved' ? `<button class="btn btn-outline btn-sm" data-pr="${p.id}" data-a="hide">${icon('eyeoff')} ${t('promo_hide')}</button>` : ''}
+        </div>
+      </div></div></div>`).join('') : `<div class="card">${emptyBox()}</div>`}`;
+  main.querySelectorAll('.tab').forEach((b) => b.onclick = () => { prFilter = b.dataset.s; renderView(); });
+  main.querySelectorAll('[data-pr]').forEach((b) => b.onclick = async () => {
+    const a = b.dataset.a; let note = null;
+    if (a !== 'approve') {
+      const v = await ask({ title: b.textContent.trim(), field: t('reason'), fieldRequired: a === 'reject', danger: true, confirmLabel: b.textContent.trim() });
+      if (!v) return; note = v.text || null;
+    }
+    if (await act(() => rpc('admin_review_promotion', { p_id: b.dataset.pr, p_action: a, p_note: note }))) renderView();
   });
 }
 

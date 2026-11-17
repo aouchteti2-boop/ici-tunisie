@@ -13,13 +13,22 @@ import '../reviews/review_screens.dart';
 import '../subscription/subscription_screens.dart';
 import '../commerce/commerce_bookings.dart' show CommerceBookingsScreen;
 import 'chat_screens.dart';
+import '../promos/promos.dart' show MyPromosTab;
 
 Stream<List<Map<String, dynamic>>> _notifStream() => supabase
     .from('notifications')
     .stream(primaryKey: ['id'])
     .eq('user_id', supabase.auth.currentUser!.id)
     .order('created_at', ascending: false)
-    .limit(50);
+    .limit(50)
+    // Les notifications de plus de 30 jours disparaissent (le serveur les supprime aussi chaque nuit)
+    .map((list) {
+      final limit = DateTime.now().subtract(const Duration(days: 30));
+      return list.where((n) {
+        final d = DateTime.tryParse('${n['created_at']}');
+        return d == null || d.isAfter(limit);
+      }).toList();
+    });
 
 /// Cloche avec le nombre de notifications non lues (mise à jour en temps réel).
 class NotificationsBell extends StatefulWidget {
@@ -95,6 +104,9 @@ IconData notificationIcon(String kind) {
     case 'cbooking_new':
     case 'cbooking_status':
       return Icons.event_available_rounded;
+    case 'promo_approved':
+    case 'promo_rejected':
+      return Icons.campaign_outlined;
     case 'pro_correction_requested':
     case 'pro_rejected':
     case 'pro_suspended':
@@ -110,7 +122,7 @@ String notificationText(Map<String, dynamic> n) {
   if (kind == 'booking_status') return '${tr('n_booking_status')} ${tr('bs_${data['status']}')}';
   if (kind == 'cbooking_status') return '${tr('n_cbooking_status')} ${tr('cbs_${data['status']}')}';
   final note = data['note'];
-  if (kind.startsWith('pro_') && note is String && note.isNotEmpty) return '${tr('n_$kind')} : $note';
+  if ((kind.startsWith('pro_') || kind == 'promo_rejected') && note is String && note.isNotEmpty) return '${tr('n_$kind')} : $note';
   return tr('n_$kind');
 }
 
@@ -219,6 +231,10 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
     case 'cbooking_new':
     case 'cbooking_status':
       page = CommerceBookingsScreen(asCommerce: data['role'] == 'commerce');
+      break;
+    case 'promo_approved':
+    case 'promo_rejected':
+      page = Scaffold(appBar: AppBar(title: Text(tr('my_promos'))), body: const MyPromosTab());
       break;
     case 'message':
       page = ChatScreen(conversationId: data['conversation_id'] as String, title: '');

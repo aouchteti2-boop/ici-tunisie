@@ -1,5 +1,5 @@
 name: ici_tunisie
-description: ICI TUNISIE - marketplace de services en Tunisie
+description: Houmti - les commerces et les pros de votre 7ouma
 publish_to: none
 version: 0.1.0+1
 environment:
@@ -10,7 +10,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   supabase_flutter: ^2.8.0
-  flutter_map: ^8.0.0
+  flutter_map: ^8.2.0
+  flutter_map_vector_tiles: ^2.9.1
   latlong2: ^0.9.1
   geolocator: ^14.0.0
   shared_preferences: ^2.3.0

@@ -6,7 +6,16 @@
 // SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis automatiquement par Supabase.
 
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+function serverKey(): string {
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (legacy) return legacy;
+  try {
+    const all = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    const v = Object.values(all)[0];
+    return typeof v === "string" ? v : "";
+  } catch { return ""; }
+}
+const SB_KEY = serverKey();
 const SECRET = Deno.env.get("PUSH_SECRET") ?? "";
 
 type Lang = "fr" | "ar";
@@ -30,6 +39,8 @@ const TEXTS: Record<string, [string, string]> = {
   pro_suspended: ["Votre compte professionnel est suspendu", "تم إيقاف حسابك المهني"],
   cbooking_new: ["Nouvelle réservation dans votre commerce 📅", "حجز جديد في محلك 📅"],
   cbooking_status: ["Votre réservation a été mise à jour", "تم تحديث حجزك"],
+  promo_approved: ["Votre promo est en ligne 🎉", "تم نشر عرضك 🎉"],
+  promo_rejected: ["Votre promo n'a pas été acceptée", "لم يتم قبول عرضك"],
 };
 
 function textFor(kind: string, lang: Lang): string {
@@ -41,7 +52,12 @@ function textFor(kind: string, lang: Lang): string {
 async function rest(path: string, init: RequestInit = {}): Promise<any> {
   const r = await fetch(`${SB_URL}/rest/v1/${path}`, {
     ...init,
-    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", ...(init.headers ?? {}) },
+    headers: {
+      apikey: SB_KEY,
+      ...(SB_KEY.startsWith("eyJ") ? { Authorization: `Bearer ${SB_KEY}` } : {}),
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
   });
   if (!r.ok) throw new Error(`REST ${r.status}: ${await r.text()}`);
   const txt = await r.text();
@@ -66,7 +82,7 @@ export async function makeJwt(sa: { client_email: string; private_key: string },
     exp: now + 3600,
   };
   const unsigned = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(claims))}`;
-  const pem = sa.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const pem = sa.private_key.replace(/\\+n/g, "\n").replace(/-----[^-]+-----/g, "").replace(/[^A-Za-z0-9+/=]/g, "");
   const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
@@ -87,12 +103,63 @@ async function accessToken(sa: { client_email: string; private_key: string }): P
   return j.access_token;
 }
 
+// Lecture tolérante du secret FCM_SERVICE_ACCOUNT (guillemets « intelligents », base64, guillemets autour…)
+type SA = { client_email?: string; private_key?: string; project_id?: string };
+function readServiceAccount(raw: string): SA | string {
+  let s = raw.trim().replace(/^\uFEFF/, "");
+  if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"') && !s.startsWith('"{'))) s = s.slice(1, -1).trim();
+  const unq = s.replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\\+"/g, '"');  // guillemets échappés \" -> "
+  const tries: string[] = [s, unq, s.replace(/\r?\n/g, "\\n"), s.replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"').replace(/[\u2018\u2019]/g, "'")];
+  try { tries.push(atob(s.replace(/\s+/g, ""))); } catch { /* pas du base64 */ }
+  // Si les accolades du début / de la fin ont été perdues au collage, on les remet
+  for (const base of [...tries]) {
+    for (const pre of ["", "{", '{"']) for (const suf of ["", "}", '"}']) {
+      if (pre || suf) tries.push(pre + base + suf);
+    }
+  }
+  for (const x of tries) {
+    try {
+      let v = JSON.parse(x);
+      if (typeof v === "string") v = JSON.parse(v);
+      if (v && typeof v === "object") return v as SA;
+    } catch { /* essai suivant */ }
+  }
+  // Dernier recours : on va chercher directement les 3 champs utiles dans le texte
+  const pick = (k: string) => (unq.match(new RegExp(`${k}["']?\\s*:?\\s*["']?([^"',\\s}]+)`)) ?? [])[1];
+  const email = pick("client_email"), project = pick("project_id");
+  const km = unq.match(/-----BEGIN PRIVATE KEY-----[\s\S]*?-----END PRIVATE KEY-----/);
+  if (email && project && km) {
+    return { client_email: email, project_id: project, private_key: km[0] };
+  }
+  let pos = "?";
+  try { JSON.parse(s); } catch (e) { pos = (String((e as Error).message).match(/position (\d+)/) ?? [])[1] ?? "?"; }
+  const first = s.charAt(0), last = s.charAt(s.length - 1);
+  const around = (k: string) => {
+    const i = unq.indexOf(k);
+    return i < 0 ? "absent" : JSON.stringify(unq.slice(i + k.length, i + k.length + 6));
+  };
+  const head = JSON.stringify(unq.slice(0, 28).replace(/[A-Za-z0-9]{12,}/g, "…"));
+  return `v8 debut=${head} | client_email${around("client_email")} | project_id${around("project_id")} | `
+    + `FCM_SERVICE_ACCOUNT illisible : longueur=${s.length}, debut=[${first}], fin=[${last}], position=${pos}, email=${!!email}, projet=${!!project}, cle=${!!km}`;
+}
+
+// Message d'erreur sans aucun secret (les longues suites de caractères sont masquées)
+function safe(e: unknown): string {
+  return String((e as Error)?.message ?? e).replace(/[A-Za-z0-9+/=_-]{32,}/g, "…").slice(0, 300);
+}
+
 Deno.serve(async (req) => {
+  let step = "start";
   try {
     if (!SECRET || req.headers.get("x-push-secret") !== SECRET) return new Response("forbidden", { status: 403 });
-    const sa = JSON.parse(Deno.env.get("FCM_SERVICE_ACCOUNT") ?? "{}");
-    if (!sa.client_email || !sa.private_key || !sa.project_id) return new Response("FCM_SERVICE_ACCOUNT manquant", { status: 500 });
+    step = "FCM_SERVICE_ACCOUNT";
+    const parsed = readServiceAccount(Deno.env.get("FCM_SERVICE_ACCOUNT") ?? "");
+    if (typeof parsed === "string") return new Response(parsed, { status: 500 });
+    const sa = parsed;
+    if (!sa.client_email || !sa.private_key || !sa.project_id) return new Response("FCM_SERVICE_ACCOUNT incomplet", { status: 500 });
+    if (!SB_URL || !SB_KEY) return new Response("clé serveur Supabase introuvable", { status: 500 });
 
+    step = "lecture";
     const { notification_id } = await req.json();
     if (typeof notification_id !== "string" || !/^[0-9a-f-]{36}$/.test(notification_id)) return new Response("bad request", { status: 400 });
 
@@ -104,9 +171,12 @@ Deno.serve(async (req) => {
     const tokens: { token: string }[] = (await rest(`device_tokens?user_id=eq.${n.user_id}&select=token`)) ?? [];
     if (!tokens.length) return new Response("no device", { status: 200 });
 
-    const at = await accessToken(sa);
+    step = "google";
+    const at = await accessToken(sa as { client_email: string; private_key: string });
+    step = "envoi";
     const body = textFor(n.kind, lang);
     let sent = 0;
+    let lastErr = "";
     for (const { token } of tokens) {
       const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
         method: "POST",
@@ -132,13 +202,14 @@ Deno.serve(async (req) => {
         if (r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(err)) {
           await rest(`device_tokens?token=eq.${encodeURIComponent(token)}`, { method: "DELETE" }).catch(() => null);
         } else {
-          console.error("FCM", r.status, err);
+          console.error("FCM", r.status, safe(err));
+          lastErr = `FCM ${r.status}: ${safe(err)}`;
         }
       }
     }
-    return new Response(JSON.stringify({ sent }), { headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ sent, error: lastErr || undefined }), { headers: { "Content-Type": "application/json" } });
   } catch (e) {
-    console.error(e);
-    return new Response("error", { status: 500 });
+    console.error(step, safe(e));
+    return new Response(`error ${step}: ${safe(e)}`, { status: 500 });
   }
 });

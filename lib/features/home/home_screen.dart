@@ -27,6 +27,7 @@ import '../subscription/payments_screens.dart';
 import '../search/search_screens.dart';
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../pro/pro_screens.dart';
+import '../promos/promos.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
 /// Le rôle vient du serveur (table profiles).
@@ -91,19 +92,26 @@ class _HomeScreenState extends State<HomeScreen> {
     if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final isPro = p['role'] == 'professional';
     final pages = <Widget>[
-      _HomeTab(profile: p, isPro: isPro, onOpenCategories: () => setState(() => _tab = 1), onOpenRequests: () => setState(() => _tab = isPro ? 1 : 2)),
-      if (!isPro) ...[const CategoriesTab(), const RequestsHub(pro: false), const FavoritesTab()] else ...[const RequestsHub(pro: true), const ActivityTab()],
+      _HomeTab(
+        profile: p,
+        isPro: isPro,
+        onOpenCategories: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(tr('categories'))), body: const CategoriesTab()))),
+        onOpenRequests: () => setState(() => _tab = isPro ? 1 : 2),
+        onOpenPromos: () => setState(() => _tab = isPro ? 3 : 1),
+      ),
+      if (!isPro) ...[const PromosTab(), const RequestsHub(pro: false), const FavoritesTab()] else ...[const RequestsHub(pro: true), const ActivityTab(), const MyPromosTab()],
       _ProfileTab(profile: p, onSaved: _load),
     ];
     final destinations = <NavigationDestination>[
       NavigationDestination(icon: const Icon(Icons.home_outlined), label: tr('home')),
       if (!isPro) ...[
-        NavigationDestination(icon: const Icon(Icons.grid_view_outlined), label: tr('categories')),
+        NavigationDestination(icon: const Icon(Icons.local_offer_outlined), selectedIcon: const Icon(Icons.local_offer_rounded), label: tr('promos_tab')),
         NavigationDestination(icon: const Icon(Icons.request_quote_outlined), label: tr('requests_tab')),
         NavigationDestination(icon: const Icon(Icons.favorite_border), label: tr('favorites')),
       ] else ...[
         NavigationDestination(icon: const Icon(Icons.inbox_outlined), label: tr('requests_tab')),
         NavigationDestination(icon: const Icon(Icons.work_outline), label: tr('activity')),
+        NavigationDestination(icon: const Icon(Icons.campaign_outlined), selectedIcon: const Icon(Icons.campaign_rounded), label: tr('promos_tab')),
       ],
       NavigationDestination(icon: const Icon(Icons.person_outline), label: tr('profile')),
     ];
@@ -144,7 +152,8 @@ class _HomeTab extends StatelessWidget {
   final bool isPro;
   final VoidCallback onOpenCategories;
   final VoidCallback onOpenRequests;
-  const _HomeTab({required this.profile, required this.isPro, required this.onOpenCategories, required this.onOpenRequests});
+  final VoidCallback onOpenPromos;
+  const _HomeTab({required this.profile, required this.isPro, required this.onOpenCategories, required this.onOpenRequests, required this.onOpenPromos});
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +164,7 @@ class _HomeTab extends StatelessWidget {
       ),
       StatusBadge(label: isPro ? tr('role_pro') : tr('role_client'), color: isPro ? AppColors.primary : AppColors.green),
     ]);
-    if (isPro) return ProHomeTab(greeting: greeting, onOpenRequests: onOpenRequests);
+    if (isPro) return ProHomeTab(greeting: greeting, onOpenRequests: onOpenRequests, onOpenPromos: onOpenPromos);
     final first = ((profile['first_name'] as String?) ?? '').trim();
     void explore(DbRow c) {
       tapFeedback();
@@ -206,11 +215,7 @@ class _HomeTab extends StatelessWidget {
       const SizedBox(height: 14),
       FadeSlideIn(delayMs: 120, child: _PromoBanner(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen())))),
       const SizedBox(height: 24),
-      Row(children: [
-        Expanded(child: Text(tr('categories'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
-        TextButton(onPressed: onOpenCategories, child: Text('${tr('see_all')} ›')),
-      ]),
-      const SizedBox(height: 6),
+      HomePromosStrip(onSeeAll: onOpenPromos),
       FutureBuilder<List<DbRow>>(
         future: CatalogRepo.categories(),
         builder: (_, snap) {
@@ -220,6 +225,44 @@ class _HomeTab extends StatelessWidget {
           final cats = all.where((c) => (c['kind'] ?? 'service') == 'service').toList();
           final shops = all.where((c) => c['kind'] == 'commerce').toList();
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (shops.isNotEmpty) ...[
+              Row(children: [
+                Expanded(child: Text('🏪 ${tr('commerces_near')}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
+                TextButton(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExploreScreen(filters: SearchFilters.withLocation()..kind = 'commerce', title: tr('commerces_word')))),
+                  child: Text('${tr('see_all')} ›'),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 190,
+                child: ListView(scrollDirection: Axis.horizontal, children: [
+                  for (final c in shops)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 12),
+                      child: Pressable(
+                        child: GestureDetector(
+                          onTap: () => explore(c),
+                          child: SizedBox(
+                            width: 150,
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              CategoryVisual(category: c, size: 150, radius: 18),
+                              const SizedBox(height: 8),
+                              Text(nameOf(c), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                ]),
+              ),
+            ],
+            const SizedBox(height: 26),
+            Row(children: [
+              Expanded(child: Text('🛠️ ${tr('services_word')}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
+              TextButton(onPressed: onOpenCategories, child: Text('${tr('see_all')} ›')),
+            ]),
+            const SizedBox(height: 8),
             // Services en tuiles (4 par ligne), style Uber
             LayoutBuilder(builder: (context, box) {
               final tile = (box.maxWidth - 30) / 4;
@@ -244,37 +287,6 @@ class _HomeTab extends StatelessWidget {
                   ),
               ]);
             }),
-            const SizedBox(height: 26),
-            Row(children: [
-              Expanded(child: Text('🏪 ${tr('commerces_near')}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
-              TextButton(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExploreScreen(filters: SearchFilters.withLocation()..kind = 'commerce', title: tr('commerces_word')))),
-                child: Text('${tr('see_all')} ›'),
-              ),
-            ]),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 190,
-              child: ListView(scrollDirection: Axis.horizontal, children: [
-                for (final c in (shops.isEmpty ? cats.skip(8) : shops))
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 12),
-                    child: Pressable(
-                      child: GestureDetector(
-                        onTap: () => explore(c),
-                        child: SizedBox(
-                          width: 150,
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            CategoryVisual(category: c, size: 150, radius: 18),
-                            const SizedBox(height: 8),
-                            Text(nameOf(c), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                          ]),
-                        ),
-                      ),
-                    ),
-                  ),
-              ]),
-            ),
           ]);
         },
       ),

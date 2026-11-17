@@ -18,6 +18,11 @@ String publicPhotoUrl(String path) => supabase.storage.from(_bucket).getPublicUr
 
 /// Choisit une photo (JPG/PNG/WEBP, 5 Mo max) et l'envoie dans le dossier public du professionnel.
 /// Retourne le chemin enregistré, ou null (annulation ou erreur déjà affichée).
+Future<String?> pickAndUploadProPhoto(BuildContext context, String folder) => _pickAndUpload(context, folder);
+
+/// Supprime une photo du dossier public du professionnel (sans message en cas d'échec).
+Future<void> removeProPhotoQuietly(String? path) => _removeQuietly(path);
+
 Future<String?> _pickAndUpload(BuildContext context, String folder) async {
   final uid = supabase.auth.currentUser!.id;
   final res = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
