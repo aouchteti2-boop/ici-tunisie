@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../../core/config.dart';
 import '../../core/contact.dart';
 import '../commerce/commerce_bookings.dart';
+import '../commerce/commerce_products.dart' show CommercePublicProducts;
 import '../map/base_map.dart';
 import '../promos/promos.dart' show OwnerPromos;
 import '../../core/motion.dart';
@@ -38,6 +39,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
   List<DbRow> _photos = [];
   List<DbRow> _cats = [];
   List<DbRow> _reviews = [];
+  Map<String, dynamic>? _trust;
   String _place = '';
   bool _loading = true;
   bool _failed = false;
@@ -50,24 +52,61 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
 
   Future<void> _load() async {
     try {
-      final found = await SearchRepo.search(SearchFilters(), ids: [widget.proId], limit: 1);
+      final found = await SearchRepo.search(SearchFilters(),
+          ids: [widget.proId], limit: 1);
       if (found.isEmpty) {
-        if (mounted) setState(() { _failed = true; _loading = false; });
+        if (mounted)
+          setState(() {
+            _failed = true;
+            _loading = false;
+          });
         return;
       }
       final pro = found.first;
-      final services = await supabase.from('services').select().eq('user_id', widget.proId).eq('is_active', true).order('created_at');
+      final trust = pro['account_kind'] == 'commerce'
+          ? Map<String, dynamic>.from(await supabase
+              .rpc('commerce_public_trust',
+                  params: {'p_commerce': widget.proId}) as Map)
+          : null;
+      final services = await supabase
+          .from('services')
+          .select()
+          .eq('user_id', widget.proId)
+          .eq('is_active', true)
+          .order('created_at');
       final areas = await supabase
           .from('professional_areas')
-          .select('*, governorates(name_fr, name_ar), delegations(name_fr, name_ar)')
+          .select(
+              '*, governorates(name_fr, name_ar), delegations(name_fr, name_ar)')
           .eq('user_id', widget.proId);
-      final rules = await supabase.from('availability_rules').select().eq('user_id', widget.proId).order('weekday').order('start_time');
-      final photos = await supabase.from('portfolio_items').select().eq('user_id', widget.proId).order('created_at', ascending: false);
-      final reviews = await supabase.from('reviews').select('rating, comment, reply, created_at').eq('professional_id', widget.proId).eq('is_hidden', false).order('created_at', ascending: false).limit(10);
-      final sel = await supabase.from('professional_categories').select('category_id').eq('user_id', widget.proId);
+      final rules = await supabase
+          .from('availability_rules')
+          .select()
+          .eq('user_id', widget.proId)
+          .order('weekday')
+          .order('start_time');
+      final photos = await supabase
+          .from('portfolio_items')
+          .select()
+          .eq('user_id', widget.proId)
+          .order('created_at', ascending: false);
+      final reviews = await supabase
+          .from('reviews')
+          .select('rating, comment, reply, created_at')
+          .eq('professional_id', widget.proId)
+          .eq('is_hidden', false)
+          .order('created_at', ascending: false)
+          .limit(10);
+      final sel = await supabase
+          .from('professional_categories')
+          .select('category_id')
+          .eq('user_id', widget.proId);
       final ids = {for (final r in sel) r['category_id'] as String};
-      final cats = (await CatalogRepo.categories()).where((c) => ids.contains(c['id'])).toList();
-      final place = await GeoRepo.placeLabel(pro['governorate_id'] as int?, pro['delegation_id'] as int?);
+      final cats = (await CatalogRepo.categories())
+          .where((c) => ids.contains(c['id']))
+          .toList();
+      final place = await GeoRepo.placeLabel(
+          pro['governorate_id'] as int?, pro['delegation_id'] as int?);
       await FavoritesController.i.ensureLoaded();
       if (!mounted) return;
       setState(() {
@@ -78,12 +117,17 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
         _photos = List<DbRow>.from(photos);
         _cats = cats;
         _reviews = List<DbRow>.from(reviews);
+        _trust = trust;
         _place = place;
         _loading = false;
         _failed = false;
       });
     } catch (_) {
-      if (mounted) setState(() { _failed = true; _loading = false; });
+      if (mounted)
+        setState(() {
+          _failed = true;
+          _loading = false;
+        });
     }
   }
 
@@ -97,7 +141,11 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
 
   Widget _section(String title) => Padding(
         padding: const EdgeInsets.only(top: 24, bottom: 8),
-        child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
+        child: Text(title,
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
       );
 
   void _showPhoto(DbRow p) {
@@ -105,8 +153,15 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
       context: context,
       builder: (ctx) => Dialog(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Image.network(publicPhotoUrl(p['storage_path'] as String), fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Padding(padding: EdgeInsets.all(32), child: Icon(Icons.broken_image_outlined, size: 64))),
-          if (((p['caption'] as String?) ?? '').isNotEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(p['caption'] as String)),
+          Image.network(publicPhotoUrl(p['storage_path'] as String),
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Icon(Icons.broken_image_outlined, size: 64))),
+          if (((p['caption'] as String?) ?? '').isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(p['caption'] as String)),
         ]),
       ),
     );
@@ -115,28 +170,47 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final bar = AppBar();
-    if (_loading) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
+    if (_loading)
+      return Scaffold(
+          appBar: bar, body: const Center(child: CircularProgressIndicator()));
     final pro = _pro;
     if (_failed || pro == null) {
-      return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: () { setState(() { _loading = true; _failed = false; }); _load(); }, child: Text(tr('retry')))));
+      return Scaffold(
+          appBar: bar,
+          body: Center(
+              child: FilledButton(
+                  onPressed: () {
+                    setState(() {
+                      _loading = true;
+                      _failed = false;
+                    });
+                    _load();
+                  },
+                  child: Text(tr('retry')))));
     }
     final photo = pro['photo_path'] as String?;
     final desc = (pro['description'] as String?) ?? '';
     return Scaffold(
       appBar: AppBar(
         actions: [
-          IconButton(tooltip: tr('report'), icon: const Icon(Icons.flag_outlined), onPressed: () => showReportDialog(context, type: 'professional', targetId: widget.proId)),
+          IconButton(
+              tooltip: tr('report'),
+              icon: const Icon(Icons.flag_outlined),
+              onPressed: () => showReportDialog(context,
+                  type: 'professional', targetId: widget.proId)),
           AnimatedBuilder(
             animation: FavoritesController.i,
             builder: (_, __) {
               final fav = FavoritesController.i.isFav(widget.proId);
               return IconButton(
-                icon: Icon(fav ? Icons.favorite : Icons.favorite_border, color: fav ? AppColors.error : null),
+                icon: Icon(fav ? Icons.favorite : Icons.favorite_border,
+                    color: fav ? AppColors.error : null),
                 onPressed: () async {
                   try {
                     await FavoritesController.i.toggle(widget.proId);
                   } catch (_) {
-                    if (context.mounted) showMsg(context, tr('error_generic'), error: true);
+                    if (context.mounted)
+                      showMsg(context, tr('error_generic'), error: true);
                   }
                 },
               );
@@ -149,7 +223,8 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
           child: pro['account_kind'] == 'commerce'
               ? FutureBuilder<dynamic>(
-                  future: supabase.rpc('commerce_booking_info', params: {'p_commerce': widget.proId}),
+                  future: supabase.rpc('commerce_booking_info',
+                      params: {'p_commerce': widget.proId}),
                   builder: (context, snap) {
                     final info = snap.data;
                     final accepts = info is Map && info['accepts'] == true;
@@ -158,7 +233,11 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                         AppButton(
                           label: tr('book_title'),
                           icon: Icons.event_available_rounded,
-                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CommerceBookingScreen(pro: pro))),
+                          onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) =>
+                                      CommerceBookingScreen(pro: pro))),
                         ),
                         const SizedBox(height: 8),
                       ],
@@ -166,7 +245,13 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                     ]);
                   },
                 )
-              : AppButton(label: tr('request_quote'), icon: Icons.send_rounded, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: [pro])))),
+              : AppButton(
+                  label: tr('request_quote'),
+                  icon: Icons.send_rounded,
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => NewRequestScreen(pros: [pro])))),
         ),
       ),
       body: SafeArea(
@@ -181,11 +266,18 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(20),
                     child: pro['cover_path'] != null
-                        ? Image.network(publicPhotoUrl(pro['cover_path'] as String), fit: BoxFit.cover,
-                            errorBuilder: (context, error, stack) => const _CoverFallback())
+                        ? Image.network(
+                            publicPhotoUrl(pro['cover_path'] as String),
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) =>
+                                const _CoverFallback())
                         : _photos.isNotEmpty
-                            ? Image.network(publicPhotoUrl(_photos.first['storage_path'] as String), fit: BoxFit.cover,
-                                errorBuilder: (context, error, stack) => const _CoverFallback())
+                            ? Image.network(
+                                publicPhotoUrl(
+                                    _photos.first['storage_path'] as String),
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stack) =>
+                                    const _CoverFallback())
                             : const _CoverFallback(),
                   ),
                 ),
@@ -194,12 +286,22 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                   bottom: 0,
                   child: Container(
                     padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 12)]),
+                    decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(color: Color(0x22000000), blurRadius: 12)
+                        ]),
                     child: CircleAvatar(
                       radius: 46,
                       backgroundColor: AppColors.soft,
-                      backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
-                      child: photo == null ? const Icon(Icons.person, size: 44, color: AppColors.primary) : null,
+                      backgroundImage: photo == null
+                          ? null
+                          : NetworkImage(publicPhotoUrl(photo)),
+                      child: photo == null
+                          ? const Icon(Icons.person,
+                              size: 44, color: AppColors.primary)
+                          : null,
                     ),
                   ),
                 ),
@@ -209,20 +311,37 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
           const SizedBox(height: 12),
           Row(children: [
             Flexible(
-              child: Text((pro['business_name'] as String?) ?? '', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
+              child: Text((pro['business_name'] as String?) ?? '',
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w900)),
             ),
             const SizedBox(width: 6),
-            Tooltip(message: tr('verified'), child: const Icon(Icons.verified, color: Color(0xFF1D9BF0), size: 24)),
-            if (pro['account_kind'] == 'commerce') ...[const SizedBox(width: 8), OpenBadge(open: pro['open_now'] == true)],
+            Tooltip(
+                message: tr('verified'),
+                child: const Icon(Icons.verified,
+                    color: Color(0xFF1D9BF0), size: 24)),
+            if (pro['account_kind'] == 'commerce') ...[
+              const SizedBox(width: 8),
+              OpenBadge(open: pro['open_now'] == true)
+            ],
           ]),
-          if (_cats.isNotEmpty) Text(_cats.map(nameOf).join(' · '), style: const TextStyle(color: AppColors.textSecondary, fontSize: 15)),
+          if (_cats.isNotEmpty)
+            Text(_cats.map(nameOf).join(' · '),
+                style: const TextStyle(
+                    color: AppColors.textSecondary, fontSize: 15)),
           if (_place.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Row(children: [
-                const Icon(Icons.place_outlined, size: 16, color: AppColors.textSecondary),
+                const Icon(Icons.place_outlined,
+                    size: 16, color: AppColors.textSecondary),
                 const SizedBox(width: 4),
-                Expanded(child: Text(_place, style: const TextStyle(color: AppColors.textSecondary))),
+                Expanded(
+                    child: Text(_place,
+                        style:
+                            const TextStyle(color: AppColors.textSecondary))),
               ]),
             ),
           if (((pro['rating_count'] as num?) ?? 0) > 0)
@@ -231,46 +350,132 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
               child: Row(children: [
                 const Icon(Icons.star_rounded, color: AppColors.gold, size: 22),
                 const SizedBox(width: 4),
-                Text('${pro['rating_avg']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text('${pro['rating_avg']}',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w800, fontSize: 16)),
                 const SizedBox(width: 4),
-                Text('(${pro['rating_count']} ${tr('reviews_word')})', style: const TextStyle(color: AppColors.textSecondary)),
+                Text('(${pro['rating_count']} ${tr('reviews_word')})',
+                    style: const TextStyle(color: AppColors.textSecondary)),
               ]),
             ),
           if (_cats.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: [for (final c in _cats) Chip(label: Text(nameOf(c)))]),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final c in _cats) Chip(label: Text(nameOf(c)))
+            ]),
           ],
-
           const SizedBox(height: 16),
           OwnerPromos(ownerId: widget.proId),
+          if (pro['account_kind'] == 'commerce')
+            CommercePublicProducts(commerceId: widget.proId),
           if (desc.isNotEmpty) ...[_section(tr('about')), Text(desc)],
           if (pro['is_exact'] == true && pro['latitude'] != null) ...[
             _section(tr('mini_map')),
-            _MiniMap(lat: (pro['latitude'] as num).toDouble(), lng: (pro['longitude'] as num).toDouble()),
+            _MiniMap(
+                lat: (pro['latitude'] as num).toDouble(),
+                lng: (pro['longitude'] as num).toDouble()),
           ],
           _section(tr('services')),
-          if (_services.isEmpty) Text(tr('no_services_public'), style: const TextStyle(color: AppColors.textSecondary)),
+          if (_services.isEmpty)
+            Text(tr('no_services_public'),
+                style: const TextStyle(color: AppColors.textSecondary)),
           for (final s in _services)
             Card(
               elevation: 0,
               color: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: const BorderSide(color: Color(0xFFE2E2E2))),
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Expanded(child: Text(s['title'] as String, style: const TextStyle(fontWeight: FontWeight.w600))),
-                    Text(formatPrice(s['price_type'] as String, s['price'] as num?), style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w700)),
-                  ]),
-                  if (((s['description'] as String?) ?? '').isNotEmpty) ...[const SizedBox(height: 4), Text(s['description'] as String, style: const TextStyle(fontSize: 13))],
-                  if (s['travel_fee'] != null) ...[const SizedBox(height: 4), Text('${tr('travel_fee_short')} ${fmtNum(s['travel_fee'] as num)} ${tr('tnd')}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12))],
-                  if (((s['conditions'] as String?) ?? '').isNotEmpty) ...[const SizedBox(height: 4), Text(s['conditions'] as String, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12))],
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Expanded(
+                            child: Text(s['title'] as String,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600))),
+                        Text(
+                            formatPrice(
+                                s['price_type'] as String, s['price'] as num?),
+                            style: const TextStyle(
+                                color: AppColors.green,
+                                fontWeight: FontWeight.w700)),
+                      ]),
+                      if (((s['description'] as String?) ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(s['description'] as String,
+                            style: const TextStyle(fontSize: 13))
+                      ],
+                      if (s['travel_fee'] != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                            '${tr('travel_fee_short')} ${fmtNum(s['travel_fee'] as num)} ${tr('tnd')}',
+                            style: const TextStyle(
+                                color: AppColors.textSecondary, fontSize: 12))
+                      ],
+                      if (((s['conditions'] as String?) ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(s['conditions'] as String,
+                            style: const TextStyle(
+                                color: AppColors.textSecondary, fontSize: 12))
+                      ],
+                    ]),
               ),
             ),
+          if (_trust != null) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(spacing: 8, runSpacing: 4, children: [
+                      Chip(
+                        avatar: const Icon(Icons.verified,
+                            color: Color(0xFF1D9BF0), size: 18),
+                        label: Text(tr('merchant_verified')),
+                      ),
+                      if (_trust!['response_hours'] != null)
+                        Chip(
+                          avatar: const Icon(Icons.timer_outlined, size: 18),
+                          label: Text(
+                              '${tr('average_response')}: ${_trust!['response_hours']} h'),
+                        ),
+                      if (_trust!['delivery_enabled'] == true)
+                        Chip(
+                          avatar: const Icon(Icons.delivery_dining, size: 18),
+                          label: Text(tr('delivery_available')),
+                        ),
+                    ]),
+                    for (final entry in [
+                      ('returns_policy', 'returns_policy'),
+                      ('delivery_policy', 'delivery_policy'),
+                      ('cancellation_policy', 'cancellation_policy'),
+                    ])
+                      if (((_trust![entry.$1] as String?) ?? '').isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                              '${tr(entry.$2)}: ${_trust![entry.$1]}'),
+                        ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           if (_areas.isNotEmpty) ...[
             _section(tr('areas_section')),
-            for (final a in _areas) Padding(padding: const EdgeInsets.only(bottom: 4), child: Row(children: [const Icon(Icons.place_outlined, size: 18), const SizedBox(width: 8), Expanded(child: Text(_areaLabel(a)))])),
+            for (final a in _areas)
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(children: [
+                    const Icon(Icons.place_outlined, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(_areaLabel(a)))
+                  ])),
           ],
           if (_rules.isNotEmpty) ...[
             _section(tr('weekly_hours')),
@@ -278,7 +483,8 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
               if (_rules.any((r) => r['weekday'] == w))
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
-                  child: Text('${weekdayName(w)} : ${_rules.where((r) => r['weekday'] == w).map((r) => '${_hm(r['start_time'] as String)}-${_hm(r['end_time'] as String)}').join(', ')}'),
+                  child: Text(
+                      '${weekdayName(w)} : ${_rules.where((r) => r['weekday'] == w).map((r) => '${_hm(r['start_time'] as String)}-${_hm(r['end_time'] as String)}').join(', ')}'),
                 ),
           ],
           if (_photos.isNotEmpty) ...[
@@ -286,33 +492,57 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8),
               itemCount: _photos.length,
               itemBuilder: (_, i) => InkWell(
                 onTap: () => _showPhoto(_photos[i]),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.network(publicPhotoUrl(_photos[i]['storage_path'] as String), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFE2E2E2), child: Icon(Icons.broken_image_outlined))),
+                  child: Image.network(
+                      publicPhotoUrl(_photos[i]['storage_path'] as String),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const ColoredBox(
+                          color: Color(0xFFE2E2E2),
+                          child: Icon(Icons.broken_image_outlined))),
                 ),
               ),
             ),
           ],
           _section(tr('reviews')),
-          if (_reviews.isEmpty) Text(tr('no_reviews'), style: const TextStyle(color: AppColors.textSecondary)),
+          if (_reviews.isEmpty)
+            Text(tr('no_reviews'),
+                style: const TextStyle(color: AppColors.textSecondary)),
           for (final r in _reviews)
             Container(
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E2E2))),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Stars(value: (r['rating'] as num).toDouble(), size: 15),
-                  const Spacer(),
-                  Text((r['created_at'] as String).substring(0, 10), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                ]),
-                if (((r['comment'] as String?) ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(r['comment'] as String)),
-                if (((r['reply'] as String?) ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${tr('pro_reply')} : ${r['reply']}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 13))),
-              ]),
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E2E2))),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Stars(value: (r['rating'] as num).toDouble(), size: 15),
+                      const Spacer(),
+                      Text((r['created_at'] as String).substring(0, 10),
+                          style: const TextStyle(
+                              color: AppColors.textSecondary, fontSize: 12)),
+                    ]),
+                    if (((r['comment'] as String?) ?? '').isNotEmpty)
+                      Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(r['comment'] as String)),
+                    if (((r['reply'] as String?) ?? '').isNotEmpty)
+                      Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text('${tr('pro_reply')} : ${r['reply']}',
+                              style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 13))),
+                  ]),
             ),
           const SizedBox(height: 24),
         ]),
@@ -327,11 +557,15 @@ class _CoverFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [AppColors.primary, AppColors.dark], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          gradient: LinearGradient(
+              colors: [AppColors.primary, AppColors.dark],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight),
         ),
         alignment: AlignmentDirectional.centerEnd,
         padding: const EdgeInsetsDirectional.only(end: 24),
-        child: Opacity(opacity: 0.25, child: IciMark(size: 120, color: Colors.white)),
+        child: Opacity(
+            opacity: 0.25, child: IciMark(size: 120, color: Colors.white)),
       );
 }
 
@@ -350,13 +584,18 @@ class _MiniMap extends StatelessWidget {
               options: MapOptions(
                 initialCenter: LatLng(lat, lng),
                 initialZoom: 15,
-                interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                interactionOptions:
+                    const InteractionOptions(flags: InteractiveFlag.none),
                 onTap: (_, __) => openDirections(context, lat, lng),
               ),
               children: [
                 const BaseMapLayer(),
                 MarkerLayer(markers: [
-                  Marker(point: LatLng(lat, lng), width: 46, height: 46, child: const IciMark(size: 46)),
+                  Marker(
+                      point: LatLng(lat, lng),
+                      width: 46,
+                      height: 46,
+                      child: const IciMark(size: 46)),
                 ]),
                 const MapCredit(alignment: Alignment.bottomRight),
               ],
@@ -372,11 +611,14 @@ class _MiniMap extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   onTap: () => openDirections(context, lat, lng),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.directions_rounded, size: 18, color: AppColors.primary),
+                      const Icon(Icons.directions_rounded,
+                          size: 18, color: AppColors.primary),
                       const SizedBox(width: 6),
-                      Text(tr('directions'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text(tr('directions'),
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
                     ]),
                   ),
                 ),

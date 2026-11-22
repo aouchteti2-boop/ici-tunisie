@@ -15,6 +15,7 @@ import '../requests/client_requests.dart';
 import '../requests/pro_requests.dart';
 import '../requests/requests_common.dart';
 import 'bookings_common.dart';
+import 'schedule_screen.dart';
 
 /// Onglet « Demandes / Réservations » (client ou professionnel).
 class RequestsHub extends StatefulWidget {
@@ -185,6 +186,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   DbRow? _b;
   DbRow? _private;
   DbRow? _review;
+  DbRow? _reschedule;
   List<DbRow> _history = [];
   String _proName = '';
   String _place = '';
@@ -206,6 +208,12 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
           .single();
       final priv = await supabase.from('request_private').select().eq('request_id', b['request_id']).maybeSingle();
       final review = await supabase.from('reviews').select('id, rating').eq('booking_id', widget.bookingId).maybeSingle();
+      final reschedule = await supabase
+          .from('booking_reschedule_requests')
+          .select()
+          .eq('booking_id', widget.bookingId)
+          .eq('status', 'pending')
+          .maybeSingle();
       final hist = await supabase.from('booking_status_history').select().eq('booking_id', widget.bookingId).order('changed_at');
       final names = await proNames([b['professional_id'] as String]);
       final req = Map<String, dynamic>.from(b['requests'] as Map);
@@ -215,6 +223,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
         _b = b;
         _private = priv;
         _review = review;
+        _reschedule = reschedule;
         _history = List<DbRow>.from(hist);
         _proName = names[b['professional_id']] ?? '';
         _place = place;
@@ -235,6 +244,35 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _rescheduleAction(String action) async {
+    final request = _reschedule;
+    if (request == null) return;
+    setState(() => _busy = true);
+    try {
+      await BookingsRepo.rescheduleAction(request['id'] as String, action);
+      await _load();
+      if (mounted && action == 'accept') showMsg(context, tr('reschedule_accepted'));
+    } catch (e) {
+      if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _requestReschedule(DbRow booking) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ScheduleScreen(
+          bookingId: widget.bookingId,
+          proId: booking['professional_id'] as String,
+          proName: _proName.isEmpty ? tr('professional') : _proName,
+        ),
+      ),
+    );
+    if (changed == true) await _load();
   }
 
   Future<void> _cancel() async {
@@ -266,6 +304,11 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     final isPro = b['professional_id'] == _uid;
     final isClient = b['client_id'] == _uid;
     final cancelledBy = b['cancelled_by'] as String?;
+    final canReschedule = isClient &&
+        status == 'scheduled' &&
+        DateTime.parse(b['starts_at'] as String)
+                .isAfter(DateTime.now().add(const Duration(hours: 24))) &&
+        _reschedule == null;
     return Scaffold(
       appBar: bar,
       body: SafeArea(
@@ -276,6 +319,49 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
           ]),
           const SizedBox(height: 16),
           kv(tr('appointment'), fmtDateTime(b['starts_at'] as String?)),
+          if (_reschedule != null) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(tr('reschedule_pending'),
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 6),
+                    Text(fmtDateTime(_reschedule!['requested_start'] as String?)),
+                    if (isPro) ...[
+                      const SizedBox(height: 10),
+                      Wrap(spacing: 8, children: [
+                        TextButton(
+                          onPressed: _busy ? null : () => _rescheduleAction('accept'),
+                          child: Text(tr('reschedule_accept')),
+                        ),
+                        TextButton(
+                          onPressed: _busy ? null : () => _rescheduleAction('decline'),
+                          child: Text(tr('reschedule_decline')),
+                        ),
+                      ]),
+                    ],
+                    if (isClient)
+                      TextButton(
+                        onPressed: _busy ? null : () => _rescheduleAction('withdraw'),
+                        child: Text(tr('withdraw_request')),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          if (canReschedule) ...[
+            const SizedBox(height: 10),
+            AppButton(
+              label: tr('reschedule_booking'),
+              secondary: true,
+              onPressed: _busy ? null : () => _requestReschedule(b),
+            ),
+          ],
           if (isClient) kv(tr('professional'), _proName.isEmpty ? tr('professional') : _proName),
           kv(tr('agreed_price'), '${fmtNum(b['price'] as num)} ${tr('tnd')}'),
           kv(tr('need_description'), req['description'] as String),

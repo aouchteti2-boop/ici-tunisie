@@ -19,14 +19,17 @@ Future<void> main() async {
         body: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
-            child: Text('SUPABASE_URL et SUPABASE_ANON_KEY manquent (voir README, étape 3).', textAlign: TextAlign.center),
+            child: Text(
+                'SUPABASE_URL et SUPABASE_ANON_KEY manquent (voir README, étape 3).',
+                textAlign: TextAlign.center),
           ),
         ),
       ),
     ));
     return;
   }
-  await Supabase.initialize(url: Config.supabaseUrl, anonKey: Config.supabaseAnonKey);
+  await Supabase.initialize(
+      url: Config.supabaseUrl, anonKey: Config.supabaseAnonKey);
   runApp(const IciApp());
 }
 
@@ -40,7 +43,7 @@ class IciApp extends StatelessWidget {
           navigatorKey: appNavigatorKey,
           debugShowCheckedModeBanner: false,
           locale: L10n.i.locale,
-          supportedLocales: const [Locale('ar'), Locale('fr')],
+          supportedLocales: const [Locale('ar'), Locale('fr'), Locale('en')],
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
@@ -84,8 +87,11 @@ class _GateState extends State<Gate> {
                   return StreamBuilder<AuthState>(
                     stream: supabase.auth.onAuthStateChange,
                     builder: (_, snap) {
-                      if (snap.connectionState == ConnectionState.waiting) return const SplashScreen();
-                      return supabase.auth.currentSession == null ? const WelcomeScreen() : const HomeScreen();
+                      if (snap.connectionState == ConnectionState.waiting)
+                        return const SplashScreen();
+                      return supabase.auth.currentSession == null
+                          ? const WelcomeScreen()
+                          : const HomeScreen();
                     },
                   );
                 },

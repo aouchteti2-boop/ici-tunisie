@@ -9,10 +9,17 @@ import 'bookings_common.dart';
 
 // C22 / C28 — Choix du rendez-vous parmi les créneaux réellement disponibles
 class ScheduleScreen extends StatefulWidget {
-  final String requestId;
+  final String? requestId;
+  final String? bookingId;
   final String proId;
   final String proName;
-  const ScheduleScreen({super.key, required this.requestId, required this.proId, required this.proName});
+  const ScheduleScreen({
+    super.key,
+    this.requestId,
+    this.bookingId,
+    required this.proId,
+    required this.proName,
+  }) : assert(requestId != null || bookingId != null);
   @override
   State<ScheduleScreen> createState() => _ScheduleScreenState();
 }
@@ -58,7 +65,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     if (slot == null) return;
     setState(() => _busy = true);
     try {
-      final id = await BookingsRepo.create(widget.requestId, slot);
+      if (widget.bookingId != null) {
+        await BookingsRepo.requestReschedule(widget.bookingId!, slot);
+        if (!mounted) return;
+        showMsg(context, tr('reschedule_requested'));
+        Navigator.pop(context, true);
+        return;
+      }
+      final id = await BookingsRepo.create(widget.requestId!, slot);
       if (!mounted) return;
       showMsg(context, tr('booking_created'));
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => BookingDetailScreen(bookingId: id)));
@@ -74,7 +88,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(tr('schedule_visit')));
+    final bar = AppBar(
+        title: Text(tr(widget.bookingId == null
+            ? 'schedule_visit'
+            : 'reschedule_booking')));
     if (_loading) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
     if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: () { setState(() { _loading = true; _failed = false; }); _load(); }, child: Text(tr('retry')))));
     if (_days.isEmpty) return Scaffold(appBar: bar, body: EmptyState(icon: Icons.event_busy_outlined, message: tr('no_slots')));

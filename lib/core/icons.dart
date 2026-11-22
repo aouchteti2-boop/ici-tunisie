@@ -3,25 +3,81 @@ import 'package:flutter/material.dart';
 /// Les catégories stockent le nom de l'icône dans la base ; on le convertit ici.
 IconData iconFor(String? name) {
   switch (name) {
-    case 'plumbing': return Icons.plumbing;
-    case 'electrical_services': return Icons.electrical_services;
-    case 'ac_unit': return Icons.ac_unit;
-    case 'cleaning_services': return Icons.cleaning_services;
-    case 'build': return Icons.build;
-    case 'format_paint': return Icons.format_paint;
-    case 'carpenter': return Icons.carpenter;
-    case 'lock': return Icons.lock;
-    case 'yard': return Icons.yard;
-    case 'local_shipping': return Icons.local_shipping;
-    case 'delivery_dining': return Icons.delivery_dining;
-    case 'computer': return Icons.computer;
-    case 'kitchen': return Icons.kitchen;
-    case 'spa': return Icons.spa;
-    case 'photo_camera': return Icons.photo_camera;
-    case 'school': return Icons.school;
-    case 'directions_car': return Icons.directions_car;
-    case 'home_repair_service': return Icons.home_repair_service;
-    case 'construction': return Icons.construction;
-    default: return Icons.more_horiz;
+    case 'plumbing':
+      return Icons.plumbing_rounded;
+    case 'electrical_services':
+      return Icons.electrical_services_rounded;
+    case 'ac_unit':
+      return Icons.ac_unit_rounded;
+    case 'cleaning_services':
+      return Icons.cleaning_services_rounded;
+    case 'build':
+      return Icons.build_rounded;
+    case 'format_paint':
+      return Icons.format_paint_rounded;
+    case 'carpenter':
+      return Icons.carpenter_rounded;
+    case 'lock':
+      return Icons.lock_rounded;
+    case 'yard':
+      return Icons.yard_rounded;
+    case 'local_shipping':
+      return Icons.local_shipping_rounded;
+    case 'delivery_dining':
+      return Icons.delivery_dining_rounded;
+    case 'computer':
+      return Icons.computer_rounded;
+    case 'kitchen':
+      return Icons.kitchen_rounded;
+    case 'spa':
+      return Icons.spa_rounded;
+    case 'photo_camera':
+      return Icons.photo_camera_rounded;
+    case 'school':
+      return Icons.school_rounded;
+    case 'directions_car':
+      return Icons.directions_car_rounded;
+    case 'home_repair_service':
+      return Icons.home_repair_service_rounded;
+    case 'construction':
+      return Icons.construction_rounded;
+    case 'restaurant':
+      return Icons.restaurant_rounded;
+    case 'local_cafe':
+      return Icons.local_cafe_rounded;
+    case 'cake':
+      return Icons.cake_rounded;
+    case 'bakery_dining':
+      return Icons.bakery_dining_rounded;
+    case 'eco':
+      return Icons.eco_rounded;
+    case 'storefront':
+      return Icons.storefront_rounded;
+    case 'local_grocery_store':
+      return Icons.local_grocery_store_rounded;
+    case 'set_meal':
+      return Icons.set_meal_rounded;
+    case 'local_pharmacy':
+      return Icons.local_pharmacy_rounded;
+    case 'local_car_wash':
+      return Icons.local_car_wash_rounded;
+    case 'content_cut':
+      return Icons.content_cut_rounded;
+    case 'checkroom':
+      return Icons.checkroom_rounded;
+    case 'smartphone':
+      return Icons.smartphone_rounded;
+    case 'hardware':
+      return Icons.hardware_rounded;
+    case 'menu_book':
+      return Icons.menu_book_rounded;
+    case 'local_florist':
+      return Icons.local_florist_rounded;
+    case 'store':
+      return Icons.store_rounded;
+    case 'more_horiz':
+      return Icons.more_horiz_rounded;
+    default:
+      return Icons.more_horiz_rounded;
   }
 }

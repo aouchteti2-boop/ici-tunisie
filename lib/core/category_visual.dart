@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'config.dart';
+import 'icons.dart';
 import 'theme.dart';
 
 /// Photo de la catégorie (ajoutée depuis l'administration). Sans photo : une image expressive (émoji en couleur)
@@ -53,24 +54,34 @@ const Map<String, (String, Color)> _looks = {
 };
 
 /// Émoji et couleur de fond d'une catégorie (par son identifiant).
-(String, Color) categoryLook(Map<String, dynamic> c) => _looks[c['slug']] ?? ('🧰', AppColors.soft);
+(String, Color) categoryLook(Map<String, dynamic> c) =>
+    _looks[c['slug']] ?? ('🧰', AppColors.soft);
 
 class CategoryVisual extends StatelessWidget {
   final Map<String, dynamic> category;
   final double size;
   final double radius;
-  const CategoryVisual({super.key, required this.category, this.size = 56, this.radius = 14});
+  const CategoryVisual(
+      {super.key, required this.category, this.size = 56, this.radius = 14});
 
   @override
   Widget build(BuildContext context) {
     final url = categoryPhotoUrl(category);
-    final (emoji, bg) = categoryLook(category);
+    final bg = categoryLook(category).$2;
     final fallback = Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(radius)),
-      child: Text(emoji, style: TextStyle(fontSize: size * 0.5, height: 1)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Icon(
+        iconFor(category['icon']?.toString()),
+        size: size * 0.4,
+        color: AppColors.primary,
+      ),
     );
     if (url == null) return fallback;
     return ClipRRect(
@@ -81,7 +92,9 @@ class CategoryVisual extends StatelessWidget {
         height: size,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stack) => fallback,
-        loadingBuilder: (context, child, progress) => progress == null ? child : Container(width: size, height: size, color: bg),
+        loadingBuilder: (context, child, progress) => progress == null
+            ? child
+            : Container(width: size, height: size, color: bg),
       ),
     );
   }

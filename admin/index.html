@@ -227,6 +227,7 @@ const ICONS = {
   flag: '<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>',
   star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  commerce: '<path d="M3 10h18l-1.5-6h-15z"/><path d="M5 10v10h14V10M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>',
   users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
@@ -251,6 +252,7 @@ const ICONS = {
   play: '<path d="m6 4 14 8-14 8z"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
+  download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
   phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
 };
 function icon(name, extra = '') {
@@ -269,6 +271,26 @@ const T = {
     nav_disputes: 'Litiges', nav_reports: 'Signalements', nav_reviews: 'Avis', nav_catalog: 'Catégories',
     nav_users: 'Utilisateurs', nav_settings: 'Paramètres', nav_audit: 'Journal',
     nav_promos: 'Promos', d_promos: 'Vérifier les publicités des commerces et des pros avant qu’elles soient visibles.',
+    nav_commerce: 'Commerces', d_commerce: 'Commandes, livraisons, fidélité, avis vérifiés et stocks des boutiques.',
+    co_stores: 'Boutiques approuvées', co_pending: 'Commandes en cours', co_completed: 'Commandes terminées',
+    co_cancelled: 'Commandes annulées', co_sales_month: 'Ventes du mois', co_review_count: 'Avis visibles',
+    co_average_rating: 'Note moyenne', co_points_redeemed: 'Points échangés', co_points_restored: 'Points restitués',
+    co_points_earned: 'Points gagnés', co_low_stock: 'Stocks faibles (≤ 5)', co_popular_products: 'Meilleures ventes',
+    co_latest_reviews: 'Avis récents', co_product: 'Produit', co_store: 'Boutique', co_variant: 'Variante',
+    co_stock: 'Stock', co_quantity: 'Quantité vendue', co_sales: 'Ventes', co_orders: 'Commandes boutique',
+    co_reviews: 'Avis vérifiés', co_all_orders: 'Toutes', co_customer: 'Client', co_fulfillment: 'Mode',
+    co_items: 'Articles', co_total: 'Total', co_points: 'Fidélité', co_order_detail: 'Détail de la commande',
+    co_pickup: 'Retrait', co_delivery: 'Livraison', co_driver: 'Livreur', co_cancel_reason: 'Motif d’annulation',
+    co_points_used: 'Points utilisés', co_points_discount: 'Réduction par points',
+    co_coupon: 'Code promo', co_subtotal: 'Sous-total', co_delivery_address: 'Adresse de livraison',
+    co_order_reviews: 'Avis vérifiés', co_visible_reviews: 'Visibles', co_hidden_reviews: 'Masqués',
+    co_hide_review: 'Masquer', co_show_review: 'Afficher', co_no_orders: 'Aucune commande trouvée.',
+    co_no_reviews: 'Aucun avis trouvé.', co_no_stock_alerts: 'Aucune alerte de stock.',
+    co_status_pending: 'En attente', co_status_accepted: 'Acceptée', co_status_preparing: 'En préparation',
+    co_status_ready: 'Prête', co_status_picked_up: 'Récupérée', co_status_on_the_way: 'En route',
+    co_status_completed: 'Terminée', co_status_rejected: 'Refusée', co_status_cancelled: 'Annulée',
+    co_reports: 'Rapports', co_export_csv: 'Exporter CSV', co_month: 'Mois', co_monthly_orders: 'Commandes',
+    co_support: 'Demandes d’assistance', co_open_cases: 'Ouvertes', co_resolved_cases: 'Résolues', co_declined_cases: 'Refusées',
     ps_pending: 'À valider', ps_approved: 'En ligne', ps_rejected: 'Refusées', ps_hidden: 'Masquées', promo_publish: 'Publier', promo_refuse: 'Refuser', promo_hide: 'Masquer', promo_until: 'Jusqu’au',
     d_dashboard: 'Ce qui demande votre attention aujourd’hui.', d_pros: 'Valider les dossiers et gérer les comptes professionnels.',
     d_subs: 'Confirmer les paiements et suivre les abonnements.', d_plans: 'Prix et durées proposés aux professionnels.',
@@ -339,6 +361,26 @@ const T = {
     nav_disputes: 'النزاعات', nav_reports: 'البلاغات', nav_reviews: 'التقييمات', nav_catalog: 'الأصناف',
     nav_users: 'المستخدمون', nav_settings: 'الإعدادات', nav_audit: 'السجلّ',
     nav_promos: 'العروض', d_promos: 'التثبت من إشهارات المحلات والمهنيين قبل ظهورها.',
+    nav_commerce: 'المتاجر', d_commerce: 'الطلبات والتوصيل والولاء والتقييمات والمخزون.',
+    co_stores: 'متاجر مصادق عليها', co_pending: 'طلبات جارية', co_completed: 'طلبات مكتملة',
+    co_cancelled: 'طلبات ملغاة', co_sales_month: 'مبيعات الشهر', co_review_count: 'تقييمات ظاهرة',
+    co_average_rating: 'متوسط التقييم', co_points_redeemed: 'نقاط مستعملة', co_points_restored: 'نقاط مسترجعة',
+    co_points_earned: 'نقاط مكتسبة', co_low_stock: 'مخزون منخفض (≤ 5)', co_popular_products: 'الأكثر مبيعا',
+    co_latest_reviews: 'أحدث التقييمات', co_product: 'المنتج', co_store: 'المتجر', co_variant: 'النوع',
+    co_stock: 'المخزون', co_quantity: 'الكمية المباعة', co_sales: 'المبيعات', co_orders: 'طلبات المتاجر',
+    co_reviews: 'تقييمات موثقة', co_all_orders: 'الكل', co_customer: 'الحريف', co_fulfillment: 'طريقة الاستلام',
+    co_items: 'المنتجات', co_total: 'المجموع', co_points: 'الولاء', co_order_detail: 'تفاصيل الطلب',
+    co_pickup: 'استلام', co_delivery: 'توصيل', co_driver: 'السائق', co_cancel_reason: 'سبب الإلغاء',
+    co_points_used: 'النقاط المستعملة', co_points_discount: 'تخفيض النقاط',
+    co_coupon: 'رمز التخفيض', co_subtotal: 'المجموع الفرعي', co_delivery_address: 'عنوان التوصيل',
+    co_order_reviews: 'تقييمات موثقة', co_visible_reviews: 'ظاهرة', co_hidden_reviews: 'مخفية',
+    co_hide_review: 'إخفاء', co_show_review: 'إظهار', co_no_orders: 'لا توجد طلبات.',
+    co_no_reviews: 'لا توجد تقييمات.', co_no_stock_alerts: 'لا توجد تنبيهات للمخزون.',
+    co_status_pending: 'في الانتظار', co_status_accepted: 'مقبول', co_status_preparing: 'قيد التحضير',
+    co_status_ready: 'جاهز', co_status_picked_up: 'تم الاستلام', co_status_on_the_way: 'في الطريق',
+    co_status_completed: 'مكتمل', co_status_rejected: 'مرفوض', co_status_cancelled: 'ملغى',
+    co_reports: 'التقارير', co_export_csv: 'تصدير CSV', co_month: 'الشهر', co_monthly_orders: 'الطلبات',
+    co_support: 'طلبات المساعدة', co_open_cases: 'مفتوحة', co_resolved_cases: 'محلولة', co_declined_cases: 'مرفوضة',
     ps_pending: 'للمصادقة', ps_approved: 'منشورة', ps_rejected: 'مرفوضة', ps_hidden: 'مخفية', promo_publish: 'نشر', promo_refuse: 'رفض', promo_hide: 'إخفاء', promo_until: 'إلى غاية',
     d_dashboard: 'ما يحتاج انتباهك اليوم.', d_pros: 'المصادقة على الملفات وإدارة حسابات المهنيين.',
     d_subs: 'تأكيد الدفعات ومتابعة الاشتراكات.', d_plans: 'الأسعار والمدد المقترحة على المهنيين.',
@@ -694,15 +736,15 @@ function startIdleTimer() {
 
 /* ----------------------------------- Menu ----------------------------------- */
 const AREAS = {
-  admin_main: ['dashboard', 'pros', 'subs', 'plans', 'disputes', 'reports', 'reviews', 'promos', 'catalog', 'users', 'settings', 'audit'],
+  admin_main: ['dashboard', 'pros', 'subs', 'plans', 'disputes', 'reports', 'reviews', 'promos', 'catalog', 'users', 'settings', 'audit', 'commerce'],
   admin_validation: ['dashboard', 'pros', 'reviews', 'promos', 'catalog', 'audit'],
   admin_finance: ['dashboard', 'pros', 'subs', 'plans', 'audit'],
-  admin_ops: ['dashboard', 'pros', 'disputes', 'reports', 'reviews', 'promos', 'users', 'audit'],
+  admin_ops: ['dashboard', 'pros', 'disputes', 'reports', 'reviews', 'promos', 'users', 'audit', 'commerce'],
   support: ['dashboard', 'pros', 'disputes', 'reports', 'audit'],
 };
 const NAV = [
   ['dashboard', 'dashboard'], ['pros', 'pros'], ['subs', 'card'], ['plans', 'tag'], ['disputes', 'gavel'], ['reports', 'flag'],
-  ['reviews', 'star'], ['promos', 'tag'], ['catalog', 'grid'], ['users', 'users'], ['settings', 'settings'], ['audit', 'history'],
+  ['reviews', 'star'], ['commerce', 'commerce'], ['promos', 'tag'], ['catalog', 'grid'], ['users', 'users'], ['settings', 'settings'], ['audit', 'history'],
 ];
 const can = (area) => (AREAS[ME.role] || []).includes(area);
 const canWritePros = () => ['admin_main', 'admin_validation'].includes(ME.role);
@@ -745,7 +787,7 @@ function renderView() {
   main.innerHTML = '<div class="spinner"></div>';
   window.scrollTo(0, 0);
   const views = { dashboard: viewDashboard, pros: viewPros, subs: viewSubs, plans: viewPlans, disputes: viewDisputes,
-                  reports: viewReports, reviews: viewReviews, promos: viewPromos, catalog: viewCatalog, users: viewUsers, settings: viewSettings, audit: viewAudit };
+                  reports: viewReports, reviews: viewReviews, commerce: viewCommerce, promos: viewPromos, catalog: viewCatalog, users: viewUsers, settings: viewSettings, audit: viewAudit };
   (views[VIEW] || viewDashboard)(main).catch((e) => { main.innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; });
 }
 async function refreshBadges() { try { updateBadges(await rpc('admin_dashboard')); } catch (e) {} }
@@ -794,6 +836,234 @@ async function viewDashboard(main) {
         <div style="margin-top:10px"><button class="btn btn-outline btn-sm" onclick="go('pros')">${t('see_all')}</button></div>`
       : `<p class="muted">${t('nothing')}</p>`}
     </div>`;
+}
+
+/* ----------------------------------- Commerces ----------------------------------- */
+const COMMERCE_STATUSES = ['pending', 'accepted', 'preparing', 'ready', 'picked_up', 'on_the_way', 'completed', 'rejected', 'cancelled'];
+const COMMERCE_STATUS_TONE = {
+  pending: 'orange', accepted: 'blue', preparing: 'blue', ready: 'blue', picked_up: 'blue',
+  on_the_way: 'blue', completed: 'green', rejected: 'grey', cancelled: 'red',
+};
+let commerceSubView = 'overview';
+let commerceOrderFilter = { status: '', q: '' };
+let commerceReviewFilter = { hidden: '', q: '' };
+
+function commerceStatusLabel(status) {
+  const key = 'co_status_' + status;
+  const label = t(key);
+  return label === key ? status : label;
+}
+
+function commerceTabs() {
+  return `<div class="toolbar"><div class="tabs">
+    ${[['overview', t('nav_dashboard')], ['orders', t('co_orders')], ['reviews', t('co_reviews')], ['reports', t('co_reports')]].map(([key, label]) =>
+      `<button class="tab ${commerceSubView === key ? 'active' : ''}" data-commerce-view="${key}">${esc(label)}</button>`).join('')}
+  </div></div>`;
+}
+
+function commerceStat(key, value, ic, tone) {
+  return `<div class="stat"><div class="ic tone-${tone}">${icon(ic)}</div>
+    <div><div class="num">${esc(value)}</div><div class="lbl">${t(key)}</div></div></div>`;
+}
+
+async function viewCommerce(main) {
+  const overview = await rpc('admin_commerce_overview');
+  const stats = `<div class="stats">
+    ${commerceStat('co_stores', overview.stores || 0, 'commerce', 'blue')}
+    ${commerceStat('co_pending', overview.pending_orders || 0, 'clock', Number(overview.pending_orders) ? 'orange' : 'green')}
+    ${commerceStat('co_completed', overview.completed_orders || 0, 'check', 'green')}
+    ${commerceStat('co_cancelled', overview.cancelled_orders || 0, 'close', 'grey')}
+    ${commerceStat('co_sales_month', fmtMoney(overview.sales_month), 'money', 'gold')}
+    ${commerceStat('co_review_count', overview.review_count || 0, 'star', 'blue')}
+    ${commerceStat('co_average_rating', overview.average_rating == null ? '—' : `${overview.average_rating} / 5`, 'star', 'gold')}
+    ${commerceStat('co_points_redeemed', overview.points_redeemed || 0, 'gift', 'orange')}
+    ${commerceStat('co_points_restored', overview.points_restored || 0, 'refresh', 'blue')}
+    ${commerceStat('co_points_earned', overview.points_earned || 0, 'plus', 'green')}
+  </div>`;
+
+  if (commerceSubView === 'overview') {
+    const stocks = overview.low_stock || [];
+    const popular = overview.popular_products || [];
+    const reviews = overview.latest_reviews || [];
+    main.innerHTML = head('commerce', 'commerce') + commerceTabs() + stats + `
+      <div class="grid2">
+        <div class="card"><h3>${t('co_low_stock')}</h3>
+          ${stocks.length ? `<div class="table-wrap"><table><thead><tr><th>${t('co_store')}</th><th>${t('co_product')}</th><th>${t('co_variant')}</th><th>${t('co_stock')}</th></tr></thead><tbody>
+            ${stocks.map((x) => `<tr><td>${esc(x.store_name || '—')}</td><td>${esc(x.product_title || '—')}</td><td>${esc(x.variant_name || '—')}</td><td>${esc(x.stock)}</td></tr>`).join('')}
+          </tbody></table></div>` : `<p class="muted">${t('co_no_stock_alerts')}</p>`}
+        </div>
+        <div class="card"><h3>${t('co_popular_products')}</h3>
+          ${popular.length ? `<div class="table-wrap"><table><thead><tr><th>${t('co_product')}</th><th>${t('co_store')}</th><th>${t('co_variant')}</th><th>${t('co_quantity')}</th><th>${t('co_sales')}</th></tr></thead><tbody>
+            ${popular.map((x) => `<tr><td>${esc(x.product_title || '—')}</td><td>${esc(x.store_name || '—')}</td><td>${esc(x.variant_name || '—')}</td><td>${esc(x.quantity)}</td><td>${fmtMoney(x.sales)}</td></tr>`).join('')}
+          </tbody></table></div>` : `<p class="muted">${t('nothing')}</p>`}
+        </div>
+      </div>
+      <div class="card"><h3>${t('co_latest_reviews')}</h3>
+        ${reviews.length ? reviews.map((r) => `<div class="item-card">
+          <div class="top"><div><span class="stars">${stars(r.rating)}</span> <b>${esc(r.store_name || '—')}</b>
+            ${r.product_title ? `<span class="cell-sub">· ${esc(r.product_title)}</span>` : ''}</div>
+            <span class="cell-sub">${fmtDate(r.created_at, true)}</span></div>
+          ${r.comment ? `<div class="quote">${esc(r.comment)}</div>` : ''}
+        </div>`).join('') : `<p class="muted">${t('nothing')}</p>`}
+      </div>`;
+  } else if (commerceSubView === 'orders') {
+    const orders = await rpc('admin_list_commerce_orders', {
+      p_status: commerceOrderFilter.status || null,
+      p_q: commerceOrderFilter.q || null,
+      p_offset: 0,
+    });
+    const statusTabs = [['', t('co_all_orders')], ...COMMERCE_STATUSES.map((s) => [s, commerceStatusLabel(s)])];
+    main.innerHTML = head('commerce', 'commerce') + commerceTabs() + stats + `
+      <div class="toolbar">
+        <div class="tabs">${statusTabs.map(([s, label]) => `<button class="tab ${commerceOrderFilter.status === s ? 'active' : ''}" data-order-status="${s}">${esc(label)}</button>`).join('')}</div>
+        <div class="search">${icon('search')}<input type="text" id="commerce-order-q" placeholder="${esc(t('search_ph'))}" value="${esc(commerceOrderFilter.q)}"></div>
+      </div>
+      <div class="table-wrap">${orders.length ? `<table><thead><tr>
+        <th>${t('number')}</th><th>${t('co_store')}</th><th>${t('co_customer')}</th><th>${t('co_fulfillment')}</th>
+        <th>${t('status')}</th><th>${t('co_items')}</th><th>${t('co_total')}</th><th>${t('date')}</th></tr></thead><tbody>
+        ${orders.map((o) => `<tr class="clickable" data-commerce-order="${esc(o.id)}">
+          <td><b>${esc(o.number)}</b></td><td>${esc(o.seller_name || '—')}</td><td>${esc(o.customer_name || '—')}</td>
+          <td>${esc(t(o.fulfillment === 'delivery' ? 'co_delivery' : 'co_pickup'))}</td>
+          <td>${pill(commerceStatusLabel(o.status), COMMERCE_STATUS_TONE[o.status] || 'grey')}</td>
+          <td>${esc(o.item_count)}</td><td>${fmtMoney(o.total)}</td><td>${fmtDate(o.created_at, true)}</td></tr>`).join('')}
+      </tbody></table>` : emptyBox(t('co_no_orders'))}</div>`;
+    main.querySelectorAll('[data-order-status]').forEach((b) => b.onclick = () => {
+      commerceOrderFilter.status = b.dataset.orderStatus;
+      renderView();
+    });
+    let orderTimer;
+    const orderQuery = main.querySelector('#commerce-order-q');
+    orderQuery.oninput = () => {
+      clearTimeout(orderTimer);
+      orderTimer = setTimeout(() => {
+        commerceOrderFilter.q = orderQuery.value.trim();
+        renderView();
+      }, 350);
+    };
+    main.querySelectorAll('[data-commerce-order]').forEach((row) => row.onclick = () => openCommerceOrder(row.dataset.commerceOrder));
+  } else if (commerceSubView === 'reviews') {
+    const reviews = await rpc('admin_list_commerce_reviews', {
+      p_hidden: commerceReviewFilter.hidden === '' ? null : commerceReviewFilter.hidden === 'true',
+      p_q: commerceReviewFilter.q || null,
+    });
+    const reviewTabs = [['', t('all')], ['false', t('co_visible_reviews')], ['true', t('co_hidden_reviews')]];
+    main.innerHTML = head('commerce', 'commerce') + commerceTabs() + stats + `
+      <div class="toolbar">
+        <div class="tabs">${reviewTabs.map(([s, label]) => `<button class="tab ${commerceReviewFilter.hidden === s ? 'active' : ''}" data-review-hidden="${s}">${esc(label)}</button>`).join('')}</div>
+        <div class="search">${icon('search')}<input type="text" id="commerce-review-q" placeholder="${esc(t('search_ph'))}" value="${esc(commerceReviewFilter.q)}"></div>
+      </div>
+      ${reviews.length ? reviews.map((r) => `<div class="item-card">
+        <div class="top"><div><span class="stars">${stars(r.rating)}</span> <b>${esc(r.client_name || '—')}</b>
+            → <b>${esc(r.store_name || '—')}</b>
+            ${r.product_title ? `<span class="cell-sub">· ${esc(r.product_title)}</span>` : ''}</div>
+          <div>${pill(r.is_hidden ? t('review_hidden') : t('review_visible'), r.is_hidden ? 'grey' : 'green')}
+            <span class="cell-sub">${fmtDate(r.created_at, true)}</span></div></div>
+        <div class="cell-sub">${t('number')} ${esc(r.order_number || '—')}</div>
+        ${r.comment ? `<div class="quote">${esc(r.comment)}</div>` : ''}
+        <div class="btn-row" style="margin-top:8px"><button class="btn btn-outline btn-sm" data-commerce-review="${esc(r.id)}" data-hidden="${!r.is_hidden}">
+          ${icon(r.is_hidden ? 'eye' : 'eyeoff')} ${r.is_hidden ? t('co_show_review') : t('co_hide_review')}</button></div>
+      </div>`).join('') : `<div class="card">${emptyBox(t('co_no_reviews'))}</div>`}`;
+    main.querySelectorAll('[data-review-hidden]').forEach((b) => b.onclick = () => {
+      commerceReviewFilter.hidden = b.dataset.reviewHidden;
+      renderView();
+    });
+    let reviewTimer;
+    const reviewQuery = main.querySelector('#commerce-review-q');
+    reviewQuery.oninput = () => {
+      clearTimeout(reviewTimer);
+      reviewTimer = setTimeout(() => {
+        commerceReviewFilter.q = reviewQuery.value.trim();
+        renderView();
+      }, 350);
+    };
+    main.querySelectorAll('[data-commerce-review]').forEach((b) => b.onclick = async () => {
+      const hidden = b.dataset.hidden === 'true';
+      if (await act(() => rpc('admin_set_commerce_review_hidden', {
+        p_id: b.dataset.commerceReview, p_hidden: hidden, p_note: null,
+      }))) renderView();
+    });
+  } else {
+    const reports = await rpc('admin_commerce_reports');
+    const monthly = reports.monthly_sales || [];
+    const topStores = reports.top_stores || [];
+    const support = reports.support_cases || {};
+    main.innerHTML = head('commerce', 'commerce') + commerceTabs() + stats + `
+      <div class="grid2">
+        <div class="card"><h3>${t('co_reports')}</h3>
+          ${monthly.length ? `<div class="table-wrap"><table><thead><tr><th>${t('co_month')}</th><th>${t('co_monthly_orders')}</th><th>${t('co_sales')}</th></tr></thead><tbody>
+            ${monthly.map((r) => `<tr><td>${esc(r.month)}</td><td>${esc(r.orders)}</td><td>${fmtMoney(r.sales)}</td></tr>`).join('')}
+          </tbody></table></div>` : `<p class="muted">${t('nothing')}</p>`}
+          <div class="btn-row" style="margin-top:12px"><button class="btn btn-outline" id="commerce-export-csv">${icon('download')} ${t('co_export_csv')}</button></div>
+        </div>
+        <div class="card"><h3>${t('co_support')}</h3>
+          ${commerceStat('co_open_cases', support.open || 0, 'clock', 'orange')}
+          ${commerceStat('co_resolved_cases', support.resolved || 0, 'check', 'green')}
+          ${commerceStat('co_declined_cases', support.declined || 0, 'close', 'grey')}
+          <div style="margin-top:12px"><b>${t('co_low_stock')}:</b> ${reports.low_stock || 0}</div>
+        </div>
+      </div>
+      <div class="card"><h3>${t('co_popular_products')}</h3>
+        ${topStores.length ? `<div class="table-wrap"><table><thead><tr><th>${t('co_store')}</th><th>${t('co_monthly_orders')}</th><th>${t('co_sales')}</th></tr></thead><tbody>
+          ${topStores.map((r) => `<tr><td>${esc(r.seller_name || '—')}</td><td>${esc(r.completed_orders)}</td><td>${fmtMoney(r.sales)}</td></tr>`).join('')}
+        </tbody></table></div>` : `<p class="muted">${t('nothing')}</p>`}
+      </div>`;
+    const exportButton = main.querySelector('#commerce-export-csv');
+    if (exportButton) exportButton.onclick = () => {
+      const rows = [['month', 'orders', 'sales'], ...monthly.map((r) => [r.month, r.orders, r.sales])];
+      const csv = rows.map((row) => row.map((value) => '"' + String(value ?? '').replaceAll('"', '""') + '"').join(',')).join('\\n');
+      const blob = new Blob(['\\ufeff' + csv], {type: 'text/csv;charset=utf-8'});
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'houmti-commerce-report.csv';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    };
+  }
+
+  main.querySelectorAll('[data-commerce-view]').forEach((b) => b.onclick = () => {
+    commerceSubView = b.dataset.commerceView;
+    renderView();
+  });
+}
+
+async function openCommerceOrder(id) {
+  const modal = openModal({ title: t('co_order_detail'), body: '<div class="spinner"></div>', wide: true });
+  try {
+    const o = await rpc('admin_commerce_order_detail', { p_order: id });
+    const items = o.items || [];
+    const driver = o.driver_name
+      ? `${esc(o.driver_name)}${o.driver_phone ? ` · ${esc(o.driver_phone)}` : ''}`
+      : '—';
+    const destination = [o.delivery_zone, o.delivery_address].filter(Boolean).map(esc).join(' · ') || '—';
+    modal.el.querySelector('.modal-body').innerHTML = `
+      <div class="grid2"><dl class="kv">
+        <dt>${t('number')}</dt><dd>${esc(o.number)}</dd>
+        <dt>${t('co_store')}</dt><dd>${esc(o.seller_name || '—')}</dd>
+        <dt>${t('co_customer')}</dt><dd>${esc(o.customer_name || '—')} · ${esc(o.customer_phone || '—')}</dd>
+        <dt>${t('status')}</dt><dd>${pill(commerceStatusLabel(o.status), COMMERCE_STATUS_TONE[o.status] || 'grey')}</dd>
+        <dt>${t('co_fulfillment')}</dt><dd>${esc(t(o.fulfillment === 'delivery' ? 'co_delivery' : 'co_pickup'))}</dd>
+        <dt>${t('co_driver')}</dt><dd>${driver}</dd>
+        <dt>${t('co_delivery_address')}</dt><dd>${destination}</dd>
+        <dt>${t('co_cancel_reason')}</dt><dd>${esc(o.cancellation_reason || '—')}</dd>
+        <dt>${t('co_coupon')}</dt><dd>${esc(o.coupon_code || '—')} · ${fmtMoney(o.discount)}</dd>
+        <dt>${t('co_points_used')}</dt><dd>${esc(o.points_used || 0)}</dd>
+        <dt>${t('co_points_discount')}</dt><dd>${fmtMoney(o.points_discount)}</dd>
+        <dt>${t('co_points_earned')}</dt><dd>${esc(o.points_earned || 0)}</dd>
+        <dt>${t('date')}</dt><dd>${fmtDate(o.created_at, true)}</dd>
+      </dl><dl class="kv">
+        <dt>${t('co_subtotal')}</dt><dd>${fmtMoney(o.subtotal)}</dd>
+        <dt>${t('co_delivery')}</dt><dd>${fmtMoney(o.delivery_fee)}</dd>
+        <dt>${t('co_total')}</dt><dd><b>${fmtMoney(o.total)}</b></dd>
+        <dt>${t('co_items')}</dt><dd>${esc(items.length)}</dd>
+      </dl></div>
+      <div class="section-title">${t('co_items')}</div>
+      <div class="table-wrap"><table><thead><tr><th>${t('co_product')}</th><th>${t('co_variant')}</th><th>${t('co_quantity')}</th><th>${t('price')}</th><th>${t('co_total')}</th></tr></thead><tbody>
+        ${items.map((item) => `<tr><td>${esc(item.title || '—')}</td><td>${esc(item.variant_name || '—')}</td>
+          <td>${esc(item.quantity)}</td><td>${fmtMoney(item.unit_price)}</td><td>${fmtMoney(item.total)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  } catch (e) {
+    modal.el.querySelector('.modal-body').innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`;
+  }
 }
 
 /* ----------------------------------- Professionnels ----------------------------------- */

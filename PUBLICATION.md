@@ -2,10 +2,11 @@
 
 ## 1. Supabase
 1. SQL Editor : exécuter `022_security_m12.sql` (sécurité + 2FA admin + suppression de compte).
-2. Edge Functions > Deploy a new function > Via editor : nom `delete-account`, coller `supabase/functions/delete-account/index.ts`, Deploy.
-   Laisser « Verify JWT » ACTIVÉ pour cette fonction.
-3. Authentication > Sign In / Providers > Multi-Factor : vérifier que « TOTP » est activé (il l'est par défaut).
-4. Site admin : à la prochaine connexion, scanner le QR code avec Google Authenticator, puis taper le code.
+2. Après les migrations jusqu'à `032_operations_language_security.sql`, exécuter `033_hard_delete_user_accounts.sql` pour activer la suppression définitive des données du compte.
+3. Edge Functions > Deploy a new function > Via editor : nom `delete-account`, coller `supabase/functions/delete-account/index.ts`, Deploy.
+   « Verify JWT » peut rester désactivé (la fonction vérifie elle-même la connexion).
+4. Authentication > Sign In / Providers > Multi-Factor : vérifier que « TOTP » est activé (il l'est par défaut).
+5. Site admin : à la prochaine connexion, scanner le QR code avec Google Authenticator, puis taper le code.
    Si un admin perd son téléphone (SQL Editor) :
    `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'admin@exemple.com');`
 

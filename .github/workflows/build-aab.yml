@@ -1,0 +1,96 @@
+name: Build AAB (Google Play)
+# Lancement manuel seulement : GitHub > Actions > « Build AAB (Google Play) » > Run workflow
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Générer les dossiers Android et iOS
+        run: |
+          flutter create --platforms=android,ios --org tn.ici --project-name ici_tunisie .
+          rm -f test/widget_test.dart
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          # Identifiant de l'application (Google Play) et icône Houmti
+          for f in android/app/build.gradle.kts android/app/build.gradle; do
+            if [ -f "$f" ]; then sed -i 's/applicationId = "tn.ici.ici_tunisie"/applicationId = "tn.houmti.app"/; s/applicationId "tn.ici.ici_tunisie"/applicationId "tn.houmti.app"/' "$f"; grep -n "applicationId" "$f" || true; fi
+          done
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp assets/icon/mipmap-$d/ic_launcher.png android/app/src/main/res/mipmap-$d/ic_launcher.png
+          done
+          # Nom affiché sous l'icône du téléphone
+          sed -i 's/android:label="[^"]*"/android:label="Houmti"/' android/app/src/main/AndroidManifest.xml
+          # Firebase (notifications push) demande Android 6 minimum
+          for f in android/app/build.gradle.kts android/app/build.gradle; do
+            if [ -f "$f" ]; then
+              sed -i 's/minSdk = flutter.minSdkVersion/minSdk = maxOf(flutter.minSdkVersion, 23)/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion Math.max(flutter.minSdkVersion, 23)/' "$f"
+              grep -n "minSdk" "$f" || true
+            fi
+          done
+      - run: flutter pub get
+      - name: Signature Google Play
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE_BASE64" ]; then echo "Secret UPLOAD_KEYSTORE_BASE64 manquant (voir PUBLICATION.md)"; exit 1; fi
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
+          python3 - <<'PY'
+          import os, re
+          for f in ['android/app/build.gradle.kts', 'android/app/build.gradle']:
+              if not os.path.exists(f):
+                  continue
+              t = open(f).read()
+              kts = f.endswith('.kts')
+              if kts:
+                  block = '''
+              signingConfigs {
+                  create("release") {
+                      storeFile = file("upload.jks")
+                      storePassword = System.getenv("UPLOAD_STORE_PASSWORD")
+                      keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
+                      keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+                  }
+              }
+          '''
+                  t = t.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+              else:
+                  block = '''
+              signingConfigs {
+                  release {
+                      storeFile file("upload.jks")
+                      storePassword System.getenv("UPLOAD_STORE_PASSWORD")
+                      keyAlias System.getenv("UPLOAD_KEY_ALIAS")
+                      keyPassword System.getenv("UPLOAD_KEY_PASSWORD")
+                  }
+              }
+          '''
+                  t = t.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
+              t = re.sub(r'android\s*\{', 'android {' + block, t, count=1)
+              open(f, 'w').write(t)
+              print('signature configurée dans', f)
+          PY
+      - run: flutter pub get
+      - name: Construire l'AAB (Google Play)
+        env:
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+        run: >-
+          flutter build appbundle --release
+          --build-name=1.0.${{ github.run_number }}
+          --build-number=${{ github.run_number }}
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          --dart-define=FIREBASE_API_KEY=${{ secrets.FIREBASE_API_KEY }}
+          --dart-define=FIREBASE_APP_ID=${{ secrets.FIREBASE_APP_ID }}
+          --dart-define=FIREBASE_SENDER_ID=${{ secrets.FIREBASE_SENDER_ID }}
+          --dart-define=FIREBASE_PROJECT_ID=${{ secrets.FIREBASE_PROJECT_ID }}
+          --dart-define=CARTO_KEY=${{ secrets.CARTO_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: houmti-google-play-aab
+          path: build/app/outputs/bundle/release/app-release.aab

@@ -409,6 +409,34 @@ class _FiltersSheetState extends State<FiltersSheet> {
               ],
               onChanged: (v) => setState(() => _f.weekday = v),
             ),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              initialValue: _f.sort,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: tr('sort_results')),
+              items: [
+                for (final option in [
+                  'recommended',
+                  'rating',
+                  'price_low',
+                  'price_high',
+                  'distance',
+                  'open_now',
+                ])
+                  DropdownMenuItem(
+                    value: option,
+                    child: Text(tr('sort_$option')),
+                  ),
+              ],
+              onChanged: (value) =>
+                  setState(() => _f.sort = value ?? 'recommended'),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(tr('delivery_available_only')),
+              value: _f.deliveryOnly,
+              onChanged: (value) => setState(() => _f.deliveryOnly = value),
+            ),
             const SizedBox(height: 20),
             AppButton(label: tr('apply'), onPressed: _apply),
           ]),

@@ -190,24 +190,29 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _sendPhoto() async {
-    final res = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
-    if (res == null || res.files.isEmpty) return;
-    final f = res.files.first;
-    final bytes = f.bytes;
-    final ext = (f.extension ?? '').toLowerCase();
-    if (!mounted) return;
-    if (bytes == null || !['jpg', 'jpeg', 'png', 'webp'].contains(ext)) {
-      showMsg(context, tr('photo_formats'), error: true);
-      return;
-    }
-    if (bytes.length > 5 * 1024 * 1024) {
-      showMsg(context, tr('photo_too_big'), error: true);
-      return;
-    }
-    final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
-    final path = '${widget.conversationId}/${DateTime.now().millisecondsSinceEpoch}.$ext';
-    setState(() => _busy = true);
     try {
+      final res = await FilePicker.platform.pickFiles(
+        type: FileType.image,
+        allowMultiple: false,
+        withData: true,
+      );
+      if (!mounted) return;
+      if (res == null || res.files.isEmpty) return;
+      final f = res.files.first;
+      final bytes = f.bytes;
+      final nameExtension = f.name.contains('.') ? f.name.split('.').last : '';
+      final ext = (f.extension ?? nameExtension).toLowerCase();
+      if (bytes == null || !['jpg', 'jpeg', 'png', 'webp'].contains(ext)) {
+        showMsg(context, tr('photo_formats'), error: true);
+        return;
+      }
+      if (bytes.length > 5 * 1024 * 1024) {
+        showMsg(context, tr('photo_too_big'), error: true);
+        return;
+      }
+      final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
+      final path = '${widget.conversationId}/${DateTime.now().millisecondsSinceEpoch}.$ext';
+      setState(() => _busy = true);
       await supabase.storage.from('chat-files').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
       await _send(attachment: path, text: '');
     } catch (_) {

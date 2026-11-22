@@ -1,0 +1,2328 @@
+import 'package:flutter/material.dart';
+import '../../core/config.dart';
+import '../../core/l10n.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../pro/pro_errors.dart';
+import '../chat/chat_repo.dart';
+
+String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
+
+String _orderDate(dynamic value) {
+  final date = DateTime.tryParse('$value')?.toLocal();
+  if (date == null) return '';
+  return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+}
+
+String _orderStatus(String status) => tr('commerce_order_$status');
+
+class CommerceCheckoutScreen extends StatefulWidget {
+  final String commerceId;
+  final List<Map<String, dynamic>> initialItems;
+  const CommerceCheckoutScreen({
+    super.key,
+    required this.commerceId,
+    this.initialItems = const [],
+  });
+
+  @override
+  State<CommerceCheckoutScreen> createState() => _CommerceCheckoutScreenState();
+}
+
+class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _address = TextEditingController();
+  final _coupon = TextEditingController();
+  final _pointsController = TextEditingController();
+  List<Map<String, dynamic>> _products = [];
+  Map<String, dynamic> _store = {};
+  final Map<String, int> _quantities = {};
+  String _fulfillment = 'pickup';
+  String? _zone;
+  String? _appliedCode;
+  num _discount = 0;
+  int _points = 0;
+  int _pointsToRedeem = 0;
+  Map<String, dynamic> _loyaltyProfile = {};
+  bool _loading = true;
+  bool _failed = false;
+  bool _couponBusy = false;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _address.dispose();
+    _coupon.dispose();
+    _pointsController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final uid = supabase.auth.currentUser!.id;
+      final results = await Future.wait<dynamic>([
+        supabase
+            .from('commerce_products')
+            .select('id, title, price, stock, image_path')
+            .eq('commerce_id', widget.commerceId)
+            .eq('is_active', true)
+            .order('title'),
+        supabase.rpc('commerce_order_info',
+            params: {'p_commerce': widget.commerceId}),
+        supabase.rpc('my_commerce_points',
+            params: {'p_commerce': widget.commerceId}),
+        supabase
+            .from('profiles')
+            .select('first_name, last_name, phone')
+            .eq('id', uid)
+            .maybeSingle(),
+        supabase.rpc('my_commerce_loyalty_profile',
+            params: {'p_commerce': widget.commerceId}),
+      ]);
+      if (!mounted) return;
+      final profile = results[3] as Map?;
+      final loyaltyProfile = results[4] is Map
+          ? Map<String, dynamic>.from(results[4] as Map)
+          : <String, dynamic>{};
+      final products = List<Map<String, dynamic>>.from(results[0] as List);
+      if (products.isNotEmpty) {
+        final variants = await supabase
+            .from('commerce_product_variants')
+            .select('id, product_id, name, price, stock')
+            .inFilter(
+                'product_id', products.map((p) => p['id'] as String).toList())
+            .eq('is_active', true)
+            .order('name');
+        for (final product in products) {
+          product['variants'] = List<Map<String, dynamic>>.from(variants)
+              .where((v) => v['product_id'] == product['id'])
+              .toList();
+        }
+      } else {
+        for (final product in products) {
+          product['variants'] = <Map<String, dynamic>>[];
+        }
+      }
+      if (!mounted) return;
+      final stockByOption = <String, int>{};
+      for (final product in products) {
+        final variants =
+            List<Map<String, dynamic>>.from(product['variants'] as List);
+        if (variants.isEmpty) {
+          stockByOption[product['id'] as String] =
+              (product['stock'] as num).toInt();
+        } else {
+          for (final variant in variants) {
+            stockByOption[variant['id'] as String] =
+                (variant['stock'] as num).toInt();
+          }
+        }
+      }
+      final initialQuantities = <String, int>{};
+      for (final item in widget.initialItems) {
+        final optionId =
+            (item['variant_id'] as String?) ?? item['product_id'] as String?;
+        final requested = (item['quantity'] as num?)?.toInt() ?? 0;
+        final available = stockByOption[optionId];
+        if (optionId != null && available != null && requested > 0) {
+          initialQuantities[optionId] =
+              requested < available ? requested : available;
+        }
+      }
+      setState(() {
+        _products = products;
+        _quantities
+          ..clear()
+          ..addAll(initialQuantities);
+        _store = Map<String, dynamic>.from(results[1] as Map);
+        _points = (results[2] as num?)?.toInt() ?? 0;
+        _loyaltyProfile = loyaltyProfile;
+        if (profile != null) {
+          _name.text =
+              '${profile['first_name'] ?? ''} ${profile['last_name'] ?? ''}'
+                  .trim();
+          _phone.text = (profile['phone'] as String?) ?? '';
+        }
+        final zones = _zones;
+        if (zones.isNotEmpty) _zone = zones.first;
+        _loading = false;
+        _failed = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  List<String> get _zones =>
+      List<String>.from((_store['zones'] as List?) ?? const []);
+
+  num get _subtotal => _products.fold<num>(0, (sum, product) {
+        final variants =
+            List<Map<String, dynamic>>.from(product['variants'] as List);
+        if (variants.isEmpty) {
+          return sum +
+              (product['price'] as num) *
+                  (_quantities[product['id'] as String] ?? 0);
+        }
+        return sum +
+            variants.fold<num>(
+                0,
+                (variantSum, variant) =>
+                    variantSum +
+                    (variant['price'] as num) *
+                        (_quantities[variant['id'] as String] ?? 0));
+      });
+
+  int get _maxPointsToRedeem {
+    final halfSubtotal = (_subtotal * 50).floor();
+    final remainingAfterCoupon = ((_subtotal - _discount) * 100).floor();
+    final cap = halfSubtotal < remainingAfterCoupon
+        ? halfSubtotal
+        : remainingAfterCoupon;
+    return _points.clamp(0, cap).toInt();
+  }
+
+  num get _pointsDiscount =>
+      _pointsToRedeem >= 0 && _pointsToRedeem <= _maxPointsToRedeem
+          ? _pointsToRedeem / 100
+          : 0;
+
+  num get _deliveryFee =>
+      _fulfillment == 'delivery' ? (_store['delivery_fee'] as num? ?? 0) : 0;
+
+  num get _total => _subtotal - _discount - _pointsDiscount + _deliveryFee;
+
+  void _setQuantity(String id, int quantity) {
+    setState(() {
+      if (quantity == 0) {
+        _quantities.remove(id);
+      } else {
+        _quantities[id] = quantity;
+      }
+      _discount = 0;
+      _appliedCode = null;
+      _coupon.clear();
+    });
+  }
+
+  List<Map<String, dynamic>> get _orderItems => [
+        for (final product in _products)
+          if ((product['variants'] as List).isEmpty &&
+              (_quantities[product['id'] as String] ?? 0) > 0)
+            {
+              'product_id': product['id'],
+              'quantity': _quantities[product['id'] as String],
+            }
+          else
+            for (final variant
+                in List<Map<String, dynamic>>.from(product['variants'] as List))
+              if ((_quantities[variant['id'] as String] ?? 0) > 0)
+                {
+                  'product_id': product['id'],
+                  'variant_id': variant['id'],
+                  'quantity': _quantities[variant['id'] as String],
+                },
+      ];
+
+  Map<String, int> get _availableStockByOption {
+    final stock = <String, int>{};
+    for (final product in _products) {
+      final variants =
+          List<Map<String, dynamic>>.from(product['variants'] as List);
+      if (variants.isEmpty) {
+        stock[product['id'] as String] = (product['stock'] as num).toInt();
+      } else {
+        for (final variant in variants) {
+          stock[variant['id'] as String] = (variant['stock'] as num).toInt();
+        }
+      }
+    }
+    return stock;
+  }
+
+  Future<void> _saveShoppingList() async {
+    final items = _orderItems;
+    if (items.isEmpty) {
+      showMsg(context, tr('cart_empty'), error: true);
+      return;
+    }
+    final name = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('save_shopping_list')),
+        content: TextField(
+          controller: name,
+          maxLength: 60,
+          decoration: InputDecoration(labelText: tr('shopping_list_name')),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+          FilledButton(
+            onPressed: () {
+              if (name.text.trim().isEmpty) {
+                showMsg(ctx, tr('required'), error: true);
+                return;
+              }
+              Navigator.pop(ctx, name.text.trim());
+            },
+            child: Text(tr('save')),
+          ),
+        ],
+      ),
+    );
+    name.dispose();
+    if (value == null) return;
+    setState(() => _saving = true);
+    try {
+      await supabase.rpc('save_commerce_shopping_list', params: {
+        'p_commerce': widget.commerceId,
+        'p_name': value,
+        'p_items': items,
+      });
+      if (mounted) showMsg(context, tr('shopping_list_saved'));
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _loadShoppingList() async {
+    setState(() => _saving = true);
+    try {
+      final data = await supabase.rpc('my_commerce_saved_lists',
+          params: {'p_commerce': widget.commerceId});
+      final lists = List<Map<String, dynamic>>.from(data as List);
+      if (!mounted) return;
+      if (lists.isEmpty) {
+        showMsg(context, tr('no_saved_lists'));
+        return;
+      }
+      final selected = await showModalBottomSheet<Map<String, dynamic>>(
+        context: context,
+        showDragHandle: true,
+        builder: (ctx) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(tr('saved_shopping_lists'),
+                    style: Theme.of(ctx).textTheme.titleLarge),
+              ),
+              for (final list in lists)
+                ListTile(
+                  leading: const Icon(Icons.list_alt_outlined),
+                  title: Text(list['name'] as String),
+                  subtitle: Text(
+                      '${(list['items'] as List).length} ${tr('products')}'),
+                  onTap: () => Navigator.pop(ctx, list),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (selected == null || !mounted) return;
+      final stock = _availableStockByOption;
+      final restored = <String, int>{};
+      for (final raw in selected['items'] as List) {
+        final item = Map<String, dynamic>.from(raw as Map);
+        final id =
+            (item['variant_id'] as String?) ?? item['product_id'] as String?;
+        final count = (item['quantity'] as num?)?.toInt() ?? 0;
+        final available = stock[id];
+        if (id != null && available != null && count > 0 && available > 0) {
+          restored[id] = count < available ? count : available;
+        }
+      }
+      setState(() {
+        _quantities
+          ..clear()
+          ..addAll(restored);
+        _discount = 0;
+        _appliedCode = null;
+        _coupon.clear();
+      });
+      showMsg(context, tr('shopping_list_loaded'));
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _applyCoupon() async {
+    if (_coupon.text.trim().isEmpty || _subtotal <= 0) {
+      showMsg(context, tr('coupon_enter_code'), error: true);
+      return;
+    }
+    setState(() => _couponBusy = true);
+    try {
+      final result = await supabase.rpc('quote_commerce_coupon', params: {
+        'p_commerce': widget.commerceId,
+        'p_code': _coupon.text.trim(),
+        'p_subtotal': _subtotal,
+      });
+      if (!mounted) return;
+      setState(() {
+        _appliedCode = result['code'] as String;
+        _discount = result['discount'] as num;
+      });
+      showMsg(context, tr('coupon_applied'));
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _couponBusy = false);
+    }
+  }
+
+  Future<void> _applyReferral() async {
+    final code = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('loyalty_referral_apply')),
+        content: TextField(
+          controller: code,
+          textCapitalization: TextCapitalization.characters,
+          decoration: InputDecoration(labelText: tr('loyalty_referral')),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, code.text.trim()),
+            child: Text(tr('apply')),
+          ),
+        ],
+      ),
+    );
+    code.dispose();
+    if (value == null || value.isEmpty) return;
+    try {
+      final applied = await supabase.rpc('apply_commerce_referral', params: {
+        'p_commerce': widget.commerceId,
+        'p_code': value,
+      }) as bool;
+      if (!mounted) return;
+      if (applied) {
+        showMsg(context, tr('loyalty_referral_success'));
+        _load();
+      } else {
+        showMsg(context, tr('loyalty_referral_invalid'), error: true);
+      }
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
+  }
+
+  Future<void> _placeOrder() async {
+    if (!_form.currentState!.validate()) return;
+    if (_coupon.text.trim().isNotEmpty && _appliedCode == null) {
+      showMsg(context, tr('coupon_apply_first'), error: true);
+      return;
+    }
+    final items = _orderItems;
+    if (items.isEmpty) {
+      showMsg(context, tr('cart_empty'), error: true);
+      return;
+    }
+    if (_pointsToRedeem < 0 || _pointsToRedeem > _maxPointsToRedeem) {
+      showMsg(context, tr('loyalty_invalid_redemption'), error: true);
+      return;
+    }
+    if (_fulfillment == 'delivery' &&
+        _subtotal < (_store['minimum_order'] as num? ?? 0)) {
+      showMsg(context, tr('delivery_minimum_error'), error: true);
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await supabase.rpc('create_commerce_order', params: {
+        'p_commerce': widget.commerceId,
+        'p_fulfillment': _fulfillment,
+        'p_delivery_zone': _fulfillment == 'delivery' ? _zone : null,
+        'p_delivery_address':
+            _fulfillment == 'delivery' ? _address.text.trim() : null,
+        'p_customer_name': _name.text.trim(),
+        'p_customer_phone': _phone.text.trim(),
+        'p_items': items,
+        'p_coupon_code': _appliedCode,
+        'p_points_to_redeem': _pointsToRedeem,
+      });
+      if (!mounted) return;
+      Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+              builder: (_) => const CommerceOrdersScreen(merchant: false)));
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return Scaffold(
+          appBar: AppBar(title: Text(tr('checkout_title'))),
+          body: const Center(child: CircularProgressIndicator()));
+    }
+    if (_failed) {
+      return Scaffold(
+          appBar: AppBar(title: Text(tr('checkout_title'))),
+          body: Center(
+              child: FilledButton(
+                  onPressed: () {
+                    setState(() => _loading = true);
+                    _load();
+                  },
+                  child: Text(tr('retry')))));
+    }
+    final canDeliver = _store['delivery_enabled'] == true && _zones.isNotEmpty;
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('checkout_title'))),
+      body: Form(
+        key: _form,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          children: [
+            Text(_store['business_name'] as String? ?? '',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w900)),
+            if (_loyaltyProfile.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  Chip(
+                    avatar: const Icon(Icons.workspace_premium_outlined,
+                        color: AppColors.gold),
+                    label: Text(
+                        '${tr('loyalty_tier')}: ${tr('loyalty_${_loyaltyProfile['tier']}')}'),
+                  ),
+                  Chip(
+                    avatar: const Icon(Icons.card_giftcard_outlined,
+                        color: AppColors.primary),
+                    label: Text(
+                        '${tr('loyalty_referral')}: ${_loyaltyProfile['referral_code']}'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _applyReferral,
+                    icon: const Icon(Icons.add_link),
+                    label: Text(tr('loyalty_referral_apply')),
+                  ),
+                ],
+              ),
+              Text(tr('loyalty_referral_hint'),
+                  style: const TextStyle(
+                      color: AppColors.textSecondary, fontSize: 12)),
+            ],
+            if (_points > 0) ...[
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(
+                    child: Chip(
+                        avatar: const Icon(Icons.stars_rounded,
+                            color: AppColors.gold),
+                        label: Text('${tr('loyalty_balance')}: $_points'))),
+                IconButton(
+                    tooltip: tr('loyalty_history'),
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => CommercePointsHistoryScreen(
+                                commerceId: widget.commerceId))),
+                    icon: const Icon(Icons.history)),
+              ]),
+              TextField(
+                controller: _pointsController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                    labelText: tr('loyalty_redeem_points'),
+                    helperText:
+                        '${tr('loyalty_conversion')} · ${tr('loyalty_max_half')} ${_maxPointsToRedeem}'),
+                onChanged: (value) => setState(
+                    () => _pointsToRedeem = int.tryParse(value.trim()) ?? 0),
+              ),
+              if (_pointsDiscount > 0)
+                Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                        '${tr('loyalty_discount')}: -${_orderMoney(_pointsDiscount)}',
+                        style: const TextStyle(
+                            color: AppColors.green,
+                            fontWeight: FontWeight.w700))),
+            ],
+            Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 12),
+                child: Text(tr('loyalty_earn_hint'),
+                    style: const TextStyle(
+                        color: AppColors.textSecondary, fontSize: 13))),
+            const SizedBox(height: 12),
+            Text(tr('cart_title'),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800)),
+            if (_products.isEmpty)
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Text(tr('no_products_public')))
+            else
+              for (final product in _products)
+                _CartProductRow(
+                  product: product,
+                  quantities: _quantities,
+                  onChanged: _setQuantity,
+                ),
+            if (_products.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 4, children: [
+                OutlinedButton.icon(
+                  onPressed: _saving ? null : _saveShoppingList,
+                  icon: const Icon(Icons.bookmark_add_outlined),
+                  label: Text(tr('save_shopping_list')),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _saving ? null : _loadShoppingList,
+                  icon: const Icon(Icons.playlist_add_check_outlined),
+                  label: Text(tr('load_shopping_list')),
+                ),
+              ]),
+            ],
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _name,
+              decoration: InputDecoration(labelText: tr('client_name')),
+              validator: (value) => (value == null || value.trim().isEmpty)
+                  ? tr('required')
+                  : null,
+            ),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(labelText: tr('client_phone')),
+              validator: (value) => (value == null || value.trim().length < 8)
+                  ? tr('invalid_phone')
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            Text(tr('fulfillment_method'),
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment(
+                    value: 'pickup',
+                    label: Text(tr('pickup')),
+                    icon: const Icon(Icons.storefront_outlined)),
+                ButtonSegment(
+                    value: 'delivery',
+                    label: Text(tr('delivery')),
+                    icon: const Icon(Icons.delivery_dining_outlined),
+                    enabled: canDeliver),
+              ],
+              selected: {_fulfillment},
+              onSelectionChanged: (values) =>
+                  setState(() => _fulfillment = values.first),
+            ),
+            Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                    canDeliver
+                        ? '${tr('delivery_fee')}: ${_orderMoney(_store['delivery_fee'] as num? ?? 0)}'
+                        : tr('delivery_unavailable'),
+                    style: const TextStyle(
+                        color: AppColors.textSecondary, fontSize: 13))),
+            if (_fulfillment == 'delivery') ...[
+              DropdownButtonFormField<String>(
+                initialValue: _zone,
+                decoration: InputDecoration(labelText: tr('delivery_zone')),
+                items: [
+                  for (final zone in _zones)
+                    DropdownMenuItem(value: zone, child: Text(zone)),
+                ],
+                onChanged: (value) => setState(() => _zone = value),
+                validator: (value) => value == null ? tr('required') : null,
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _address,
+                maxLength: 500,
+                minLines: 2,
+                maxLines: 3,
+                decoration: InputDecoration(labelText: tr('delivery_address')),
+                validator: (value) => _fulfillment == 'delivery' &&
+                        (value == null || value.trim().isEmpty)
+                    ? tr('required')
+                    : null,
+              ),
+              if ((_store['minimum_order'] as num? ?? 0) > 0)
+                Text(
+                    '${tr('delivery_minimum')}: ${_orderMoney(_store['minimum_order'] as num)}',
+                    style: const TextStyle(color: AppColors.textSecondary)),
+            ],
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                  child: TextField(
+                      controller: _coupon,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration:
+                          InputDecoration(labelText: tr('coupon_code')))),
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                  onPressed: _couponBusy ? null : _applyCoupon,
+                  icon: _couponBusy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.local_offer_outlined),
+                  tooltip: tr('coupon_apply')),
+            ]),
+            if (_appliedCode != null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                      '${tr('coupon_applied')}: $_appliedCode (-${_orderMoney(_discount)})',
+                      style: const TextStyle(color: AppColors.green))),
+            const Divider(height: 28),
+            _TotalRow(label: tr('cart_subtotal'), value: _subtotal),
+            if (_discount > 0)
+              _TotalRow(label: tr('cart_discount'), value: -_discount),
+            if (_pointsDiscount > 0)
+              _TotalRow(label: tr('loyalty_discount'), value: -_pointsDiscount),
+            if (_deliveryFee > 0)
+              _TotalRow(label: tr('delivery_fee'), value: _deliveryFee),
+            const SizedBox(height: 6),
+            _TotalRow(label: tr('invoice_total'), value: _total, bold: true),
+            const SizedBox(height: 12),
+            Text(tr('pay_on_pickup'),
+                style: const TextStyle(color: AppColors.textSecondary)),
+            const SizedBox(height: 12),
+            AppButton(
+                label: tr('place_order'),
+                icon: Icons.shopping_bag_outlined,
+                loading: _saving,
+                onPressed: _placeOrder),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CartProductRow extends StatelessWidget {
+  final Map<String, dynamic> product;
+  final Map<String, int> quantities;
+  final void Function(String, int) onChanged;
+  const _CartProductRow(
+      {required this.product,
+      required this.quantities,
+      required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final variants =
+        List<Map<String, dynamic>>.from(product['variants'] as List);
+    final options = variants.isEmpty
+        ? [
+            {
+              'id': product['id'],
+              'name': null,
+              'price': product['price'],
+              'stock': product['stock']
+            }
+          ]
+        : variants;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(product['title'] as String,
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          for (final option in options)
+            Row(children: [
+              Expanded(
+                  child: Text(
+                      '${option['name'] == null ? '' : '${option['name']} · '}${_orderMoney(option['price'] as num)} · ${tr('product_stock')}: ${option['stock']}',
+                      style: const TextStyle(
+                          color: AppColors.textSecondary, fontSize: 13))),
+              IconButton(
+                  onPressed: (quantities[option['id'] as String] ?? 0) > 0
+                      ? () => onChanged(option['id'] as String,
+                          (quantities[option['id'] as String] ?? 0) - 1)
+                      : null,
+                  icon: const Icon(Icons.remove_circle_outline)),
+              Text('${quantities[option['id'] as String] ?? 0}',
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
+              IconButton(
+                  onPressed: (quantities[option['id'] as String] ?? 0) <
+                          (option['stock'] as num).toInt()
+                      ? () => onChanged(option['id'] as String,
+                          (quantities[option['id'] as String] ?? 0) + 1)
+                      : null,
+                  icon: const Icon(Icons.add_circle_outline)),
+            ]),
+        ]),
+      ),
+    );
+  }
+}
+
+class _TotalRow extends StatelessWidget {
+  final String label;
+  final num value;
+  final bool bold;
+  const _TotalRow(
+      {required this.label, required this.value, this.bold = false});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          Expanded(
+              child: Text(label,
+                  style: TextStyle(
+                      fontWeight: bold ? FontWeight.w900 : FontWeight.w500,
+                      fontSize: bold ? 18 : 15))),
+          Text(_orderMoney(value),
+              style: TextStyle(
+                  color: value < 0 ? AppColors.green : AppColors.text,
+                  fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
+                  fontSize: bold ? 18 : 15)),
+        ]),
+      );
+}
+
+class CommerceOrdersScreen extends StatefulWidget {
+  final bool merchant;
+  const CommerceOrdersScreen({super.key, required this.merchant});
+
+  @override
+  State<CommerceOrdersScreen> createState() => _CommerceOrdersScreenState();
+}
+
+class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
+  List<Map<String, dynamic>>? _orders;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await supabase.rpc('my_commerce_orders',
+          params: {'p_as': widget.merchant ? 'merchant' : 'client'});
+      if (mounted) {
+        setState(() {
+          _orders = List<Map<String, dynamic>>.from(data as List);
+          _failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _orders = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _open(Map<String, dynamic> order) async {
+    await Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => CommerceOrderDetailScreen(
+                order: order, merchant: widget.merchant)));
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final orders = _orders;
+    return Scaffold(
+      appBar: AppBar(
+          title: Text(widget.merchant
+              ? tr('merchant_orders')
+              : tr('my_commerce_orders'))),
+      body: _failed
+          ? Center(
+              child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
+          : orders == null
+              ? const Center(child: CircularProgressIndicator())
+              : orders.isEmpty
+                  ? Center(
+                      child: Text(
+                          widget.merchant
+                              ? tr('no_merchant_orders')
+                              : tr('no_customer_orders'),
+                          style:
+                              const TextStyle(color: AppColors.textSecondary)))
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: orders.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (_, i) {
+                          final order = orders[i];
+                          return Card(
+                            child: ListTile(
+                              leading: Icon(
+                                  order['fulfillment'] == 'delivery'
+                                      ? Icons.delivery_dining_outlined
+                                      : Icons.storefront_outlined,
+                                  color: AppColors.primary),
+                              title: Text(
+                                  '${order['number']} · ${widget.merchant ? order['customer_name'] : order['seller_name']}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis),
+                              subtitle: Text(
+                                  '${_orderStatus(order['status'] as String)} · ${_orderDate(order['created_at'])}'),
+                              trailing: Text(_orderMoney(order['total'] as num),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800)),
+                              onTap: () => _open(order),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+    );
+  }
+}
+
+class CommerceOrderDetailScreen extends StatefulWidget {
+  final Map<String, dynamic> order;
+  final bool merchant;
+  const CommerceOrderDetailScreen(
+      {super.key, required this.order, required this.merchant});
+
+  @override
+  State<CommerceOrderDetailScreen> createState() =>
+      _CommerceOrderDetailScreenState();
+}
+
+class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
+  late Map<String, dynamic> _order = widget.order;
+  Map<String, dynamic>? _supportCase;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSupportCase();
+  }
+
+  Future<void> _loadSupportCase() async {
+    try {
+      final rows = await supabase
+          .from('commerce_support_cases')
+          .select()
+          .eq('order_id', _order['id'])
+          .order('created_at', ascending: false)
+          .limit(1);
+      if (mounted) {
+        setState(() => _supportCase =
+            rows.isEmpty ? null : Map<String, dynamic>.from(rows.first));
+      }
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
+  }
+
+  Future<void> _createSupportCase(String kind) async {
+    final reason = TextEditingController();
+    final description = TextEditingController();
+    final data = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr(kind == 'return' ? 'return_request' : 'order_problem')),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: reason,
+              maxLength: 80,
+              decoration: InputDecoration(labelText: tr('support_reason')),
+            ),
+            TextField(
+              controller: description,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 1000,
+              decoration: InputDecoration(labelText: tr('support_description')),
+            ),
+            Text(tr('support_offline_notice'),
+                style: const TextStyle(color: AppColors.textSecondary)),
+          ]),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+          FilledButton(
+              onPressed: () {
+                if (reason.text.trim().length < 3 ||
+                    description.text.trim().length < 5) {
+                  showMsg(ctx, tr('support_fields_invalid'), error: true);
+                  return;
+                }
+                Navigator.pop(ctx, {
+                  'reason': reason.text.trim(),
+                  'description': description.text.trim(),
+                });
+              },
+              child: Text(tr('send'))),
+        ],
+      ),
+    );
+    reason.dispose();
+    description.dispose();
+    if (data == null) return;
+    setState(() => _busy = true);
+    try {
+      await supabase.rpc('create_commerce_support_case', params: {
+        'p_order': _order['id'],
+        'p_kind': kind,
+        'p_reason': data['reason'],
+        'p_description': data['description'],
+      });
+      await _loadSupportCase();
+      if (mounted) showMsg(context, tr('support_request_sent'));
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _supportAction(String action) async {
+    final response = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('support_merchant_response')),
+        content: TextField(
+          controller: response,
+          minLines: 3,
+          maxLines: 6,
+          maxLength: 1000,
+          decoration: InputDecoration(labelText: tr('support_response')),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+          FilledButton(
+            onPressed: () {
+              if (response.text.trim().length < 5) {
+                showMsg(ctx, tr('support_response_invalid'), error: true);
+                return;
+              }
+              Navigator.pop(ctx, response.text.trim());
+            },
+            child: Text(tr('save')),
+          ),
+        ],
+      ),
+    );
+    response.dispose();
+    if (value == null || _supportCase == null) return;
+    setState(() => _busy = true);
+    try {
+      await supabase.rpc('commerce_support_case_action', params: {
+        'p_case': _supportCase!['id'],
+        'p_action': action,
+        'p_response': value,
+      });
+      await _loadSupportCase();
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _act(String action,
+      {String? reason, String? driverName, String? driverPhone}) async {
+    setState(() => _busy = true);
+    try {
+      await supabase.rpc('commerce_order_action', params: {
+        'p_order': _order['id'],
+        'p_action': action,
+        'p_reason': reason,
+        'p_driver_name': driverName,
+        'p_driver_phone': driverPhone,
+      });
+      final rows = await supabase.rpc('my_commerce_orders',
+          params: {'p_as': widget.merchant ? 'merchant' : 'client'});
+      final found = (rows as List)
+          .whereType<Map>()
+          .where((row) => row['id'] == _order['id'])
+          .toList();
+      if (mounted && found.isNotEmpty) {
+        setState(() => _order = Map<String, dynamic>.from(found.first));
+      }
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _startAction(String action) async {
+    if (action == 'set_eta') {
+      final minutes = TextEditingController(
+          text: (_order['estimated_delivery_minutes'] as num?)
+                  ?.toInt()
+                  .toString() ??
+              '');
+      final value = await showDialog<int>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(tr('delivery_eta_set')),
+          content: TextField(
+            controller: minutes,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(labelText: tr('delivery_eta_minutes')),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+            FilledButton(
+              onPressed: () {
+                final parsed = int.tryParse(minutes.text.trim());
+                if (parsed == null || parsed < 5 || parsed > 1440) {
+                  showMsg(ctx, tr('delivery_eta_invalid'), error: true);
+                  return;
+                }
+                Navigator.pop(ctx, parsed);
+              },
+              child: Text(tr('save')),
+            ),
+          ],
+        ),
+      );
+      minutes.dispose();
+      if (value == null) return;
+      setState(() => _busy = true);
+      try {
+        await supabase.rpc('set_commerce_delivery_eta', params: {
+          'p_order': _order['id'],
+          'p_minutes': value,
+        });
+        setState(
+            () => _order = {..._order, 'estimated_delivery_minutes': value});
+      } catch (e) {
+        if (mounted) showMsg(context, proErrMsg(e), error: true);
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      return;
+    }
+    if (action == 'cancel' && widget.merchant) {
+      final reason = TextEditingController();
+      final value = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(tr('order_cancel_title')),
+          content: TextField(
+              controller: reason,
+              minLines: 2,
+              maxLines: 4,
+              maxLength: 500,
+              decoration: InputDecoration(labelText: tr('cancel_reason'))),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+            FilledButton(
+                onPressed: () {
+                  if (reason.text.trim().length < 5) {
+                    showMsg(ctx, tr('cancel_reason_invalid'), error: true);
+                    return;
+                  }
+                  Navigator.pop(ctx, reason.text.trim());
+                },
+                child: Text(tr('save'))),
+          ],
+        ),
+      );
+      reason.dispose();
+      if (value == null) return;
+      await _act(action, reason: value);
+      return;
+    }
+    if (action == 'assign_driver') {
+      final name = TextEditingController();
+      final phone = TextEditingController();
+      final value = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(tr('delivery_assign_driver')),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+                controller: name,
+                decoration:
+                    InputDecoration(labelText: tr('delivery_driver_name'))),
+            TextField(
+                controller: phone,
+                keyboardType: TextInputType.phone,
+                decoration:
+                    InputDecoration(labelText: tr('delivery_driver_phone'))),
+          ]),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+            FilledButton(
+                onPressed: () {
+                  if (name.text.trim().isEmpty ||
+                      phone.text.trim().length < 8) {
+                    showMsg(ctx, tr('delivery_driver_invalid'), error: true);
+                    return;
+                  }
+                  Navigator.pop(ctx, {
+                    'name': name.text.trim(),
+                    'phone': phone.text.trim(),
+                  });
+                },
+                child: Text(tr('save'))),
+          ],
+        ),
+      );
+      name.dispose();
+      phone.dispose();
+      if (value == null) return;
+      await _act(action,
+          driverName: value['name'], driverPhone: value['phone']);
+      return;
+    }
+    await _act(action);
+  }
+
+  Future<void> _rateOrderTarget(String? productId, String label) async {
+    final comment = TextEditingController();
+    var rating = 5;
+    final data = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('${tr('rate_order_target')}: $label'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                    5,
+                    (index) => IconButton(
+                        onPressed: () =>
+                            setDialogState(() => rating = index + 1),
+                        icon: Icon(
+                            index < rating ? Icons.star : Icons.star_border,
+                            color: AppColors.gold)))),
+            TextField(
+                controller: comment,
+                maxLength: 1000,
+                minLines: 2,
+                maxLines: 4,
+                decoration: InputDecoration(labelText: tr('comment_opt'))),
+          ]),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, {
+                      'rating': rating,
+                      'comment': comment.text.trim(),
+                    }),
+                child: Text(tr('send_review'))),
+          ],
+        ),
+      ),
+    );
+    comment.dispose();
+    if (data == null) return;
+    setState(() => _busy = true);
+    try {
+      await supabase.rpc('submit_commerce_review', params: {
+        'p_order': _order['id'],
+        'p_product': productId,
+        'p_rating': data['rating'],
+        'p_comment': data['comment'],
+      });
+      if (!mounted) return;
+      final reviewed = List<String>.from(
+          _order['reviewed_product_ids'] as List? ?? const []);
+      if (productId != null) reviewed.add(productId);
+      setState(() => _order = {
+            ..._order,
+            if (productId == null) 'has_shop_review': true,
+            'reviewed_product_ids': reviewed,
+          });
+      showMsg(context, tr('review_thanks'));
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  List<Map<String, dynamic>> get _items => (_order['items'] as List)
+      .map((item) => Map<String, dynamic>.from(item as Map))
+      .toList();
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _order['status'] as String;
+    final actions = widget.merchant
+        ? switch (status) {
+            'pending' => ['accept', 'reject', 'cancel'],
+            'accepted' => ['preparing', 'cancel'],
+            'preparing' => ['ready', 'cancel'],
+            'ready' when _order['fulfillment'] == 'delivery' =>
+              _order['driver_name'] == null
+                  ? ['assign_driver', 'set_eta', 'cancel']
+                  : ['picked_up', 'assign_driver', 'set_eta', 'cancel'],
+            'ready' => ['complete', 'cancel'],
+            'picked_up' => ['on_the_way', 'set_eta'],
+            'on_the_way' => ['complete', 'set_eta'],
+            _ => <String>[],
+          }
+        : status == 'pending'
+            ? ['cancel']
+            : <String>[];
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('order_details'))),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text('${_order['number']} · ${_orderStatus(status)}',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 6),
+          Text('${tr('invoice_date')}: ${_orderDate(_order['created_at'])}'),
+          Text(
+              '${tr('fulfillment_method')}: ${tr(_order['fulfillment'] == 'delivery' ? 'delivery' : 'pickup')}'),
+          if (status == 'cancelled' &&
+              ((_order['cancellation_reason'] as String?) ?? '').isNotEmpty)
+            Text('${tr('cancel_reason')}: ${_order['cancellation_reason']}'),
+          if (widget.merchant) ...[
+            Text('${tr('client_name')}: ${_order['customer_name']}'),
+            Text('${tr('client_phone')}: ${_order['customer_phone']}'),
+          ],
+          if (_order['fulfillment'] == 'delivery') ...[
+            Text('${tr('delivery_zone')}: ${_order['delivery_zone']}'),
+            Text('${tr('delivery_address')}: ${_order['delivery_address']}'),
+            if ((_order['driver_name'] as String?) != null)
+              Text(
+                  '${tr('delivery_driver')}: ${_order['driver_name']} · ${_order['driver_phone']}'),
+            if ((_order['estimated_delivery_minutes'] as num?) != null)
+              Text(
+                  '${tr('delivery_eta')}: ${_order['estimated_delivery_minutes']} ${tr('minutes')}'),
+          ],
+          const Divider(height: 28),
+          for (final item in _items)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                  '${item['title']}${item['variant_name'] == null ? '' : ' · ${item['variant_name']}'}'),
+              subtitle: Text(
+                  '${item['quantity']} × ${_orderMoney(item['unit_price'] as num)}'),
+              trailing: Text(_orderMoney(item['total'] as num)),
+            ),
+          const Divider(),
+          _TotalRow(
+              label: tr('cart_subtotal'), value: _order['subtotal'] as num),
+          if ((_order['discount'] as num) > 0)
+            _TotalRow(
+                label: tr('cart_discount'),
+                value: -(_order['discount'] as num)),
+          if ((_order['points_discount'] as num? ?? 0) > 0)
+            _TotalRow(
+                label: tr('loyalty_discount'),
+                value: -(_order['points_discount'] as num)),
+          if ((_order['delivery_fee'] as num) > 0)
+            _TotalRow(
+                label: tr('delivery_fee'),
+                value: _order['delivery_fee'] as num),
+          _TotalRow(
+              label: tr('invoice_total'),
+              value: _order['total'] as num,
+              bold: true),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _busy
+                ? null
+                : () async {
+                    try {
+                      final conversationId = await ChatRepo.openCommerce(
+                        _order['commerce_id'] as String,
+                        orderId: _order['id'] as String,
+                      );
+                      if (!mounted) return;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CommerceChatScreen(
+                            conversationId: conversationId,
+                            title: tr('commerce_chat'),
+                          ),
+                        ),
+                      );
+                    } catch (e) {
+                      if (mounted) showMsg(context, proErrMsg(e), error: true);
+                    }
+                  },
+            icon: const Icon(Icons.chat_outlined),
+            label: Text(tr('commerce_chat')),
+          ),
+          if (_supportCase != null) ...[
+            const Divider(height: 32),
+            Text(
+                '${tr('support_case')} ${_supportCase!['number']} · ${tr('support_status_${_supportCase!['status']}')}',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(
+                '${_supportCase!['reason']} · ${_supportCase!['description']}'),
+            if ((_supportCase!['merchant_response'] as String?) != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                    '${tr('support_response')}: ${_supportCase!['merchant_response']}'),
+              ),
+            if (widget.merchant &&
+                const ['open', 'merchant_replied']
+                    .contains(_supportCase!['status'])) ...[
+              const SizedBox(height: 8),
+              for (final action in ['reply', 'resolve', 'decline'])
+                TextButton(
+                  onPressed: _busy ? null : () => _supportAction(action),
+                  child: Text(tr('support_action_$action')),
+                ),
+            ],
+          ],
+          if (!widget.merchant &&
+              !const ['cancelled', 'rejected'].contains(status) &&
+              (_supportCase == null ||
+                  const ['resolved', 'declined']
+                      .contains(_supportCase!['status']))) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : () => _createSupportCase('problem'),
+              icon: const Icon(Icons.support_agent_outlined),
+              label: Text(tr('order_problem')),
+            ),
+            if (status == 'completed')
+              OutlinedButton.icon(
+                onPressed: _busy ? null : () => _createSupportCase('return'),
+                icon: const Icon(Icons.assignment_return_outlined),
+                label: Text(tr('return_request')),
+              ),
+          ],
+          if (status == 'completed' && (_order['points_earned'] as num) > 0)
+            Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                    '${tr('loyalty_earned')}: ${_order['points_earned']}',
+                    style: const TextStyle(
+                        color: AppColors.green, fontWeight: FontWeight.w800))),
+          if (!widget.merchant && status == 'completed') ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CommerceCheckoutScreen(
+                            commerceId: _order['commerce_id'] as String,
+                            initialItems: _items,
+                          ),
+                        ),
+                      ),
+              icon: const Icon(Icons.replay_rounded),
+              label: Text(tr('reorder')),
+            ),
+          ],
+          if (status == 'completed' && !widget.merchant) ...[
+            const SizedBox(height: 20),
+            Text(tr('verified_review_hint'),
+                style: const TextStyle(color: AppColors.textSecondary)),
+            if (_order['has_shop_review'] != true)
+              OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => _rateOrderTarget(
+                          null, _order['seller_name'] as String),
+                  icon: const Icon(Icons.storefront_outlined),
+                  label: Text(tr('rate_shop'))),
+            for (final item in _items)
+              if (!List<String>.from(
+                      _order['reviewed_product_ids'] as List? ?? const [])
+                  .contains(item['product_id'] as String))
+                OutlinedButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => _rateOrderTarget(item['product_id'] as String,
+                            item['title'] as String),
+                    icon: const Icon(Icons.star_outline_rounded),
+                    label: Text('${tr('rate_product')}: ${item['title']}')),
+          ],
+          if (actions.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            for (final action in actions)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: AppButton(
+                    label: tr('order_action_$action'),
+                    icon: action == 'reject' || action == 'cancel'
+                        ? Icons.close_rounded
+                        : Icons.check_rounded,
+                    secondary: action == 'reject' || action == 'cancel',
+                    loading: _busy,
+                    onPressed: () => _startAction(action)),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class CommerceReviewsScreen extends StatefulWidget {
+  const CommerceReviewsScreen({super.key});
+
+  @override
+  State<CommerceReviewsScreen> createState() => _CommerceReviewsScreenState();
+}
+
+class _CommerceReviewsScreenState extends State<CommerceReviewsScreen> {
+  List<Map<String, dynamic>>? _reviews;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final result = await supabase.rpc('commerce_merchant_insights');
+      if (mounted) {
+        setState(() {
+          final data = Map<String, dynamic>.from(result as Map);
+          _reviews = List<Map<String, dynamic>>.from(
+              data['latest_reviews'] as List? ?? const []);
+          _failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(tr('commerce_reviews'))),
+        body: _failed
+            ? Center(
+                child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
+            : _reviews == null
+                ? const Center(child: CircularProgressIndicator())
+                : _reviews!.isEmpty
+                    ? Center(child: Text(tr('insights_no_reviews')))
+                    : RefreshIndicator(
+                        onRefresh: _load,
+                        child: ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: [
+                            for (final review in _reviews!)
+                              Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(children: [
+                                          const Icon(Icons.star_rounded,
+                                              color: AppColors.gold),
+                                          Text('${review['rating']}/5',
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.w800)),
+                                          const Spacer(),
+                                          Text(tr('verified_purchase'),
+                                              style: const TextStyle(
+                                                  color: AppColors.green,
+                                                  fontSize: 12)),
+                                        ]),
+                                        if (review['product_name'] != null)
+                                          Text(
+                                              '${tr('rate_product')}: ${review['product_name']}',
+                                              style: const TextStyle(
+                                                  color:
+                                                      AppColors.textSecondary)),
+                                        if (((review['comment'] as String?) ??
+                                                '')
+                                            .isNotEmpty)
+                                          Padding(
+                                              padding:
+                                                  const EdgeInsets.only(top: 8),
+                                              child: Text(
+                                                  review['comment'] as String)),
+                                        Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 6),
+                                            child: Text(
+                                                _orderDate(
+                                                    review['created_at']),
+                                                style: const TextStyle(
+                                                    color:
+                                                        AppColors.textSecondary,
+                                                    fontSize: 12))),
+                                      ]),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+      );
+}
+
+class CommerceChatScreen extends StatefulWidget {
+  final String conversationId;
+  final String title;
+  const CommerceChatScreen(
+      {super.key, required this.conversationId, required this.title});
+
+  @override
+  State<CommerceChatScreen> createState() => _CommerceChatScreenState();
+}
+
+class _CommerceChatScreenState extends State<CommerceChatScreen> {
+  final _controller = TextEditingController();
+  List<Map<String, dynamic>> _messages = [];
+  bool _loading = true;
+  bool _sending = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final messages = await ChatRepo.commerceMessages(widget.conversationId);
+      if (!mounted) return;
+      setState(() {
+        _messages = messages;
+        _loading = false;
+        _failed = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _send() async {
+    final body = _controller.text.trim();
+    if (body.isEmpty) return;
+    setState(() => _sending = true);
+    try {
+      await ChatRepo.sendCommerce(widget.conversationId, body);
+      _controller.clear();
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = supabase.auth.currentUser?.id;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: Column(children: [
+        Expanded(
+          child: _failed
+              ? Center(
+                  child:
+                      FilledButton(onPressed: _load, child: Text(tr('retry'))),
+                )
+              : _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _messages.isEmpty
+                      ? Center(child: Text(tr('commerce_chat_hint')))
+                      : RefreshIndicator(
+                          onRefresh: _load,
+                          child: ListView(
+                            padding: const EdgeInsets.all(12),
+                            children: [
+                              for (final message in _messages)
+                                Align(
+                                  alignment: message['sender_id'] == uid
+                                      ? AlignmentDirectional.centerEnd
+                                      : AlignmentDirectional.centerStart,
+                                  child: Container(
+                                    margin:
+                                        const EdgeInsets.symmetric(vertical: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 9),
+                                    constraints: BoxConstraints(
+                                        maxWidth:
+                                            MediaQuery.sizeOf(context).width *
+                                                0.78),
+                                    decoration: BoxDecoration(
+                                      color: message['sender_id'] == uid
+                                          ? AppColors.primary
+                                          : AppColors.surface,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border:
+                                          Border.all(color: AppColors.border),
+                                    ),
+                                    child: Text(
+                                      message['body'] as String? ?? '',
+                                      style: TextStyle(
+                                        color: message['sender_id'] == uid
+                                            ? Colors.white
+                                            : AppColors.text,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+        ),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: Row(children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  maxLength: 2000,
+                  decoration: InputDecoration(
+                    hintText: tr('message'),
+                    counterText: '',
+                  ),
+                  onSubmitted: (_) => _send(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                onPressed: _sending ? null : _send,
+                icon: _sending
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.send),
+              ),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class CommercePointsHistoryScreen extends StatefulWidget {
+  final String commerceId;
+  const CommercePointsHistoryScreen({super.key, required this.commerceId});
+
+  @override
+  State<CommercePointsHistoryScreen> createState() =>
+      _CommercePointsHistoryScreenState();
+}
+
+class _CommercePointsHistoryScreenState
+    extends State<CommercePointsHistoryScreen> {
+  List<Map<String, dynamic>>? _entries;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final result = await supabase.rpc('my_commerce_points_ledger',
+          params: {'p_commerce': widget.commerceId});
+      if (mounted) {
+        setState(() {
+          _entries = List<Map<String, dynamic>>.from(result as List);
+          _failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(tr('loyalty_history'))),
+        body: _failed
+            ? Center(
+                child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
+            : _entries == null
+                ? const Center(child: CircularProgressIndicator())
+                : _entries!.isEmpty
+                    ? Center(child: Text(tr('loyalty_no_history')))
+                    : RefreshIndicator(
+                        onRefresh: _load,
+                        child: ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: [
+                            for (final entry in _entries!)
+                              Card(
+                                child: ListTile(
+                                  leading: Icon(
+                                      (entry['points_delta'] as num) > 0
+                                          ? Icons.add_circle_outline
+                                          : Icons.remove_circle_outline,
+                                      color: (entry['points_delta'] as num) > 0
+                                          ? AppColors.green
+                                          : AppColors.primary),
+                                  title: Text(
+                                      '${tr('loyalty_event_${entry['event']}')} · ${entry['points_delta']}'),
+                                  subtitle: Text(
+                                      '${entry['order_number']} · ${_orderDate(entry['created_at'])}'),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+      );
+}
+
+class CommerceInsightsScreen extends StatefulWidget {
+  const CommerceInsightsScreen({super.key});
+
+  @override
+  State<CommerceInsightsScreen> createState() => _CommerceInsightsScreenState();
+}
+
+class _CommerceInsightsScreenState extends State<CommerceInsightsScreen> {
+  Map<String, dynamic>? _data;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final result = await supabase.rpc('commerce_merchant_insights');
+      if (mounted) {
+        setState(() {
+          _data = Map<String, dynamic>.from(result as Map);
+          _failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Widget _metric(String label, String value, IconData icon) => Card(
+        child: ListTile(
+          leading: Icon(icon, color: AppColors.primary),
+          title: Text(value,
+              style:
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          subtitle: Text(label),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final data = _data;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(tr('commerce_insights')),
+        actions: [
+          IconButton(
+              tooltip: tr('commerce_reviews'),
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const CommerceReviewsScreen())),
+              icon: const Icon(Icons.star_outline_rounded)),
+        ],
+      ),
+      body: _failed
+          ? Center(
+              child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
+          : data == null
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      _metric(tr('insights_sales_today'),
+                          _orderMoney(data['today_sales'] as num), Icons.today),
+                      _metric(
+                          tr('insights_sales_month'),
+                          _orderMoney(data['month_sales'] as num),
+                          Icons.calendar_month_outlined),
+                      _metric(
+                          tr('insights_orders_completed'),
+                          '${data['completed_orders']}',
+                          Icons.check_circle_outline),
+                      _metric(
+                          tr('insights_orders_open'),
+                          '${data['pending_orders']}',
+                          Icons.pending_actions_outlined),
+                      if ((data['shop_review_count'] as num) > 0)
+                        _metric(
+                            tr('insights_shop_rating'),
+                            '${data['shop_rating']} (${data['shop_review_count']})',
+                            Icons.star_outline_rounded),
+                      const SizedBox(height: 12),
+                      Text(tr('insights_popular_products'),
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800)),
+                      for (final item in List<Map<String, dynamic>>.from(
+                          data['popular_products'] as List))
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                              '${item['title']}${item['variant_name'] == null ? '' : ' · ${item['variant_name']}'}'),
+                          subtitle: Text(
+                              '${item['quantity']} ${tr('invoice_quantity')}'),
+                          trailing: Text(_orderMoney(item['sales'] as num)),
+                        ),
+                      if ((data['popular_products'] as List).isEmpty)
+                        Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(tr('insights_no_data'))),
+                      const Divider(height: 28),
+                      Text(tr('insights_low_stock'),
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800)),
+                      for (final item in List<Map<String, dynamic>>.from(
+                          data['low_stock'] as List))
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.warning_amber_rounded,
+                              color: AppColors.error),
+                          title: Text(
+                              '${item['title']}${item['variant_name'] == null ? '' : ' · ${item['variant_name']}'}'),
+                          subtitle:
+                              Text('${tr('product_stock')}: ${item['stock']}'),
+                        ),
+                      if ((data['low_stock'] as List).isEmpty)
+                        Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(tr('insights_stock_ok'))),
+                    ],
+                  ),
+                ),
+    );
+  }
+}
+
+class CommerceDeliverySettingsScreen extends StatefulWidget {
+  const CommerceDeliverySettingsScreen({super.key});
+  @override
+  State<CommerceDeliverySettingsScreen> createState() =>
+      _CommerceDeliverySettingsScreenState();
+}
+
+class _CommerceDeliverySettingsScreenState
+    extends State<CommerceDeliverySettingsScreen> {
+  final _zones = TextEditingController();
+  final _fee = TextEditingController(text: '0');
+  final _minimum = TextEditingController(text: '0');
+  final _coupons = <Map<String, dynamic>>[];
+  bool _enabled = false;
+  bool _loading = true;
+  bool _saving = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _zones.dispose();
+    _fee.dispose();
+    _minimum.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final results = await Future.wait<dynamic>([
+        supabase.from('commerce_delivery_settings').select().maybeSingle(),
+        supabase
+            .from('commerce_coupons')
+            .select()
+            .order('created_at', ascending: false),
+      ]);
+      final settings = results[0] as Map?;
+      if (!mounted) return;
+      setState(() {
+        if (settings != null) {
+          _enabled = settings['enabled'] == true;
+          _zones.text =
+              List<String>.from(settings['zones'] as List? ?? const [])
+                  .join('\n');
+          _fee.text = (settings['delivery_fee'] as num).toString();
+          _minimum.text = (settings['minimum_order'] as num).toString();
+        }
+        _coupons
+          ..clear()
+          ..addAll(List<Map<String, dynamic>>.from(results[1] as List));
+        _loading = false;
+        _failed = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  num? _amount(String input) => num.tryParse(input.trim().replaceAll(',', '.'));
+
+  Future<void> _saveDelivery() async {
+    final fee = _amount(_fee.text);
+    final min = _amount(_minimum.text);
+    if (fee == null || min == null || fee < 0 || min < 0) {
+      showMsg(context, tr('invalid_price'), error: true);
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await supabase.rpc('set_commerce_delivery_settings', params: {
+        'p_enabled': _enabled,
+        'p_delivery_fee': fee,
+        'p_minimum_order': min,
+        'p_zones': _zones.text
+            .split(RegExp(r'[\n,;]'))
+            .map((zone) => zone.trim())
+            .where((zone) => zone.isNotEmpty)
+            .toList(),
+      });
+      if (mounted) showMsg(context, tr('saved'));
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _editCoupon([Map<String, dynamic>? coupon]) async {
+    final code = TextEditingController(text: coupon?['code'] as String? ?? '');
+    final value = TextEditingController(
+        text: coupon?['discount_value']?.toString() ?? '');
+    final minimum = TextEditingController(
+        text: coupon?['minimum_subtotal']?.toString() ?? '0');
+    final maxUses =
+        TextEditingController(text: coupon?['max_uses']?.toString() ?? '');
+    var type = coupon?['discount_type'] as String? ?? 'percent';
+    var expiry = DateTime.tryParse(coupon?['ends_at'] as String? ?? '') ??
+        DateTime.now().add(const Duration(days: 30));
+    var active = coupon?['is_active'] != false;
+    final key = GlobalKey<FormState>();
+    final data = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+                title:
+                    Text(coupon == null ? tr('coupon_add') : tr('coupon_edit')),
+                content: SingleChildScrollView(
+                    child: Form(
+                        key: key,
+                        child:
+                            Column(mainAxisSize: MainAxisSize.min, children: [
+                          TextFormField(
+                            controller: code,
+                            textCapitalization: TextCapitalization.characters,
+                            decoration:
+                                InputDecoration(labelText: tr('coupon_code')),
+                            validator: (v) => (v == null || v.trim().length < 3)
+                                ? tr('required')
+                                : null,
+                          ),
+                          DropdownButtonFormField<String>(
+                            initialValue: type,
+                            decoration: InputDecoration(
+                                labelText: tr('coupon_discount_type')),
+                            items: [
+                              DropdownMenuItem(
+                                  value: 'percent',
+                                  child: Text(tr('coupon_percent'))),
+                              DropdownMenuItem(
+                                  value: 'fixed',
+                                  child: Text(tr('coupon_fixed'))),
+                            ],
+                            onChanged: (v) {
+                              if (v != null) setDialogState(() => type = v);
+                            },
+                          ),
+                          TextFormField(
+                            controller: value,
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            decoration: InputDecoration(
+                                labelText: tr('coupon_discount_value')),
+                            validator: (v) => _amount(v ?? '') == null ||
+                                    _amount(v ?? '')! <= 0
+                                ? tr('invalid_price')
+                                : null,
+                          ),
+                          TextFormField(
+                            controller: minimum,
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            decoration: InputDecoration(
+                                labelText: tr('coupon_minimum')),
+                            validator: (v) => _amount(v ?? '') == null ||
+                                    _amount(v ?? '')! < 0
+                                ? tr('invalid_price')
+                                : null,
+                          ),
+                          TextFormField(
+                            controller: maxUses,
+                            keyboardType: TextInputType.number,
+                            decoration:
+                                InputDecoration(labelText: tr('coupon_limit')),
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) return null;
+                              return int.tryParse(v) == null || int.parse(v) < 1
+                                  ? tr('invalid_stock')
+                                  : null;
+                            },
+                          ),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(tr('coupon_active')),
+                            value: active,
+                            onChanged: (v) => setDialogState(() => active = v),
+                          ),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(tr('coupon_expiry')),
+                            subtitle: Text(
+                                '${expiry.day.toString().padLeft(2, '0')}/${expiry.month.toString().padLeft(2, '0')}/${expiry.year}'),
+                            trailing: const Icon(Icons.calendar_today_outlined),
+                            onTap: () async {
+                              final today = DateTime.now();
+                              final picked = await showDatePicker(
+                                  context: ctx,
+                                  firstDate: today,
+                                  lastDate:
+                                      today.add(const Duration(days: 730)),
+                                  initialDate:
+                                      expiry.isBefore(today) ? today : expiry);
+                              if (picked != null) {
+                                setDialogState(() => expiry = DateTime(
+                                    picked.year,
+                                    picked.month,
+                                    picked.day,
+                                    23,
+                                    59));
+                              }
+                            },
+                          ),
+                        ]))),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text(tr('cancel'))),
+                  FilledButton(
+                      onPressed: () {
+                        if (!key.currentState!.validate()) return;
+                        Navigator.pop(ctx, {
+                          'code': code.text.trim().toUpperCase(),
+                          'type': type,
+                          'value': _amount(value.text),
+                          'minimum': _amount(minimum.text),
+                          'max': maxUses.text.trim().isEmpty
+                              ? null
+                              : int.parse(maxUses.text),
+                          'expiry': expiry.toUtc().toIso8601String(),
+                          'active': active,
+                        });
+                      },
+                      child: Text(tr('save'))),
+                ],
+              )),
+    );
+    code.dispose();
+    value.dispose();
+    minimum.dispose();
+    maxUses.dispose();
+    if (data == null) return;
+    setState(() => _saving = true);
+    try {
+      await supabase.rpc('save_commerce_coupon', params: {
+        'p_id': coupon?['id'],
+        'p_code': data['code'],
+        'p_discount_type': data['type'],
+        'p_discount_value': data['value'],
+        'p_minimum_subtotal': data['minimum'],
+        'p_max_uses': data['max'],
+        'p_ends_at': data['expiry'],
+        'p_is_active': data['active'],
+      });
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return Scaffold(
+          appBar: AppBar(title: Text(tr('delivery_settings'))),
+          body: const Center(child: CircularProgressIndicator()));
+    }
+    if (_failed) {
+      return Scaffold(
+          appBar: AppBar(title: Text(tr('delivery_settings'))),
+          body: Center(
+              child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('delivery_settings'))),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(tr('delivery_enable')),
+              value: _enabled,
+              onChanged: (value) => setState(() => _enabled = value)),
+          TextField(
+              controller: _zones,
+              minLines: 2,
+              maxLines: 6,
+              decoration: InputDecoration(
+                  labelText: tr('delivery_zones'),
+                  helperText: tr('delivery_zones_hint'))),
+          const SizedBox(height: 8),
+          TextField(
+              controller: _fee,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: tr('delivery_fee'))),
+          const SizedBox(height: 8),
+          TextField(
+              controller: _minimum,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: tr('delivery_minimum'))),
+          const SizedBox(height: 12),
+          AppButton(
+              label: tr('save'),
+              icon: Icons.save_outlined,
+              loading: _saving,
+              onPressed: _saveDelivery),
+          const Divider(height: 36),
+          Row(children: [
+            Expanded(
+                child: Text(tr('coupons_title'),
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w900))),
+            IconButton(
+                onPressed: _saving ? null : () => _editCoupon(),
+                icon: const Icon(Icons.add_circle_outline),
+                tooltip: tr('coupon_add')),
+          ]),
+          Text(tr('existing_promos_hint'),
+              style: const TextStyle(color: AppColors.textSecondary)),
+          const SizedBox(height: 8),
+          if (_coupons.isEmpty)
+            Text(tr('coupon_none'),
+                style: const TextStyle(color: AppColors.textSecondary)),
+          for (final coupon in _coupons)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.local_offer_outlined,
+                    color: AppColors.primary),
+                title: Text(coupon['code'] as String),
+                subtitle: Text(
+                    '${coupon['discount_type'] == 'percent' ? '${coupon['discount_value']}%' : _orderMoney(coupon['discount_value'] as num)} · ${coupon['uses']}/${coupon['max_uses'] ?? '∞'} ${tr('coupon_uses')}'),
+                trailing: Icon(
+                    coupon['is_active'] == true
+                        ? Icons.check_circle_outline
+                        : Icons.pause_circle_outline,
+                    color: coupon['is_active'] == true
+                        ? AppColors.green
+                        : AppColors.textSecondary),
+                onTap: _saving ? null : () => _editCoupon(coupon),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

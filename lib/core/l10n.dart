@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Langue de l'application : arabe (RTL) ou français (LTR). Le choix est mémorisé.
+/// Langue de l'application : arabe (RTL), français ou anglais (LTR). Le choix est mémorisé.
 class L10n extends ChangeNotifier {
   L10n._();
   static final L10n i = L10n._();
@@ -12,7 +12,7 @@ class L10n extends ChangeNotifier {
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     final code = p.getString('lang');
-    if (code == 'ar' || code == 'fr') {
+    if (code == 'ar' || code == 'fr' || code == 'en') {
       locale = Locale(code!);
       hasChosen = true;
     }
@@ -37,7 +37,10 @@ String tr(String key) => L10n.i.t(key);
 
 // clé: [français, arabe]
 const Map<String, List<String>> _s = {
-  'welcome_title': ['Les pros et les commerces de votre quartier, au même endroit.', 'المهنيون ومحلات حومتك، في مكان واحد.'],
+  'welcome_title': [
+    'Les pros et les commerces de votre quartier, au même endroit.',
+    'المهنيون ومحلات حومتك، في مكان واحد.'
+  ],
   'welcome_sub': ['Partout en Tunisie.', 'في كامل تونس.'],
   'login': ['Connexion', 'تسجيل الدخول'],
   'register': ['Créer un compte', 'إنشاء حساب'],
@@ -47,8 +50,80 @@ const Map<String, List<String>> _s = {
   'last_name': ['Nom', 'اللقب'],
   'phone': ['Téléphone (ex. 22 123 456)', 'الهاتف (مثال: 22 123 456)'],
   'i_am_pro': ['Je suis un professionnel', 'أنا مهني'],
-  'accept_terms': ["J'accepte les conditions d'utilisation", 'أوافق على شروط الاستخدام'],
-  'accept_terms_error': ['Veuillez accepter les conditions.', 'يرجى قبول الشروط.'],
+  'accept_terms': [
+    "J'accepte les conditions d'utilisation",
+    'أوافق على شروط الاستخدام'
+  ],
+  'accept_terms_error': [
+    'Veuillez accepter les conditions.',
+    'يرجى قبول الشروط.'
+  ],
+  'terms_read': ['Lire les conditions d’utilisation', 'قراءة شروط الاستخدام'],
+  'terms_title': ['Conditions d’utilisation', 'شروط الاستخدام'],
+  'terms_version': ['Version', 'الإصدار'],
+  'terms_draft_notice': [
+    'Projet de conditions : à faire vérifier avant publication.',
+    'مسودة شروط: يجب مراجعتها قبل النشر.'
+  ],
+  'sort_results': ['Trier les résultats', 'ترتيب النتائج'],
+  'sort_recommended': ['Recommandés', 'مقترح'],
+  'sort_rating': ['Meilleure note', 'الأعلى تقييما'],
+  'sort_price_low': ['Prix croissant', 'السعر تصاعديا'],
+  'sort_price_high': ['Prix décroissant', 'السعر تنازليا'],
+  'sort_distance': ['Plus proches', 'الأقرب'],
+  'sort_open_now': ['Ouverts maintenant', 'مفتوح الآن'],
+  'delivery_available_only': [
+    'Boutiques avec livraison uniquement',
+    'المتاجر التي توفر التوصيل فقط'
+  ],
+  'merchant_verified': ['Commerce vérifié', 'متجر موثوق'],
+  'average_response': ['Temps de réponse moyen', 'متوسط وقت الرد'],
+  'delivery_available': ['Livraison disponible', 'التوصيل متاح'],
+  'returns_policy': ['Politique de retour', 'سياسة الإرجاع'],
+  'delivery_policy': ['Politique de livraison', 'سياسة التوصيل'],
+  'cancellation_policy': ['Politique d’annulation', 'سياسة الإلغاء'],
+  'merchant_policies': ['Mes politiques', 'سياساتي'],
+  'merchant_policies_hint': [
+    'Décrivez clairement vos conditions de retour, de livraison et d’annulation. Elles seront visibles sur votre boutique.',
+    'وضّح شروط الإرجاع والتوصيل والإلغاء. ستظهر هذه المعلومات في متجرك.'
+  ],
+  'order_problem': ['Signaler un problème', 'الإبلاغ عن مشكلة'],
+  'return_request': ['Demander un retour', 'طلب إرجاع'],
+  'support_reason': ['Motif', 'السبب'],
+  'support_description': ['Décrivez la situation', 'صف المشكلة'],
+  'support_offline_notice': [
+    'La demande sera examinée par le commerçant. Aucun remboursement automatique n’est effectué.',
+    'سيراجع التاجر الطلب. لا يتم تنفيذ أي استرداد تلقائي.'
+  ],
+  'support_fields_invalid': [
+    'Le motif doit contenir 3 caractères et la description 5 caractères minimum.',
+    'يجب أن يتكون السبب من 3 أحرف والوصف من 5 أحرف على الأقل.'
+  ],
+  'support_request_sent': ['Demande envoyée.', 'تم إرسال الطلب.'],
+  'support_merchant_response': ['Répondre à la demande', 'الرد على الطلب'],
+  'support_response': ['Réponse du commerçant', 'رد التاجر'],
+  'support_response_invalid': [
+    'La réponse doit contenir au moins 5 caractères.',
+    'يجب أن يتكون الرد من 5 أحرف على الأقل.'
+  ],
+  'support_case': ['Demande', 'الطلب'],
+  'support_status_open': ['Ouverte', 'مفتوحة'],
+  'support_status_merchant_replied': ['Réponse reçue', 'تم الرد'],
+  'support_status_resolved': ['Résolue', 'تم الحل'],
+  'support_status_declined': ['Refusée', 'مرفوضة'],
+  'support_action_reply': ['Répondre', 'الرد'],
+  'support_action_resolve': ['Marquer comme résolue', 'تحديد كمحلولة'],
+  'support_action_decline': ['Refuser et clôturer', 'رفض وإغلاق'],
+  'save_shopping_list': ['Enregistrer la liste', 'حفظ القائمة'],
+  'load_shopping_list': ['Charger une liste', 'تحميل قائمة'],
+  'saved_shopping_lists': ['Mes listes enregistrées', 'قوائمي المحفوظة'],
+  'shopping_list_name': ['Nom de la liste', 'اسم القائمة'],
+  'shopping_list_saved': ['Liste enregistrée.', 'تم حفظ القائمة.'],
+  'shopping_list_loaded': ['Liste chargée.', 'تم تحميل القائمة.'],
+  'no_saved_lists': ['Aucune liste enregistrée.', 'لا توجد قوائم محفوظة.'],
+  'shopping_list_products': ['produits', 'منتجات'],
+  'reorder': ['Commander à nouveau', 'إعادة الطلب'],
+  'products': ['produits', 'منتجات'],
   'forgot': ['Mot de passe oublié ?', 'نسيت كلمة المرور؟'],
   'send_code': ['Envoyer le code', 'إرسال الرمز'],
   'code': ['Code reçu par e-mail', 'الرمز المستلم عبر البريد'],
@@ -66,22 +141,33 @@ const Map<String, List<String>> _s = {
   'save': ['Enregistrer', 'حفظ'],
   'saved': ['Enregistré', 'تم الحفظ'],
   'logout': ['Se déconnecter', 'تسجيل الخروج'],
-  'language': ['Langue', 'اللغة'],
   'required': ['Champ obligatoire', 'حقل إجباري'],
   'invalid_email': ['E-mail invalide', 'بريد غير صالح'],
   'invalid_phone': ['Numéro tunisien invalide', 'رقم تونسي غير صالح'],
   'pwd_short': ['8 caractères minimum', '8 أحرف على الأقل'],
-  'error_generic': ['Une erreur est survenue. Réessayez.', 'حدث خطأ، حاول مرة أخرى.'],
+  'error_generic': [
+    'Une erreur est survenue. Réessayez.',
+    'حدث خطأ، حاول مرة أخرى.'
+  ],
   'hello': ['Bonjour', 'مرحبا'],
   'role_client': ['Client', 'حريف'],
   'role_pro': ['Professionnel', 'مهني'],
-  'soon_client': ['La recherche de services arrive avec le module M04.', 'البحث عن الخدمات قادم مع الوحدة M04.'],
-  'soon_pro': ['Votre espace professionnel arrive avec le module M10.', 'فضاؤك المهني قادم مع الوحدة M10.'],
+  'soon_client': [
+    'La recherche de services arrive avec le module M04.',
+    'البحث عن الخدمات قادم مع الوحدة M04.'
+  ],
+  'soon_pro': [
+    'Votre espace professionnel arrive avec le module M10.',
+    'فضاؤك المهني قادم مع الوحدة M10.'
+  ],
   'retry': ['Réessayer', 'إعادة المحاولة'],
   'categories': ['Catégories', 'الفئات'],
   'search_category': ['Rechercher un service…', 'ابحث عن خدمة…'],
   'subcategories': ['Services proposés', 'الخدمات المتوفرة'],
-  'pros_soon': ['Les professionnels de cette catégorie arrivent avec le module M04.', 'مهنيّو هذه الفئة قادمون مع الوحدة M04.'],
+  'pros_soon': [
+    'Les professionnels de cette catégorie arrivent avec le module M04.',
+    'مهنيّو هذه الفئة قادمون مع الوحدة M04.'
+  ],
   'no_results': ['Aucun résultat', 'لا توجد نتائج'],
   'my_addresses': ['Mes adresses', 'عناويني'],
   'add_address': ['Ajouter une adresse', 'إضافة عنوان'],
@@ -96,7 +182,10 @@ const Map<String, List<String>> _s = {
   'all_delegations': ['Toutes les délégations', 'كل المعتمديات'],
   'locality': ['Localité', 'المنطقة'],
   'street': ['Rue', 'الشارع'],
-  'complement': ['Complément (bâtiment, étage…)', 'تفاصيل إضافية (عمارة، طابق…)'],
+  'complement': [
+    'Complément (bâtiment, étage…)',
+    'تفاصيل إضافية (عمارة، طابق…)'
+  ],
   'instructions': ['Instructions d\'accès', 'تعليمات الوصول'],
   'default_address': ['Adresse par défaut', 'العنوان الافتراضي'],
   'default_badge': ['Par défaut', 'افتراضي'],
@@ -110,12 +199,27 @@ const Map<String, List<String>> _s = {
   'status_approved': ['Approuvé', 'مقبول'],
   'status_rejected': ['Refusé', 'مرفوض'],
   'status_suspended': ['Suspendu', 'معلّق'],
-  'status_msg_draft': ['Complétez votre dossier puis soumettez-le pour vérification.', 'أكمل ملفك ثم أرسله للمراجعة.'],
-  'status_msg_pending': ['Votre dossier est en cours de vérification.', 'ملفك قيد المراجعة.'],
-  'status_msg_correction_requested': ['Des corrections sont demandées. Modifiez votre dossier puis soumettez-le à nouveau.', 'مطلوب تصحيحات. عدّل ملفك ثم أعد إرساله.'],
-  'status_msg_approved': ['Votre profil est approuvé. La gestion de vos services arrive avec la prochaine mise à jour.', 'تمت الموافقة على ملفك. إدارة خدماتك قادمة في التحديث القادم.'],
+  'status_msg_draft': [
+    'Complétez votre dossier puis soumettez-le pour vérification.',
+    'أكمل ملفك ثم أرسله للمراجعة.'
+  ],
+  'status_msg_pending': [
+    'Votre dossier est en cours de vérification.',
+    'ملفك قيد المراجعة.'
+  ],
+  'status_msg_correction_requested': [
+    'Des corrections sont demandées. Modifiez votre dossier puis soumettez-le à nouveau.',
+    'مطلوب تصحيحات. عدّل ملفك ثم أعد إرساله.'
+  ],
+  'status_msg_approved': [
+    'Votre profil est approuvé. La gestion de vos services arrive avec la prochaine mise à jour.',
+    'تمت الموافقة على ملفك. إدارة خدماتك قادمة في التحديث القادم.'
+  ],
   'status_msg_rejected': ['Votre dossier a été refusé.', 'تم رفض ملفك.'],
-  'status_msg_suspended': ['Votre compte professionnel est suspendu.', 'حسابك المهني معلّق.'],
+  'status_msg_suspended': [
+    'Votre compte professionnel est suspendu.',
+    'حسابك المهني معلّق.'
+  ],
   'review_note': ["Message de l'équipe", 'رسالة الفريق'],
   'complete_file': ['Compléter mon dossier', 'إكمال ملفي'],
   'open_file': ['Voir mon dossier', 'عرض ملفي'],
@@ -140,36 +244,403 @@ const Map<String, List<String>> _s = {
   'doc_sent': ['Envoyé', 'تم الإرسال'],
   'doc_accepted': ['Accepté', 'مقبول'],
   'doc_rejected': ['Refusé : à remplacer', 'مرفوض: يجب استبداله'],
-  'file_too_big': ['Fichier trop lourd (10 Mo maximum).', 'الملف كبير جدا (10 ميغابايت كحد أقصى).'],
-  'file_type': ['Formats acceptés : JPG, PNG, PDF.', 'الصيغ المقبولة: JPG وPNG وPDF.'],
+  'file_too_big': [
+    'Fichier trop lourd (10 Mo maximum).',
+    'الملف كبير جدا (10 ميغابايت كحد أقصى).'
+  ],
+  'file_type': [
+    'Formats acceptés : JPG, PNG, PDF.',
+    'الصيغ المقبولة: JPG وPNG وPDF.'
+  ],
   'save_draft': ['Enregistrer le brouillon', 'حفظ المسودة'],
   'submit_file': ['Soumettre mon dossier', 'إرسال ملفي'],
-  'submit_confirm': ['Soumettre le dossier pour vérification ? Vous ne pourrez plus le modifier pendant la vérification.', 'إرسال الملف للمراجعة؟ لن تتمكن من تعديله أثناء المراجعة.'],
+  'submit_confirm': [
+    'Soumettre le dossier pour vérification ? Vous ne pourrez plus le modifier pendant la vérification.',
+    'إرسال الملف للمراجعة؟ لن تتمكن من تعديله أثناء المراجعة.'
+  ],
   'missing_title': ['Il manque :', 'ينقص:'],
   'submitted': ['Dossier soumis.', 'تم إرسال الملف.'],
   'activity': ['Mon activité', 'نشاطي'],
-  'activity_after_approval': ["Cette section sera disponible après l'approbation de votre dossier.", 'سيتوفر هذا القسم بعد الموافقة على ملفك.'],
+  'activity_after_approval': [
+    "Cette section sera disponible après l'approbation de votre dossier.",
+    'سيتوفر هذا القسم بعد الموافقة على ملفك.'
+  ],
   'services': ['Mes services', 'خدماتي'],
   'add_service': ['Ajouter un service', 'إضافة خدمة'],
   'edit_service': ['Modifier le service', 'تعديل الخدمة'],
   'no_services': ['Aucun service pour le moment.', 'لا توجد خدمات بعد.'],
   'service_title': ['Titre du service', 'عنوان الخدمة'],
   'service_category': ['Catégorie', 'الفئة'],
-  'service_subcategory': ['Sous-catégorie (facultatif)', 'الفئة الفرعية (اختياري)'],
+  'service_subcategory': [
+    'Sous-catégorie (facultatif)',
+    'الفئة الفرعية (اختياري)'
+  ],
   'price_type': ['Type de tarif', 'نوع التسعير'],
   'price_fixed': ['Prix fixe', 'سعر ثابت'],
   'price_from': ['À partir de', 'ابتداء من'],
   'price_hourly': ['Par heure', 'بالساعة'],
   'price_quote': ['Sur devis', 'حسب عرض السعر'],
   'price_tnd': ['Prix (TND)', 'السعر (دينار)'],
-  'travel_fee': ['Frais de déplacement (TND, facultatif)', 'معلوم التنقل (دينار، اختياري)'],
-  'conditions': ['Conditions et frais supplémentaires', 'الشروط والمصاريف الإضافية'],
+  'travel_fee': [
+    'Frais de déplacement (TND, facultatif)',
+    'معلوم التنقل (دينار، اختياري)'
+  ],
+  'conditions': [
+    'Conditions et frais supplémentaires',
+    'الشروط والمصاريف الإضافية'
+  ],
   'service_active': ['Service actif', 'الخدمة نشطة'],
   'inactive': ['Inactif', 'غير نشط'],
   'invalid_price': ['Prix invalide', 'سعر غير صالح'],
-  'need_category': ["Choisissez d'abord vos catégories dans votre dossier.", 'اختر فئاتك أولا في ملفك.'],
+  'need_category': [
+    "Choisissez d'abord vos catégories dans votre dossier.",
+    'اختر فئاتك أولا في ملفك.'
+  ],
   'max_services': ['Maximum 20 services actifs.', '20 خدمة نشطة كحد أقصى.'],
   'tnd': ['TND', 'د.ت'],
+  'products_title': ['Produits', 'المنتجات'],
+  'product_add': ['Ajouter un produit', 'إضافة منتج'],
+  'product_edit': ['Modifier le produit', 'تعديل المنتج'],
+  'product_name': ['Nom du produit', 'اسم المنتج'],
+  'product_description': ['Description', 'الوصف'],
+  'product_price': ['Prix (TND)', 'السعر (د.ت)'],
+  'product_stock': ['Stock', 'المخزون'],
+  'product_photo': ['Ajouter une photo', 'إضافة صورة'],
+  'product_archived': ['Archivé', 'مؤرشف'],
+  'product_variants': ['Variantes', 'الخيارات'],
+  'variant_add': ['Ajouter une variante', 'إضافة خيار'],
+  'variant_edit': ['Modifier la variante', 'تعديل الخيار'],
+  'variant_name': ['Option (taille, couleur…)', 'الخيار (الحجم، اللون...)'],
+  'variant_inventory_hint': [
+    'Chaque variante possède son propre prix et son stock.',
+    'لكل خيار سعر ومخزون خاص به.'
+  ],
+  'invalid_stock': ['Stock invalide', 'مخزون غير صالح'],
+  'archive_product': ['Archiver le produit', 'أرشفة المنتج'],
+  'no_products': [
+    'Aucun produit. Ajoutez votre premier produit.',
+    'لا توجد منتجات. أضف منتجك الأول.'
+  ],
+  'store_products': ['Produits de la boutique', 'منتجات المحل'],
+  'no_products_public': [
+    'Aucun produit disponible pour le moment.',
+    'لا توجد منتجات متاحة حاليا.'
+  ],
+  'catalog_unavailable': [
+    'Le catalogue est momentanément indisponible.',
+    'قائمة المنتجات غير متاحة حاليا.'
+  ],
+  'sales_invoices': ['Factures', 'الفواتير'],
+  'invoice_new': ['Nouvelle facture client', 'فاتورة جديدة للحريف'],
+  'client_name': ['Nom du client', 'اسم الحريف'],
+  'client_phone': ['Téléphone du client (facultatif)', 'هاتف الحريف (اختياري)'],
+  'seller_name': ['Commerce', 'المحل'],
+  'invoice_customer_required': [
+    'Saisissez le nom du client.',
+    'أدخل اسم الحريف.'
+  ],
+  'invoice_empty_cart': [
+    'Ajoutez au moins un produit à la facture.',
+    'أضف منتجا واحدا على الأقل للفاتورة.'
+  ],
+  'invoice_total': ['Total', 'المجموع'],
+  'invoice_create': [
+    'Créer la facture et déduire le stock',
+    'إنشاء الفاتورة وخصم المخزون'
+  ],
+  'invoice_history': ['Factures récentes', 'الفواتير الأخيرة'],
+  'invoice_none': ['Aucune facture pour le moment.', 'لا توجد فواتير حاليا.'],
+  'invoice_saved_refresh': [
+    'Facture créée et stock déduit. Impossible de l’afficher maintenant : réessayez depuis l’historique, sans recréer la vente.',
+    'تم إنشاء الفاتورة وخصم المخزون. تعذر عرضها الآن: أعد المحاولة من السجل دون إعادة البيع.'
+  ],
+  'invoice_title': ['Facture de vente', 'فاتورة بيع'],
+  'invoice_number': ['Facture n°', 'رقم الفاتورة'],
+  'invoice_date': ['Date', 'التاريخ'],
+  'invoice_quantity': ['Quantité', 'الكمية'],
+  'invoice_print': ['Imprimer / enregistrer en PDF', 'طباعة / حفظ PDF'],
+  'invoice_share': ['Partager le PDF', 'مشاركة PDF'],
+  'increase': ['Augmenter', 'زيادة'],
+  'decrease': ['Diminuer', 'إنقاص'],
+  'cart_checkout': ['Commander', 'اطلب الآن'],
+  'checkout_title': ['Panier et commande', 'السلة والطلب'],
+  'cart_title': ['Votre panier', 'سلتك'],
+  'cart_empty': [
+    'Ajoutez au moins un produit à votre panier.',
+    'أضف منتجا واحدا على الأقل إلى سلتك.'
+  ],
+  'cart_subtotal': ['Sous-total', 'المجموع الفرعي'],
+  'cart_discount': ['Réduction', 'التخفيض'],
+  'fulfillment_method': ['Mode de retrait', 'طريقة الاستلام'],
+  'pickup': ['Retrait en boutique', 'استلام من المحل'],
+  'delivery': ['Livraison', 'توصيل'],
+  'delivery_fee': ['Frais de livraison', 'مصاريف التوصيل'],
+  'delivery_minimum': ['Minimum pour la livraison', 'الحد الأدنى للتوصيل'],
+  'delivery_minimum_error': [
+    'Le panier n’atteint pas le minimum pour la livraison.',
+    'قيمة السلة أقل من الحد الأدنى للتوصيل.'
+  ],
+  'delivery_zone': ['Zone de livraison', 'منطقة التوصيل'],
+  'delivery_address': ['Adresse de livraison', 'عنوان التوصيل'],
+  'delivery_unavailable': [
+    'La livraison n’est pas proposée par cette boutique.',
+    'هذا المحل لا يوفر التوصيل.'
+  ],
+  'delivery_settings': ['Livraison et coupons', 'التوصيل والقسائم'],
+  'delivery_enable': ['Activer la livraison', 'تفعيل التوصيل'],
+  'delivery_zones': ['Zones desservies', 'مناطق التوصيل'],
+  'delivery_zones_hint': [
+    'Saisissez une zone par ligne (ou séparez-les par des virgules).',
+    'أدخل منطقة في كل سطر (أو افصل بينها بفواصل).'
+  ],
+  'pay_on_pickup': [
+    'Paiement au retrait ou à la livraison (pas de paiement en ligne).',
+    'الدفع عند الاستلام أو التوصيل (لا يوجد دفع إلكتروني).'
+  ],
+  'place_order': ['Envoyer la commande', 'إرسال الطلب'],
+  'merchant_orders': ['Commandes boutique', 'طلبات المحل'],
+  'my_commerce_orders': ['Mes commandes', 'طلباتي'],
+  'order_details': ['Détail de la commande', 'تفاصيل الطلب'],
+  'no_merchant_orders': [
+    'Aucune commande reçue pour le moment.',
+    'لا توجد طلبات حاليا.'
+  ],
+  'no_customer_orders': [
+    'Vous n’avez pas encore passé de commande.',
+    'لم تقم بأي طلب بعد.'
+  ],
+  'commerce_order_pending': ['En attente', 'في الانتظار'],
+  'commerce_order_accepted': ['Acceptée', 'مقبولة'],
+  'commerce_order_preparing': ['En préparation', 'قيد التحضير'],
+  'commerce_order_ready': ['Prête', 'جاهزة'],
+  'commerce_order_picked_up': ['Récupérée par le livreur', 'استلمها الموزع'],
+  'commerce_order_on_the_way': ['En route', 'في الطريق'],
+  'commerce_order_driver_assigned': ['Livreur affecté', 'تم تعيين الموزع'],
+  'commerce_order_completed': ['Terminée', 'مكتملة'],
+  'commerce_order_rejected': ['Refusée', 'مرفوضة'],
+  'commerce_order_cancelled': ['Annulée', 'ملغاة'],
+  'order_action_accept': ['Accepter', 'قبول'],
+  'order_action_reject': ['Refuser', 'رفض'],
+  'order_action_preparing': ['Commencer la préparation', 'بدء التحضير'],
+  'order_action_ready': ['Marquer comme prête', 'تحديدها كجاهزة'],
+  'order_action_complete': ['Terminer la commande', 'إنهاء الطلب'],
+  'order_action_cancel': ['Annuler la commande', 'إلغاء الطلب'],
+  'order_action_assign_driver': ['Affecter un livreur', 'تعيين موزع'],
+  'order_action_picked_up': ['Commande récupérée', 'تم استلام الطلب'],
+  'order_action_on_the_way': ['Marquer en route', 'تحديدها في الطريق'],
+  'order_cancel_title': ['Motif de l’annulation', 'سبب الإلغاء'],
+  'cancel_reason_invalid': [
+    'Saisissez un motif d’au moins 5 caractères.',
+    'أدخل سببا لا يقل عن 5 أحرف.'
+  ],
+  'delivery_assign_driver': ['Affecter un livreur', 'تعيين موزع'],
+  'delivery_driver_name': ['Nom du livreur', 'اسم الموزع'],
+  'delivery_driver_phone': ['Téléphone du livreur', 'هاتف الموزع'],
+  'delivery_driver_invalid': [
+    'Saisissez le nom et un numéro valide.',
+    'أدخل الاسم ورقما صالحا.'
+  ],
+  'delivery_driver': ['Livreur', 'الموزع'],
+  'n_commerce_order_new': ['Nouvelle commande reçue', 'وصل طلب جديد'],
+  'n_commerce_order_status': ['Mise à jour de votre commande :', 'تحديث طلبك:'],
+  'coupon_add': ['Créer un code promo', 'إنشاء رمز تخفيض'],
+  'coupon_edit': ['Modifier le code promo', 'تعديل رمز التخفيض'],
+  'coupon_code': ['Code promo', 'رمز التخفيض'],
+  'coupon_discount_type': ['Type de réduction', 'نوع التخفيض'],
+  'coupon_discount_value': ['Valeur de la réduction', 'قيمة التخفيض'],
+  'coupon_percent': ['Pourcentage (%)', 'نسبة مئوية (%)'],
+  'coupon_fixed': ['Montant fixe (TND)', 'مبلغ ثابت (د.ت)'],
+  'coupon_minimum': ['Minimum d’achat (TND)', 'الحد الأدنى للشراء (د.ت)'],
+  'coupon_limit': [
+    'Nombre maximal d’utilisations (facultatif)',
+    'الحد الأقصى للاستخدام (اختياري)'
+  ],
+  'coupon_active': ['Code actif', 'الرمز نشط'],
+  'coupon_expiry': ['Date d’expiration', 'تاريخ الانتهاء'],
+  'coupon_uses': ['utilisations', 'استخدامات'],
+  'coupon_apply': ['Appliquer le code', 'تطبيق الرمز'],
+  'coupon_apply_first': [
+    'Appliquez le code promo avant d’envoyer la commande.',
+    'طبّق رمز التخفيض قبل إرسال الطلب.'
+  ],
+  'coupon_enter_code': [
+    'Saisissez un code promo et ajoutez des produits.',
+    'أدخل رمز تخفيض وأضف منتجات.'
+  ],
+  'coupon_applied': ['Code promo appliqué', 'تم تطبيق رمز التخفيض'],
+  'coupon_none': ['Aucun code promo créé.', 'لم يتم إنشاء رموز تخفيض.'],
+  'coupons_title': ['Codes promo', 'رموز التخفيض'],
+  'existing_promos_hint': [
+    'Les promotions publiques restent dans l’onglet Promos.',
+    'تظل العروض العامة في تبويب العروض.'
+  ],
+  'loyalty_balance': ['Points fidélité', 'نقاط الولاء'],
+  'loyalty_earned': ['Points gagnés', 'النقاط المكتسبة'],
+  'loyalty_history': ['Historique des points', 'سجل النقاط'],
+  'loyalty_redeem_points': ['Points à utiliser', 'النقاط المراد استخدامها'],
+  'loyalty_conversion': ['100 points = 1 TND', '100 نقطة = 1 دينار'],
+  'loyalty_max_half': [
+    'Maximum 50 % du panier. Plafond actuel :',
+    'الحد الأقصى 50٪ من السلة. الحد الحالي:'
+  ],
+  'loyalty_discount': ['Réduction fidélité', 'خصم الولاء'],
+  'loyalty_invalid_redemption': [
+    'Le nombre de points dépasse la limite de cette commande.',
+    'عدد النقاط يتجاوز الحد المسموح لهذا الطلب.'
+  ],
+  'loyalty_no_history': ['Aucun mouvement de points.', 'لا توجد حركات نقاط.'],
+  'loyalty_event_redeemed': ['Utilisés', 'مستخدمة'],
+  'loyalty_event_restored': ['Rendus après annulation', 'أعيدت بعد الإلغاء'],
+  'loyalty_event_earned': ['Gagnés', 'مكتسبة'],
+  'commerce_insights': ['Statistiques boutique', 'إحصائيات المحل'],
+  'commerce_reviews': ['Avis boutique', 'تقييمات المحل'],
+  'insights_sales_today': ['Ventes aujourd’hui', 'مبيعات اليوم'],
+  'insights_sales_month': ['Ventes ce mois', 'مبيعات هذا الشهر'],
+  'insights_orders_completed': ['Commandes terminées', 'الطلبات المكتملة'],
+  'insights_orders_open': ['Commandes à traiter', 'طلبات قيد المعالجة'],
+  'insights_shop_rating': ['Note boutique', 'تقييم المحل'],
+  'insights_popular_products': [
+    'Produits les plus vendus',
+    'المنتجات الأكثر مبيعا'
+  ],
+  'insights_low_stock': ['Stock faible (5 ou moins)', 'مخزون منخفض (5 أو أقل)'],
+  'insights_stock_ok': ['Aucun stock faible.', 'لا يوجد مخزون منخفض.'],
+  'insights_no_data': [
+    'Les ventes terminées apparaîtront ici.',
+    'ستظهر المبيعات المكتملة هنا.'
+  ],
+  'insights_no_reviews': [
+    'Aucun avis vérifié pour le moment.',
+    'لا توجد تقييمات موثّقة حاليا.'
+  ],
+  'verified_review_hint': [
+    'Seuls les articles de cette commande terminée peuvent être évalués.',
+    'يمكن تقييم المنتجات الموجودة في هذا الطلب المكتمل فقط.'
+  ],
+  'verified_purchase': ['Achat vérifié', 'شراء موثّق'],
+  'rate_order_target': ['Évaluer', 'تقييم'],
+  'rate_shop': ['Évaluer la boutique', 'تقييم المحل'],
+  'rate_product': ['Évaluer le produit', 'تقييم المنتج'],
+  'loyalty_earn_hint': [
+    '1 point par TND dépensé, ajouté après la commande terminée.',
+    'نقطة لكل دينار، تضاف بعد إتمام الطلب.'
+  ],
+  'loyalty_tier': ['Niveau fidélité', 'مستوى الولاء'],
+  'loyalty_bronze': ['Bronze', 'برونزي'],
+  'loyalty_silver': ['Argent', 'فضي'],
+  'loyalty_gold': ['Or', 'ذهبي'],
+  'loyalty_referral': ['Code de parrainage', 'رمز الإحالة'],
+  'loyalty_referral_hint': [
+    'Vous obtenez 100 points à chaque parrainage qualifié.',
+    'تحصل على 100 نقطة لكل إحالة مؤهلة.'
+  ],
+  'loyalty_referral_apply': ['Utiliser un code', 'استخدام رمز'],
+  'loyalty_referral_success': [
+    'Code appliqué : 100 points ont été attribués.',
+    'تم تطبيق الرمز: حصلت على 100 نقطة.'
+  ],
+  'loyalty_referral_invalid': [
+    'Ce code est invalide ou déjà utilisé.',
+    'هذا الرمز غير صالح أو مستعمل.'
+  ],
+  'commerce_chat': ['Discussion boutique', 'محادثة المحل'],
+  'commerce_chat_hint': [
+    'Posez une question au commerçant ou partagez les détails de votre commande.',
+    'اطرح سؤالا على التاجر أو شارك تفاصيل طلبك.'
+  ],
+  'message': ['Message', 'الرسالة'],
+  'commerce_story': ['Nouvelle publication', 'إضافة جديدة'],
+  'commerce_driver': ['Livreur', 'السائق'],
+  'commerce_branch': ['Succursale', 'فرع'],
+  'commerce_preorder': ['Précommande', 'طلب مسبق'],
+  'commerce_pickup_slot': ['Créneau de retrait', 'موعد الاستلام'],
+  'commerce_fiscal': ['Paramètres fiscaux', 'الإعدادات الجبائية'],
+  'commerce_campaign': ['Campagne', 'حملة تسويقية'],
+  'privacy_export': ['Exporter mes données', 'تصدير بياناتي'],
+  'privacy_delete': ['Demander la suppression', 'طلب الحذف'],
+  'identity_verification': ['Vérification d’identité', 'التحقق من الهوية'],
+  'qr_code': ['Code QR', 'رمز QR'],
+  'qr_create': ['Créer un QR', 'إنشاء رمز QR'],
+  'employee': ['Employé', 'موظف'],
+  'employees': ['Employés', 'الموظفون'],
+  'employee_role': ['Rôle', 'الدور'],
+  'pos': ['Caisse', 'الصندوق'],
+  'pos_open': ['Ouvrir la caisse', 'فتح الصندوق'],
+  'pos_close': ['Clôturer la caisse', 'إغلاق الصندوق'],
+  'inventory_movement': ['Mouvement de stock', 'حركة المخزون'],
+  'driver_app': ['Application chauffeur', 'تطبيق السائق'],
+  'forecast': ['Prévision', 'التنبؤ'],
+  'personalized': ['Pour vous', 'من أجلك'],
+  'language': ['Langue', 'اللغة'],
+  'accessibility': ['Accessibilité', 'إتاحة الوصول'],
+  'high_contrast': ['Contraste élevé', 'تباين مرتفع'],
+  'reduce_motion': ['Réduire les animations', 'تقليل الحركة'],
+  'offline_mode': ['Mode hors ligne', 'الوضع غير المتصل'],
+  'offline_pending': ['Actions en attente', 'عمليات قيد الانتظار'],
+  'security_status': ['Sécurité du compte', 'أمان الحساب'],
+  'suspicious_account': ['Compte à vérifier', 'الحساب يحتاج مراجعة'],
+  'smart_notifications': ['Notifications intelligentes', 'إشعارات ذكية'],
+  'community': ['Communauté', 'المجتمع'],
+  'community_hint': [
+    'Partagez conseils et actualités avec la communauté.',
+    'شارك النصائح والأخبار مع المجتمع.'
+  ],
+  'community_create': ['Publier', 'نشر'],
+  'community_type': ['Type de publication', 'نوع المنشور'],
+  'community_recommendation': ['Recommandation', 'توصية'],
+  'community_event': ['Événement', 'حدث'],
+  'community_question': ['Question', 'سؤال'],
+  'community_offer': ['Offre', 'عرض'],
+  'community_title': ['Titre', 'العنوان'],
+  'community_body': ['Votre publication', 'منشورك'],
+  'community_moderation': [
+    'Votre publication sera vérifiée avant sa diffusion.',
+    'سيتم التحقق من منشورك قبل نشره.'
+  ],
+  'community_submitted': [
+    'Publication envoyée pour vérification.',
+    'تم إرسال المنشور للمراجعة.'
+  ],
+  'community_empty': [
+    'Pas encore de publications dans votre quartier.',
+    'لا توجد منشورات في حومتك بعد.'
+  ],
+  'ambassador': ['Ambassadeur', 'سفير'],
+  'voice_search': ['Recherche vocale', 'بحث صوتي'],
+  'image_search': ['Recherche par image', 'بحث بالصور'],
+  'assistant': ['Assistant commerce', 'مساعد المتجر'],
+  'assistant_question': ['Votre question', 'سؤالك'],
+  'product_reservation': ['Réserver le produit', 'حجز المنتج'],
+  'reservation_hold_hint': [
+    'Le stock sera mis de côté pendant 2 heures.',
+    'سيتم حجز المخزون لمدة ساعتين.'
+  ],
+  'reservation_created': [
+    'Demande de réservation envoyée.',
+    'تم إرسال طلب الحجز.'
+  ],
+  'wishlist': ['Liste de souhaits', 'قائمة رغبات'],
+  'analytics': ['Analyses', 'تحليلات'],
+  'delivery_quality': ['Qualité de livraison', 'جودة التوصيل'],
+  'tour_route': ['Circuit local', 'دائرة سياحية'],
+  'eco_score': ['Éco-score', 'النتيجة البيئية'],
+  'audio_descriptions': ['Descriptions audio', 'وصف صوتي'],
+  'simplified_navigation': ['Navigation simplifiée', 'تنقل مبسط'],
+  'delivery_eta': ['Arrivée estimée', 'الوقت التقديري للوصول'],
+  'delivery_eta_set': [
+    'Définir l’arrivée estimée',
+    'تحديد وقت الوصول التقديري'
+  ],
+  'delivery_eta_minutes': ['Minutes estimées', 'الدقائق التقديرية'],
+  'delivery_eta_invalid': [
+    'Saisissez entre 5 et 1440 minutes.',
+    'أدخل مدة بين 5 و1440 دقيقة.'
+  ],
+  'minutes': ['minutes', 'دقائق'],
+  'order_action_set_eta': [
+    'Définir l’arrivée estimée',
+    'تحديد وقت الوصول التقديري'
+  ],
   'per_hour': ['/ h', '/ س'],
   'calendar': ['Disponibilités', 'أوقات العمل'],
   'weekly_hours': ['Horaires de la semaine', 'ساعات الأسبوع'],
@@ -179,18 +650,36 @@ const Map<String, List<String>> _s = {
   'block_day': ['Bloquer une date', 'حجب تاريخ'],
   'start_time': ['Heure de début', 'وقت البداية'],
   'end_time': ['Heure de fin', 'وقت النهاية'],
-  'end_before_start': ["L'heure de fin doit être après le début.", 'وقت النهاية يجب أن يكون بعد البداية.'],
-  'slot_conflict': ['Ce créneau chevauche un autre.', 'هذه الفترة تتداخل مع أخرى.'],
+  'end_before_start': [
+    "L'heure de fin doit être après le début.",
+    'وقت النهاية يجب أن يكون بعد البداية.'
+  ],
+  'slot_conflict': [
+    'Ce créneau chevauche un autre.',
+    'هذه الفترة تتداخل مع أخرى.'
+  ],
   'no_blocked_days': ['Aucune date bloquée.', 'لا توجد تواريخ محجوبة.'],
   'max_photos': ['Maximum 20 photos.', '20 صورة كحد أقصى.'],
-  'min_one_zone': ["Gardez au moins une zone d'intervention.", 'احتفظ بمنطقة تدخل واحدة على الأقل.'],
-  'sensitive_note': ['Pour modifier ces informations (nom, identité, adresse…), contactez le support : une nouvelle validation sera nécessaire.', 'لتعديل هذه المعلومات (الاسم، الهوية، العنوان…) اتصل بالدعم: ستلزم مراجعة جديدة.'],
+  'min_one_zone': [
+    "Gardez au moins une zone d'intervention.",
+    'احتفظ بمنطقة تدخل واحدة على الأقل.'
+  ],
+  'sensitive_note': [
+    'Pour modifier ces informations (nom, identité, adresse…), contactez le support : une nouvelle validation sera nécessaire.',
+    'لتعديل هذه المعلومات (الاسم، الهوية، العنوان…) اتصل بالدعم: ستلزم مراجعة جديدة.'
+  ],
   'portfolio': ['Mes réalisations', 'أعمالي'],
   'add_photo': ['Ajouter une photo', 'إضافة صورة'],
   'no_photos': ['Aucune photo pour le moment.', 'لا توجد صور بعد.'],
   'caption': ['Légende', 'التعليق'],
-  'photo_too_big': ['Photo trop lourde (5 Mo maximum).', 'الصورة كبيرة جدا (5 ميغابايت كحد أقصى).'],
-  'photo_formats': ['Formats acceptés : JPG, PNG, WEBP.', 'الصيغ المقبولة: JPG وPNG وWEBP.'],
+  'photo_too_big': [
+    'Photo trop lourde (5 Mo maximum).',
+    'الصورة كبيرة جدا (5 ميغابايت كحد أقصى).'
+  ],
+  'photo_formats': [
+    'Formats acceptés : JPG, PNG, WEBP.',
+    'الصيغ المقبولة: JPG وPNG وWEBP.'
+  ],
   'public_profile': ['Mon profil public', 'ملفي العام'],
   'change_photo': ['Changer la photo', 'تغيير الصورة'],
   'all': ['Tous', 'الكل'],
@@ -202,7 +691,10 @@ const Map<String, List<String>> _s = {
   'available_on': ['Disponible le…', 'متاح يوم…'],
   'professionals': ['Professionnels', 'المهنيون'],
   'see_pros': ['Voir les professionnels', 'عرض المهنيين'],
-  'no_pros': ['Aucun professionnel ne correspond à votre recherche.', 'لا يوجد مهني يطابق بحثك.'],
+  'no_pros': [
+    'Aucun professionnel ne correspond à votre recherche.',
+    'لا يوجد مهني يطابق بحثك.'
+  ],
   'search_history': ['Recherches récentes', 'عمليات البحث الأخيرة'],
   'favorites': ['Favoris', 'المفضلة'],
   'no_favorites': ['Aucun favori pour le moment.', 'لا توجد مفضلة بعد.'],
@@ -212,13 +704,22 @@ const Map<String, List<String>> _s = {
   'about': ['À propos', 'نبذة'],
   'show_more': ['Voir plus', 'عرض المزيد'],
   'travel_fee_short': ['Déplacement :', 'التنقل:'],
-  'no_services_public': ["Ce professionnel n'a pas encore publié de service.", 'لم ينشر هذا المهني أي خدمة بعد.'],
+  'no_services_public': [
+    "Ce professionnel n'a pas encore publié de service.",
+    'لم ينشر هذا المهني أي خدمة بعد.'
+  ],
   'request_quote': ['Demander un devis', 'طلب عرض سعر'],
   'new_request': ['Nouvelle demande', 'طلب جديد'],
   'request_to': ['Destinataires', 'المستلمون'],
-  'service_type_opt': ['Type de prestation (facultatif)', 'نوع الخدمة (اختياري)'],
+  'service_type_opt': [
+    'Type de prestation (facultatif)',
+    'نوع الخدمة (اختياري)'
+  ],
   'need_description': ['Décrivez votre besoin', 'صف حاجتك'],
-  'desc_too_short': ['Description trop courte (10 caractères minimum).', 'الوصف قصير جدا (10 أحرف على الأقل).'],
+  'desc_too_short': [
+    'Description trop courte (10 caractères minimum).',
+    'الوصف قصير جدا (10 أحرف على الأقل).'
+  ],
   'urgency': ['Urgence', 'الاستعجال'],
   'urg_flexible': ['Flexible', 'مرن'],
   'urg_soon': ['Bientôt', 'قريبا'],
@@ -236,7 +737,10 @@ const Map<String, List<String>> _s = {
   'request_sent': ['Demande envoyée', 'تم إرسال الطلب'],
   'request_number': ['Numéro de demande', 'رقم الطلب'],
   'view_requests': ['Retour à l\'accueil', 'العودة إلى الرئيسية'],
-  'no_common_category': ["Ces professionnels n'ont pas de catégorie commune.", 'ليس لهؤلاء المهنيين فئة مشتركة.'],
+  'no_common_category': [
+    "Ces professionnels n'ont pas de catégorie commune.",
+    'ليس لهؤلاء المهنيين فئة مشتركة.'
+  ],
   'my_requests': ['Mes demandes', 'طلباتي'],
   'requests_tab': ['Demandes', 'الطلبات'],
   'no_requests': ["Vous n'avez pas encore de demande.", 'ليس لديك طلبات بعد.'],
@@ -272,8 +776,14 @@ const Map<String, List<String>> _s = {
   'best_price': ['Meilleur prix', 'أفضل سعر'],
   'accept_quote': ['Accepter ce devis', 'قبول العرض'],
   'decline_quote': ['Refuser', 'رفض'],
-  'accept_confirm': ['Accepter ce devis ? Les autres devis seront refusés.', 'قبول هذا العرض؟ سيتم رفض العروض الأخرى.'],
-  'quote_accepted_msg': ['Devis accepté. Planifiez maintenant le rendez-vous.', 'تم قبول العرض. حدّد الآن الموعد.'],
+  'accept_confirm': [
+    'Accepter ce devis ? Les autres devis seront refusés.',
+    'قبول هذا العرض؟ سيتم رفض العروض الأخرى.'
+  ],
+  'quote_accepted_msg': [
+    'Devis accepté. Planifiez maintenant le rendez-vous.',
+    'تم قبول العرض. حدّد الآن الموعد.'
+  ],
   'cancel_request': ['Annuler la demande', 'إلغاء الطلب'],
   'cancel_confirm': ['Annuler cette demande ?', 'إلغاء هذا الطلب؟'],
   'yes': ['Oui', 'نعم'],
@@ -299,9 +809,15 @@ const Map<String, List<String>> _s = {
   'quote_sent': ['Devis envoyé.', 'تم إرسال العرض.'],
   'my_quote': ['Mon devis', 'عرضي'],
   'client_address': ['Adresse du client', 'عنوان الحريف'],
-  'address_after_accept': ["L'adresse précise s'affiche après acceptation du devis.", 'يظهر العنوان الدقيق بعد قبول العرض.'],
+  'address_after_accept': [
+    "L'adresse précise s'affiche après acceptation du devis.",
+    'يظهر العنوان الدقيق بعد قبول العرض.'
+  ],
   'request_declined_msg': ['Demande refusée.', 'تم رفض الطلب.'],
-  'invalid_lines': ['Ajoutez au moins une ligne avec un montant.', 'أضف بندا واحدا على الأقل بمبلغ.'],
+  'invalid_lines': [
+    'Ajoutez au moins une ligne avec un montant.',
+    'أضف بندا واحدا على الأقل بمبلغ.'
+  ],
   'location': ['Lieu', 'المكان'],
   'select_pros': ['Choisir plusieurs professionnels', 'اختيار عدة مهنيين'],
   'quote_to_n': ['Demander un devis à', 'طلب عرض من'],
@@ -323,9 +839,28 @@ const Map<String, List<String>> _s = {
   'bf_done': ['Terminées', 'المنتهية'],
   'bf_cancelled': ['Annulées', 'الملغاة'],
   'schedule_visit': ['Planifier le rendez-vous', 'تحديد الموعد'],
+  'reschedule_booking': ['Demander un changement de date', 'طلب تغيير الموعد'],
+  'reschedule_requested': [
+    'Demande de changement envoyée.',
+    'تم إرسال طلب تغيير الموعد.'
+  ],
+  'reschedule_pending': [
+    'Demande de changement en attente',
+    'طلب تغيير الموعد قيد الانتظار'
+  ],
+  'reschedule_accepted': [
+    'Le rendez-vous a été reprogrammé.',
+    'تم تغيير موعد الحجز.'
+  ],
+  'reschedule_accept': ['Accepter', 'قبول'],
+  'reschedule_decline': ['Refuser', 'رفض'],
+  'withdraw_request': ['Retirer la demande', 'سحب الطلب'],
   'pick_date': ['Choisissez un jour', 'اختر يوما'],
   'pick_time': ['Choisissez une heure', 'اختر ساعة'],
-  'no_slots': ['Aucun créneau disponible dans les 14 prochains jours.', 'لا توجد فترات متاحة في الأيام الـ14 القادمة.'],
+  'no_slots': [
+    'Aucun créneau disponible dans les 14 prochains jours.',
+    'لا توجد فترات متاحة في الأيام الـ14 القادمة.'
+  ],
   'confirm_booking': ['Confirmer le rendez-vous', 'تأكيد الموعد'],
   'booking_created': ['Rendez-vous confirmé.', 'تم تأكيد الموعد.'],
   'view_booking': ['Voir la réservation', 'عرض الحجز'],
@@ -336,13 +871,22 @@ const Map<String, List<String>> _s = {
   'act_on_way': ['Je suis en route', 'أنا في الطريق'],
   'act_start': ['Démarrer la prestation', 'بدء الخدمة'],
   'act_finish': ['Prestation terminée', 'انتهت الخدمة'],
-  'act_confirm': ['Confirmer que la prestation est terminée', 'تأكيد انتهاء الخدمة'],
+  'act_confirm': [
+    'Confirmer que la prestation est terminée',
+    'تأكيد انتهاء الخدمة'
+  ],
   'act_cancel': ['Annuler la réservation', 'إلغاء الحجز'],
   'cancel_booking_confirm': ['Annuler cette réservation ?', 'إلغاء هذا الحجز؟'],
   'cancel_reason': ['Motif (facultatif)', 'السبب (اختياري)'],
   'cancelled_by_client': ['Annulée par le client', 'ألغاها الحريف'],
-  'cancelled_by_professional': ['Annulée par le professionnel', 'ألغاها المهني'],
-  'booking_note_pay': ['Le paiement se fait directement avec le professionnel (espèces). Il confirmera la réception.', 'الدفع يتم مباشرة مع المهني (نقدا). سيؤكد استلامه.'],
+  'cancelled_by_professional': [
+    'Annulée par le professionnel',
+    'ألغاها المهني'
+  ],
+  'booking_note_pay': [
+    'Le paiement se fait directement avec le professionnel (espèces). Il confirmera la réception.',
+    'الدفع يتم مباشرة مع المهني (نقدا). سيؤكد استلامه.'
+  ],
   'messages': ['Messages', 'الرسائل'],
   'type_message': ['Écrire un message…', 'اكتب رسالة…'],
   'no_conversations': ['Aucune conversation.', 'لا توجد محادثات.'],
@@ -360,14 +904,40 @@ const Map<String, List<String>> _s = {
   'n_request_cancelled': ['Une demande a été annulée', 'تم إلغاء طلب'],
   'n_booking_created': ['Nouvelle réservation', 'حجز جديد'],
   'n_booking_status': ['Réservation :', 'الحجز:'],
+  'n_booking_reminder': [
+    'Rappel : votre rendez-vous approche.',
+    'تذكير: موعدك قريب.'
+  ],
+  'n_booking_reschedule_requested': [
+    'Une demande de changement de rendez-vous attend votre réponse.',
+    'هناك طلب تغيير موعد بانتظار ردك.'
+  ],
+  'n_booking_reschedule_updated': [
+    'La demande de changement de rendez-vous a été mise à jour.',
+    'تم تحديث طلب تغيير الموعد.'
+  ],
+  'n_commerce_support_new': [
+    'Un client a envoyé une demande d’assistance.',
+    'أرسل أحد العملاء طلب مساعدة.'
+  ],
+  'n_commerce_support_updated': [
+    'Votre demande d’assistance a été mise à jour.',
+    'تم تحديث طلب المساعدة.'
+  ],
   'n_message': ['Nouveau message', 'رسالة جديدة'],
   'subscription': ['Mon abonnement', 'اشتراكي'],
   'revenue': ['Mes revenus', 'مداخيلي'],
   'my_payments': ['Mes paiements', 'مدفوعاتي'],
   'sub_active_until': ["Abonnement actif jusqu'au", 'اشتراك فعّال حتى'],
   'sub_days_left': ['jours restants', 'أيام متبقية'],
-  'sub_inactive': ['Aucun abonnement actif. Votre profil est masqué aux clients.', 'لا يوجد اشتراك فعّال. ملفك مخفي عن الحرفاء.'],
-  'sub_pending': ['Paiement en attente de confirmation', 'الدفع في انتظار التأكيد'],
+  'sub_inactive': [
+    'Aucun abonnement actif. Votre profil est masqué aux clients.',
+    'لا يوجد اشتراك فعّال. ملفك مخفي عن الحرفاء.'
+  ],
+  'sub_pending': [
+    'Paiement en attente de confirmation',
+    'الدفع في انتظار التأكيد'
+  ],
   'sub_plans': ['Choisissez une formule', 'اختر صيغة'],
   'sub_subscribe': ['Souscrire', 'اشترك'],
   'sub_per_month': ['TND / mois', 'دينار / شهر'],
@@ -379,12 +949,24 @@ const Map<String, List<String>> _s = {
   'sub_status_pending_payment': ['En attente de paiement', 'في انتظار الدفع'],
   'sub_status_expired': ['Expiré', 'منتهي'],
   'sub_status_cancelled': ['Annulé', 'ملغى'],
-  'sub_requested': ['Demande enregistrée. Effectuez le paiement avec la référence ci-dessous.', 'تم تسجيل الطلب. أنجز الدفع بالمرجع أدناه.'],
-  'online_soon': ['Le paiement en ligne sera disponible bientôt.', 'الدفع الإلكتروني سيتوفر قريبا.'],
-  'sub_banner': ['Abonnez-vous pour apparaître dans les résultats des clients.', 'اشترك لتظهر في نتائج الحرفاء.'],
+  'sub_requested': [
+    'Demande enregistrée. Effectuez le paiement avec la référence ci-dessous.',
+    'تم تسجيل الطلب. أنجز الدفع بالمرجع أدناه.'
+  ],
+  'online_soon': [
+    'Le paiement en ligne sera disponible bientôt.',
+    'الدفع الإلكتروني سيتوفر قريبا.'
+  ],
+  'sub_banner': [
+    'Abonnez-vous pour apparaître dans les résultats des clients.',
+    'اشترك لتظهر في نتائج الحرفاء.'
+  ],
   'sub_confirm': ['Demander cet abonnement ?', 'طلب هذا الاشتراك؟'],
   'receipt': ['Reçu', 'وصل'],
-  'receipt_note': ["Document de suivi, à faire valider par un comptable avant tout usage fiscal.", 'وثيقة متابعة، يجب التثبت منها مع محاسب قبل أي استعمال جبائي.'],
+  'receipt_note': [
+    "Document de suivi, à faire valider par un comptable avant tout usage fiscal.",
+    'وثيقة متابعة، يجب التثبت منها مع محاسب قبل أي استعمال جبائي.'
+  ],
   'rev_total': ['Total encaissé', 'المجموع المقبوض'],
   'rev_month': ['Ce mois-ci', 'هذا الشهر'],
   'rev_count': ['Prestations payées', 'الخدمات المدفوعة'],
@@ -396,8 +978,14 @@ const Map<String, List<String>> _s = {
   'pay_method_d17': ['D17', 'D17'],
   'pay_method_online': ['En ligne', 'عبر الإنترنت'],
   'pay_method_trial': ['Essai gratuit', 'فترة تجريبية'],
-  'n_subscription_activated': ['Votre abonnement est activé', 'تم تفعيل اشتراكك'],
-  'n_subscription_expiring': ['Votre abonnement expire bientôt', 'اشتراكك سينتهي قريبا'],
+  'n_subscription_activated': [
+    'Votre abonnement est activé',
+    'تم تفعيل اشتراكك'
+  ],
+  'n_subscription_expiring': [
+    'Votre abonnement expire bientôt',
+    'اشتراكك سينتهي قريبا'
+  ],
   'n_subscription_expired': ['Votre abonnement a expiré', 'انتهى اشتراكك'],
   'rate_service': ['Évaluer la prestation', 'تقييم الخدمة'],
   'your_rating': ['Votre note', 'تقييمك'],
@@ -432,22 +1020,37 @@ const Map<String, List<String>> _s = {
   'ds_in_review': ["En cours d'examen", 'قيد الفحص'],
   'ds_resolved': ['Résolu', 'تم الحل'],
   'ds_closed': ['Clos', 'مغلق'],
-  'dispute_describe': ['Décrivez le problème (10 caractères minimum)', 'صف المشكل (10 أحرف على الأقل)'],
+  'dispute_describe': [
+    'Décrivez le problème (10 caractères minimum)',
+    'صف المشكل (10 أحرف على الأقل)'
+  ],
   'dispute_open_btn': ['Ouvrir le litige', 'فتح النزاع'],
-  'dispute_opened_msg': ["Litige ouvert. L'équipe Houmti va l'examiner.", 'تم فتح النزاع. سيفحصه فريق حومتي.'],
+  'dispute_opened_msg': [
+    "Litige ouvert. L'équipe Houmti va l'examiner.",
+    'تم فتح النزاع. سيفحصه فريق حومتي.'
+  ],
   'dispute_response': ['Votre version des faits', 'روايتك للوقائع'],
   'send': ['Envoyer', 'إرسال'],
   'resolution': ['Décision', 'القرار'],
-  'dispute_note': ['Les opérations de paiement sont suspendues pendant le litige.', 'عمليات الدفع معلّقة أثناء النزاع.'],
+  'dispute_note': [
+    'Les opérations de paiement sont suspendues pendant le litige.',
+    'عمليات الدفع معلّقة أثناء النزاع.'
+  ],
   'opened_by_you': ['Ouvert par vous', 'فتحته أنت'],
   'opened_by_other': ["Ouvert par l'autre partie", 'فتحه الطرف الآخر'],
   'n_review_received': ['Vous avez reçu un nouvel avis', 'وصلك تقييم جديد'],
   'n_dispute_resolved': ['Un litige a été résolu', 'تم حل نزاع'],
   'today': ["Aujourd'hui", 'اليوم'],
-  'tagline': ['Tout votre quartier, à portée de main', 'كل حومتك في متناول يدك'],
+  'tagline': [
+    'Tout votre quartier, à portée de main',
+    'كل حومتك في متناول يدك'
+  ],
   'brand': ['Houmti', 'حومتي'],
   'delete_account': ['Supprimer mon compte', 'حذف حسابي'],
-  'delete_account_text': ['Vos informations personnelles seront effacées et vous ne pourrez plus vous connecter. Cette action est définitive.', 'سيتم حذف معلوماتك الشخصية ولن تتمكن من الدخول مجددا. هذا الإجراء نهائي.'],
+  'delete_account_text': [
+    'Vos informations personnelles seront effacées et vous ne pourrez plus vous connecter. Cette action est définitive.',
+    'سيتم حذف معلوماتك الشخصية ولن تتمكن من الدخول مجددا. هذا الإجراء نهائي.'
+  ],
   'delete_forever': ['Supprimer définitivement', 'حذف نهائي'],
   'account_deleted': ['Votre compte a été supprimé.', 'تم حذف حسابك.'],
   'mini_map': ['Sur la carte', 'على الخريطة'],
@@ -457,12 +1060,21 @@ const Map<String, List<String>> _s = {
   'cb_time': ['À quelle heure ?', 'في أي ساعة؟'],
   'cb_people': ['Nombre de personnes', 'عدد الأشخاص'],
   'cb_note': ['Un message pour le commerce', 'رسالة للمحل'],
-  'cb_note_hint': ['Ex. : voiture SUV, lavage intérieur…', 'مثال: سيارة رباعية الدفع، غسيل داخلي…'],
+  'cb_note_hint': [
+    'Ex. : voiture SUV, lavage intérieur…',
+    'مثال: سيارة رباعية الدفع، غسيل داخلي…'
+  ],
   'cb_pick_time': ['Choisissez une heure', 'اختر ساعة'],
   'cb_confirm': ['Réserver', 'احجز'],
-  'cb_no_slot': ['Aucun créneau libre ce jour-là. Essayez un autre jour.', 'لا يوجد وقت متاح في هذا اليوم. جرّب يوما آخر.'],
+  'cb_no_slot': [
+    'Aucun créneau libre ce jour-là. Essayez un autre jour.',
+    'لا يوجد وقت متاح في هذا اليوم. جرّب يوما آخر.'
+  ],
   'cb_sent_title': ['Réservation envoyée !', 'تم إرسال الحجز!'],
-  'cb_sent_sub': ['Le commerce va confirmer. Vous recevrez une notification.', 'سيؤكد المحل الحجز. ستصلك إشعار.'],
+  'cb_sent_sub': [
+    'Le commerce va confirmer. Vous recevrez une notification.',
+    'سيؤكد المحل الحجز. ستصلك إشعار.'
+  ],
   'cb_none': ['Aucune réservation pour le moment.', 'لا توجد حجوزات حاليا.'],
   'cb_mine': ['Mes réservations', 'حجوزاتي'],
   'cb_my_shop': ['Réservations', 'الحجوزات'],
@@ -472,11 +1084,20 @@ const Map<String, List<String>> _s = {
   'cb_no_show': ['Client absent', 'الحريف لم يحضر'],
   'cb_settings': ['Réglages réservation', 'إعدادات الحجز'],
   'cb_accept_toggle': ['Accepter les réservations', 'قبول الحجوزات'],
-  'cb_accept_sub': ['Les clients pourront réserver une heure (lavage, coiffure, table…).', 'يمكن للحرفاء حجز موعد (غسيل، حلاقة، طاولة…).'],
+  'cb_accept_sub': [
+    'Les clients pourront réserver une heure (lavage, coiffure, table…).',
+    'يمكن للحرفاء حجز موعد (غسيل، حلاقة، طاولة…).'
+  ],
   'cb_slot_length': ['Durée d’un créneau', 'مدة كل موعد'],
   'cb_capacity': ['Clients en même temps', 'عدد الحرفاء في نفس الوقت'],
-  'cb_capacity_sub': ['Ex. : 2 postes de lavage = 2', 'مثال: مكانان للغسيل = 2'],
-  'cb_hours_hint': ['Les créneaux suivent vos horaires (Mes horaires).', 'المواعيد تتبع أوقات عملك (أوقات العمل).'],
+  'cb_capacity_sub': [
+    'Ex. : 2 postes de lavage = 2',
+    'مثال: مكانان للغسيل = 2'
+  ],
+  'cb_hours_hint': [
+    'Les créneaux suivent vos horaires (Mes horaires).',
+    'المواعيد تتبع أوقات عملك (أوقات العمل).'
+  ],
   'seg_shops': ['Commerces', 'المحلات'],
   'cbs_pending': ['En attente', 'في الانتظار'],
   'cbs_confirmed': ['Confirmée', 'مؤكد'],
@@ -484,7 +1105,10 @@ const Map<String, List<String>> _s = {
   'cbs_cancelled': ['Annulée', 'ملغى'],
   'cbs_done': ['Terminée', 'انتهى'],
   'cbs_no_show': ['Absent', 'غائب'],
-  'n_cbooking_new': ['Nouvelle réservation dans votre commerce', 'حجز جديد في محلك'],
+  'n_cbooking_new': [
+    'Nouvelle réservation dans votre commerce',
+    'حجز جديد في محلك'
+  ],
   'n_cbooking_status': ['Réservation :', 'الحجز:'],
   'done_ok': ['C’est fait.', 'تم.'],
   'open_now': ['Ouvert', 'مفتوح'],
@@ -496,10 +1120,19 @@ const Map<String, List<String>> _s = {
   'commerces_near': ['Commerces de votre quartier', 'محلات حومتك'],
   'kind_section': ['Vous êtes', 'أنت'],
   'i_am_service': ['Prestataire de services', 'مقدّم خدمات'],
-  'kind_service_sub': ['Plombier, électricien, ménage… Vous recevez des demandes de devis.', 'سبّاك، كهربائي، تنظيف… تستقبل طلبات عروض أسعار.'],
+  'kind_service_sub': [
+    'Plombier, électricien, ménage… Vous recevez des demandes de devis.',
+    'سبّاك، كهربائي، تنظيف… تستقبل طلبات عروض أسعار.'
+  ],
   'i_am_commerce': ['Commerçant', 'صاحب محل'],
-  'kind_commerce_sub': ['Restaurant, lavage auto, fruits et légumes… Les clients vous trouvent et vous appellent.', 'مطعم، غسيل سيارات، خضر وغلال… الحرفاء يجدونك ويتصلون بك.'],
-  'commerce_tip': ['Soignez votre fiche pour attirer les clients', 'حسّن صفحتك لجذب الحرفاء'],
+  'kind_commerce_sub': [
+    'Restaurant, lavage auto, fruits et légumes… Les clients vous trouvent et vous appellent.',
+    'مطعم، غسيل سيارات، خضر وغلال… الحرفاء يجدونك ويتصلون بك.'
+  ],
+  'commerce_tip': [
+    'Soignez votre fiche pour attirer les clients',
+    'حسّن صفحتك لجذب الحرفاء'
+  ],
   'my_hours': ['Mes horaires', 'أوقات العمل'],
   'my_photos': ['Mes photos', 'صوري'],
   'quote_short': ['Devis', 'عرض سعر'],
@@ -507,37 +1140,70 @@ const Map<String, List<String>> _s = {
   'all_services': ['Tous', 'الكل'],
   'pros_available': ['professionnels disponibles', 'مهني متوفر'],
   'near_me': ['Près de moi', 'قريب مني'],
-  'no_pros_hint': ['Aucun professionnel ici pour le moment. Essayez une autre zone ou un autre service.', 'لا يوجد مهني هنا حاليا. جرّب منطقة أو خدمة أخرى.'],
+  'no_pros_hint': [
+    'Aucun professionnel ici pour le moment. Essayez une autre zone ou un autre service.',
+    'لا يوجد مهني هنا حاليا. جرّب منطقة أو خدمة أخرى.'
+  ],
   'loading': ['Chargement…', 'جار التحميل…'],
   'search_for': ['Rechercher', 'ابحث عن'],
   'what_need': ['De quoi avez-vous besoin aujourd\'hui ?', 'ماذا تحتاج اليوم؟'],
   'how_title': ['Comment ça marche ?', 'كيف يعمل؟'],
   'how_1': ['Choisissez un service', 'اختر خدمة'],
-  'how_1_sub': ['Voyez les pros autour de vous sur la carte.', 'شاهد المهنيين القريبين منك على الخريطة.'],
+  'how_1_sub': [
+    'Voyez les pros autour de vous sur la carte.',
+    'شاهد المهنيين القريبين منك على الخريطة.'
+  ],
   'how_2': ['Recevez des devis', 'استقبل عروض أسعار'],
-  'how_2_sub': ['Envoyez votre demande, les pros vous répondent.', 'أرسل طلبك ويجيبك المهنيون.'],
+  'how_2_sub': [
+    'Envoyez votre demande, les pros vous répondent.',
+    'أرسل طلبك ويجيبك المهنيون.'
+  ],
   'how_3': ['Choisissez et réservez', 'اختر واحجز'],
-  'how_3_sub': ['Comparez, acceptez le meilleur, fixez le rendez-vous.', 'قارن، اقبل الأفضل، وحدّد الموعد.'],
+  'how_3_sub': [
+    'Comparez, acceptez le meilleur, fixez le rendez-vous.',
+    'قارن، اقبل الأفضل، وحدّد الموعد.'
+  ],
   'step_sent': ['Envoyée', 'أُرسلت'],
   'step_quotes': ['Devis reçus', 'عروض وصلت'],
   'step_accepted': ['Accepté', 'مقبول'],
   'step_received': ['Reçue', 'وصلت'],
   'step_quoted': ['Devis envoyé', 'عرض مُرسل'],
   'step_won': ['Accepté', 'مقبول'],
-  'hint_c_waiting': ['Les pros préparent leurs devis…', 'المهنيون يحضّرون عروضهم…'],
+  'hint_c_waiting': [
+    'Les pros préparent leurs devis…',
+    'المهنيون يحضّرون عروضهم…'
+  ],
   'hint_c_offers': ['Comparez les devis et choisissez', 'قارن العروض واختر'],
-  'hint_c_accepted': ['Devis accepté : suivez votre rendez-vous', 'العرض مقبول: تابع موعدك'],
+  'hint_c_accepted': [
+    'Devis accepté : suivez votre rendez-vous',
+    'العرض مقبول: تابع موعدك'
+  ],
   'hint_closed': ['Demande terminée', 'الطلب انتهى'],
-  'hint_p_new': ['Nouvelle demande : envoyez votre devis', 'طلب جديد: أرسل عرض السعر'],
-  'hint_p_offered': ['Devis envoyé : en attente du client', 'العرض مُرسل: في انتظار الحريف'],
-  'hint_p_accepted': ['Le client a accepté : organisez le rendez-vous', 'الحريف قبل: نظّم الموعد'],
+  'hint_p_new': [
+    'Nouvelle demande : envoyez votre devis',
+    'طلب جديد: أرسل عرض السعر'
+  ],
+  'hint_p_offered': [
+    'Devis envoyé : en attente du client',
+    'العرض مُرسل: في انتظار الحريف'
+  ],
+  'hint_p_accepted': [
+    'Le client a accepté : organisez le rendez-vous',
+    'الحريف قبل: نظّم الموعد'
+  ],
   'new_requests': ['Nouvelles demandes', 'طلبات جديدة'],
   'accepted_requests': ['Devis acceptés', 'عروض مقبولة'],
   'verified': ['Vérifié par Houmti', 'تم التحقق منه من طرف حومتي'],
   'reviews_word': ['avis', 'تقييم'],
   'welcome_on': ['Bienvenue sur', 'مرحبا بك في'],
-  'promo_title': ['Tout votre quartier, dans une seule app', 'كل حومتك في تطبيق واحد'],
-  'promo_sub': ['Plombiers, restaurants, lavage auto, fruits et légumes…', 'سبّاكون، مطاعم، غسيل سيارات، خضر وغلال…'],
+  'promo_title': [
+    'Tout votre quartier, dans une seule app',
+    'كل حومتك في تطبيق واحد'
+  ],
+  'promo_sub': [
+    'Plombiers, restaurants, lavage auto, fruits et légumes…',
+    'سبّاكون، مطاعم، غسيل سيارات، خضر وغلال…'
+  ],
   'see_all': ['Tout voir', 'عرض الكل'],
   'popular_services': ['Services populaires', 'الخدمات الأكثر طلبا'],
   'yesterday': ['Hier', 'أمس'],
@@ -547,27 +1213,51 @@ const Map<String, List<String>> _s = {
   'copied': ['Message copié', 'تم نسخ الرسالة'],
   'say_hello': ['Envoyez le premier message 👋', 'أرسل أول رسالة 👋'],
   'n_pro_approved': ['Votre dossier est approuvé', 'تمت المصادقة على ملفك'],
-  'n_pro_correction_requested': ['Votre dossier doit être corrigé', 'ملفك يحتاج إلى تصحيح'],
+  'n_pro_correction_requested': [
+    'Votre dossier doit être corrigé',
+    'ملفك يحتاج إلى تصحيح'
+  ],
   'n_pro_rejected': ["Votre dossier n'a pas été accepté", 'لم يتم قبول ملفك'],
-  'n_pro_suspended': ['Votre compte professionnel est suspendu', 'تم إيقاف حسابك المهني'],
+  'n_pro_suspended': [
+    'Votre compte professionnel est suspendu',
+    'تم إيقاف حسابك المهني'
+  ],
   'map': ['Carte', 'الخريطة'],
   'my_position': ['Ma position', 'موقعي'],
   'max_distance': ['Distance maximale', 'أقصى مسافة'],
   'km': ['km', 'كم'],
-  'loc_denied': ['Autorisez la localisation dans les paramètres du téléphone.', 'فعّل صلاحية الموقع من إعدادات الهاتف.'],
-  'loc_off': ['Activez la localisation (GPS) du téléphone.', 'فعّل خدمة الموقع (GPS) في الهاتف.'],
-  'loc_error': ['Position introuvable. Réessayez.', 'تعذر تحديد الموقع. أعد المحاولة.'],
+  'loc_denied': [
+    'Autorisez la localisation dans les paramètres du téléphone.',
+    'فعّل صلاحية الموقع من إعدادات الهاتف.'
+  ],
+  'loc_off': [
+    'Activez la localisation (GPS) du téléphone.',
+    'فعّل خدمة الموقع (GPS) في الهاتف.'
+  ],
+  'loc_error': [
+    'Position introuvable. Réessayez.',
+    'تعذر تحديد الموقع. أعد المحاولة.'
+  ],
   'pros_in_area': ['Professionnels dans cette zone', 'المهنيون في هذه المنطقة'],
   'set_position': ['Ma position sur la carte', 'موقعي على الخريطة'],
-  'position_hint': ['Touchez la carte pour placer votre lieu de travail. Les clients verront ce point.', 'المس الخريطة لتحديد مكان عملك. سيرى الحرفاء هذه النقطة.'],
+  'position_hint': [
+    'Touchez la carte pour placer votre lieu de travail. Les clients verront ce point.',
+    'المس الخريطة لتحديد مكان عملك. سيرى الحرفاء هذه النقطة.'
+  ],
   'use_gps': ['Utiliser ma position actuelle', 'استعمال موقعي الحالي'],
   'save_position': ['Enregistrer la position', 'حفظ الموقع'],
   'clear_position': ['Effacer', 'مسح'],
   'position_saved': ['Position enregistrée.', 'تم حفظ الموقع.'],
-  'position_none': ['Position approximative (centre du gouvernorat)', 'موقع تقريبي (مركز الولاية)'],
+  'position_none': [
+    'Position approximative (centre du gouvernorat)',
+    'موقع تقريبي (مركز الولاية)'
+  ],
   'position_set': ['Position exacte définie', 'تم تحديد الموقع الدقيق'],
   'edit': ['Modifier', 'تعديل'],
-  'houma_empty': ['Rien encore dans votre 7ouma pour ce choix.', 'لا يوجد شيء بعد في حومتك لهذا الاختيار.'],
+  'houma_empty': [
+    'Rien encore dans votre 7ouma pour ce choix.',
+    'لا يوجد شيء بعد في حومتك لهذا الاختيار.'
+  ],
   'houma_widen': ['Voir plus loin', 'عرض أبعد'],
   'my_houma': ['Ma 7ouma', 'حومتي'],
   'see_list': ['Voir la liste', 'عرض القائمة'],
@@ -577,13 +1267,28 @@ const Map<String, List<String>> _s = {
   'promos_word': ['Promos', 'العروض'],
   'promos_tab': ['Promos', 'العروض'],
   'promos_houma': ['Promos de ma 7ouma', 'عروض حومتي'],
-  'promos_sub_zone': ['Les offres des commerces et des pros de votre zone.', 'عروض المحلات والمهنيين في منطقتك.'],
-  'promos_sub_near': ['Les offres autour de vous (15 km).', 'العروض القريبة منك (15 كم).'],
-  'promos_empty': ['Pas encore de promo près de chez vous. Revenez bientôt !', 'لا توجد عروض قريبة منك بعد. عد قريبا!'],
+  'promos_sub_zone': [
+    'Les offres des commerces et des pros de votre zone.',
+    'عروض المحلات والمهنيين في منطقتك.'
+  ],
+  'promos_sub_near': [
+    'Les offres autour de vous (15 km).',
+    'العروض القريبة منك (15 كم).'
+  ],
+  'promos_empty': [
+    'Pas encore de promo près de chez vous. Revenez bientôt !',
+    'لا توجد عروض قريبة منك بعد. عد قريبا!'
+  ],
   'promo_until': ["Jusqu'au", 'إلى غاية'],
   'my_promos': ['Mes promos', 'عروضي'],
-  'my_promos_sub': ['Publiez vos offres : les clients de votre 7ouma les verront après validation.', 'انشر عروضك: سيراها حرفاء حومتك بعد المصادقة.'],
-  'my_promos_empty': ["Vous n'avez pas encore de promo.", 'ليس لديك أي عرض بعد.'],
+  'my_promos_sub': [
+    'Publiez vos offres : les clients de votre 7ouma les verront après validation.',
+    'انشر عروضك: سيراها حرفاء حومتك بعد المصادقة.'
+  ],
+  'my_promos_empty': [
+    "Vous n'avez pas encore de promo.",
+    'ليس لديك أي عرض بعد.'
+  ],
   'promo_new': ['Nouvelle promo', 'عرض جديد'],
   'promo_edit': ['Modifier la promo', 'تعديل العرض'],
   'promo_delete_q': ['Supprimer cette promo ?', 'حذف هذا العرض؟'],
@@ -594,16 +1299,31 @@ const Map<String, List<String>> _s = {
   'promo_st_expired': ['Terminée', 'منتهي'],
   'promo_photo': ['Ajouter une photo (conseillé)', 'أضف صورة (يُنصح بذلك)'],
   'promo_field_title': ['Titre de la promo', 'عنوان العرض'],
-  'promo_title_hint': ['Ex. : -20 % sur le lavage complet', 'مثال: تخفيض 20٪ على الغسيل الكامل'],
+  'promo_title_hint': [
+    'Ex. : -20 % sur le lavage complet',
+    'مثال: تخفيض 20٪ على الغسيل الكامل'
+  ],
   'promo_body': ['Détails (facultatif)', 'التفاصيل (اختياري)'],
   'promo_ends': ['Fin de la promo', 'نهاية العرض'],
-  'promo_review_note': ["Votre promo sera vérifiée par l'équipe Houmti avant d'être visible (en général sous 24 h). Maximum 3 promos en cours.", 'سيتم التثبت من عرضك من فريق حومتي قبل نشره (عادة خلال 24 ساعة). 3 عروض جارية كحد أقصى.'],
+  'promo_review_note': [
+    "Votre promo sera vérifiée par l'équipe Houmti avant d'être visible (en général sous 24 h). Maximum 3 promos en cours.",
+    'سيتم التثبت من عرضك من فريق حومتي قبل نشره (عادة خلال 24 ساعة). 3 عروض جارية كحد أقصى.'
+  ],
   'promo_send': ['Envoyer pour validation', 'إرسال للمصادقة'],
-  'promo_sent': ['Promo envoyée. Vous serez prévenu après la vérification.', 'تم إرسال العرض. سيصلك إشعار بعد التثبت.'],
+  'promo_sent': [
+    'Promo envoyée. Vous serez prévenu après la vérification.',
+    'تم إرسال العرض. سيصلك إشعار بعد التثبت.'
+  ],
   'n_promo_approved': ['Votre promo est en ligne 🎉', 'تم نشر عرضك 🎉'],
   'n_promo_rejected': ["Votre promo n'a pas été acceptée", 'لم يتم قبول عرضك'],
   'cover_add': ['Ajouter la photo de votre local', 'أضف صورة محلك'],
   'cover_change': ['Changer la photo', 'تغيير الصورة'],
-  'cover_hint': ['La première chose que voient les clients', 'أول ما يراه الحرفاء'],
-  'osm_credit': ['© OpenFreeMap © OpenStreetMap', '© OpenFreeMap © OpenStreetMap'],
+  'cover_hint': [
+    'La première chose que voient les clients',
+    'أول ما يراه الحرفاء'
+  ],
+  'osm_credit': [
+    '© OpenFreeMap © OpenStreetMap',
+    '© OpenFreeMap © OpenStreetMap'
+  ],
 };

@@ -18,8 +18,26 @@ class SearchFilters {
   double? maxKm;
   /// 'service', 'commerce' ou null (tous)
   String? kind;
+  bool deliveryOnly;
+  String sort;
 
-  SearchFilters({this.q = '', this.categoryId, this.subcategoryId, this.governorateId, this.delegationId, this.minPrice, this.maxPrice, this.weekday, this.minRating, this.lat, this.lng, this.maxKm, this.kind});
+  SearchFilters({
+    this.q = '',
+    this.categoryId,
+    this.subcategoryId,
+    this.governorateId,
+    this.delegationId,
+    this.minPrice,
+    this.maxPrice,
+    this.weekday,
+    this.minRating,
+    this.lat,
+    this.lng,
+    this.maxKm,
+    this.kind,
+    this.deliveryOnly = false,
+    this.sort = 'recommended',
+  });
 
   /// Démarre avec la zone choisie par le client sur l'accueil.
   factory SearchFilters.withLocation({String q = '', String? categoryId, String? subcategoryId}) => SearchFilters(
@@ -44,10 +62,14 @@ class SearchFilters {
         lng: lng,
         maxKm: maxKm,
         kind: kind,
+        deliveryOnly: deliveryOnly,
+        sort: sort,
       );
 
   /// Nombre de filtres actifs (le mot-clé n'est pas compté).
-  int get activeCount => [categoryId, subcategoryId, governorateId, minPrice, maxPrice, weekday, minRating, maxKm].where((v) => v != null).length;
+  int get activeCount =>
+      [categoryId, subcategoryId, governorateId, minPrice, maxPrice, weekday, minRating, maxKm].where((v) => v != null).length +
+      (deliveryOnly ? 1 : 0);
 
   Map<String, dynamic> toParams() => {
         'p_q': q.trim().isEmpty ? null : q.trim(),
@@ -63,6 +85,8 @@ class SearchFilters {
         'p_lng': lng,
         'p_max_km': maxKm,
         'p_kind': kind,
+        'p_delivery_only': deliveryOnly,
+        'p_sort': sort,
       };
 }
 

@@ -1,7 +1,7 @@
 import '../../core/config.dart';
 import '../../core/names.dart';
 
-typedef DbRow = Map<String, dynamic>;
+export '../../core/config.dart' show DbRow;
 
 /// Gouvernorats et délégations (lecture seule, mis en cache pour la session).
 class GeoRepo {

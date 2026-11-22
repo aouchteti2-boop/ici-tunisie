@@ -24,24 +24,36 @@ Future<String?> pickAndUploadProPhoto(BuildContext context, String folder) => _p
 Future<void> removeProPhotoQuietly(String? path) => _removeQuietly(path);
 
 Future<String?> _pickAndUpload(BuildContext context, String folder) async {
-  final uid = supabase.auth.currentUser!.id;
-  final res = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
-  if (res == null || res.files.isEmpty) return null;
-  final f = res.files.first;
-  final bytes = f.bytes;
-  final ext = (f.extension ?? '').toLowerCase();
-  if (!context.mounted) return null;
-  if (bytes == null || !['jpg', 'jpeg', 'png', 'webp'].contains(ext)) {
-    showMsg(context, tr('photo_formats'), error: true);
-    return null;
-  }
-  if (bytes.length > 5 * 1024 * 1024) {
-    showMsg(context, tr('photo_too_big'), error: true);
-    return null;
-  }
-  final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
-  final path = '$uid/$folder/${DateTime.now().millisecondsSinceEpoch}.$ext';
   try {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) {
+      if (context.mounted) showMsg(context, tr('error_generic'), error: true);
+      return null;
+    }
+    final res = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      allowMultiple: false,
+      withData: true,
+    );
+    if (!context.mounted) return null;
+    if (res == null || res.files.isEmpty) return null;
+
+    final f = res.files.first;
+    final bytes = f.bytes;
+    final nameExtension = f.name.contains('.') ? f.name.split('.').last : '';
+    final ext = (f.extension ?? nameExtension).toLowerCase();
+    if (bytes == null || !['jpg', 'jpeg', 'png', 'webp'].contains(ext)) {
+      showMsg(context, tr('photo_formats'), error: true);
+      return null;
+    }
+    if (bytes.length > 5 * 1024 * 1024) {
+      showMsg(context, tr('photo_too_big'), error: true);
+      return null;
+    }
+    final mime = ext == 'png'
+        ? 'image/png'
+        : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
+    final path = '$uid/$folder/${DateTime.now().millisecondsSinceEpoch}.$ext';
     await supabase.storage.from(_bucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
     return path;
   } catch (e) {

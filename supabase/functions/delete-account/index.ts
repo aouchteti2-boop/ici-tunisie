@@ -1,7 +1,6 @@
 // Fonction Supabase « delete-account » : l'utilisateur supprime son compte depuis l'application.
 // 1) efface / rend anonymes ses données (fonction SQL delete_my_account, avec SA connexion)
-// 2) supprime son accès (e-mail et mot de passe) avec la clé de service (suppression « douce » : l'historique des
-//    autres utilisateurs reste cohérent, mais plus personne ne peut se connecter à ce compte).
+// 2) supprime définitivement son compte Auth avec la clé de service.
 // « Verify JWT » peut rester désactivé : la fonction vérifie elle-même la connexion (auth/v1/user).
 
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -36,11 +35,11 @@ Deno.serve(async (req) => {
       return json({ error: e?.message ?? "Suppression impossible." }, 400);
     }
 
-    // 2) Accès : suppression douce du compte de connexion
+    // 2) Compte Auth : suppression définitive, après suppression du profil et de ses données.
     const d = await fetch(`${SB_URL}/auth/v1/admin/users/${user.id}`, {
       method: "DELETE",
       headers: { apikey: SB_SERVICE, Authorization: `Bearer ${SB_SERVICE}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ should_soft_delete: true }),
+      body: JSON.stringify({ should_soft_delete: false }),
     });
     if (!d.ok) {
       console.error("admin delete", d.status, await d.text());

@@ -9,7 +9,7 @@ class AppColors {
   static const green = Color(0xFF16A34A); // succès / disponible
   static const gold = Color(0xFFF5A623); // étoiles
   static const goldDark = Color(0xFFB45309);
-  static const bg = Color(0xFFFFFFFF);
+  static const bg = Color(0xFFF8F9FB);
   static const surface = Color(0xFFF4F4F5); // champs, puces
   static const text = Color(0xFF1A1A1A);
   static const textSecondary = Color(0xFF6B6B6B);
@@ -20,11 +20,15 @@ class AppColors {
 
 /// Cairo pour l'arabe, Inter pour le français.
 ThemeData buildTheme(Locale locale) {
-  final base = locale.languageCode == 'ar' ? GoogleFonts.cairoTextTheme() : GoogleFonts.interTextTheme();
+  final base = locale.languageCode == 'ar'
+      ? GoogleFonts.cairoTextTheme()
+      : GoogleFonts.interTextTheme();
   final radius = BorderRadius.circular(14);
   final pill = BorderRadius.circular(30);
-  final noBorder = OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none);
-  const bold = TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.1);
+  final noBorder =
+      OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none);
+  const bold =
+      TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.1);
   return ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
@@ -37,26 +41,36 @@ ThemeData buildTheme(Locale locale) {
     ),
     scaffoldBackgroundColor: AppColors.bg,
     splashFactory: InkSparkle.splashFactory,
-    textTheme: base.apply(bodyColor: AppColors.text, displayColor: AppColors.text).copyWith(
-          titleLarge: base.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: AppColors.text),
-          titleMedium: base.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.text),
+    textTheme: base
+        .apply(bodyColor: AppColors.text, displayColor: AppColors.text)
+        .copyWith(
+          titleLarge: base.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w800, color: AppColors.text),
+          titleMedium: base.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700, color: AppColors.text),
         ),
     dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1),
     appBarTheme: AppBarTheme(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.bg,
       foregroundColor: AppColors.text,
-      surfaceTintColor: Colors.white,
+      surfaceTintColor: AppColors.bg,
       elevation: 0,
       centerTitle: false,
-      titleTextStyle: base.titleLarge?.copyWith(fontWeight: FontWeight.w800, fontSize: 22, color: AppColors.text),
+      iconTheme: const IconThemeData(size: 22),
+      titleTextStyle: base.titleLarge?.copyWith(
+          fontWeight: FontWeight.w800, fontSize: 22, color: AppColors.text),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.surface,
       border: noBorder,
       enabledBorder: noBorder,
-      focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: AppColors.primary, width: 1.6)),
-      errorBorder: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: AppColors.error, width: 1.5)),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.6)),
+      errorBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: const BorderSide(color: AppColors.error, width: 1.5)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       prefixIconColor: AppColors.textSecondary,
       hintStyle: const TextStyle(color: AppColors.textSecondary),
@@ -64,18 +78,30 @@ ThemeData buildTheme(Locale locale) {
     // Boutons : forme « pilule », rouge plein pour l'action principale, ombre douce, retour visuel à l'appui
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled)
-            ? AppColors.border
-            : (s.contains(WidgetState.pressed) ? AppColors.dark : AppColors.primary)),
-        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? AppColors.textSecondary : Colors.white),
+        backgroundColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.disabled)
+                ? AppColors.border
+                : (s.contains(WidgetState.pressed)
+                    ? AppColors.dark
+                    : AppColors.primary)),
+        foregroundColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.disabled)
+                ? AppColors.textSecondary
+                : Colors.white),
         overlayColor: const WidgetStatePropertyAll(Color(0x1FFFFFFF)),
-        elevation: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) || s.contains(WidgetState.pressed) ? 0 : 3),
-        shadowColor: WidgetStatePropertyAll(AppColors.primary.withValues(alpha: 0.45)),
+        elevation: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.disabled) || s.contains(WidgetState.pressed)
+                ? 0
+                : 3),
+        shadowColor:
+            WidgetStatePropertyAll(AppColors.primary.withValues(alpha: 0.45)),
         textStyle: const WidgetStatePropertyAll(bold),
         minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 22, vertical: 12)),
+        padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 22, vertical: 12)),
         iconSize: const WidgetStatePropertyAll(20),
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: pill)),
+        shape:
+            WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: pill)),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
@@ -92,19 +118,31 @@ ThemeData buildTheme(Locale locale) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? AppColors.textSecondary : AppColors.text),
-        iconColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? AppColors.textSecondary : AppColors.primary),
-        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.pressed) ? AppColors.soft : Colors.white),
-        overlayColor: WidgetStatePropertyAll(AppColors.primary.withValues(alpha: 0.06)),
+        foregroundColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.disabled)
+                ? AppColors.textSecondary
+                : AppColors.text),
+        iconColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.disabled)
+                ? AppColors.textSecondary
+                : AppColors.primary),
+        backgroundColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.pressed) ? AppColors.soft : Colors.white),
+        overlayColor:
+            WidgetStatePropertyAll(AppColors.primary.withValues(alpha: 0.06)),
         side: WidgetStateProperty.resolveWith((s) => BorderSide(
-              color: s.contains(WidgetState.pressed) ? AppColors.primary : const Color(0xFFDDDDE0),
+              color: s.contains(WidgetState.pressed)
+                  ? AppColors.primary
+                  : const Color(0xFFDDDDE0),
               width: 1.5,
             )),
         textStyle: const WidgetStatePropertyAll(bold),
         minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20, vertical: 12)),
+        padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 20, vertical: 12)),
         iconSize: const WidgetStatePropertyAll(20),
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: pill)),
+        shape:
+            WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: pill)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -116,42 +154,69 @@ ThemeData buildTheme(Locale locale) {
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(highlightColor: AppColors.soft),
+      style: IconButton.styleFrom(
+        highlightColor: AppColors.soft,
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.all(12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: pill)),
-        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.primary : Colors.white),
-        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.text),
-        iconColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.text),
-        side: const WidgetStatePropertyAll(BorderSide(color: Color(0xFFDDDDE0), width: 1.5)),
-        textStyle: const WidgetStatePropertyAll(TextStyle(fontWeight: FontWeight.w700)),
+        shape:
+            WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: pill)),
+        backgroundColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected)
+                ? AppColors.primary
+                : Colors.white),
+        foregroundColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected) ? Colors.white : AppColors.text),
+        iconColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected) ? Colors.white : AppColors.text),
+        side: const WidgetStatePropertyAll(
+            BorderSide(color: Color(0xFFDDDDE0), width: 1.5)),
+        textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontWeight: FontWeight.w700)),
       ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.surface,
       selectedColor: AppColors.soft,
       checkmarkColor: AppColors.primary,
-      labelStyle: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
+      labelStyle:
+          const TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
       side: BorderSide.none,
       shape: const StadiumBorder(),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AppColors.border)),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.border)),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.white,
+      height: 76,
+      labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
       indicatorColor: AppColors.soft,
+      indicatorShape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-            color: s.contains(WidgetState.selected) ? AppColors.primary : AppColors.textSecondary,
+            color: s.contains(WidgetState.selected)
+                ? AppColors.primary
+                : AppColors.textSecondary,
+            size: 23,
           )),
       labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
-            fontSize: 12,
-            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-            color: s.contains(WidgetState.selected) ? AppColors.primary : AppColors.textSecondary,
+            fontSize: 11,
+            fontWeight: s.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+            color: s.contains(WidgetState.selected)
+                ? AppColors.primary
+                : AppColors.textSecondary,
           )),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -162,7 +227,8 @@ ThemeData buildTheme(Locale locale) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       extendedTextStyle: bold,
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.primary),
+    progressIndicatorTheme:
+        const ProgressIndicatorThemeData(color: AppColors.primary),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.text,
       behavior: SnackBarBehavior.floating,

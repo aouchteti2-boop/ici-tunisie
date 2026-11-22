@@ -50,6 +50,18 @@ class BookingsRepo {
     return id as String;
   }
 
+  static Future<void> requestReschedule(String bookingId, DateTime startsAt) =>
+      supabase.rpc('request_booking_reschedule', params: {
+        'p_booking': bookingId,
+        'p_new_start': startsAt.toUtc().toIso8601String(),
+      });
+
+  static Future<void> rescheduleAction(String requestId, String action) =>
+      supabase.rpc('booking_reschedule_action', params: {
+        'p_request': requestId,
+        'p_action': action,
+      });
+
   static Future<void> action(String bookingId, String action, {String? reason}) =>
       supabase.rpc('booking_action', params: {'p_booking_id': bookingId, 'p_action': action, 'p_reason': reason});
 }

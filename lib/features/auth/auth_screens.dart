@@ -8,10 +8,12 @@ import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
 import '../../core/widgets.dart';
+import 'terms_screen.dart';
 
 void _backToRoot(BuildContext c) => Navigator.of(c).popUntil((r) => r.isFirst);
 
-String _errText(Object e) => e is AuthException ? e.message : tr('error_generic');
+String _errText(Object e) =>
+    e is AuthException ? e.message : tr('error_generic');
 
 // C02 — Choix de langue
 class LanguageScreen extends StatelessWidget {
@@ -21,15 +23,29 @@ class LanguageScreen extends StatelessWidget {
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Center(child: Logo()),
-              const SizedBox(height: 40),
-              const Text('اختر لغتك · Choisissez votre langue', textAlign: TextAlign.center),
-              const SizedBox(height: 24),
-              AppButton(label: 'العربية', onPressed: () => L10n.i.set('ar')),
-              const SizedBox(height: 12),
-              AppButton(label: 'Français', secondary: true, onPressed: () => L10n.i.set('fr')),
-            ]),
+            child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: Logo()),
+                  const SizedBox(height: 40),
+                  const Text(
+                      'اختر لغتك · Choisissez votre langue · Choose your language',
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 24),
+                  AppButton(
+                      label: 'العربية', onPressed: () => L10n.i.set('ar')),
+                  const SizedBox(height: 12),
+                  AppButton(
+                      label: 'Français',
+                      secondary: true,
+                      onPressed: () => L10n.i.set('fr')),
+                  const SizedBox(height: 12),
+                  AppButton(
+                      label: 'English',
+                      secondary: true,
+                      onPressed: () => L10n.i.set('en')),
+                ]),
           ),
         ),
       );
@@ -42,7 +58,10 @@ class SplashScreen extends StatelessWidget {
   Widget build(BuildContext context) => const Scaffold(
         backgroundColor: Colors.white,
         body: Stack(children: [
-          Center(child: Padding(padding: EdgeInsets.only(bottom: 80), child: Logo(size: 120))),
+          Center(
+              child: Padding(
+                  padding: EdgeInsets.only(bottom: 80),
+                  child: Logo(size: 120))),
           Positioned(left: 0, right: 0, bottom: 0, child: RedWave(height: 170)),
         ]),
       );
@@ -53,31 +72,54 @@ class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
   @override
   Widget build(BuildContext context) {
-    final title = Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900, height: 1.15);
+    final title = Theme.of(context)
+        .textTheme
+        .headlineMedium
+        ?.copyWith(fontWeight: FontWeight.w900, height: 1.15);
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton(
-                onPressed: () => L10n.i.set(L10n.i.locale.languageCode == 'ar' ? 'fr' : 'ar'),
-                child: Text(L10n.i.locale.languageCode == 'ar' ? 'Français' : 'العربية'),
+                onPressed: () => L10n.i
+                    .set(L10n.i.locale.languageCode == 'ar' ? 'fr' : 'ar'),
+                child: Text(L10n.i.locale.languageCode == 'ar'
+                    ? 'Français'
+                    : 'العربية'),
               ),
             ),
-            FadeSlideIn(child: Text(tr('welcome_on'), style: title?.copyWith(color: AppColors.text))),
-            FadeSlideIn(delayMs: 120, child: Text('${tr('brand')} !', style: title?.copyWith(color: AppColors.primary))),
+            FadeSlideIn(
+                child: Text(tr('welcome_on'),
+                    style: title?.copyWith(color: AppColors.text))),
+            FadeSlideIn(
+                delayMs: 120,
+                child: Text('${tr('brand')} !',
+                    style: title?.copyWith(color: AppColors.primary))),
             const SizedBox(height: 10),
             FadeSlideIn(
               delayMs: 220,
-              child: Text(tr('welcome_title'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 16, height: 1.4)),
+              child: Text(tr('welcome_title'),
+                  style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 16,
+                      height: 1.4)),
             ),
             const Expanded(child: Center(child: _WelcomeArt())),
-            AppButton(label: tr('login'), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen()))),
+            AppButton(
+                label: tr('login'),
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen()))),
             const SizedBox(height: 12),
-            AppButton(label: tr('register'), secondary: true, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen()))),
+            AppButton(
+                label: tr('register'),
+                secondary: true,
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const RegisterScreen()))),
           ]),
         ),
       ),
@@ -92,8 +134,11 @@ class _WelcomeArt extends StatefulWidget {
   State<_WelcomeArt> createState() => _WelcomeArtState();
 }
 
-class _WelcomeArtState extends State<_WelcomeArt> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat(reverse: true);
+class _WelcomeArtState extends State<_WelcomeArt>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1600))
+    ..repeat(reverse: true);
 
   @override
   void dispose() {
@@ -112,7 +157,11 @@ class _WelcomeArtState extends State<_WelcomeArt> with SingleTickerProviderState
               width: s,
               height: s,
               child: Stack(alignment: Alignment.center, children: [
-                Container(width: s * 0.95, height: s * 0.95, decoration: const BoxDecoration(color: AppColors.soft, shape: BoxShape.circle)),
+                Container(
+                    width: s * 0.95,
+                    height: s * 0.95,
+                    decoration: const BoxDecoration(
+                        color: AppColors.soft, shape: BoxShape.circle)),
                 Positioned(
                   bottom: s * 0.08,
                   child: Container(
@@ -121,8 +170,14 @@ class _WelcomeArtState extends State<_WelcomeArt> with SingleTickerProviderState
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(s * 0.07),
-                      border: Border.all(color: AppColors.text, width: s * 0.025),
-                      boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 20, offset: Offset(0, 10))],
+                      border:
+                          Border.all(color: AppColors.text, width: s * 0.025),
+                      boxShadow: const [
+                        BoxShadow(
+                            color: Color(0x22000000),
+                            blurRadius: 20,
+                            offset: Offset(0, 10))
+                      ],
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(s * 0.05),
@@ -138,7 +193,12 @@ class _WelcomeArtState extends State<_WelcomeArt> with SingleTickerProviderState
                   top: s * 0.42,
                   child: Opacity(
                     opacity: 0.18 * (1 - v * 0.5),
-                    child: Container(width: s * 0.16 * (1 - v * 0.3), height: s * 0.03, decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(s))),
+                    child: Container(
+                        width: s * 0.16 * (1 - v * 0.3),
+                        height: s * 0.03,
+                        decoration: BoxDecoration(
+                            color: Colors.black,
+                            borderRadius: BorderRadius.circular(s))),
                   ),
                 ),
               ]),
@@ -155,10 +215,16 @@ class _MiniMapPainter extends CustomPainter {
     final road = Paint()
       ..color = Colors.white
       ..strokeWidth = s.width * 0.08;
-    canvas.drawLine(Offset(0, s.height * 0.3), Offset(s.width, s.height * 0.45), road);
-    canvas.drawLine(Offset(s.width * 0.35, 0), Offset(s.width * 0.55, s.height), road);
-    canvas.drawLine(Offset(0, s.height * 0.75), Offset(s.width, s.height * 0.68), road);
-    canvas.drawRect(Rect.fromLTWH(s.width * 0.62, s.height * 0.08, s.width * 0.3, s.height * 0.16), Paint()..color = const Color(0xFFDDEFD9));
+    canvas.drawLine(
+        Offset(0, s.height * 0.3), Offset(s.width, s.height * 0.45), road);
+    canvas.drawLine(
+        Offset(s.width * 0.35, 0), Offset(s.width * 0.55, s.height), road);
+    canvas.drawLine(
+        Offset(0, s.height * 0.75), Offset(s.width, s.height * 0.68), road);
+    canvas.drawRect(
+        Rect.fromLTWH(
+            s.width * 0.62, s.height * 0.08, s.width * 0.3, s.height * 0.16),
+        Paint()..color = const Color(0xFFDDEFD9));
   }
 
   @override
@@ -189,12 +255,17 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
-      await supabase.auth.signInWithPassword(email: _email.text.trim(), password: _pwd.text);
+      await supabase.auth
+          .signInWithPassword(email: _email.text.trim(), password: _pwd.text);
       if (mounted) _backToRoot(context);
     } on AuthException catch (e) {
       if (!mounted) return;
       if (e.code == 'email_not_confirmed') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => VerifyOtpScreen(email: _email.text.trim(), cooldown: 0)));
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) =>
+                    VerifyOtpScreen(email: _email.text.trim(), cooldown: 0)));
       } else {
         showMsg(context, e.message, error: true);
       }
@@ -213,19 +284,32 @@ class _LoginScreenState extends State<LoginScreen> {
             Form(
               key: _form,
               child: Column(children: [
-                AppField(controller: _email, label: tr('email'), validator: vEmail, keyboard: TextInputType.emailAddress),
-                AppField(controller: _pwd, label: tr('password'), validator: vRequired, obscure: true),
-                AppButton(label: tr('login'), loading: _loading, onPressed: _submit),
+                AppField(
+                    controller: _email,
+                    label: tr('email'),
+                    validator: vEmail,
+                    keyboard: TextInputType.emailAddress),
+                AppField(
+                    controller: _pwd,
+                    label: tr('password'),
+                    validator: vRequired,
+                    obscure: true),
+                AppButton(
+                    label: tr('login'), loading: _loading, onPressed: _submit),
               ]),
             ),
             TextButton(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const ForgotPasswordScreen())),
               child: Text(tr('forgot')),
             ),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(tr('no_account')),
               TextButton(
-                onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
+                onPressed: () => Navigator.pushReplacement(context,
+                    MaterialPageRoute(builder: (_) => const RegisterScreen())),
                 child: Text(tr('register')),
               ),
             ]),
@@ -278,13 +362,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'phone': normalizeTnPhone(_phone.text),
           'role': _isPro ? 'professional' : 'client',
           'language': L10n.i.locale.languageCode,
+          'terms_accepted': true,
+          'terms_version': termsVersion,
         },
       );
       if (!mounted) return;
       if (res.session != null) {
         _backToRoot(context);
       } else {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => VerifyOtpScreen(email: email)));
+        Navigator.push(context,
+            MaterialPageRoute(builder: (_) => VerifyOtpScreen(email: email)));
       }
     } catch (e) {
       if (mounted) showMsg(context, _errText(e), error: true);
@@ -301,12 +388,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Form(
               key: _form,
               child: Column(children: [
-                AppField(controller: _first, label: tr('first_name'), validator: vRequired),
-                AppField(controller: _last, label: tr('last_name'), validator: vRequired),
-                AppField(controller: _phone, label: tr('phone'), validator: vPhone, keyboard: TextInputType.phone),
-                AppField(controller: _email, label: tr('email'), validator: vEmail, keyboard: TextInputType.emailAddress),
-                AppField(controller: _pwd, label: tr('password'), validator: vPassword, obscure: true),
-                SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(tr('i_am_pro')), value: _isPro, onChanged: (v) => setState(() => _isPro = v)),
+                AppField(
+                    controller: _first,
+                    label: tr('first_name'),
+                    validator: vRequired),
+                AppField(
+                    controller: _last,
+                    label: tr('last_name'),
+                    validator: vRequired),
+                AppField(
+                    controller: _phone,
+                    label: tr('phone'),
+                    validator: vPhone,
+                    keyboard: TextInputType.phone),
+                AppField(
+                    controller: _email,
+                    label: tr('email'),
+                    validator: vEmail,
+                    keyboard: TextInputType.emailAddress),
+                AppField(
+                    controller: _pwd,
+                    label: tr('password'),
+                    validator: vPassword,
+                    obscure: true),
+                SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(tr('i_am_pro')),
+                    value: _isPro,
+                    onChanged: (v) => setState(() => _isPro = v)),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
@@ -314,14 +423,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   value: _accepted,
                   onChanged: (v) => setState(() => _accepted = v ?? false),
                 ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const TermsOfUseScreen()),
+                    ),
+                    child: Text(tr('terms_read')),
+                  ),
+                ),
                 const SizedBox(height: 8),
-                AppButton(label: tr('register'), loading: _loading, onPressed: _submit),
+                AppButton(
+                    label: tr('register'),
+                    loading: _loading,
+                    onPressed: _submit),
               ]),
             ),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(tr('have_account')),
               TextButton(
-                onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const LoginScreen())),
+                onPressed: () => Navigator.pushReplacement(context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen())),
                 child: Text(tr('login')),
               ),
             ]),
@@ -374,7 +498,8 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
     if (_code.text.trim().isEmpty) return;
     setState(() => _loading = true);
     try {
-      await supabase.auth.verifyOTP(email: widget.email, token: _code.text.trim(), type: OtpType.signup);
+      await supabase.auth.verifyOTP(
+          email: widget.email, token: _code.text.trim(), type: OtpType.signup);
       if (mounted) _backToRoot(context);
     } catch (e) {
       if (mounted) showMsg(context, _errText(e), error: true);
@@ -400,12 +525,17 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
           child: ListView(padding: const EdgeInsets.all(24), children: [
             Text('${tr('verify_sub')} ${widget.email}'),
             const SizedBox(height: 16),
-            AppField(controller: _code, label: tr('code'), keyboard: TextInputType.number),
-            AppButton(label: tr('verify'), loading: _loading, onPressed: _verify),
+            AppField(
+                controller: _code,
+                label: tr('code'),
+                keyboard: TextInputType.number),
+            AppButton(
+                label: tr('verify'), loading: _loading, onPressed: _verify),
             const SizedBox(height: 8),
             TextButton(
               onPressed: _left > 0 ? null : _resend,
-              child: Text(_left > 0 ? '${tr('resend_in')} $_left s' : tr('resend')),
+              child: Text(
+                  _left > 0 ? '${tr('resend_in')} $_left s' : tr('resend')),
             ),
           ]),
         ),
@@ -459,7 +589,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           showMsg(context, tr('pwd_short'), error: true);
           return;
         }
-        await supabase.auth.verifyOTP(email: _email.text.trim(), token: _code.text.trim(), type: OtpType.recovery);
+        await supabase.auth.verifyOTP(
+            email: _email.text.trim(),
+            token: _code.text.trim(),
+            type: OtpType.recovery);
         await supabase.auth.updateUser(UserAttributes(password: _pwd.text));
         if (mounted) _backToRoot(context);
       });
@@ -469,12 +602,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         appBar: AppBar(title: Text(tr('reset_title'))),
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(24), children: [
-            AppField(controller: _email, label: tr('email'), keyboard: TextInputType.emailAddress),
-            if (!_sent) AppButton(label: tr('send_code'), loading: _loading, onPressed: _send),
+            AppField(
+                controller: _email,
+                label: tr('email'),
+                keyboard: TextInputType.emailAddress),
+            if (!_sent)
+              AppButton(
+                  label: tr('send_code'), loading: _loading, onPressed: _send),
             if (_sent) ...[
-              AppField(controller: _code, label: tr('code'), keyboard: TextInputType.number),
-              AppField(controller: _pwd, label: tr('new_password'), obscure: true),
-              AppButton(label: tr('save'), loading: _loading, onPressed: _reset),
+              AppField(
+                  controller: _code,
+                  label: tr('code'),
+                  keyboard: TextInputType.number),
+              AppField(
+                  controller: _pwd, label: tr('new_password'), obscure: true),
+              AppButton(
+                  label: tr('save'), loading: _loading, onPressed: _reset),
             ],
           ]),
         ),
