@@ -37,6 +37,15 @@ String tr(String key) => L10n.i.t(key);
 
 // clé: [français, arabe]
 const Map<String, List<String>> _s = {
+  'seg_orders': ['Commandes', 'الطلبيات'],
+  'todo_now': ['À faire maintenant', 'للقيام به الآن'],
+  'new_orders': ['Nouvelles commandes', 'طلبيات جديدة'],
+  'pending_bookings': ['Réservations à confirmer', 'حجوزات للتأكيد'],
+  'settings_listing': ['Ma fiche', 'بطاقتي'],
+  'settings_shop': ['Réglages de la boutique', 'إعدادات المحل'],
+  'settings_subscription': ['Abonnement et revenus', 'الاشتراك والمداخيل'],
+  'settings_account': ['Mon compte', 'حسابي'],
+  'close': ['Fermer', 'إغلاق'],
   'welcome_title': [
     'Les pros et les commerces de votre quartier, au même endroit.',
     'المهنيون ومحلات حومتك، في مكان واحد.'

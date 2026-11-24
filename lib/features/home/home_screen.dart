@@ -17,7 +17,6 @@ import '../catalog/categories_screens.dart';
 import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
 import '../map/map_screen.dart';
-import '../pro/pro_activity.dart';
 import '../search/search_repo.dart';
 import '../bookings/booking_screens.dart';
 import '../chat/notifications_screen.dart';
@@ -106,23 +105,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     appBar: AppBar(title: Text(tr('categories'))),
                     body: const CategoriesTab()))),
         onOpenRequests: () => setState(() => _tab = isPro ? 1 : 3),
-        onOpenPromos: () => setState(() => _tab = isPro ? 3 : 1),
+        onOpenPromos: () => setState(() => _tab = isPro ? 2 : 1),
       ),
       if (!isPro) ...[
         const PromosTab(),
-        const CommerceOrdersScreen(merchant: false),
+        const CommerceOrdersScreen(merchant: false, embedded: true),
         const RequestsHub(pro: false),
         const FavoritesTab(),
       ] else ...[
+        // Pro / commerçant : 4 onglets (Accueil, Demandes, Promos, Profil)
         const RequestsHub(pro: true),
-        const ActivityTab(),
         const MyPromosTab(),
       ],
       _ProfileTab(profile: p, onSaved: _load),
     ];
     final destinations = <NavigationDestination>[
       NavigationDestination(
-          icon: const Icon(Icons.home_outlined), label: tr('home')),
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home_rounded),
+          label: tr('home')),
       if (!isPro) ...[
         NavigationDestination(
             icon: const Icon(Icons.local_offer_outlined),
@@ -139,16 +140,18 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.favorite_border), label: tr('favorites')),
       ] else ...[
         NavigationDestination(
-            icon: const Icon(Icons.inbox_outlined), label: tr('requests_tab')),
-        NavigationDestination(
-            icon: const Icon(Icons.work_outline), label: tr('activity')),
+            icon: const Icon(Icons.inbox_outlined),
+            selectedIcon: const Icon(Icons.inbox_rounded),
+            label: tr('requests_tab')),
         NavigationDestination(
             icon: const Icon(Icons.campaign_outlined),
             selectedIcon: const Icon(Icons.campaign_rounded),
             label: tr('promos_tab')),
       ],
       NavigationDestination(
-          icon: const Icon(Icons.person_outline), label: tr('profile')),
+          icon: const Icon(Icons.person_outline),
+          selectedIcon: const Icon(Icons.person_rounded),
+          label: tr('profile')),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -550,6 +553,16 @@ class _ProfileTabState extends State<_ProfileTab> {
       ListView(padding: const EdgeInsets.all(24), children: [
         _ProfileHeader(profile: widget.profile),
         const SizedBox(height: 20),
+        // Pro / commerçant : tous les réglages de la fiche et de la boutique ici
+        if (widget.profile['role'] == 'professional') const ProSettingsSection(),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+          child: Text(tr('settings_account'),
+              style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  color: AppColors.textSecondary)),
+        ),
         Form(
           key: _form,
           child: Column(children: [

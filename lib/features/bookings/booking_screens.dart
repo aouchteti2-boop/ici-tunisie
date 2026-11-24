@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../commerce/commerce_bookings.dart';
+import '../commerce/commerce_orders.dart' show CommerceOrdersScreen;
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
@@ -44,8 +45,31 @@ class _RequestsHubState extends State<RequestsHub> {
 
   @override
   Widget build(BuildContext context) {
-    // Commerçant : pas de devis, seulement les réservations de son commerce
-    if (widget.pro && _isCommerce) return const CommerceBookingsList(asCommerce: true);
+    // Commerçant : pas de devis. Tout ce qui arrive des clients : commandes et réservations
+    if (widget.pro && _isCommerce) {
+      return Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment(value: 0, label: Text(tr('seg_orders'))),
+                ButtonSegment(value: 1, label: Text(tr('seg_bookings'))),
+              ],
+              selected: {_section > 1 ? 0 : _section},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => setState(() => _section = s.first),
+            ),
+          ),
+        ),
+        Expanded(
+          child: _section == 1
+              ? const CommerceBookingsList(asCommerce: true)
+              : const CommerceOrdersScreen(merchant: true, embedded: true),
+        ),
+      ]);
+    }
     final segments = [
       ButtonSegment(value: 0, label: Text(tr('seg_requests'))),
       ButtonSegment(value: 1, label: Text(tr('seg_bookings'))),

@@ -820,7 +820,11 @@ class _TotalRow extends StatelessWidget {
 
 class CommerceOrdersScreen extends StatefulWidget {
   final bool merchant;
-  const CommerceOrdersScreen({super.key, required this.merchant});
+
+  /// true : affiché dans un onglet (sans barre de titre)
+  final bool embedded;
+  const CommerceOrdersScreen(
+      {super.key, required this.merchant, this.embedded = false});
 
   @override
   State<CommerceOrdersScreen> createState() => _CommerceOrdersScreenState();
@@ -868,12 +872,7 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final orders = _orders;
-    return Scaffold(
-      appBar: AppBar(
-          title: Text(widget.merchant
-              ? tr('merchant_orders')
-              : tr('my_commerce_orders'))),
-      body: _failed
+    final Widget body = _failed
           ? Center(
               child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
           : orders == null
@@ -915,7 +914,14 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
                           );
                         },
                       ),
-                    ),
+                    );
+    if (widget.embedded) return body;
+    return Scaffold(
+      appBar: AppBar(
+          title: Text(widget.merchant
+              ? tr('merchant_orders')
+              : tr('my_commerce_orders'))),
+      body: body,
     );
   }
 }

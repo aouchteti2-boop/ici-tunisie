@@ -13,20 +13,23 @@ import '../geo/geo_picker.dart';
 import '../geo/geo_repo.dart';
 import '../subscription/subscription_screens.dart';
 import '../commerce/commerce_bookings.dart'
-    show CommerceBookingsScreen, BookingSettingsScreen;
+    show BookingSettingsScreen;
 import '../commerce/commerce_products.dart'
     show CommerceProductsScreen, CommerceInvoiceScreen;
 import '../commerce/commerce_orders.dart'
     show
-        CommerceOrdersScreen,
         CommerceDeliverySettingsScreen,
         CommerceInsightsScreen;
 import '../map/position_picker.dart' show PositionPickerScreen;
-import 'pro_activity.dart' show AvailabilityScreen;
+import '../reviews/review_screens.dart' show ProReviewsScreen;
+import '../subscription/payments_screens.dart' show PaymentsScreen;
+import 'pro_activity.dart' show AvailabilityScreen, ServicesScreen;
 import 'pro_extras.dart'
     show
         publicPhotoUrl,
         PortfolioScreen,
+        ZonesScreen,
+        PublicProfileScreen,
         pickAndUploadProPhoto,
         removeProPhotoQuietly;
 import 'pro_errors.dart' show proErrMsg;
@@ -88,6 +91,8 @@ class _ProHomeTabState extends State<ProHomeTab> {
   int _left = 0;
   int _newRequests = 0;
   int _toAnswer = 0;
+  int _newOrders = 0;
+  int _pendingBookings = 0;
   bool _failed = false;
 
   @override
@@ -112,12 +117,31 @@ class _ProHomeTabState extends State<ProHomeTab> {
           if (r['status'] == 'accepted') accepted++;
         }
       } catch (_) {}
+      // Commerçant : commandes et réservations qui attendent une réponse
+      var newOrders = 0, pendingBookings = 0;
+      if (pro['account_kind'] == 'commerce') {
+        try {
+          final orders = await supabase.rpc('my_commerce_orders',
+              params: {'p_as': 'merchant'}) as List;
+          newOrders = orders.where((o) => o['status'] == 'pending').length;
+        } catch (_) {}
+        try {
+          final rows = await supabase
+              .from('commerce_bookings')
+              .select('id')
+              .eq('commerce_id', supabase.auth.currentUser!.id)
+              .eq('status', 'pending');
+          pendingBookings = (rows as List).length;
+        } catch (_) {}
+      }
       if (mounted)
         setState(() {
           _pro = pro;
           _left = missing.length;
           _newRequests = pending;
           _toAnswer = accepted;
+          _newOrders = newOrders;
+          _pendingBookings = pendingBookings;
           _failed = false;
         });
     } catch (_) {
@@ -332,6 +356,17 @@ class _ProHomeTabState extends State<ProHomeTab> {
         ),
       );
 
+  Future<void> _push(Widget page) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    _load();
+  }
+
+  Widget _section(String title) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(title,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+      );
+
   @override
   Widget build(BuildContext context) {
     if (_failed) {
@@ -347,6 +382,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
     final s = pro['status'] as String;
     final editable = s == 'draft' || s == 'correction_requested';
     final note = (pro['review_note'] as String?) ?? '';
+    final commerce = pro['account_kind'] == 'commerce';
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -355,187 +391,102 @@ class _ProHomeTabState extends State<ProHomeTab> {
             // En-tête : la photo du local / du pro en grand, son nom et son statut
             FadeSlideIn(child: _hero(pro, s)),
             const SizedBox(height: 20),
-            if (s == 'approved' && pro['account_kind'] == 'commerce') ...[
-              // Commerçant : pas de devis, il soigne sa fiche (horaires, photos, position)
-              Text(tr('commerce_tip'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 16)),
-              const SizedBox(height: 10),
+            if (s == 'approved') ...[
+              // 1) Ce qui attend une réponse : un appui ouvre l'onglet Demandes
+              _section(tr('todo_now')),
+              if (commerce)
+                Row(children: [
+                  _tile(
+                      emoji: '🛒',
+                      value: '$_newOrders',
+                      label: tr('new_orders'),
+                      hot: _newOrders > 0,
+                      onTap: widget.onOpenRequests),
+                  const SizedBox(width: 12),
+                  _tile(
+                      emoji: '📅',
+                      value: '$_pendingBookings',
+                      label: tr('pending_bookings'),
+                      hot: _pendingBookings > 0,
+                      onTap: widget.onOpenRequests),
+                ])
+              else
+                Row(children: [
+                  _tile(
+                      emoji: '📥',
+                      value: '$_newRequests',
+                      label: tr('new_requests'),
+                      hot: _newRequests > 0,
+                      onTap: widget.onOpenRequests),
+                  const SizedBox(width: 12),
+                  _tile(
+                      emoji: '✅',
+                      value: '$_toAnswer',
+                      label: tr('accepted_requests'),
+                      hot: false,
+                      onTap: widget.onOpenRequests),
+                ]),
+              const SizedBox(height: 22),
+              // 2) Mon activité : ce que je vends et ce que ça rapporte
+              _section(tr('activity')),
               Row(children: [
-                _tile(
-                    emoji: '🕘',
-                    value: '',
-                    label: tr('my_hours'),
-                    hot: false,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const AvailabilityScreen()))),
-                const SizedBox(width: 10),
-                _tile(
-                    emoji: '📸',
-                    value: '',
-                    label: tr('my_photos'),
-                    hot: false,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const PortfolioScreen()))),
-                const SizedBox(width: 10),
-                _tile(
-                    emoji: '📍',
-                    value: '',
-                    label: tr('my_position'),
-                    hot: false,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const PositionPickerScreen()))),
-              ]),
-              const SizedBox(height: 10),
-              Row(children: [
-                _tile(
-                    emoji: '📅',
-                    value: '',
-                    label: tr('cb_my_shop'),
-                    hot: false,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const CommerceBookingsScreen(
-                                asCommerce: true)))),
-                const SizedBox(width: 10),
-                _tile(
-                    emoji: '⚙️',
-                    value: '',
-                    label: tr('cb_settings'),
-                    hot: false,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const BookingSettingsScreen()))),
-                const SizedBox(width: 10),
-                _tile(
-                    emoji: '📣',
-                    value: '',
-                    label: tr('my_promos'),
-                    hot: false,
-                    onTap: widget.onOpenPromos),
-              ]),
-              const SizedBox(height: 10),
-              Row(children: [
-                _tile(
-                    emoji: '🛍️',
-                    value: '',
-                    label: tr('products_title'),
-                    hot: false,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const CommerceProductsScreen()))),
-                const SizedBox(width: 10),
-                _tile(
-                    emoji: '🧾',
-                    value: '',
-                    label: tr('sales_invoices'),
-                    hot: false,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const CommerceInvoiceScreen()))),
-                const SizedBox(width: 10),
-                _tile(
-                    emoji: '🛒',
-                    value: '',
-                    label: tr('merchant_orders'),
-                    hot: false,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) =>
-                                const CommerceOrdersScreen(merchant: true)))),
-              ]),
-              const SizedBox(height: 10),
-              Row(children: [
-                _tile(
-                    emoji: '🚚',
-                    value: '',
-                    label: tr('delivery_settings'),
-                    hot: false,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) =>
-                                const CommerceDeliverySettingsScreen()))),
-                const SizedBox(width: 10),
-                _tile(
-                    emoji: '📊',
-                    value: '',
-                    label: tr('commerce_insights'),
-                    hot: false,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const CommerceInsightsScreen()))),
-                const SizedBox(width: 10),
-                _tile(
-                    emoji: '📜',
-                    value: '',
-                    label: tr('merchant_policies'),
-                    hot: false,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const CommercePoliciesScreen()))),
+                commerce
+                    ? _tile(
+                        emoji: '🛍️',
+                        value: '',
+                        label: tr('products_title'),
+                        hot: false,
+                        onTap: () => _push(const CommerceProductsScreen()))
+                    : _tile(
+                        emoji: '🧰',
+                        value: '',
+                        label: tr('services'),
+                        hot: false,
+                        onTap: () => _push(const ServicesScreen())),
+                const SizedBox(width: 12),
+                commerce
+                    ? _tile(
+                        emoji: '🧾',
+                        value: '',
+                        label: tr('sales_invoices'),
+                        hot: false,
+                        onTap: () => _push(const CommerceInvoiceScreen()))
+                    : _tile(
+                        emoji: '🗓️',
+                        value: '',
+                        label: tr('calendar'),
+                        hot: false,
+                        onTap: () => _push(const AvailabilityScreen())),
               ]),
               const SizedBox(height: 12),
-              const SubscriptionBanner(),
-              const SizedBox(height: 8),
-            ] else if (s == 'approved') ...[
               Row(children: [
-                _tile(
-                    emoji: '📥',
-                    value: '$_newRequests',
-                    label: tr('new_requests'),
-                    hot: _newRequests > 0,
-                    onTap: widget.onOpenRequests),
+                commerce
+                    ? _tile(
+                        emoji: '📊',
+                        value: '',
+                        label: tr('commerce_insights'),
+                        hot: false,
+                        onTap: () => _push(const CommerceInsightsScreen()))
+                    : _tile(
+                        emoji: '⭐',
+                        value: '',
+                        label: tr('reviews'),
+                        hot: false,
+                        onTap: () => _push(const ProReviewsScreen())),
                 const SizedBox(width: 12),
                 _tile(
-                    emoji: '✅',
-                    value: '$_toAnswer',
-                    label: tr('accepted_requests'),
-                    hot: false,
-                    onTap: widget.onOpenRequests),
-              ]),
-              const SizedBox(height: 12),
-              Row(children: [
-                _tile(
-                    emoji: '📣',
+                    emoji: '💰',
                     value: '',
-                    label: tr('my_promos'),
+                    label: tr('revenue'),
                     hot: false,
-                    onTap: widget.onOpenPromos),
-                const SizedBox(width: 12),
-                _tile(
-                    emoji: '📸',
-                    value: '',
-                    label: tr('my_photos'),
-                    hot: false,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const PortfolioScreen()))),
+                    onTap: () => _push(const PaymentsScreen(asPro: true))),
               ]),
-              const SizedBox(height: 12),
-              if (_newRequests > 0)
-                GestureDetector(
-                  onTap: widget.onOpenRequests,
-                  child: NextStepBox(text: tr('hint_p_new')),
-                ),
+              const SizedBox(height: 16),
               const SubscriptionBanner(),
               const SizedBox(height: 8),
             ],
-            // Le dossier : en bas, plus discret (sauf s'il reste des choses à faire)
+            // Le dossier : seulement tant qu'il n'est pas approuvé (ensuite il est dans Profil)
+            if (s != 'approved')
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -1377,5 +1328,109 @@ class _DossierScreenState extends State<DossierScreen> {
         ]),
       ),
     );
+  }
+}
+
+
+/// Profil du pro / commerçant : TOUS les réglages au même endroit.
+class ProSettingsSection extends StatefulWidget {
+  const ProSettingsSection({super.key});
+  @override
+  State<ProSettingsSection> createState() => _ProSettingsSectionState();
+}
+
+class _ProSettingsSectionState extends State<ProSettingsSection> {
+  DbRow? _pro;
+
+  @override
+  void initState() {
+    super.initState();
+    ensureProRow().then((p) {
+      if (mounted) setState(() => _pro = p);
+    }).catchError((_) {});
+  }
+
+  Widget _group(String title, List<Widget> items) => Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+            child: Text(title,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: AppColors.textSecondary)),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) const Divider(height: 1, indent: 56),
+                items[i],
+              ]
+            ]),
+          ),
+        ]),
+      );
+
+  Widget _item(IconData icon, String label, Widget page) => ListTile(
+        leading: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+              color: AppColors.soft, borderRadius: BorderRadius.circular(10)),
+          child: Icon(icon, color: AppColors.primary, size: 20),
+        ),
+        title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () {
+          tapFeedback();
+          Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+        },
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final pro = _pro;
+    if (pro == null) return const SizedBox.shrink();
+    final commerce = pro['account_kind'] == 'commerce';
+    final approved = pro['status'] == 'approved';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _group(tr('settings_listing'), [
+        if (approved)
+          _item(Icons.badge_outlined, tr('public_profile'),
+              const PublicProfileScreen()),
+        _item(Icons.photo_library_outlined, tr('my_photos'),
+            const PortfolioScreen()),
+        _item(Icons.place_outlined, tr('my_position'),
+            const PositionPickerScreen()),
+        _item(Icons.schedule_outlined, tr('my_hours'),
+            const AvailabilityScreen()),
+        if (approved && !commerce)
+          _item(Icons.map_outlined, tr('areas_section'), const ZonesScreen()),
+        _item(Icons.folder_open_outlined, tr('pro_dossier'),
+            const DossierScreen()),
+      ]),
+      if (approved && commerce)
+        _group(tr('settings_shop'), [
+          _item(Icons.event_available_outlined, tr('cb_settings'),
+              const BookingSettingsScreen()),
+          _item(Icons.local_shipping_outlined, tr('delivery_settings'),
+              const CommerceDeliverySettingsScreen()),
+          _item(Icons.rule_outlined, tr('merchant_policies'),
+              const CommercePoliciesScreen()),
+        ]),
+      if (approved)
+        _group(tr('settings_subscription'), [
+          _item(Icons.workspace_premium_outlined, tr('subscription'),
+              const SubscriptionScreen()),
+          _item(Icons.payments_outlined, tr('revenue'),
+              const PaymentsScreen(asPro: true)),
+        ]),
+    ]);
   }
 }
