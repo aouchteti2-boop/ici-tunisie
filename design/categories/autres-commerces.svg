@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#FEF0F0"/>
+<circle cx="256" cy="246" r="178" fill="#FCDCDC"/>
+<ellipse cx="256" cy="440" rx="160" ry="18" fill="#0B1B2B" opacity=".09"/>
+
+<rect x="110" y="200" width="292" height="210" rx="10" fill="#FFFFFF"/><rect x="350" y="200" width="52" height="210" fill="#E3E7EC"/>
+<path d="M96 140 L416 140 L432 210 L80 210 Z" fill="#E3141B"/>
+<g fill="#FFFFFF"><path d="M140 140 L176 140 L170 210 L128 210 Z"/><path d="M220 140 L256 140 L256 210 L214 210 Z" transform="translate(6 0)"/><path d="M300 140 L336 140 L344 210 L302 210 Z"/></g>
+<path d="M80 210 Q102 240 124 210 Q146 240 168 210 Q190 240 212 210 Q234 240 256 210 Q278 240 300 210 Q322 240 344 210 Q366 240 388 210 Q410 240 432 210 Z" fill="#B30F15"/>
+<rect x="140" y="270" width="100" height="80" rx="8" fill="#CFE8FA"/><rect x="276" y="270" width="80" height="140" rx="8" fill="#E3141B"/><circle cx="342" cy="344" r="6" fill="#FFFFFF"/>
+<rect x="196" y="96" width="120" height="44" rx="10" fill="#2E3742"/><path d="M239.2 115.6 L256 97.4 L272.8 115.6 L272.8 129.6 L239.2 129.6 Z" fill="#FFFFFF"/>
+</svg>

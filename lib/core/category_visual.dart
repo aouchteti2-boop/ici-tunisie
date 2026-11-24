@@ -3,8 +3,8 @@ import 'config.dart';
 import 'icons.dart';
 import 'theme.dart';
 
-/// Photo de la catégorie (ajoutée depuis l'administration). Sans photo : une image expressive (émoji en couleur)
-/// sur un fond coloré propre à chaque service.
+/// Photo de la catégorie (ajoutée depuis l'administration). Sans photo : l'illustration Houmti
+/// de la catégorie (assets/categories), sinon une icône sur un fond coloré.
 String? categoryPhotoUrl(Map<String, dynamic> c) {
   final p = c['image_path'] as String?;
   if (p == null || p.isEmpty) return null;
@@ -83,7 +83,21 @@ class CategoryVisual extends StatelessWidget {
         color: AppColors.primary,
       ),
     );
-    if (url == null) return fallback;
+    // Illustration Houmti (assets/categories/<slug>.png) si la catégorie n'a pas de photo réelle
+    final slug = category['slug']?.toString();
+    final illustration = slug == null || slug.isEmpty
+        ? fallback
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: Image.asset(
+              'assets/categories/$slug.png',
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stack) => fallback,
+            ),
+          );
+    if (url == null) return illustration;
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: Image.network(
@@ -91,7 +105,7 @@ class CategoryVisual extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stack) => fallback,
+        errorBuilder: (context, error, stack) => illustration,
         loadingBuilder: (context, child, progress) => progress == null
             ? child
             : Container(width: size, height: size, color: bg),
