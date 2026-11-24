@@ -70,30 +70,77 @@ class _RequestsHubState extends State<RequestsHub> {
         ),
       ]);
     }
-    final segments = [
-      ButtonSegment(value: 0, label: Text(tr('seg_requests'))),
-      ButtonSegment(value: 1, label: Text(tr('seg_bookings'))),
-      if (!widget.pro) ButtonSegment(value: 2, label: Text(tr('seg_shops'))),
-    ];
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        child: SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<int>(
-            segments: segments,
-            selected: {_section},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() => _section = s.first),
+    if (widget.pro) {
+      // Pro (services) : demandes de devis + rendez-vous
+      return Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment(value: 0, label: Text(tr('seg_requests'))),
+                ButtonSegment(value: 1, label: Text(tr('seg_bookings'))),
+              ],
+              selected: {_section > 1 ? 0 : _section},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => setState(() => _section = s.first),
+            ),
           ),
+        ),
+        Expanded(
+          child: _section == 1
+              ? const BookingsList(key: ValueKey('b-true'), pro: true)
+              : const ProRequestsTab(),
+        ),
+      ]);
+    }
+    // Client : tout ce qu'il a demandé au même endroit
+    final tabs = [
+      (Icons.shopping_bag_outlined, tr('seg_orders')),
+      (Icons.event_available_outlined, tr('seg_bookings')),
+      (Icons.request_quote_outlined, tr('seg_quotes')),
+      (Icons.handyman_outlined, tr('seg_appointments')),
+    ];
+    final section = _section.clamp(0, tabs.length - 1);
+    return Column(children: [
+      SizedBox(
+        height: 54,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 4),
+          children: [
+            for (var i = 0; i < tabs.length; i++)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: ChoiceChip(
+                  selected: section == i,
+                  showCheckmark: false,
+                  avatar: Icon(tabs[i].$1,
+                      size: 18,
+                      color: section == i ? Colors.white : AppColors.primary),
+                  label: Text(tabs[i].$2),
+                  labelStyle: TextStyle(
+                      color: section == i ? Colors.white : AppColors.text,
+                      fontWeight: FontWeight.w700),
+                  selectedColor: AppColors.primary,
+                  backgroundColor: Colors.white,
+                  side: BorderSide(
+                      color: section == i ? AppColors.primary : AppColors.border),
+                  shape: const StadiumBorder(),
+                  onSelected: (_) => setState(() => _section = i),
+                ),
+              ),
+          ],
         ),
       ),
       Expanded(
-        child: _section == 0
-            ? (widget.pro ? const ProRequestsTab() : const RequestsTab())
-            : _section == 1
-                ? BookingsList(key: ValueKey('b-${widget.pro}'), pro: widget.pro)
-                : const CommerceBookingsList(asCommerce: false),
+        child: switch (section) {
+          0 => const CommerceOrdersScreen(merchant: false, embedded: true),
+          1 => const CommerceBookingsList(asCommerce: false),
+          2 => const RequestsTab(),
+          _ => const BookingsList(key: ValueKey('b-false'), pro: false),
+        },
       ),
     ]);
   }

@@ -15,6 +15,7 @@ import '../addresses/addresses_screens.dart';
 import '../catalog/catalog_repo.dart';
 import '../catalog/categories_screens.dart';
 import '../geo/geo_picker.dart';
+import '../geo/location_controller.dart';
 import '../geo/geo_repo.dart';
 import '../map/map_screen.dart';
 import '../search/search_repo.dart';
@@ -26,7 +27,6 @@ import '../search/search_screens.dart';
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../pro/pro_screens.dart';
 import '../promos/promos.dart';
-import '../commerce/commerce_orders.dart';
 import '../community/community_screen.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
@@ -104,12 +104,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (_) => Scaffold(
                     appBar: AppBar(title: Text(tr('categories'))),
                     body: const CategoriesTab()))),
-        onOpenRequests: () => setState(() => _tab = isPro ? 1 : 3),
+        onOpenRequests: () => setState(() => _tab = isPro ? 1 : 2),
         onOpenPromos: () => setState(() => _tab = isPro ? 2 : 1),
       ),
       if (!isPro) ...[
+        // Client : 5 onglets (Accueil, Promos, Mes demandes, Favoris, Profil)
         const PromosTab(),
-        const CommerceOrdersScreen(merchant: false, embedded: true),
         const RequestsHub(pro: false),
         const FavoritesTab(),
       ] else ...[
@@ -130,14 +130,13 @@ class _HomeScreenState extends State<HomeScreen> {
             selectedIcon: const Icon(Icons.local_offer_rounded),
             label: tr('promos_tab')),
         NavigationDestination(
-            icon: const Icon(Icons.shopping_bag_outlined),
-            selectedIcon: const Icon(Icons.shopping_bag_rounded),
-            label: tr('my_commerce_orders')),
+            icon: const Icon(Icons.receipt_long_outlined),
+            selectedIcon: const Icon(Icons.receipt_long_rounded),
+            label: tr('my_requests_tab')),
         NavigationDestination(
-            icon: const Icon(Icons.request_quote_outlined),
-            label: tr('requests_tab')),
-        NavigationDestination(
-            icon: const Icon(Icons.favorite_border), label: tr('favorites')),
+            icon: const Icon(Icons.favorite_border),
+            selectedIcon: const Icon(Icons.favorite_rounded),
+            label: tr('favorites')),
       ] else ...[
         NavigationDestination(
             icon: const Icon(Icons.inbox_outlined),
@@ -226,231 +225,349 @@ class _HomeTab extends StatelessWidget {
       Navigator.push(
           context,
           MaterialPageRoute(
-              builder: (_) => ExploreScreen(
+              builder: (_) => ResultsScreen(
                   filters:
                       SearchFilters.withLocation(categoryId: c['id'] as String),
                   title: nameOf(c))));
     }
 
-    return ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-        children: [
-          FadeSlideIn(
-            child: Text('${tr('hello')} ${first.isEmpty ? '' : first} 👋',
-                style: const TextStyle(
-                    fontSize: 16,
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w600)),
-          ),
-          const SizedBox(height: 2),
-          FadeSlideIn(
-            delayMs: 80,
-            child: Text(tr('what_need'),
-                style: Theme.of(context)
-                    .textTheme
-                    .headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w900, height: 1.15)),
-          ),
-          const SizedBox(height: 14),
-          // Barre de recherche : ouvre la carte des services
-          Pressable(
-            scale: 0.98,
-            child: Material(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(30),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(30),
-                onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const SearchScreen())),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-                  child: Row(children: [
-                    const Icon(Icons.search_rounded, size: 26),
-                    const SizedBox(width: 12),
-                    Expanded(
-                        child: Text(tr('search_category'),
-                            style: const TextStyle(
-                                color: AppColors.textSecondary, fontSize: 15))),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.map_rounded,
-                            size: 16, color: AppColors.primary),
-                        const SizedBox(width: 4),
-                        Text(tr('map'),
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w700, fontSize: 12)),
-                      ]),
-                    ),
+    void openResults(SearchFilters f, String title) {
+      tapFeedback();
+      Navigator.push(context,
+          MaterialPageRoute(builder: (_) => ResultsScreen(filters: f, title: title)));
+    }
+
+    return RefreshIndicator(
+      onRefresh: _NearbySection.refresh,
+      child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          children: [
+            // 1) Bonjour + où je suis
+            FadeSlideIn(
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${tr('hello')} ${first.isEmpty ? '' : first} 👋',
+                        style: const TextStyle(
+                            fontSize: 15,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text(tr('what_need'),
+                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w900, height: 1.15)),
                   ]),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 10),
+            const Align(alignment: AlignmentDirectional.centerStart, child: LocationChip()),
+            const SizedBox(height: 12),
+            // 2) Grande barre de recherche : on tape comme on parle
+            Pressable(
+              scale: 0.98,
+              child: Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const SearchScreen())),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: AppColors.primary, width: 1.6),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x14E3141B), blurRadius: 16, offset: Offset(0, 6))
+                      ],
+                    ),
+                    child: Row(children: [
+                      const Icon(Icons.search_rounded, size: 26, color: AppColors.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                          child: Text(tr('search_hint_smart'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: AppColors.textSecondary, fontSize: 15))),
+                    ]),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          const LocationChip(),
-          const SizedBox(height: 14),
-          FadeSlideIn(
-              delayMs: 120,
-              child: _PromoBanner(
+            const SizedBox(height: 16),
+            // 3) Quatre raccourcis clairs
+            Row(children: [
+              _QuickAction(
+                  icon: Icons.map_rounded,
+                  label: tr('map'),
                   onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (_) => const SearchScreen())))),
-          const SizedBox(height: 24),
-          Card(
-            child: ListTile(
-              leading:
-                  const Icon(Icons.groups_outlined, color: AppColors.primary),
-              title: Text(tr('community')),
-              subtitle: Text(tr('community_hint')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const CommunityScreen())),
+                          builder: (_) => ExploreScreen(
+                              filters: SearchFilters.withLocation(), title: tr('map'))))),
+              _QuickAction(
+                  icon: Icons.schedule_rounded,
+                  label: tr('quick_open'),
+                  onTap: () => openResults(
+                      SearchFilters.withLocation()
+                        ..kind = 'commerce'
+                        ..sort = 'open_now',
+                      tr('open_now'))),
+              _QuickAction(
+                  icon: Icons.local_offer_rounded,
+                  label: tr('promos_tab'),
+                  onTap: () {
+                    tapFeedback();
+                    onOpenPromos();
+                  }),
+              _QuickAction(
+                  icon: Icons.delivery_dining_rounded,
+                  label: tr('quick_delivery'),
+                  onTap: () => openResults(
+                      SearchFilters.withLocation()..deliveryOnly = true,
+                      tr('quick_delivery'))),
+            ]),
+            const SizedBox(height: 8),
+            // 4) Catégories : commerces puis services
+            FutureBuilder<List<DbRow>>(
+              future: CatalogRepo.categories(),
+              builder: (_, snap) {
+                if (snap.hasError) {
+                  return Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(tr('error_generic'),
+                        style: const TextStyle(color: AppColors.error)),
+                  );
+                }
+                final all = snap.data;
+                if (all == null) {
+                  return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()));
+                }
+                final shops = all.where((c) => c['kind'] == 'commerce').toList();
+                final services =
+                    all.where((c) => (c['kind'] ?? 'service') == 'service').toList();
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (shops.isNotEmpty)
+                    _CategorySection(
+                      icon: Icons.storefront_rounded,
+                      title: tr('commerces_near'),
+                      categories: shops,
+                      onTap: explore,
+                      onSeeAll: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => ExploreScreen(
+                                  filters: SearchFilters.withLocation()..kind = 'commerce',
+                                  title: tr('commerces_word')))),
+                    ),
+                  if (services.isNotEmpty)
+                    _CategorySection(
+                      icon: Icons.handyman_rounded,
+                      title: tr('services_word'),
+                      categories: services,
+                      onTap: explore,
+                      onSeeAll: onOpenCategories,
+                    ),
+                ]);
+              },
             ),
-          ),
-          const SizedBox(height: 12),
-          HomePromosStrip(onSeeAll: onOpenPromos),
-          FutureBuilder<List<DbRow>>(
-            future: CatalogRepo.categories(),
-            builder: (_, snap) {
-              if (snap.hasError)
-                return Text(tr('error_generic'),
-                    style: const TextStyle(color: AppColors.error));
-              final all = snap.data;
-              if (all == null)
-                return const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()));
-              final cats = all
-                  .where((c) => (c['kind'] ?? 'service') == 'service')
-                  .toList();
-              final shops = all.where((c) => c['kind'] == 'commerce').toList();
-              return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (shops.isNotEmpty) ...[
-                      Row(children: [
-                        const Icon(Icons.storefront_rounded,
-                            color: AppColors.primary, size: 22),
-                        const SizedBox(width: 8),
-                        Expanded(
-                            child: Text(tr('commerces_near'),
-                                style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w900))),
-                        TextButton(
-                          onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) => ExploreScreen(
-                                      filters: SearchFilters.withLocation()
-                                        ..kind = 'commerce',
-                                      title: tr('commerces_word')))),
-                          child: Text('${tr('see_all')} ›'),
-                        ),
-                      ]),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 190,
-                        child: ListView(
-                            scrollDirection: Axis.horizontal,
-                            children: [
-                              for (final c in shops)
-                                Padding(
-                                  padding:
-                                      const EdgeInsetsDirectional.only(end: 12),
-                                  child: Pressable(
-                                    child: GestureDetector(
-                                      onTap: () => explore(c),
-                                      child: SizedBox(
-                                        width: 150,
-                                        child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              CategoryVisual(
-                                                  category: c,
-                                                  size: 150,
-                                                  radius: 18),
-                                              const SizedBox(height: 8),
-                                              Text(nameOf(c),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                      fontSize: 14)),
-                                            ]),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ]),
-                      ),
-                    ],
-                    const SizedBox(height: 26),
-                    Row(children: [
-                      const Icon(Icons.handyman_rounded,
-                          color: AppColors.primary, size: 22),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          child: Text(tr('services_word'),
-                              style: const TextStyle(
-                                  fontSize: 20, fontWeight: FontWeight.w900))),
-                      TextButton(
-                          onPressed: onOpenCategories,
-                          child: Text('${tr('see_all')} ›')),
-                    ]),
-                    const SizedBox(height: 8),
-                    // Laisse assez de place aux libellés sur les petits écrans.
-                    LayoutBuilder(builder: (context, box) {
-                      final columns =
-                          (box.maxWidth / 100).floor().clamp(2, 4).toInt();
-                      const spacing = 12.0;
-                      final tile =
-                          (box.maxWidth - spacing * (columns - 1)) / columns;
-                      return Wrap(spacing: spacing, runSpacing: 14, children: [
-                        for (final (k, c) in cats.take(8).indexed)
-                          FadeSlideIn(
-                            delayMs: 150 + k * 40,
-                            child: SizedBox(
-                              width: tile,
-                              child: Pressable(
-                                child: GestureDetector(
-                                  onTap: () => explore(c),
-                                  child: Column(children: [
-                                    CategoryVisual(
-                                        category: c, size: tile, radius: 18),
-                                    const SizedBox(height: 6),
-                                    Text(nameOf(c),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                            height: 1.15)),
-                                  ]),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ]);
-                    }),
-                  ]);
-            },
-          ),
-          const SizedBox(height: 24),
-          const _HowItWorks(),
-        ]);
+            // 5) Promos du moment
+            HomePromosStrip(onSeeAll: onOpenPromos),
+            // 6) Près de toi : les commerces et pros de ma zone
+            const _NearbySection(),
+            const SizedBox(height: 18),
+            // 7) Communauté et « comment ça marche » en bas, plus discrets
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.groups_outlined, color: AppColors.primary),
+                title: Text(tr('community'),
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(tr('community_hint')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const CommunityScreen())),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const _HowItWorks(),
+          ]),
+    );
   }
+}
+
+/// Raccourci rond de l'accueil client (icône + texte).
+class _QuickAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _QuickAction({required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Pressable(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Column(children: [
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: AppColors.soft,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Icon(icon, color: AppColors.primary, size: 28),
+              ),
+              const SizedBox(height: 6),
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Bloc de catégories : titre + 8 icônes (4 par ligne) + « Tout voir ».
+class _CategorySection extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final List<DbRow> categories;
+  final void Function(DbRow) onTap;
+  final VoidCallback onSeeAll;
+  const _CategorySection(
+      {required this.icon,
+      required this.title,
+      required this.categories,
+      required this.onTap,
+      required this.onSeeAll});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(icon, color: AppColors.primary, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+                child: Text(title,
+                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
+            TextButton(onPressed: onSeeAll, child: Text('${tr('see_all')} ›')),
+          ]),
+          const SizedBox(height: 6),
+          LayoutBuilder(builder: (context, box) {
+            const columns = 4;
+            const spacing = 10.0;
+            final tile = (box.maxWidth - spacing * (columns - 1)) / columns;
+            return Wrap(spacing: spacing, runSpacing: 14, children: [
+              for (final (k, c) in categories.take(8).indexed)
+                FadeSlideIn(
+                  delayMs: 80 + k * 30,
+                  child: SizedBox(
+                    width: tile,
+                    child: Pressable(
+                      child: GestureDetector(
+                        onTap: () => onTap(c),
+                        child: Column(children: [
+                          CategoryVisual(category: c, size: tile * 0.86, radius: 18),
+                          const SizedBox(height: 6),
+                          Text(nameOf(c),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.15)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+            ]);
+          }),
+        ]),
+      );
+}
+
+/// « Près de toi » : quelques commerces et pros de la zone choisie (rechargés quand la zone change).
+class _NearbySection extends StatefulWidget {
+  const _NearbySection();
+  static final _reload = ValueNotifier<int>(0);
+  static Future<void> refresh() async {
+    _reload.value++;
+  }
+  @override
+  State<_NearbySection> createState() => _NearbySectionState();
+}
+
+class _NearbySectionState extends State<_NearbySection> {
+  late Future<List<DbRow>> _future = _fetch();
+
+  Future<List<DbRow>> _fetch() =>
+      SearchRepo.search(SearchFilters.withLocation(), limit: 4);
+
+  void _reload() {
+    if (mounted) setState(() => _future = _fetch());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    LocationController.i.addListener(_reload);
+    _NearbySection._reload.addListener(_reload);
+  }
+
+  @override
+  void dispose() {
+    LocationController.i.removeListener(_reload);
+    _NearbySection._reload.removeListener(_reload);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<DbRow>>(
+        future: _future,
+        builder: (context, snap) {
+          final items = snap.data;
+          if (snap.hasError || items == null || items.isEmpty) {
+            return const SizedBox.shrink();
+          }
+          return Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                const Icon(Icons.near_me_rounded, color: AppColors.primary, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: Text(tr('near_you'),
+                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
+                TextButton(
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => ResultsScreen(
+                              filters: SearchFilters.withLocation(),
+                              title: tr('near_you')))),
+                  child: Text('${tr('see_all')} ›'),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              for (final pro in items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: ProCard(pro: pro),
+                ),
+            ]),
+          );
+        },
+      );
 }
 
 /// « Comment ça marche ? » : les 3 étapes d'une demande, pour que le client comprenne tout de suite.
@@ -679,72 +796,6 @@ class _ProfileTabState extends State<_ProfileTab> {
       if (mounted) setState(() => _loading = false);
     }
   }
-}
-
-/// Bannière rouge de l'accueil (style Houmti) : message + flèche.
-class _PromoBanner extends StatelessWidget {
-  final VoidCallback onTap;
-  const _PromoBanner({required this.onTap});
-  @override
-  Widget build(BuildContext context) => Pressable(
-        child: GestureDetector(
-          onTap: () {
-            tapFeedback();
-            onTap();
-          },
-          child: Container(
-            height: 150,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: const LinearGradient(
-                  colors: [AppColors.primary, AppColors.dark],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight),
-              boxShadow: const [
-                BoxShadow(
-                    color: Color(0x40E3141B),
-                    blurRadius: 18,
-                    offset: Offset(0, 8))
-              ],
-            ),
-            child: Stack(children: [
-              PositionedDirectional(
-                end: -10,
-                top: -6,
-                child: Opacity(
-                    opacity: 0.18,
-                    child: IciMark(size: 150, color: Colors.white)),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(tr('promo_title'),
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 21,
-                              fontWeight: FontWeight.w900,
-                              height: 1.15)),
-                      const SizedBox(height: 6),
-                      Text(tr('promo_sub'),
-                          style: const TextStyle(
-                              color: Colors.white70, fontSize: 14)),
-                      const Spacer(),
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: const BoxDecoration(
-                            color: Colors.white, shape: BoxShape.circle),
-                        child: const Icon(Icons.arrow_forward_rounded,
-                            color: AppColors.primary),
-                      ),
-                    ]),
-              ),
-            ]),
-          ),
-        ),
-      );
 }
 
 class _ProfileHeader extends StatelessWidget {

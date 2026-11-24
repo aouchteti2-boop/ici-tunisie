@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/category_visual.dart';
@@ -5,6 +6,7 @@ import '../../core/contact.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/names.dart';
+import '../../core/search_words.dart';
 import '../../core/theme.dart';
 import '../../core/weekdays.dart';
 import '../../core/widgets.dart';
@@ -23,15 +25,29 @@ import 'search_repo.dart';
 
 // C13 — Recherche : mot-clé, suggestions de catégories, historique
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  /// Texte déjà tapé (facultatif)
+  final String initial;
+  const SearchScreen({super.key, this.initial = ''});
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
+/// Recherche « intelligente » : le client tape comme il parle (français, arabe, derja)
+/// et voit tout de suite les catégories et la liste des commerces et des pros.
 class _SearchScreenState extends State<SearchScreen> {
-  final _ctrl = TextEditingController();
+  late final _ctrl = TextEditingController(text: widget.initial);
+  final _focus = FocusNode();
   List<String> _history = [];
   List<DbRow> _cats = [];
+  List<DbRow>? _results;
+  bool _loading = false;
+  bool _failed = false;
+  Timer? _debounce;
+  int _seq = 0;
+  // Filtres rapides
+  bool _openOnly = false;
+  bool _topRated = false;
+  bool _delivery = false;
 
   @override
   void initState() {
@@ -41,7 +57,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _ctrl.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -51,73 +69,382 @@ class _SearchScreenState extends State<SearchScreen> {
     try {
       cats = await CatalogRepo.categories();
     } catch (_) {}
-    if (mounted) setState(() { _history = prefs.getStringList('search_history') ?? []; _cats = cats; });
+    if (!mounted) return;
+    setState(() {
+      _history = prefs.getStringList('search_history') ?? [];
+      _cats = cats;
+    });
+    if (_ctrl.text.trim().isNotEmpty) _changed(_ctrl.text);
   }
 
-  Future<void> _submit(String raw) async {
-    final q = raw.trim();
+  String get _q => _ctrl.text.trim();
+
+  List<DbRow> get _matched => matchCategories(_q, _cats).take(4).toList();
+
+  Future<void> _remember(String q) async {
     if (q.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
     final h = [q, ..._history.where((e) => e != q)].take(8).toList();
     await prefs.setStringList('search_history', h);
-    if (!mounted) return;
-    setState(() => _history = h);
-    Navigator.push(context, MaterialPageRoute(builder: (_) => ResultsScreen(filters: SearchFilters.withLocation(q: q))));
+    if (mounted) setState(() => _history = h);
+  }
+
+  Future<void> _clearHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('search_history');
+    if (mounted) setState(() => _history = []);
+  }
+
+  SearchFilters _filters({String q = '', String? categoryId}) {
+    final f = SearchFilters.withLocation(q: q, categoryId: categoryId);
+    if (_topRated) f.minRating = 4;
+    if (_delivery) f.deliveryOnly = true;
+    if (_openOnly) f.sort = 'open_now';
+    return f;
+  }
+
+  void _changed(String _) {
+    setState(() {});
+    _debounce?.cancel();
+    if (_q.length < 2) {
+      setState(() {
+        _results = null;
+        _loading = false;
+      });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 350), _run);
+  }
+
+  /// Cherche par mot (nom, produit, service) et par la catégorie reconnue, puis fusionne.
+  Future<void> _run() async {
+    final q = _q;
+    if (q.length < 2) return;
+    final seq = ++_seq;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final best = _matched.isEmpty ? null : _matched.first;
+      final lists = await Future.wait([
+        SearchRepo.search(_filters(q: q), limit: 12),
+        if (best != null)
+          SearchRepo.search(_filters(categoryId: best['id'] as String),
+              limit: 12),
+      ]);
+      final seen = <String>{};
+      final merged = <DbRow>[];
+      for (final list in lists) {
+        for (final r in list) {
+          final id = r['user_id'] as String?;
+          if (id == null || !seen.add(id)) continue;
+          if (_openOnly && r['account_kind'] == 'commerce' && r['open_now'] != true) {
+            continue;
+          }
+          merged.add(r);
+        }
+      }
+      if (!mounted || seq != _seq) return;
+      setState(() {
+        _results = merged;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted || seq != _seq) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
+    }
+  }
+
+  void _openAll() {
+    if (_q.isEmpty) return;
+    _remember(_q);
+    final f = _filters(q: _q);
+    Navigator.push(context,
+        MaterialPageRoute(builder: (_) => ResultsScreen(filters: f, title: _q)));
+  }
+
+  void _openCategory(DbRow c) {
+    tapFeedback();
+    _remember(_q.isEmpty ? nameOf(c) : _q);
+    Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => ResultsScreen(
+                filters: _filters(categoryId: c['id'] as String),
+                title: nameOf(c))));
+  }
+
+  void _openMap() => Navigator.push(
+      context,
+      MaterialPageRoute(
+          builder: (_) => ExploreScreen(
+              filters: SearchFilters.withLocation(), title: tr('map'))));
+
+  Widget _chip(String label, IconData icon, bool on, VoidCallback onTap) =>
+      Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: FilterChip(
+          selected: on,
+          showCheckmark: false,
+          avatar: Icon(icon, size: 16, color: on ? Colors.white : AppColors.primary),
+          label: Text(label),
+          labelStyle: TextStyle(
+              color: on ? Colors.white : AppColors.text,
+              fontWeight: FontWeight.w700,
+              fontSize: 13),
+          selectedColor: AppColors.primary,
+          backgroundColor: Colors.white,
+          side: BorderSide(color: on ? AppColors.primary : AppColors.border),
+          shape: const StadiumBorder(),
+          onSelected: (_) {
+            tapFeedback();
+            onTap();
+            _run();
+          },
+        ),
+      );
+
+  Widget _title(String t, {Widget? trailing}) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
+        child: Row(children: [
+          Expanded(
+              child: Text(t,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w900, fontSize: 17))),
+          if (trailing != null) trailing,
+        ]),
+      );
+
+  Widget _categoryGrid(List<DbRow> cats) => LayoutBuilder(builder: (_, box) {
+        const columns = 4;
+        const spacing = 10.0;
+        final tile = (box.maxWidth - spacing * (columns - 1)) / columns;
+        return Wrap(spacing: spacing, runSpacing: 12, children: [
+          for (final c in cats)
+            SizedBox(
+              width: tile,
+              child: Pressable(
+                child: GestureDetector(
+                  onTap: () => _openCategory(c),
+                  child: Column(children: [
+                    CategoryVisual(category: c, size: tile * 0.82, radius: 16),
+                    const SizedBox(height: 5),
+                    Text(nameOf(c),
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.15)),
+                  ]),
+                ),
+              ),
+            ),
+        ]);
+      });
+
+  Widget _emptyBody() {
+    final shops = _cats.where((c) => c['kind'] == 'commerce').take(8).toList();
+    final services =
+        _cats.where((c) => (c['kind'] ?? 'service') == 'service').take(8).toList();
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
+      if (_history.isNotEmpty) ...[
+        _title(tr('search_history'),
+            trailing: TextButton(
+                onPressed: _clearHistory, child: Text(tr('clear_history')))),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final h in _history)
+            ActionChip(
+              avatar: const Icon(Icons.history_rounded, size: 16),
+              label: Text(h),
+              onPressed: () {
+                _ctrl.text = h;
+                _ctrl.selection = TextSelection.collapsed(offset: h.length);
+                _changed(h);
+              },
+            ),
+        ]),
+      ],
+      Pressable(
+        scale: 0.98,
+        child: Material(
+          color: AppColors.soft,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: _openMap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(children: [
+                const Icon(Icons.map_rounded, color: AppColors.primary, size: 28),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(tr('map_around_me'),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    Text(tr('map_around_me_sub'),
+                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
+              ]),
+            ),
+          ),
+        ),
+      ).withTopPadding(_history.isEmpty ? 8 : 18),
+      if (shops.isNotEmpty) ...[_title(tr('commerces_word')), _categoryGrid(shops)],
+      if (services.isNotEmpty) ...[_title(tr('services_word')), _categoryGrid(services)],
+    ]);
+  }
+
+  Widget _resultsBody() {
+    final matched = _matched;
+    final results = _results;
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 28), children: [
+      SizedBox(
+        height: 46,
+        child: ListView(scrollDirection: Axis.horizontal, children: [
+          _chip(tr('open_now'), Icons.schedule_rounded, _openOnly,
+              () => setState(() => _openOnly = !_openOnly)),
+          _chip(tr('top_rated'), Icons.star_rounded, _topRated,
+              () => setState(() => _topRated = !_topRated)),
+          _chip(tr('delivery_short'), Icons.delivery_dining_rounded, _delivery,
+              () => setState(() => _delivery = !_delivery)),
+        ]),
+      ),
+      if (matched.isNotEmpty) ...[
+        _title(tr('categories')),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(children: [
+            for (var i = 0; i < matched.length; i++) ...[
+              if (i > 0) const Divider(height: 1, indent: 72),
+              ListTile(
+                leading: CategoryVisual(category: matched[i], size: 44, radius: 12),
+                title: Text(nameOf(matched[i]),
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text(matched[i]['kind'] == 'commerce'
+                    ? tr('commerces_word')
+                    : tr('services_word')),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _openCategory(matched[i]),
+              ),
+            ]
+          ]),
+        ),
+      ],
+      _title(results == null ? tr('searching') : '${tr('results_near')} · ${results.length}'),
+      if (_failed)
+        Center(child: FilledButton(onPressed: _run, child: Text(tr('retry'))))
+      else if (results == null || (_loading && results.isEmpty))
+        const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()))
+      else if (results.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Column(children: [
+            const Icon(Icons.search_off_rounded, size: 48, color: AppColors.textSecondary),
+            const SizedBox(height: 8),
+            Text(tr('no_results_try'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.textSecondary)),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+                onPressed: _openMap,
+                icon: const Icon(Icons.map_rounded),
+                label: Text(tr('map_around_me'))),
+          ]),
+        )
+      else ...[
+        if (_loading) const LinearProgressIndicator(minHeight: 2),
+        for (final r in results)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: ProCard(pro: r, categoryId: matched.isEmpty ? null : matched.first['id'] as String?),
+          ),
+        const SizedBox(height: 4),
+        OutlinedButton.icon(
+          onPressed: _openAll,
+          icon: const Icon(Icons.list_rounded),
+          label: Text(tr('see_all_results')),
+        ),
+      ],
+    ]);
   }
 
   @override
   Widget build(BuildContext context) {
-    final q = _ctrl.text.trim().toLowerCase();
-    final suggestions = q.isEmpty ? <DbRow>[] : _cats.where((c) => '${c['name_fr']} ${c['name_ar']}'.toLowerCase().contains(q)).take(6).toList();
     return Scaffold(
       appBar: AppBar(
-        title: TextField(
-          controller: _ctrl,
-          autofocus: false,
-          textInputAction: TextInputAction.search,
-          onChanged: (_) => setState(() {}),
-          onSubmitted: _submit,
-          decoration: InputDecoration(hintText: tr('search_category'), border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false),
-        ),
-        actions: [IconButton(icon: const Icon(Icons.search), onPressed: () => _submit(_ctrl.text))],
-      ),
-      // Sans texte : carte gratuite avec les services et les professionnels autour (style Uber)
-      body: q.isEmpty
-          ? ExploreView(initial: SearchFilters.withLocation())
-          : ListView(padding: const EdgeInsets.all(16), children: [
-        if (suggestions.isEmpty)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const CircleAvatar(backgroundColor: AppColors.soft, child: Icon(Icons.search, color: AppColors.primary)),
-            title: Text('${tr('search_for')} « ${_ctrl.text.trim()} »', style: const TextStyle(fontWeight: FontWeight.w700)),
-            onTap: () => _submit(_ctrl.text),
+        titleSpacing: 0,
+        title: Container(
+          height: 46,
+          margin: const EdgeInsetsDirectional.only(end: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.primary, width: 1.5),
           ),
-        if (suggestions.isNotEmpty) ...[
-          Text(tr('categories'), style: const TextStyle(fontWeight: FontWeight.w700)),
-          for (final c in suggestions)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CategoryVisual(category: c, size: 44, radius: 12),
-              title: Text(nameOf(c), style: const TextStyle(fontWeight: FontWeight.w700)),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExploreScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String), title: nameOf(c)))),
+          child: Row(children: [
+            const Icon(Icons.search_rounded, color: AppColors.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _ctrl,
+                focusNode: _focus,
+                autofocus: widget.initial.isEmpty,
+                textInputAction: TextInputAction.search,
+                onChanged: _changed,
+                onSubmitted: (_) => _openAll(),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                decoration: InputDecoration(
+                    hintText: tr('search_hint_smart'),
+                    isDense: true,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                    contentPadding: EdgeInsets.zero),
+              ),
             ),
-          const SizedBox(height: 12),
-        ],
-        if (_history.isNotEmpty) ...[
-          Text(tr('search_history'), style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [for (final h in _history) ActionChip(label: Text(h), onPressed: () => _submit(h))]),
-        ],
-      ]),
+            if (_ctrl.text.isNotEmpty)
+              GestureDetector(
+                onTap: () {
+                  _ctrl.clear();
+                  _changed('');
+                  _focus.requestFocus();
+                },
+                child: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+              ),
+          ]),
+        ),
+      ),
+      body: _q.length < 2 ? _emptyBody() : _resultsBody(),
     );
   }
+}
+
+extension _TopPadding on Widget {
+  Widget withTopPadding(double top) =>
+      Padding(padding: EdgeInsets.only(top: top), child: this);
 }
 
 // C14 — Résultats (liste, filtres, pagination)
 class ResultsScreen extends StatefulWidget {
   final SearchFilters filters;
-  const ResultsScreen({super.key, required this.filters});
+  final String? title;
+  const ResultsScreen({super.key, required this.filters, this.title});
   @override
   State<ResultsScreen> createState() => _ResultsScreenState();
 }
@@ -192,7 +519,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
     final n = _f.activeCount;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_f.q.isEmpty ? tr('professionals') : _f.q),
+        title: Text(widget.title ?? (_f.q.isEmpty ? tr('professionals') : _f.q)),
         actions: [
           IconButton(
             tooltip: tr('map'),

@@ -37,6 +37,22 @@ String tr(String key) => L10n.i.t(key);
 
 // clé: [français, arabe]
 const Map<String, List<String>> _s = {
+  'clear_history': ['Effacer', 'مسح'],
+  'map_around_me': ['Voir sur la carte', 'شوف على الخريطة'],
+  'map_around_me_sub': ['Les commerces et pros autour de vous', 'المحلات والمهنيين اللي قريب منك'],
+  'top_rated': ['4★ et plus', '4★ وأكثر'],
+  'delivery_short': ['Livraison', 'توصيل'],
+  'searching': ['Recherche…', 'جاري البحث…'],
+  'results_near': ['Commerces et pros', 'المحلات والمهنيين'],
+  'no_results_try': ['Rien trouvé dans votre zone. Essayez un autre mot ou regardez la carte.', 'ما لقينا شي في منطقتك. جرّب كلمة أخرى ولا شوف الخريطة.'],
+  'see_all_results': ['Voir tous les résultats', 'شوف كل النتائج'],
+  'search_hint_smart': ['Café, lavage, plombier, pain…', 'قهوة، غسيل كرهبة، سبّاك، خبز…'],
+  'near_you': ['Près de chez vous', 'قريب منك'],
+  'quick_open': ['Ouvert', 'محلول'],
+  'quick_delivery': ['Livraison', 'توصيل'],
+  'my_requests_tab': ['Mes demandes', 'طلباتي'],
+  'seg_quotes': ['Devis', 'عروض الأسعار'],
+  'seg_appointments': ['Rendez-vous', 'المواعيد'],
   'seg_orders': ['Commandes', 'الطلبيات'],
   'todo_now': ['À faire maintenant', 'للقيام به الآن'],
   'new_orders': ['Nouvelles commandes', 'طلبيات جديدة'],
