@@ -1,0 +1,32 @@
+name: Deploy Web (Firebase)
+# À chaque envoi sur main : construit la version web de Houmti et la publie sur Firebase Hosting.
+# L'application installée depuis le navigateur se met à jour toute seule à la prochaine ouverture.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Construire la version web
+        run: >-
+          flutter build web --release
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          --dart-define=CARTO_KEY=${{ secrets.CARTO_KEY }}
+      - name: Publier sur Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: houmti-d71f3
+          channelId: live
