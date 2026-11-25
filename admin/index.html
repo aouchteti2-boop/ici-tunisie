@@ -334,6 +334,8 @@ const T = {
     t_review: 'Avis', t_conversation: 'Conversation', t_professional: 'Professionnel', reported_by: 'Signalé par',
     hide_review: 'Masquer l’avis', show_review: 'Afficher l’avis', see_messages: 'Voir les messages', open_pro: 'Ouvrir le dossier',
     review_hidden: 'Masqué', review_visible: 'Visible', reply: 'Réponse du pro', reports_count: 'signalement(s)',
+    cat_modules: 'Ce que les clients peuvent faire', mod_orders: 'Commander', mod_bookings: 'Réserver', mod_delivery: 'Livraison',
+    cat_modules_hint: 'Les boutons de la fiche du commerce suivent ces cases. La livraison demande aussi « Commander ».',
     kind_service: 'Service', kind_commerce: 'Commerce', cat_photo: 'Photo', change_photo: 'Changer la photo', add_photo: 'Ajouter une photo', remove_photo: 'Retirer', photo_hint: 'Photo réelle et claire (JPG ou PNG). Elle est réduite automatiquement.', uploading: 'Envoi de la photo…',
     add_category: 'Ajouter une catégorie', add_sub: 'Ajouter une sous-catégorie', edit: 'Modifier', slug: 'Identifiant',
     slug_hint: 'Minuscules et tirets, ex. : plomberie. Ne peut plus être changé.', icon_name: 'Icône (nom)',
@@ -424,6 +426,8 @@ const T = {
     t_review: 'تقييم', t_conversation: 'محادثة', t_professional: 'مهني', reported_by: 'أبلغ عنه',
     hide_review: 'إخفاء التقييم', show_review: 'إظهار التقييم', see_messages: 'عرض الرسائل', open_pro: 'فتح الملف',
     review_hidden: 'مخفي', review_visible: 'ظاهر', reply: 'ردّ المهني', reports_count: 'بلاغ',
+    cat_modules: 'شنوة ينجم يعمل الحريف', mod_orders: 'طلبية', mod_bookings: 'حجز', mod_delivery: 'توصيل',
+    cat_modules_hint: 'أزرار بطاقة المحل تتبع هذه الخانات. التوصيل يحتاج زادة « طلبية ».',
     kind_service: 'خدمة', kind_commerce: 'محل', cat_photo: 'الصورة', change_photo: 'تغيير الصورة', add_photo: 'إضافة صورة', remove_photo: 'حذف', photo_hint: 'صورة حقيقية وواضحة (JPG أو PNG). يتم تصغيرها آليا.', uploading: 'جار إرسال الصورة…',
     add_category: 'إضافة صنف', add_sub: 'إضافة صنف فرعي', edit: 'تعديل', slug: 'المعرّف',
     slug_hint: 'حروف لاتينية صغيرة وشرطات، مثال: plomberie. لا يمكن تغييره لاحقا.', icon_name: 'الأيقونة (اسم)',
@@ -1416,6 +1420,11 @@ async function viewCatalog(main) {
           ${c.is_active ? pill(t('active'), 'green') : pill(t('inactive'), 'grey')} <span class="chip">${c.pros} ${t('pros_count')}</span>
           <button class="btn btn-outline btn-sm" data-edit-cat="${c.id}">${icon('edit')} ${t('edit')}</button></div></div>
       <div class="cell-sub">${t('slug')} : ${esc(c.slug)} · ${t('icon_name')} : ${esc(c.icon || '—')} · ${t('order')} : ${c.sort_order}</div>
+      ${c.kind === 'commerce' ? `<div class="section-title">${t('cat_modules')}</div>
+      <div class="chips">${[['orders', 'allow_orders', t('mod_orders')], ['bookings', 'allow_bookings', t('mod_bookings')], ['delivery', 'allow_delivery', t('mod_delivery')]]
+        .map(([k, f, label]) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-cat-mod="${c.id}" data-mod="${k}"
+        ${c[f] !== false ? 'checked' : ''}> ${label}</label>`).join('')}</div>
+      <div class="hint">${t('cat_modules_hint')}</div>` : ''}
       <div class="section-title">${t('required_docs')}</div>
       <div class="chips">${optional.map((d) => `<label class="chip" style="cursor:pointer"><input type="checkbox" data-cat-doc="${c.id}" value="${esc(d.code)}"
         ${(c.documents || []).includes(d.code) ? 'checked' : ''}> ${esc(d.name_fr)}</label>`).join('')}</div>
@@ -1477,6 +1486,11 @@ async function viewCatalog(main) {
       if (error) throw error;
       if (await act(() => rpc('admin_set_category_image', { p_id: inp.dataset.photo, p_path: path }), t('saved'))) renderView();
     } catch (e) { toast(errMsg(e), 'err'); }
+  });
+  main.querySelectorAll('[data-cat-mod]').forEach((b) => b.onchange = async () => {
+    const id = b.dataset.catMod;
+    const val = (k) => main.querySelector(`[data-cat-mod="${id}"][data-mod="${k}"]`).checked;
+    if (await act(() => rpc('admin_set_category_modules', { p_id: id, p_orders: val('orders'), p_bookings: val('bookings'), p_delivery: val('delivery') }), t('saved'))) renderView();
   });
   main.querySelectorAll('[data-kind]').forEach((b) => b.onclick = async () => {
     if (await act(() => rpc('admin_set_category_kind', { p_id: b.dataset.kind, p_kind: b.dataset.v }), t('saved'))) renderView();

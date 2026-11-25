@@ -15,10 +15,16 @@ class PushService {
   static const _appId = String.fromEnvironment('FIREBASE_APP_ID');
   static const _senderId = String.fromEnvironment('FIREBASE_SENDER_ID');
   static const _projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
+  // Version web (PWA) : application web Firebase + clé « Web Push »
+  static const _webApiKey = String.fromEnvironment('FIREBASE_WEB_API_KEY');
+  static const _webAppId = String.fromEnvironment('FIREBASE_WEB_APP_ID');
+  static const _vapidKey = String.fromEnvironment('FIREBASE_VAPID_KEY');
 
   bool _listening = false;
 
-  bool get enabled => !kIsWeb && _apiKey.isNotEmpty && _appId.isNotEmpty && _senderId.isNotEmpty && _projectId.isNotEmpty;
+  bool get enabled => kIsWeb
+      ? _webApiKey.isNotEmpty && _webAppId.isNotEmpty && _vapidKey.isNotEmpty && _senderId.isNotEmpty && _projectId.isNotEmpty
+      : _apiKey.isNotEmpty && _appId.isNotEmpty && _senderId.isNotEmpty && _projectId.isNotEmpty;
 
   /// À appeler une fois connecté : demande l'autorisation, enregistre le téléphone et écoute les ouvertures.
   Future<void> start() async {
@@ -26,12 +32,16 @@ class PushService {
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
-          options: const FirebaseOptions(apiKey: _apiKey, appId: _appId, messagingSenderId: _senderId, projectId: _projectId),
+          options: const FirebaseOptions(
+              apiKey: kIsWeb ? _webApiKey : _apiKey,
+              appId: kIsWeb ? _webAppId : _appId,
+              messagingSenderId: _senderId,
+              projectId: _projectId),
         );
       }
       final fm = FirebaseMessaging.instance;
       await fm.requestPermission(alert: true, badge: true, sound: true);
-      final token = await fm.getToken();
+      final token = await fm.getToken(vapidKey: kIsWeb ? _vapidKey : null);
       if (token != null) await _register(token);
       if (!_listening) {
         _listening = true;
@@ -49,14 +59,14 @@ class PushService {
   Future<void> forget() async {
     if (!enabled || Firebase.apps.isEmpty) return;
     try {
-      final token = await FirebaseMessaging.instance.getToken();
+      final token = await FirebaseMessaging.instance.getToken(vapidKey: kIsWeb ? _vapidKey : null);
       if (token != null) await supabase.rpc('unregister_device', params: {'p_token': token});
     } catch (_) {}
   }
 
   Future<void> _register(String token) async {
     try {
-      await supabase.rpc('register_device', params: {'p_token': token, 'p_platform': defaultTargetPlatform.name});
+      await supabase.rpc('register_device', params: {'p_token': token, 'p_platform': kIsWeb ? 'web' : defaultTargetPlatform.name});
     } catch (_) {}
   }
 

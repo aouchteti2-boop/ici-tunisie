@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/commerce_caps.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart';
@@ -93,6 +94,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
   int _toAnswer = 0;
   int _newOrders = 0;
   int _pendingBookings = 0;
+  CommerceCaps _caps = const CommerceCaps();
   bool _failed = false;
 
   @override
@@ -119,7 +121,9 @@ class _ProHomeTabState extends State<ProHomeTab> {
       } catch (_) {}
       // Commerçant : commandes et réservations qui attendent une réponse
       var newOrders = 0, pendingBookings = 0;
+      var caps = const CommerceCaps();
       if (pro['account_kind'] == 'commerce') {
+        caps = await CommerceCaps.mine();
         try {
           final orders = await supabase.rpc('my_commerce_orders',
               params: {'p_as': 'merchant'}) as List;
@@ -142,6 +146,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
           _toAnswer = accepted;
           _newOrders = newOrders;
           _pendingBookings = pendingBookings;
+          _caps = caps;
           _failed = false;
         });
     } catch (_) {
@@ -396,19 +401,28 @@ class _ProHomeTabState extends State<ProHomeTab> {
               _section(tr('todo_now')),
               if (commerce)
                 Row(children: [
-                  _tile(
-                      emoji: '🛒',
-                      value: '$_newOrders',
-                      label: tr('new_orders'),
-                      hot: _newOrders > 0,
-                      onTap: widget.onOpenRequests),
-                  const SizedBox(width: 12),
-                  _tile(
-                      emoji: '📅',
-                      value: '$_pendingBookings',
-                      label: tr('pending_bookings'),
-                      hot: _pendingBookings > 0,
-                      onTap: widget.onOpenRequests),
+                  if (_caps.orders)
+                    _tile(
+                        emoji: '🛒',
+                        value: '$_newOrders',
+                        label: tr('new_orders'),
+                        hot: _newOrders > 0,
+                        onTap: widget.onOpenRequests),
+                  if (_caps.orders && _caps.bookings) const SizedBox(width: 12),
+                  if (_caps.bookings)
+                    _tile(
+                        emoji: '📅',
+                        value: '$_pendingBookings',
+                        label: tr('pending_bookings'),
+                        hot: _pendingBookings > 0,
+                        onTap: widget.onOpenRequests),
+                  if (!_caps.any)
+                    _tile(
+                        emoji: '📞',
+                        value: '',
+                        label: tr('calls_only'),
+                        hot: false,
+                        onTap: () => _push(const PublicProfileScreen())),
                 ])
               else
                 Row(children: [
@@ -430,13 +444,20 @@ class _ProHomeTabState extends State<ProHomeTab> {
               // 2) Mon activité : ce que je vends et ce que ça rapporte
               _section(tr('activity')),
               Row(children: [
-                commerce
+                commerce && _caps.orders
                     ? _tile(
                         emoji: '🛍️',
                         value: '',
                         label: tr('products_title'),
                         hot: false,
                         onTap: () => _push(const CommerceProductsScreen()))
+                    : commerce
+                    ? _tile(
+                        emoji: '🕘',
+                        value: '',
+                        label: tr('my_hours'),
+                        hot: false,
+                        onTap: () => _push(const AvailabilityScreen()))
                     : _tile(
                         emoji: '🧰',
                         value: '',
@@ -1341,13 +1362,27 @@ class ProSettingsSection extends StatefulWidget {
 
 class _ProSettingsSectionState extends State<ProSettingsSection> {
   DbRow? _pro;
+  CommerceCaps _caps = const CommerceCaps();
 
   @override
   void initState() {
     super.initState();
-    ensureProRow().then((p) {
-      if (mounted) setState(() => _pro = p);
-    }).catchError((_) {});
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final p = await ensureProRow();
+      final caps = p['account_kind'] == 'commerce'
+          ? await CommerceCaps.mine()
+          : const CommerceCaps();
+      if (mounted) {
+        setState(() {
+          _pro = p;
+          _caps = caps;
+        });
+      }
+    } catch (_) {}
   }
 
   Widget _group(String title, List<Widget> items) => Padding(
@@ -1417,10 +1452,12 @@ class _ProSettingsSectionState extends State<ProSettingsSection> {
       ]),
       if (approved && commerce)
         _group(tr('settings_shop'), [
-          _item(Icons.event_available_outlined, tr('cb_settings'),
-              const BookingSettingsScreen()),
-          _item(Icons.local_shipping_outlined, tr('delivery_settings'),
-              const CommerceDeliverySettingsScreen()),
+          if (_caps.bookings)
+            _item(Icons.event_available_outlined, tr('cb_settings'),
+                const BookingSettingsScreen()),
+          if (_caps.delivery)
+            _item(Icons.local_shipping_outlined, tr('delivery_settings'),
+                const CommerceDeliverySettingsScreen()),
           _item(Icons.rule_outlined, tr('merchant_policies'),
               const CommercePoliciesScreen()),
         ]),

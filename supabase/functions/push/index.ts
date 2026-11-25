@@ -46,7 +46,16 @@ const TEXTS: Record<string, [string, string]> = {
   cbooking_status: ["Votre réservation a été mise à jour", "تم تحديث حجزك"],
   promo_approved: ["Votre promo est en ligne 🎉", "تم نشر عرضك 🎉"],
   promo_rejected: ["Votre promo n'a pas été acceptée", "لم يتم قبول عرضك"],
+  commerce_order_new: ["Nouvelle commande dans votre boutique 🛒", "طلبية جديدة في محلك 🛒"],
+  commerce_order_status: ["Votre commande a été mise à jour 🛍️", "تم تحديث طلبيتك 🛍️"],
+  commerce_order_cancelled: ["Une commande a été annulée", "تم إلغاء طلبية"],
+  commerce_review_received: ["Vous avez reçu un nouvel avis ⭐", "وصلك تقييم جديد ⭐"],
+  delivery_eta_updated: ["L'heure de livraison a changé 🛵", "تبدل وقت التوصيل 🛵"],
+  loyalty_referral: ["Vous avez gagné des points 🎁", "ربحت نقاط 🎁"],
 };
+
+// Adresse de l'application web (pour ouvrir Houmti quand on touche la notification sur ordinateur / PWA)
+const SITE_URL = Deno.env.get("SITE_URL") ?? "https://houmti-d71f3.web.app";
 
 function textFor(kind: string, lang: Lang): string {
   const t = TEXTS[kind];
@@ -196,6 +205,7 @@ Deno.serve(async (req) => {
               notification: { sound: "default", default_vibrate_timings: true, color: "#E3141B", notification_priority: "PRIORITY_HIGH" },
             },
             apns: { payload: { aps: { sound: "default" } } },
+            webpush: { fcm_options: { link: SITE_URL }, notification: { icon: `${SITE_URL}/icons/Icon-192.png` } },
           },
         }),
       });

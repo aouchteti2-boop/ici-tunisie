@@ -20,6 +20,8 @@ Houmti rassemble tout votre quartier dans une seule application.
 • Ouvert ou fermé en ce moment
 • Appel, itinéraire et WhatsApp en un geste
 • Réservation d'un créneau (lavage, coiffure, table…)
+• Commande en ligne : retrait sur place ou livraison, paiement à la remise
+• Points fidélité, codes promo et promos du quartier
 
 ✅ Chaque professionnel et commerce est vérifié avant d'apparaître.
 🔔 Notifications pour chaque devis, réservation et message.

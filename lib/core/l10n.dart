@@ -38,6 +38,8 @@ String tr(String key) => L10n.i.t(key);
 
 // clé: [français, arabe]
 const Map<String, List<String>> _s = {
+  'calls_only': ['Les clients vous appellent', 'الحرفاء يكلموك'],
+  'no_online_modules': ["Pour votre type de commerce, les clients vous appellent ou passent sur place. Gardez votre téléphone, vos horaires et votre position à jour.", 'في نوع محلك، الحرفاء يكلموك ولا يجيو للمحل. خلي الهاتف والأوقات والموقع ديما محينين.'],
   'idea_coffee': ['Café', 'قهوة'],
   'idea_wash': ['Lavage auto', 'غسيل كرهبة'],
   'idea_plumber': ['Plombier', 'سبّاك'],

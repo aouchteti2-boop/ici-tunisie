@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/commerce_caps.dart';
 import '../../core/brand.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -366,8 +367,14 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
           ],
           const SizedBox(height: 16),
           OwnerPromos(ownerId: widget.proId),
+          // Produits + panier seulement si la catégorie du commerce permet les commandes
           if (pro['account_kind'] == 'commerce')
-            CommercePublicProducts(commerceId: widget.proId),
+            FutureBuilder<CommerceCaps>(
+              future: CommerceCaps.of(widget.proId),
+              builder: (_, caps) => (caps.data?.orders ?? false)
+                  ? CommercePublicProducts(commerceId: widget.proId)
+                  : const SizedBox.shrink(),
+            ),
           if (desc.isNotEmpty) ...[_section(tr('about')), Text(desc)],
           if (pro['is_exact'] == true && pro['latitude'] != null) ...[
             _section(tr('mini_map')),

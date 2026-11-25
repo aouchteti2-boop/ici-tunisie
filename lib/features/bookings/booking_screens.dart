@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/commerce_caps.dart';
 import '../../core/config.dart';
 import '../commerce/commerce_bookings.dart';
 import '../commerce/commerce_orders.dart' show CommerceOrdersScreen;
@@ -29,6 +30,7 @@ class RequestsHub extends StatefulWidget {
 class _RequestsHubState extends State<RequestsHub> {
   int _section = 0;
   bool _isCommerce = false;
+  CommerceCaps _caps = const CommerceCaps();
 
   @override
   void initState() {
@@ -39,7 +41,15 @@ class _RequestsHubState extends State<RequestsHub> {
   Future<void> _checkKind() async {
     try {
       final p = await supabase.from('professional_profiles').select('account_kind').eq('user_id', supabase.auth.currentUser!.id).maybeSingle();
-      if (mounted && p?['account_kind'] == 'commerce') setState(() => _isCommerce = true);
+      if (p?['account_kind'] == 'commerce') {
+        final caps = await CommerceCaps.mine();
+        if (mounted) {
+          setState(() {
+            _isCommerce = true;
+            _caps = caps;
+          });
+        }
+      }
     } catch (_) {}
   }
 
@@ -47,6 +57,14 @@ class _RequestsHubState extends State<RequestsHub> {
   Widget build(BuildContext context) {
     // Commerçant : pas de devis. Tout ce qui arrive des clients : commandes et réservations
     if (widget.pro && _isCommerce) {
+      // Un seul module : on l'affiche directement ; aucun : on explique
+      if (!_caps.any) {
+        return EmptyState(icon: Icons.call_outlined, message: tr('no_online_modules'));
+      }
+      if (!_caps.bookings) {
+        return const CommerceOrdersScreen(merchant: true, embedded: true);
+      }
+      if (!_caps.orders) return const CommerceBookingsList(asCommerce: true);
       return Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
