@@ -52,7 +52,12 @@ String normalizeSearch(String s) {
     final i = from.indexOf(ch);
     b.write(i >= 0 ? to[i] : ch);
   }
-  return b.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+  return b
+      .toString()
+      .replaceAll(RegExp('[\u064B-\u0652\u0640]'), '') // voyelles arabes et tatweel
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 }
 
 /// Catégories qui correspondent au texte tapé, les plus pertinentes d'abord.
@@ -71,9 +76,12 @@ List<Map<String, dynamic>> matchCategories(
       if (word.length >= 4 && names.contains(word)) score += 2;
     }
     for (final w in categoryWords[c['slug']] ?? const <String>[]) {
-      final key = w.trim();
+      final key = normalizeSearch(w);
       if (key.isEmpty) continue;
-      if (padded.contains(w) || q.contains(key) || (q.length >= 3 && key.startsWith(q))) {
+      // Un mot suivi d'une espace (« cle ») doit être un mot entier
+      final whole = w.endsWith(' ');
+      if ((whole ? padded.contains(' $key ') : q.contains(key)) ||
+          (q.length >= 3 && key.startsWith(q))) {
         score += 3;
       }
     }

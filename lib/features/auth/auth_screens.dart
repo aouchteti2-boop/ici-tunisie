@@ -30,7 +30,7 @@ class LanguageScreen extends StatelessWidget {
                   const Center(child: Logo()),
                   const SizedBox(height: 40),
                   const Text(
-                      'اختر لغتك · Choisissez votre langue · Choose your language',
+                      'اختر لغتك · Choisissez votre langue',
                       textAlign: TextAlign.center),
                   const SizedBox(height: 24),
                   AppButton(
@@ -40,11 +40,6 @@ class LanguageScreen extends StatelessWidget {
                       label: 'Français',
                       secondary: true,
                       onPressed: () => L10n.i.set('fr')),
-                  const SizedBox(height: 12),
-                  AppButton(
-                      label: 'English',
-                      secondary: true,
-                      onPressed: () => L10n.i.set('en')),
                 ]),
           ),
         ),

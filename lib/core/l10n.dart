@@ -12,8 +12,9 @@ class L10n extends ChangeNotifier {
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     final code = p.getString('lang');
+    // L'anglais n'est pas encore traduit : on affiche le français
     if (code == 'ar' || code == 'fr' || code == 'en') {
-      locale = Locale(code!);
+      locale = Locale(code == 'en' ? 'fr' : code!);
       hasChosen = true;
     }
   }
@@ -37,6 +38,11 @@ String tr(String key) => L10n.i.t(key);
 
 // clé: [français, arabe]
 const Map<String, List<String>> _s = {
+  'idea_coffee': ['Café', 'قهوة'],
+  'idea_wash': ['Lavage auto', 'غسيل كرهبة'],
+  'idea_plumber': ['Plombier', 'سبّاك'],
+  'idea_bread': ['Pain', 'خبز'],
+  'idea_hair': ['Coiffeur', 'حجّام'],
   'clear_history': ['Effacer', 'مسح'],
   'map_around_me': ['Voir sur la carte', 'شوف على الخريطة'],
   'map_around_me_sub': ['Les commerces et pros autour de vous', 'المحلات والمهنيين اللي قريب منك'],

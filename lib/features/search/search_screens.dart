@@ -18,7 +18,6 @@ import '../map/user_location.dart';
 import '../pro/price.dart';
 import '../pro/pro_extras.dart';
 import '../requests/request_wizard.dart';
-import '../reviews/reviews_common.dart';
 import 'favorites_controller.dart';
 import 'pro_profile_screen.dart';
 import 'search_repo.dart';

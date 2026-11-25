@@ -24,6 +24,8 @@ import '../chat/notifications_screen.dart';
 import '../search/favorites_controller.dart';
 import '../subscription/payments_screens.dart';
 import '../search/search_screens.dart';
+import '../search/pro_profile_screen.dart';
+import '../../core/contact.dart' show OpenBadge;
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../pro/pro_screens.dart';
 import '../promos/promos.dart';
@@ -242,60 +244,10 @@ class _HomeTab extends StatelessWidget {
       child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           children: [
-            // 1) Bonjour + où je suis
-            FadeSlideIn(
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${tr('hello')} ${first.isEmpty ? '' : first} 👋',
-                        style: const TextStyle(
-                            fontSize: 15,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 2),
-                    Text(tr('what_need'),
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w900, height: 1.15)),
-                  ]),
-                ),
-              ]),
-            ),
+            // 1) En-tête rouge Houmti : bonjour + grande recherche + idées rapides
+            FadeSlideIn(child: _HomeHero(firstName: first)),
             const SizedBox(height: 10),
             const Align(alignment: AlignmentDirectional.centerStart, child: LocationChip()),
-            const SizedBox(height: 12),
-            // 2) Grande barre de recherche : on tape comme on parle
-            Pressable(
-              scale: 0.98,
-              child: Material(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: () => Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const SearchScreen())),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColors.primary, width: 1.6),
-                      boxShadow: const [
-                        BoxShadow(color: Color(0x14E3141B), blurRadius: 16, offset: Offset(0, 6))
-                      ],
-                    ),
-                    child: Row(children: [
-                      const Icon(Icons.search_rounded, size: 26, color: AppColors.primary),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: Text(tr('search_hint_smart'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  color: AppColors.textSecondary, fontSize: 15))),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
             const SizedBox(height: 16),
             // 3) Quatre raccourcis clairs
             Row(children: [
@@ -511,7 +463,7 @@ class _NearbySectionState extends State<_NearbySection> {
   late Future<List<DbRow>> _future = _fetch();
 
   Future<List<DbRow>> _fetch() =>
-      SearchRepo.search(SearchFilters.withLocation(), limit: 4);
+      SearchRepo.search(SearchFilters.withLocation(), limit: 8);
 
   void _reload() {
     if (mounted) setState(() => _future = _fetch());
@@ -558,16 +510,230 @@ class _NearbySectionState extends State<_NearbySection> {
                   child: Text('${tr('see_all')} ›'),
                 ),
               ]),
-              const SizedBox(height: 6),
-              for (final pro in items)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: ProCard(pro: pro),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 236,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (_, i) => _NearbyCard(pro: items[i]),
                 ),
+              ),
             ]),
           );
         },
       );
+}
+
+/// En-tête de l'accueil client : rouge Houmti, bonjour, recherche et idées rapides.
+class _HomeHero extends StatelessWidget {
+  final String firstName;
+  const _HomeHero({required this.firstName});
+
+  void _search(BuildContext context, [String q = '']) {
+    tapFeedback();
+    Navigator.push(context,
+        MaterialPageRoute(builder: (_) => SearchScreen(initial: q)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ideas = [
+      ('☕', tr('idea_coffee')),
+      ('🚗', tr('idea_wash')),
+      ('🔧', tr('idea_plumber')),
+      ('🥖', tr('idea_bread')),
+      ('💇', tr('idea_hair')),
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: const LinearGradient(
+            colors: [AppColors.primary, AppColors.dark],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight),
+        boxShadow: const [
+          BoxShadow(color: Color(0x33E3141B), blurRadius: 20, offset: Offset(0, 8))
+        ],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('${tr('hello')} ${firstName.isEmpty ? '' : firstName} 👋',
+            style: const TextStyle(
+                color: Colors.white70, fontSize: 15, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(tr('what_need'),
+            style: const TextStyle(
+                color: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                height: 1.15)),
+        const SizedBox(height: 14),
+        Pressable(
+          scale: 0.98,
+          child: Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _search(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                child: Row(children: [
+                  const Icon(Icons.search_rounded, size: 26, color: AppColors.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Text(tr('search_hint_smart'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: AppColors.textSecondary, fontSize: 15))),
+                ]),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 34,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: ideas.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) => Material(
+              color: const Color(0x33FFFFFF),
+              shape: const StadiumBorder(),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: () => _search(context, ideas[i].$2),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: Text('${ideas[i].$1} ${ideas[i].$2}',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Carte « Près de chez vous » : photo du local, nom, catégorie, ouvert/fermé, distance, note.
+class _NearbyCard extends StatelessWidget {
+  final DbRow pro;
+  const _NearbyCard({required this.pro});
+
+  @override
+  Widget build(BuildContext context) {
+    final cover = (pro['cover_path'] as String?) ?? (pro['photo_path'] as String?);
+    final mainCat = pro['main_category'] is Map
+        ? Map<String, dynamic>.from(pro['main_category'] as Map)
+        : null;
+    final commerce = pro['account_kind'] == 'commerce';
+    final rated = ((pro['rating_count'] as num?) ?? 0) > 0;
+    final promos = ((pro['promo_count'] as num?) ?? 0) > 0;
+    Widget fallback() => mainCat == null
+        ? Container(
+            color: AppColors.soft,
+            child: Icon(commerce ? Icons.storefront_rounded : Icons.handyman_rounded,
+                size: 48, color: AppColors.primary))
+        : CategoryVisual(category: mainCat, size: 220, radius: 0);
+    return SizedBox(
+      width: 220,
+      child: Pressable(
+        scale: 0.97,
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              tapFeedback();
+              Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => ProProfileScreen(proId: pro['user_id'] as String)));
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(
+                  height: 120,
+                  width: double.infinity,
+                  child: Stack(fit: StackFit.expand, children: [
+                    cover == null
+                        ? fallback()
+                        : Image.network(publicPhotoUrl(cover),
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stack) => fallback()),
+                    if (promos)
+                      PositionedDirectional(
+                        top: 8,
+                        start: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(20)),
+                          child: Text(tr('promo_word'),
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 11)),
+                        ),
+                      ),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text((pro['business_name'] as String?) ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    if (mainCat != null)
+                      Text(nameOf(mainCat),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      if (commerce) OpenBadge(open: pro['open_now'] == true),
+                      if (commerce) const SizedBox(width: 6),
+                      if (rated) ...[
+                        const Icon(Icons.star_rounded, size: 16, color: AppColors.gold),
+                        Text(' ${pro['rating_avg']}',
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                      ],
+                      const Spacer(),
+                      if (pro['distance_km'] != null)
+                        Text('${pro['distance_km']} ${tr('km')}',
+                            style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600)),
+                    ]),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// « Comment ça marche ? » : les 3 étapes d'une demande, pour que le client comprenne tout de suite.
