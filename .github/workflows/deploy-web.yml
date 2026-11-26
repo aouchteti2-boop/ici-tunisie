@@ -18,24 +18,39 @@ jobs:
           channel: stable
       - run: flutter pub get
       - name: Préparer les notifications web
-        run: >-
-          sed -i
-          -e "s|__FIREBASE_WEB_API_KEY__|${{ secrets.FIREBASE_WEB_API_KEY }}|"
-          -e "s|__FIREBASE_WEB_APP_ID__|${{ secrets.FIREBASE_WEB_APP_ID }}|"
-          -e "s|__FIREBASE_SENDER_ID__|${{ secrets.FIREBASE_SENDER_ID }}|"
-          -e "s|__FIREBASE_PROJECT_ID__|${{ secrets.FIREBASE_PROJECT_ID }}|"
-          web/firebase-messaging-sw.js
+        # Nettoie les secrets (espaces, retours à la ligne, guillemets) puis remplit le service worker
+        env:
+          RAW_WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
+          RAW_WEB_APP_ID: ${{ secrets.FIREBASE_WEB_APP_ID }}
+          RAW_VAPID_KEY: ${{ secrets.FIREBASE_VAPID_KEY }}
+          RAW_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
+          RAW_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os
+          clean = lambda n: os.environ.get(n, '').strip().strip('"').strip("'").strip()
+          vals = {k: clean('RAW_' + k) for k in ['WEB_API_KEY', 'WEB_APP_ID', 'VAPID_KEY', 'SENDER_ID', 'PROJECT_ID']}
+          f = 'web/firebase-messaging-sw.js'
+          t = open(f).read()
+          for k in ['WEB_API_KEY', 'WEB_APP_ID', 'SENDER_ID', 'PROJECT_ID']:
+              t = t.replace('__FIREBASE_' + k + '__', vals[k])
+          open(f, 'w').write(t)
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              for k, v in vals.items():
+                  env.write(f'FB_{k}={v}\n')
+          print('Notifications web :', 'prêtes' if all(vals.values()) else 'clés manquantes (le site marche quand même)')
+          PY
       - name: Construire la version web
         run: >-
           flutter build web --release
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
           --dart-define=CARTO_KEY=${{ secrets.CARTO_KEY }}
-          --dart-define=FIREBASE_SENDER_ID=${{ secrets.FIREBASE_SENDER_ID }}
-          --dart-define=FIREBASE_PROJECT_ID=${{ secrets.FIREBASE_PROJECT_ID }}
-          --dart-define=FIREBASE_WEB_API_KEY=${{ secrets.FIREBASE_WEB_API_KEY }}
-          --dart-define=FIREBASE_WEB_APP_ID=${{ secrets.FIREBASE_WEB_APP_ID }}
-          --dart-define=FIREBASE_VAPID_KEY=${{ secrets.FIREBASE_VAPID_KEY }}
+          --dart-define=FIREBASE_SENDER_ID=$FB_SENDER_ID
+          --dart-define=FIREBASE_PROJECT_ID=$FB_PROJECT_ID
+          --dart-define=FIREBASE_WEB_API_KEY=$FB_WEB_API_KEY
+          --dart-define=FIREBASE_WEB_APP_ID=$FB_WEB_APP_ID
+          --dart-define=FIREBASE_VAPID_KEY=$FB_VAPID_KEY
       - name: Publier sur Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
