@@ -322,7 +322,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
       Expanded(
         child: Pressable(
           child: Material(
-            color: hot ? AppColors.primary : AppColors.surface,
+            color: hot ? AppColors.accent : AppColors.surface,
             borderRadius: BorderRadius.circular(20),
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
@@ -344,7 +344,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                             style: TextStyle(
                                 fontSize: 30,
                                 fontWeight: FontWeight.w900,
-                                color: hot ? Colors.white : AppColors.text,
+                                color: AppColors.text,
                                 height: 1)),
                         const SizedBox(height: 4),
                       ],
@@ -352,7 +352,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                           style: TextStyle(
                               fontWeight: FontWeight.w700,
                               color:
-                                  hot ? Colors.white : AppColors.textSecondary,
+                                  hot ? AppColors.primary : AppColors.textSecondary,
                               fontSize: 13)),
                     ]),
               ),

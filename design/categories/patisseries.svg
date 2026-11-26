@@ -5,8 +5,8 @@
 
 <path d="M96 300 L256 200 L416 300 L416 396 Q416 412 400 412 L112 412 Q96 412 96 396 Z" fill="#F7E1C8"/>
 <path d="M96 300 L256 200 L416 300 Z" fill="#FFFFFF"/>
-<rect x="96" y="300" width="320" height="34" fill="#F7A8C4"/><rect x="96" y="356" width="320" height="22" fill="#E3141B"/>
+<rect x="96" y="300" width="320" height="34" fill="#F7A8C4"/><rect x="96" y="356" width="320" height="22" fill="#F2B705"/>
 <path d="M96 300 Q120 330 144 300 Q168 330 192 300 Q216 330 240 300 Q264 330 288 300 Q312 330 336 300 Q360 330 384 300 Q400 320 416 300" fill="#FFFFFF"/>
-<path d="M256 228 Q226 190 238 168 Q256 150 274 168 Q286 190 256 228 Z" fill="#E3141B"/><path d="M246 160 Q256 140 268 160" fill="none" stroke="#2EAD57" stroke-width="8" stroke-linecap="round"/>
+<path d="M256 228 Q226 190 238 168 Q256 150 274 168 Q286 190 256 228 Z" fill="#F2B705"/><path d="M246 160 Q256 140 268 160" fill="none" stroke="#2EAD57" stroke-width="8" stroke-linecap="round"/>
 <g fill="#FFE07A"><circle cx="244" cy="190" r="3"/><circle cx="262" cy="184" r="3"/><circle cx="256" cy="204" r="3"/></g>
 </svg>

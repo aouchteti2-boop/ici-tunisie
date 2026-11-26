@@ -6,14 +6,32 @@ import 'theme.dart';
 class IciMark extends StatelessWidget {
   final double size;
   final Color color;
-  const IciMark({super.key, this.size = 48, this.color = AppColors.primary});
+
+  /// true : le symbole jaune sur un carré noir arrondi (comme l'icône de l'application)
+  final bool badge;
+  const IciMark({super.key, this.size = 48, this.color = AppColors.accent, this.badge = true});
   @override
-  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _IciMarkPainter(color)));
+  Widget build(BuildContext context) {
+    if (!badge) {
+      return SizedBox(width: size, height: size, child: CustomPaint(painter: _IciMarkPainter(color, Colors.white)));
+    }
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 0.17),
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(size * 0.26),
+      ),
+      child: CustomPaint(painter: _IciMarkPainter(color, AppColors.primary)),
+    );
+  }
 }
 
 class _IciMarkPainter extends CustomPainter {
   final Color color;
-  _IciMarkPainter(this.color);
+  final Color hole;
+  _IciMarkPainter(this.color, this.hole);
 
   @override
   void paint(Canvas canvas, Size s) {
@@ -49,14 +67,14 @@ class _IciMarkPainter extends CustomPainter {
       fill,
     );
     // Trou blanc au centre
-    canvas.drawCircle(c, r * 0.42, Paint()..color = Colors.white);
+    canvas.drawCircle(c, r * 0.42, Paint()..color = hole);
   }
 
   @override
-  bool shouldRepaint(covariant _IciMarkPainter old) => old.color != color;
+  bool shouldRepaint(covariant _IciMarkPainter old) => old.color != color || old.hole != hole;
 }
 
-/// Vague rouge en bas de l'écran d'ouverture.
+/// Vague jaune et noire en bas de l'écran d'ouverture.
 class RedWave extends StatelessWidget {
   final double height;
   const RedWave({super.key, this.height = 140});
@@ -73,7 +91,7 @@ class _WavePainter extends CustomPainter {
       ..lineTo(s.width, s.height)
       ..lineTo(0, s.height)
       ..close();
-    canvas.drawPath(back, Paint()..color = AppColors.primary.withValues(alpha: 0.25));
+    canvas.drawPath(back, Paint()..color = AppColors.accent.withValues(alpha: 0.85));
     final front = Path()
       ..moveTo(0, s.height * 0.75)
       ..quadraticBezierTo(s.width * 0.45, s.height * 0.35, s.width, s.height * 0.45)

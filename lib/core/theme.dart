@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Identité Houmti : rouge et blanc. Le rouge sert aux actions principales, le reste reste sobre (blanc, gris, noir).
+/// Identité Houmti : noir et jaune foncé. Le noir porte les actions, le jaune met en valeur.
 class AppColors {
-  static const primary = Color(0xFFE3141B); // rouge Houmti
-  static const dark = Color(0xFFB30F15); // rouge foncé (appui, dégradés)
-  static const soft = Color(0xFFFDECEC); // rouge très clair (fonds d'icônes)
+  static const primary = Color(0xFF141414); // noir Houmti (boutons, icônes actives)
+  static const dark = Color(0xFF000000); // noir profond (dégradés)
+  static const soft = Color(0xFFFFF4CC); // jaune très clair (fonds d'icônes)
+  static const accent = Color(0xFFF2B705); // jaune foncé Houmti (mise en valeur)
+  static const accentDark = Color(0xFFC99400); // jaune plus sombre
   static const green = Color(0xFF16A34A); // succès / disponible
   static const gold = Color(0xFFF5A623); // étoiles
   static const goldDark = Color(0xFFB45309);
@@ -35,7 +37,8 @@ ThemeData buildTheme(Locale locale) {
       seedColor: AppColors.primary,
       primary: AppColors.primary,
       onPrimary: Colors.white,
-      secondary: AppColors.primary,
+      secondary: AppColors.accent,
+      onSecondary: AppColors.primary,
       surface: Colors.white,
       error: AppColors.error,
     ),
@@ -200,7 +203,7 @@ ThemeData buildTheme(Locale locale) {
       surfaceTintColor: Colors.white,
       height: 76,
       labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-      indicatorColor: AppColors.soft,
+      indicatorColor: AppColors.accent,
       indicatorShape:
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(

@@ -3,8 +3,8 @@
 <circle cx="256" cy="246" r="178" fill="#FCDDE8"/>
 <ellipse cx="256" cy="440" rx="160" ry="18" fill="#0B1B2B" opacity=".09"/>
 
-<path d="M92 300 Q140 260 200 300 Q262 342 320 300 Q380 258 430 300 L430 370 Q380 330 320 372 Q262 414 200 372 Q140 330 92 370 Z" fill="#E3141B" opacity=".9"/>
-<rect x="120" y="96" width="250" height="92" rx="30" fill="#E3141B"/><rect x="120" y="150" width="250" height="38" rx="19" fill="#B30F15"/><rect x="140" y="108" width="150" height="12" rx="6" fill="#FF4A50"/>
+<path d="M92 300 Q140 260 200 300 Q262 342 320 300 Q380 258 430 300 L430 370 Q380 330 320 372 Q262 414 200 372 Q140 330 92 370 Z" fill="#F2B705" opacity=".9"/>
+<rect x="120" y="96" width="250" height="92" rx="30" fill="#F2B705"/><rect x="120" y="150" width="250" height="38" rx="19" fill="#C99400"/><rect x="140" y="108" width="150" height="12" rx="6" fill="#FFD84D"/>
 <path d="M370 142 L404 142 Q420 142 420 158 L420 214 Q420 230 404 230 L270 230 L270 270" fill="none" stroke="#8E98A4" stroke-width="16" stroke-linejoin="round"/>
 <rect x="250" y="262" width="40" height="150" rx="18" fill="#2E3742"/><rect x="258" y="276" width="10" height="120" rx="5" fill="#4A5562"/>
 </svg>

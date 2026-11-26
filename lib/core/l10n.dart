@@ -38,6 +38,11 @@ String tr(String key) => L10n.i.t(key);
 
 // clé: [français, arabe]
 const Map<String, List<String>> _s = {
+  'quick_access': ['Accès rapide', 'وصول سريع'],
+  'my_tracking': ['Mon suivi', 'متابعتي'],
+  'track_orders': ['Commandes en cours', 'طلبيات جارية'],
+  'track_bookings': ['Réservations à venir', 'حجوزات قادمة'],
+  'track_quotes': ['Devis à voir', 'عروض للمشاهدة'],
   'calls_only': ['Les clients vous appellent', 'الحرفاء يكلموك'],
   'no_online_modules': ["Pour votre type de commerce, les clients vous appellent ou passent sur place. Gardez votre téléphone, vos horaires et votre position à jour.", 'في نوع محلك، الحرفاء يكلموك ولا يجيو للمحل. خلي الهاتف والأوقات والموقع ديما محينين.'],
   'idea_coffee': ['Café', 'قهوة'],

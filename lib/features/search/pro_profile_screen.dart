@@ -572,7 +572,7 @@ class _CoverFallback extends StatelessWidget {
         alignment: AlignmentDirectional.centerEnd,
         padding: const EdgeInsetsDirectional.only(end: 24),
         child: Opacity(
-            opacity: 0.25, child: IciMark(size: 120, color: Colors.white)),
+            opacity: 0.25, child: IciMark(size: 120, color: Colors.white, badge: false)),
       );
 }
 
@@ -602,7 +602,7 @@ class _MiniMap extends StatelessWidget {
                       point: LatLng(lat, lng),
                       width: 46,
                       height: 46,
-                      child: const IciMark(size: 46)),
+                      child: const IciMark(size: 46, badge: false)),
                 ]),
                 const MapCredit(alignment: Alignment.bottomRight),
               ],

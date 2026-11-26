@@ -35,7 +35,7 @@ o['cours-formation'] = card("#FFF8E6", "#FFEFC2", f'''
 <rect x="120" y="228" width="280" height="56" rx="10" fill="{R}"/><rect x="136" y="240" width="248" height="32" rx="4" fill="#FFFFFF"/>
 <path d="M256 90 L420 150 L256 210 L92 150 Z" fill="#2E3742"/><path d="M168 178 L168 222 Q256 260 344 222 L344 178 L256 210 Z" fill="#1C232B"/>
 <path d="M420 150 L420 220" stroke="#F5B700" stroke-width="8"/><circle cx="420" cy="226" r="12" fill="#F5B700"/>''')
-o['services-automobiles'] = card("#FEF0F0", "#FCDCDC", f'''
+o['services-automobiles'] = card("#F4F4F1", "#E8E7E2", f'''
 <path d="M120 260 L156 172 Q166 150 190 150 L322 150 Q346 150 356 172 L392 260 Z" fill="{RD}"/>
 <path d="M164 252 L188 184 Q194 170 210 170 L302 170 Q318 170 324 184 L348 252 Z" fill="#CFE8FA"/>
 <rect x="96" y="250" width="320" height="110" rx="34" fill="{R}"/><rect x="96" y="320" width="320" height="40" rx="20" fill="{RD}"/>
@@ -43,7 +43,7 @@ o['services-automobiles'] = card("#FEF0F0", "#FCDCDC", f'''
 <rect x="208" y="284" width="96" height="26" rx="8" fill="#2E3742"/>
 <rect x="116" y="350" width="56" height="54" rx="12" fill="#2E3742"/><rect x="340" y="350" width="56" height="54" rx="12" fill="#2E3742"/>
 <g transform="rotate(40 380 150)"><rect x="368" y="110" width="24" height="120" rx="10" fill="{ST}"/><path d="M356 110 Q356 76 380 70 Q404 76 404 110 Q404 128 380 130 Q356 128 356 110 Z" fill="{ST}"/><rect x="370" y="64" width="20" height="32" fill="#FEF0F0"/></g>''')
-o['services-domicile'] = card("#FEF0F0", "#FCDCDC", f'''
+o['services-domicile'] = card("#F4F4F1", "#E8E7E2", f'''
 <rect x="140" y="230" width="232" height="190" rx="12" fill="#FFFFFF"/><rect x="320" y="230" width="52" height="190" fill="#E3E7EC"/>
 <path d="M100 246 L256 104 L412 246 Q420 256 408 262 L104 262 Q92 256 100 246 Z" fill="{R}"/><path d="M256 104 L412 246 Q420 256 408 262 L330 262 Z" fill="{RD}"/>
 <rect x="222" y="318" width="68" height="102" rx="8" fill="{R}"/><circle cx="276" cy="372" r="6" fill="#FFFFFF"/>
@@ -57,7 +57,7 @@ o['travaux-renovation'] = card("#FFF6EA", "#FCE8CC", f'''
 <rect x="230" y="114" width="52" height="136" rx="14" fill="#FFD23F"/>
 <rect x="110" y="244" width="292" height="34" rx="17" fill="#F5B700"/><rect x="110" y="262" width="292" height="16" rx="8" fill="#E0A500"/>
 <rect x="160" y="160" width="50" height="40" rx="8" fill="#FFFFFF"/>{house(185, 176, 1.3, R)}''')
-o['autres'] = card("#FEF0F0", "#FCDCDC", f'''
+o['autres'] = card("#F4F4F1", "#E8E7E2", f'''
 <path d="M196 160 L196 132 Q196 112 216 112 L296 112 Q316 112 316 132 L316 160" fill="none" stroke="{STD}" stroke-width="20"/>
 <rect x="90" y="160" width="332" height="230" rx="24" fill="{R}"/><rect x="90" y="160" width="332" height="80" rx="24" fill="{RD}"/><rect x="90" y="214" width="332" height="26" fill="{RD}"/>
 <rect x="226" y="222" width="60" height="40" rx="8" fill="{ST}"/><rect x="236" y="232" width="40" height="10" rx="5" fill="{STD}"/>

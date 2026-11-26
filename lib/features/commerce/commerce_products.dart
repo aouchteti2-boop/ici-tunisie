@@ -32,8 +32,12 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
 
   Future<void> _load() async {
     try {
-      final rows =
-          await supabase.from('commerce_products').select().order('title');
+      // Seulement MES produits (sans ce filtre, on voyait aussi le catalogue public des autres boutiques)
+      final rows = await supabase
+          .from('commerce_products')
+          .select()
+          .eq('commerce_id', supabase.auth.currentUser!.id)
+          .order('title');
       if (mounted) {
         setState(() {
           _products = List<DbRow>.from(rows);
@@ -909,6 +913,7 @@ class _CommerceInvoiceScreenState extends State<CommerceInvoiceScreen> {
         supabase
             .from('commerce_products')
             .select()
+            .eq('commerce_id', supabase.auth.currentUser!.id)
             .eq('is_active', true)
             .order('title'),
         supabase
@@ -1219,7 +1224,7 @@ class InvoiceDocumentScreen extends StatelessWidget {
                   style: pw.TextStyle(
                       fontSize: 22,
                       fontWeight: pw.FontWeight.bold,
-                      color: PdfColor.fromHex('#D41018'))),
+                      color: PdfColor.fromHex('#141414'))),
               pw.SizedBox(height: 18),
               pw.Text('${tr('seller_name')}: ${invoice['seller_name']}'),
               pw.Text('${tr('invoice_number')}: ${invoice['number']}'),

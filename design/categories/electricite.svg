@@ -8,7 +8,7 @@
 <path d="M256 106 A104 104 0 0 1 360 210 A104 104 0 0 1 300 304 L300 300 A96 96 0 0 0 340 210 A90 90 0 0 0 256 120 Z" fill="#F5B700"/>
 <ellipse cx="214" cy="164" rx="26" ry="40" fill="#FFFFFF" opacity=".55" transform="rotate(30 214 164)"/>
 <path d="M210 300 L302 300 L296 330 L216 330 Z" fill="#F5B700"/>
-<path d="M270 160 L228 226 L262 226 L244 290 L292 214 L258 214 L278 160 Z" fill="#E3141B"/>
+<path d="M270 160 L228 226 L262 226 L244 290 L292 214 L258 214 L278 160 Z" fill="#F2B705"/>
 <rect x="208" y="326" width="96" height="26" rx="8" fill="#B8C0CA"/><rect x="212" y="350" width="88" height="22" rx="8" fill="#8E98A4"/>
 <rect x="216" y="370" width="80" height="22" rx="8" fill="#B8C0CA"/><path d="M232 392 L280 392 Q276 414 256 414 Q236 414 232 392 Z" fill="#4A5562"/>
 <rect x="216" y="330" width="40" height="6" rx="3" fill="#E3E7EC"/>

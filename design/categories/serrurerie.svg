@@ -5,7 +5,7 @@
 
 <path d="M170 210 L170 160 Q170 90 240 90 Q310 90 310 160 L310 210" fill="none" stroke="#8E98A4" stroke-width="30"/>
 <path d="M170 210 L170 160 Q170 90 240 90" fill="none" stroke="#B8C0CA" stroke-width="12"/>
-<rect x="120" y="200" width="240" height="190" rx="34" fill="#E3141B"/><rect x="300" y="200" width="60" height="190" rx="30" fill="#B30F15"/><rect x="138" y="214" width="16" height="150" rx="8" fill="#FF4A50"/>
+<rect x="120" y="200" width="240" height="190" rx="34" fill="#F2B705"/><rect x="300" y="200" width="60" height="190" rx="30" fill="#C99400"/><rect x="138" y="214" width="16" height="150" rx="8" fill="#FFD84D"/>
 <circle cx="240" cy="280" r="24" fill="#7A0A0E"/><rect x="230" y="290" width="20" height="50" rx="8" fill="#7A0A0E"/>
 <g transform="rotate(-30 380 330)"><circle cx="380" cy="270" r="44" fill="#F5B700"/><circle cx="380" cy="270" r="18" fill="#FFF8E6"/>
 <rect x="368" y="306" width="24" height="120" rx="6" fill="#F5B700"/><rect x="392" y="372" width="26" height="16" fill="#F5B700"/><rect x="392" y="400" width="20" height="16" fill="#F5B700"/>

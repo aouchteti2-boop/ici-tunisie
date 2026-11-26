@@ -5,7 +5,7 @@
 
 <rect x="136" y="96" width="240" height="320" rx="26" fill="#FFFFFF"/><rect x="330" y="96" width="46" height="320" rx="20" fill="#E3E7EC"/>
 <rect x="136" y="96" width="240" height="64" rx="26" fill="#E3E7EC"/><rect x="136" y="140" width="240" height="20" fill="#E3E7EC"/>
-<rect x="160" y="116" width="70" height="20" rx="8" fill="#8E98A4"/><circle cx="300" cy="126" r="14" fill="#E3141B"/><circle cx="340" cy="126" r="10" fill="#8E98A4"/>
+<rect x="160" y="116" width="70" height="20" rx="8" fill="#8E98A4"/><circle cx="300" cy="126" r="14" fill="#F2B705"/><circle cx="340" cy="126" r="10" fill="#8E98A4"/>
 <circle cx="256" cy="290" r="92" fill="#B8C0CA"/><circle cx="256" cy="290" r="72" fill="#CFE8FA"/>
 <path d="M190 300 Q222 270 256 300 Q290 330 322 300 L322 330 Q290 362 256 334 Q222 306 190 332 Z" fill="#3B9BF0" opacity=".85"/>
 <ellipse cx="226" cy="258" rx="14" ry="24" fill="#FFFFFF" opacity=".7" transform="rotate(30 226 258)"/>

@@ -1,4 +1,4 @@
-R="#E3141B"; RD="#B30F15"; RL="#FF4A50"; ST="#B8C0CA"; STL="#E3E7EC"; STD="#8E98A4"; W="#3B9BF0"; WL="#BFE0FF"
+R="#F2B705"; RD="#C99400"; RL="#FFD84D"; ST="#B8C0CA"; STL="#E3E7EC"; STD="#8E98A4"; W="#3B9BF0"; WL="#BFE0FF"
 def card(bg, deco, inner):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <rect width="512" height="512" rx="112" fill="{bg}"/>

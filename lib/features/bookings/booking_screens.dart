@@ -23,6 +23,9 @@ import 'schedule_screen.dart';
 class RequestsHub extends StatefulWidget {
   final bool pro;
   const RequestsHub({super.key, required this.pro});
+
+  /// L'accueil client peut demander d'ouvrir une section (0 Commandes, 1 Réservations, 2 Devis, 3 Rendez-vous).
+  static final openSection = ValueNotifier<int?>(null);
   @override
   State<RequestsHub> createState() => _RequestsHubState();
 }
@@ -36,6 +39,21 @@ class _RequestsHubState extends State<RequestsHub> {
   void initState() {
     super.initState();
     if (widget.pro) _checkKind();
+    _takeSection();
+    RequestsHub.openSection.addListener(_takeSection);
+  }
+
+  void _takeSection() {
+    final v = RequestsHub.openSection.value;
+    if (v == null) return;
+    RequestsHub.openSection.value = null;
+    if (mounted) setState(() => _section = v);
+  }
+
+  @override
+  void dispose() {
+    RequestsHub.openSection.removeListener(_takeSection);
+    super.dispose();
   }
 
   Future<void> _checkKind() async {

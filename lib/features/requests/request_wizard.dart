@@ -360,7 +360,7 @@ class RequestSentScreen extends StatelessWidget {
                     decoration: const BoxDecoration(
                       color: AppColors.primary,
                       shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: Color(0x55E3141B), blurRadius: 30, offset: Offset(0, 12))],
+                      boxShadow: [BoxShadow(color: Color(0x55F2B705), blurRadius: 30, offset: Offset(0, 12))],
                     ),
                     child: const Icon(Icons.check_rounded, size: 70, color: Colors.white),
                   ),

@@ -39,7 +39,7 @@ o['supermarches'] = card("#EEF2FE", "#DDE4FB", f'''
 <path d="M126 160 L432 160 L404 290 Q400 306 384 306 L150 306 Z" fill="{R}"/><path d="M360 160 L432 160 L404 290 Q400 306 384 306 L366 306 Q382 300 386 284 Z" fill="{RD}"/>
 <g stroke="{RD}" stroke-width="8"><path d="M140 206 L420 206 M150 256 L410 256"/><path d="M200 166 L208 300 M260 166 L264 300 M320 166 L320 300"/></g>
 <circle cx="182" cy="378" r="30" fill="#2E3742"/><circle cx="182" cy="378" r="12" fill="{ST}"/><circle cx="360" cy="378" r="30" fill="#2E3742"/><circle cx="360" cy="378" r="12" fill="{ST}"/>''')
-o['boucheries'] = card("#FEF0F0", "#FCDCDC", f'''
+o['boucheries'] = card("#F4F4F1", "#E8E7E2", f'''
 <path d="M150 170 Q230 110 330 140 Q420 170 410 260 Q400 350 300 380 Q190 410 130 340 Q80 270 150 170 Z" fill="#E2453C"/>
 <path d="M330 140 Q420 170 410 260 Q400 350 300 380 Q370 330 372 260 Q374 190 330 140 Z" fill="#C2312A"/>
 <path d="M150 170 Q230 110 330 140" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
@@ -90,7 +90,7 @@ o['fleuristes'] = card("#FFF0F5", "#FCDDE8", f'''
 <g><circle cx="318" cy="180" r="38" fill="#A97CF0"/><circle cx="318" cy="180" r="16" fill="#FFE27A"/></g>
 <path d="M186 290 L326 290 L290 430 L222 430 Z" fill="{R}"/><path d="M270 290 L326 290 L290 430 L272 430 Z" fill="{RD}"/>
 <path d="M226 320 Q256 350 286 320" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>''')
-o['autres-commerces'] = card("#FEF0F0", "#FCDCDC", f'''
+o['autres-commerces'] = card("#F4F4F1", "#E8E7E2", f'''
 <rect x="110" y="200" width="292" height="210" rx="10" fill="#FFFFFF"/><rect x="350" y="200" width="52" height="210" fill="#E3E7EC"/>
 <path d="M96 140 L416 140 L432 210 L80 210 Z" fill="{R}"/>
 <g fill="#FFFFFF"><path d="M140 140 L176 140 L170 210 L128 210 Z"/><path d="M220 140 L256 140 L256 210 L214 210 Z" transform="translate(6 0)"/><path d="M300 140 L336 140 L344 210 L302 210 Z"/></g>

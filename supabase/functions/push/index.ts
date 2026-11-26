@@ -202,7 +202,7 @@ Deno.serve(async (req) => {
             data: { id: String(n.id), kind: String(n.kind), data: JSON.stringify(n.data ?? {}) },
             android: {
               priority: "HIGH",
-              notification: { sound: "default", default_vibrate_timings: true, color: "#E3141B", notification_priority: "PRIORITY_HIGH" },
+              notification: { sound: "default", default_vibrate_timings: true, color: "#F2B705", notification_priority: "PRIORITY_HIGH" },
             },
             apns: { payload: { aps: { sound: "default" } } },
             webpush: { fcm_options: { link: SITE_URL }, notification: { icon: `${SITE_URL}/icons/Icon-192.png` } },

@@ -6,7 +6,7 @@
 <ellipse cx="256" cy="372" rx="190" ry="34" fill="#FFFFFF"/><ellipse cx="256" cy="380" rx="190" ry="28" fill="#E9E4DF"/><ellipse cx="256" cy="366" rx="160" ry="20" fill="#FFFFFF"/>
 <path d="M100 356 Q100 180 256 176 Q412 180 412 356 Z" fill="#B8C0CA"/><path d="M300 182 Q412 206 412 356 L360 356 Q360 230 300 182 Z" fill="#8E98A4"/>
 <path d="M140 320 Q150 230 220 206" fill="none" stroke="#E3E7EC" stroke-width="16" stroke-linecap="round"/>
-<rect x="88" y="344" width="336" height="22" rx="11" fill="#E3141B"/>
-<rect x="236" y="140" width="40" height="40" rx="12" fill="#E3141B"/><rect x="226" y="168" width="60" height="16" rx="8" fill="#B30F15"/>
+<rect x="88" y="344" width="336" height="22" rx="11" fill="#F2B705"/>
+<rect x="236" y="140" width="40" height="40" rx="12" fill="#F2B705"/><rect x="226" y="168" width="60" height="16" rx="8" fill="#C99400"/>
 <path d="M206 136 Q196 112 212 96 M256 126 Q246 102 262 86 M306 136 Q296 112 312 96" fill="none" stroke="#D8C2AE" stroke-width="10" stroke-linecap="round"/>
 </svg>

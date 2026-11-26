@@ -4,7 +4,7 @@
 <ellipse cx="256" cy="440" rx="160" ry="18" fill="#0B1B2B" opacity=".09"/>
 
 <path d="M70 120 L118 120 L156 330 L384 330" fill="none" stroke="#2E3742" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M126 160 L432 160 L404 290 Q400 306 384 306 L150 306 Z" fill="#E3141B"/><path d="M360 160 L432 160 L404 290 Q400 306 384 306 L366 306 Q382 300 386 284 Z" fill="#B30F15"/>
-<g stroke="#B30F15" stroke-width="8"><path d="M140 206 L420 206 M150 256 L410 256"/><path d="M200 166 L208 300 M260 166 L264 300 M320 166 L320 300"/></g>
+<path d="M126 160 L432 160 L404 290 Q400 306 384 306 L150 306 Z" fill="#F2B705"/><path d="M360 160 L432 160 L404 290 Q400 306 384 306 L366 306 Q382 300 386 284 Z" fill="#C99400"/>
+<g stroke="#C99400" stroke-width="8"><path d="M140 206 L420 206 M150 256 L410 256"/><path d="M200 166 L208 300 M260 166 L264 300 M320 166 L320 300"/></g>
 <circle cx="182" cy="378" r="30" fill="#2E3742"/><circle cx="182" cy="378" r="12" fill="#B8C0CA"/><circle cx="360" cy="378" r="30" fill="#2E3742"/><circle cx="360" cy="378" r="12" fill="#B8C0CA"/>
 </svg>

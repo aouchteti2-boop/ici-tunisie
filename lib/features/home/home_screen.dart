@@ -248,7 +248,16 @@ class _HomeTab extends StatelessWidget {
             FadeSlideIn(child: _HomeHero(firstName: first)),
             const SizedBox(height: 10),
             const Align(alignment: AlignmentDirectional.centerStart, child: LocationChip()),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
+            // 2) Mon suivi : ce qui est en cours (comme « À faire » chez le pro)
+            _ClientTracker(onOpen: (section) {
+              tapFeedback();
+              RequestsHub.openSection.value = section;
+              onOpenRequests();
+            }),
+            const SizedBox(height: 22),
+            _SectionTitle(icon: Icons.bolt_rounded, title: tr('quick_access')),
+            const SizedBox(height: 10),
             // 3) Quatre raccourcis clairs
             Row(children: [
               _QuickAction(
@@ -351,6 +360,141 @@ class _HomeTab extends StatelessWidget {
   }
 }
 
+/// Titre de section de l'accueil (même style partout).
+class _SectionTitle extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  const _SectionTitle({required this.icon, required this.title});
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+              color: AppColors.accent, borderRadius: BorderRadius.circular(9)),
+          child: Icon(icon, size: 18, color: AppColors.primary),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+            child: Text(title,
+                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
+      ]);
+}
+
+/// « Mon suivi » : commandes en cours, réservations à venir, devis reçus. Un appui ouvre « Mes demandes ».
+class _ClientTracker extends StatefulWidget {
+  final void Function(int section) onOpen;
+  const _ClientTracker({required this.onOpen});
+  @override
+  State<_ClientTracker> createState() => _ClientTrackerState();
+}
+
+class _ClientTrackerState extends State<_ClientTracker> {
+  int _orders = 0, _bookings = 0, _quotes = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _NearbySection._reload.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    _NearbySection._reload.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return;
+    var orders = 0, bookings = 0, quotes = 0;
+    try {
+      final rows = await supabase.rpc('my_commerce_orders', params: {'p_as': 'client'}) as List;
+      const live = {'pending', 'accepted', 'preparing', 'ready', 'picked_up', 'on_the_way'};
+      orders = rows.where((o) => live.contains(o['status'])).length;
+    } catch (_) {}
+    try {
+      final rows = await supabase.rpc('my_commerce_bookings', params: {'p_as': 'client'}) as List;
+      bookings += rows.where((b) => b['status'] == 'pending' || b['status'] == 'confirmed').length;
+    } catch (_) {}
+    try {
+      final rows = await supabase
+          .from('bookings')
+          .select('id')
+          .eq('client_id', uid)
+          .inFilter('status', ['scheduled', 'pro_on_way', 'in_progress']);
+      bookings += (rows as List).length;
+    } catch (_) {}
+    try {
+      final rows = await supabase
+          .from('requests')
+          .select('id')
+          .eq('client_id', uid)
+          .eq('status', 'offers_received');
+      quotes = (rows as List).length;
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _orders = orders;
+        _bookings = bookings;
+        _quotes = quotes;
+      });
+    }
+  }
+
+  Widget _tile(IconData icon, int n, String label, int section) => Expanded(
+        child: Pressable(
+          child: Material(
+            color: n > 0 ? AppColors.accent : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => widget.onOpen(section),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: n > 0 ? AppColors.accent : AppColors.border),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(icon, color: AppColors.primary, size: 22),
+                  const SizedBox(height: 8),
+                  Text('$n',
+                      style: const TextStyle(
+                          fontSize: 26, fontWeight: FontWeight.w900, height: 1)),
+                  const SizedBox(height: 4),
+                  Text(label,
+                      maxLines: 2,
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          height: 1.15,
+                          color: n > 0 ? AppColors.primary : AppColors.textSecondary)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionTitle(icon: Icons.track_changes_rounded, title: tr('my_tracking')),
+          const SizedBox(height: 10),
+          Row(children: [
+            _tile(Icons.shopping_bag_outlined, _orders, tr('track_orders'), 0),
+            const SizedBox(width: 10),
+            _tile(Icons.event_available_outlined, _bookings, tr('track_bookings'), 1),
+            const SizedBox(width: 10),
+            _tile(Icons.request_quote_outlined, _quotes, tr('track_quotes'), 2),
+          ]),
+        ],
+      );
+}
+
 /// Raccourci rond de l'accueil client (icône + texte).
 class _QuickAction extends StatelessWidget {
   final IconData icon;
@@ -405,8 +549,14 @@ class _CategorySection extends StatelessWidget {
         padding: const EdgeInsets.only(top: 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Icon(icon, color: AppColors.primary, size: 22),
-            const SizedBox(width: 8),
+Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                  color: AppColors.accent, borderRadius: BorderRadius.circular(9)),
+              child: Icon(icon, size: 18, color: AppColors.primary),
+            ),
+            const SizedBox(width: 10),
             Expanded(
                 child: Text(title,
                     style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
@@ -495,8 +645,14 @@ class _NearbySectionState extends State<_NearbySection> {
             padding: const EdgeInsets.only(top: 18),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                const Icon(Icons.near_me_rounded, color: AppColors.primary, size: 22),
-                const SizedBox(width: 8),
+Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                      color: AppColors.accent, borderRadius: BorderRadius.circular(9)),
+                  child: Icon(Icons.near_me_rounded, size: 18, color: AppColors.primary),
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                     child: Text(tr('near_you'),
                         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
@@ -555,7 +711,7 @@ class _HomeHero extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight),
         boxShadow: const [
-          BoxShadow(color: Color(0x33E3141B), blurRadius: 20, offset: Offset(0, 8))
+          BoxShadow(color: Color(0x40000000), blurRadius: 20, offset: Offset(0, 8))
         ],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -565,7 +721,7 @@ class _HomeHero extends StatelessWidget {
         const SizedBox(height: 4),
         Text(tr('what_need'),
             style: const TextStyle(
-                color: Colors.white,
+                color: AppColors.accent,
                 fontSize: 24,
                 fontWeight: FontWeight.w900,
                 height: 1.15)),
@@ -581,7 +737,7 @@ class _HomeHero extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                 child: Row(children: [
-                  const Icon(Icons.search_rounded, size: 26, color: AppColors.primary),
+                  const Icon(Icons.search_rounded, size: 26, color: AppColors.accentDark),
                   const SizedBox(width: 10),
                   Expanded(
                       child: Text(tr('search_hint_smart'),
@@ -682,11 +838,11 @@ class _NearbyCard extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                              color: AppColors.primary,
+                              color: AppColors.accent,
                               borderRadius: BorderRadius.circular(20)),
                           child: Text(tr('promo_word'),
                               style: const TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.primary,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 11)),
                         ),
@@ -1038,7 +1194,7 @@ class _ProfileHeader extends StatelessWidget {
                   style: const TextStyle(color: Colors.white70)),
             ]),
           ),
-          const IciMark(size: 34, color: Colors.white),
+          const IciMark(size: 34, color: AppColors.accent, badge: false),
         ]),
       ),
     );
