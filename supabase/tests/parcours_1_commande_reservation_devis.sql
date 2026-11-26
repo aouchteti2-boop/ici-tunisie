@@ -81,3 +81,7 @@ set role authenticated; select set_config('request.jwt.claim.sub','11111111-1111
 select public.booking_action(:'bk','confirm',null);
 reset role; select 'C6 statut final = ' || status from bookings where id = :'bk';
 select 'C7 notifs : client ' || (select count(*) from notifications where user_id='11111111-1111-1111-1111-111111111111') || ', plombier ' || (select count(*) from notifications where user_id='33333333-3333-3333-3333-333333333333');
+
+-- ===== D. ÉCRAN DE COMMANDE : premier passage d'un client dans une boutique (fidélité + points) =====
+set role authenticated; select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+select 'D1 profil fidélité (crée le code parrainage) : ' || (public.my_commerce_loyalty_profile('22222222-2222-2222-2222-222222222222') ? 'referral_code');

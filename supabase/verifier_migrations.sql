@@ -18,5 +18,7 @@ from (values
   ('032_operations_language_security',   to_regclass('public.commerce_qr_codes') is not null),
   ('033_hard_delete_user_accounts',      exists (select 1 from pg_proc where proname='delete_my_account' and prosrc ilike '%commerce_pos_sessions%')),
   ('034_community_ai_reservations_analytics', to_regclass('public.commerce_ambassadors') is not null),
-  ('035_fix_rls_missing',                coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.commerce_employees')), false))
+  ('035_fix_rls_missing',                coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.commerce_employees')), false)),
+  ('036_category_modules', exists (select 1 from pg_proc where proname='commerce_capabilities')),
+  ('037_fix_loyalty_checkout', exists (select 1 from pg_proc where proname='my_commerce_loyalty_profile' and provolatile='v'))
 ) as m(migration, ok);

@@ -79,15 +79,20 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
             .order('title'),
         supabase.rpc('commerce_order_info',
             params: {'p_commerce': widget.commerceId}),
-        supabase.rpc('my_commerce_points',
-            params: {'p_commerce': widget.commerceId}),
+        // Points et fidélité : jamais bloquants (si ça échoue, on commande quand même)
+        supabase
+            .rpc('my_commerce_points',
+                params: {'p_commerce': widget.commerceId})
+            .then<dynamic>((v) => v, onError: (_) => 0),
         supabase
             .from('profiles')
             .select('first_name, last_name, phone')
             .eq('id', uid)
             .maybeSingle(),
-        supabase.rpc('my_commerce_loyalty_profile',
-            params: {'p_commerce': widget.commerceId}),
+        supabase
+            .rpc('my_commerce_loyalty_profile',
+                params: {'p_commerce': widget.commerceId})
+            .then<dynamic>((v) => v, onError: (_) => null),
       ]);
       if (!mounted) return;
       final profile = results[3] as Map?;
