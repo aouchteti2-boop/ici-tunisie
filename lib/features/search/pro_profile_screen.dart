@@ -564,10 +564,7 @@ class _CoverFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-              colors: [AppColors.primary, AppColors.dark],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight),
+          color: AppColors.primary,
         ),
         alignment: AlignmentDirectional.centerEnd,
         padding: const EdgeInsetsDirectional.only(end: 24),

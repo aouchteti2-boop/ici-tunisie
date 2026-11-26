@@ -340,21 +340,7 @@ class _HomeTab extends StatelessWidget {
             HomePromosStrip(onSeeAll: onOpenPromos),
             // 6) Près de toi : les commerces et pros de ma zone
             const _NearbySection(),
-            const SizedBox(height: 18),
-            // 7) Communauté et « comment ça marche » en bas, plus discrets
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.groups_outlined, color: AppColors.primary),
-                title: Text(tr('community'),
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(tr('community_hint')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const CommunityScreen())),
-              ),
-            ),
-            const SizedBox(height: 18),
-            const _HowItWorks(),
+            const SizedBox(height: 8),
           ]),
     );
   }
@@ -706,10 +692,7 @@ class _HomeHero extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
-        gradient: const LinearGradient(
-            colors: [AppColors.primary, AppColors.dark],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight),
+        color: AppColors.primary,
         boxShadow: const [
           BoxShadow(color: Color(0x40000000), blurRadius: 20, offset: Offset(0, 8))
         ],
@@ -892,56 +875,6 @@ class _NearbyCard extends StatelessWidget {
   }
 }
 
-/// « Comment ça marche ? » : les 3 étapes d'une demande, pour que le client comprenne tout de suite.
-class _HowItWorks extends StatelessWidget {
-  const _HowItWorks();
-  @override
-  Widget build(BuildContext context) {
-    Widget step(String n, IconData icon, String title, String sub) => Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Row(children: [
-            Container(
-              width: 46,
-              height: 46,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                  color: Colors.white, shape: BoxShape.circle),
-              child: Icon(icon, size: 23, color: AppColors.primary),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('$n. $title',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 15)),
-                    Text(sub,
-                        style: const TextStyle(
-                            color: AppColors.textSecondary, fontSize: 13)),
-                  ]),
-            ),
-          ]),
-        );
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      decoration: BoxDecoration(
-          color: AppColors.soft, borderRadius: BorderRadius.circular(22)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(tr('how_title'),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 14),
-        step('1', Icons.search_rounded, tr('how_1'), tr('how_1_sub')),
-        step('2', Icons.chat_bubble_outline_rounded, tr('how_2'),
-            tr('how_2_sub')),
-        step('3', Icons.check_circle_outline_rounded, tr('how_3'),
-            tr('how_3_sub')),
-      ]),
-    );
-  }
-}
-
-// C08 — Profil (nom, téléphone, adresses, langue, déconnexion)
 class _ProfileTab extends StatefulWidget {
   final Map<String, dynamic> profile;
   final VoidCallback onSaved;
@@ -1029,6 +962,16 @@ class _ProfileTabState extends State<_ProfileTab> {
           onTap: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const AddressesScreen())),
         ),
+        if (widget.profile['role'] != 'professional')
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.groups_outlined, color: AppColors.primary),
+            title: Text(tr('community')),
+            subtitle: Text(tr('community_hint')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const CommunityScreen())),
+          ),
         if (widget.profile['role'] != 'professional')
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -1141,10 +1084,7 @@ class _ProfileHeader extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(
-              colors: [AppColors.primary, AppColors.dark],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight),
+          color: AppColors.primary,
         ),
         child: Row(children: [
           Container(

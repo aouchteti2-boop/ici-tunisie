@@ -98,7 +98,7 @@ class PromoCard extends StatelessWidget {
                 width: double.infinity,
                 child: img == null
                     ? Container(
-                        decoration: const BoxDecoration(gradient: LinearGradient(colors: [AppColors.primary, AppColors.dark])),
+                        decoration: const BoxDecoration(color: AppColors.primary),
                         alignment: Alignment.center,
                         child: const Text('🔥', style: TextStyle(fontSize: 46)),
                       )

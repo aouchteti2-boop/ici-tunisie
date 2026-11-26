@@ -7,7 +7,7 @@ class IciMark extends StatelessWidget {
   final double size;
   final Color color;
 
-  /// true : le symbole jaune sur un carré noir arrondi (comme l'icône de l'application)
+  /// true : le symbole noir sur un carré jaune arrondi (comme l'icône de l'application)
   final bool badge;
   const IciMark({super.key, this.size = 48, this.color = AppColors.accent, this.badge = true});
   @override
@@ -15,15 +15,16 @@ class IciMark extends StatelessWidget {
     if (!badge) {
       return SizedBox(width: size, height: size, child: CustomPaint(painter: _IciMarkPainter(color, Colors.white)));
     }
+    // Comme l'icône de l'application : carré jaune Houmti, symbole noir
     return Container(
       width: size,
       height: size,
       padding: EdgeInsets.all(size * 0.17),
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        color: AppColors.accent,
         borderRadius: BorderRadius.circular(size * 0.26),
       ),
-      child: CustomPaint(painter: _IciMarkPainter(color, AppColors.primary)),
+      child: CustomPaint(painter: _IciMarkPainter(AppColors.primary, AppColors.accent)),
     );
   }
 }
@@ -98,12 +99,7 @@ class _WavePainter extends CustomPainter {
       ..lineTo(s.width, s.height)
       ..lineTo(0, s.height)
       ..close();
-    canvas.drawPath(
-      front,
-      Paint()
-        ..shader = const LinearGradient(colors: [AppColors.primary, AppColors.dark], begin: Alignment.topLeft, end: Alignment.bottomRight)
-            .createShader(Offset.zero & s),
-    );
+    canvas.drawPath(front, Paint()..color = AppColors.primary);
   }
 
   @override

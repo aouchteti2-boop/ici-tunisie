@@ -199,10 +199,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
           else
             Container(
               decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                      colors: [AppColors.primary, AppColors.dark],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight)),
+                  color: AppColors.primary),
               alignment: const Alignment(0, -0.35),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(commerce ? '🏪' : '🛠️',

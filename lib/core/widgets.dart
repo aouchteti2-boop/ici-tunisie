@@ -130,7 +130,7 @@ class AppButton extends StatelessWidget {
               key: const ValueKey('loading'),
               height: 22,
               width: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5, color: secondary ? AppColors.primary : Colors.white),
+              child: const CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary),
             )
           : Row(key: const ValueKey('label'), mainAxisSize: MainAxisSize.min, children: [
               if (icon != null) ...[Icon(icon, size: 22), const SizedBox(width: 10)],
@@ -143,7 +143,7 @@ class AppButton extends StatelessWidget {
         child: SizedBox(width: double.infinity, height: 56, child: OutlinedButton(onPressed: cb, child: child)),
       );
     }
-    // Bouton principal : dégradé rouge Houmti + ombre douce (reste rouge pendant le chargement)
+    // Bouton principal : jaune Houmti plein, texte noir gras (bien visible), sans dégradé
     final lit = action != null;
     return Pressable(
       enabled: cb != null,
@@ -152,17 +152,18 @@ class AppButton extends StatelessWidget {
         width: double.infinity,
         height: 56,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(30),
-          gradient: lit ? const LinearGradient(colors: [Color(0xFFF0262D), AppColors.primary, AppColors.dark], begin: Alignment.topLeft, end: Alignment.bottomRight) : null,
-          color: lit ? null : AppColors.border,
-          boxShadow: lit ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.32), blurRadius: 18, offset: const Offset(0, 8))] : null,
+          borderRadius: BorderRadius.circular(18),
+          color: lit ? AppColors.accent : AppColors.border,
+          boxShadow: lit ? [BoxShadow(color: AppColors.accentDark.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 6))] : null,
         ),
         child: FilledButton(
           style: ButtonStyle(
             backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
             shadowColor: const WidgetStatePropertyAll(Colors.transparent),
             elevation: const WidgetStatePropertyAll(0),
-            foregroundColor: WidgetStatePropertyAll(lit ? Colors.white : AppColors.textSecondary),
+            foregroundColor: WidgetStatePropertyAll(lit ? AppColors.primary : AppColors.textSecondary),
+            textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+            shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
           ),
           onPressed: cb,
           child: child,
