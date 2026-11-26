@@ -17,12 +17,25 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
+      - name: Préparer les notifications web
+        run: >-
+          sed -i
+          -e "s|__FIREBASE_WEB_API_KEY__|${{ secrets.FIREBASE_WEB_API_KEY }}|"
+          -e "s|__FIREBASE_WEB_APP_ID__|${{ secrets.FIREBASE_WEB_APP_ID }}|"
+          -e "s|__FIREBASE_SENDER_ID__|${{ secrets.FIREBASE_SENDER_ID }}|"
+          -e "s|__FIREBASE_PROJECT_ID__|${{ secrets.FIREBASE_PROJECT_ID }}|"
+          web/firebase-messaging-sw.js
       - name: Construire la version web
         run: >-
           flutter build web --release
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
           --dart-define=CARTO_KEY=${{ secrets.CARTO_KEY }}
+          --dart-define=FIREBASE_SENDER_ID=${{ secrets.FIREBASE_SENDER_ID }}
+          --dart-define=FIREBASE_PROJECT_ID=${{ secrets.FIREBASE_PROJECT_ID }}
+          --dart-define=FIREBASE_WEB_API_KEY=${{ secrets.FIREBASE_WEB_API_KEY }}
+          --dart-define=FIREBASE_WEB_APP_ID=${{ secrets.FIREBASE_WEB_APP_ID }}
+          --dart-define=FIREBASE_VAPID_KEY=${{ secrets.FIREBASE_VAPID_KEY }}
       - name: Publier sur Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
