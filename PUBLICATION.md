@@ -18,7 +18,7 @@
 4. L'identifiant Android devient `tn.houmti.app` : désinstaller l'ancienne application avant d'installer le nouvel APK.
 
 ## 3. Politique de confidentialité (obligatoire)
-1. Remplacer `EMAIL_DU_SUPPORT` dans `docs/privacy.html` par votre e-mail de support.
+1. E-mail de support : aouchteti2@gmail.com (déjà dans `web/privacy.html` et `docs/privacy.html`).
 2. Créer un dépôt GitHub PUBLIC `houmti-legal`, y déposer `privacy.html` renommé en `index.html`.
 3. Settings > Pages > Branch : main > Save. L'adresse ressemble à `https://VOTRE-NOM.github.io/houmti-legal/`.
 
