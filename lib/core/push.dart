@@ -55,6 +55,32 @@ class PushService {
     }
   }
 
+  /// État de l'autorisation (null = notifications impossibles ici, ex. iPhone hors écran d'accueil).
+  Future<AuthorizationStatus?> status() async {
+    if (!enabled) return null;
+    try {
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp(
+          options: const FirebaseOptions(
+              apiKey: kIsWeb ? _webApiKey : _apiKey,
+              appId: kIsWeb ? _webAppId : _appId,
+              messagingSenderId: _senderId,
+              projectId: _projectId),
+        );
+      }
+      if (kIsWeb && !await FirebaseMessaging.instance.isSupported()) return null;
+      return (await FirebaseMessaging.instance.getNotificationSettings()).authorizationStatus;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Bouton « Activer les notifications » : le navigateur (surtout iPhone) exige un geste de l'utilisateur.
+  Future<AuthorizationStatus?> enableFromTap() async {
+    await start();
+    return status();
+  }
+
   /// À appeler avant la déconnexion : ce téléphone ne reçoit plus les notifications de ce compte.
   Future<void> forget() async {
     if (!enabled || Firebase.apps.isEmpty) return;

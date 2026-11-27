@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
+import '../../core/online_pay.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../pro/pro_errors.dart';
@@ -51,11 +52,16 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
   bool _failed = false;
   bool _couponBusy = false;
   bool _saving = false;
+  bool _onlineOn = false;
+  bool _payOnline = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+    OnlinePay.enabled(refresh: true).then((v) {
+      if (mounted) setState(() => _onlineOn = v);
+    });
   }
 
   @override
@@ -461,7 +467,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
     }
     setState(() => _saving = true);
     try {
-      await supabase.rpc('create_commerce_order', params: {
+      final orderId = await supabase.rpc('create_commerce_order', params: {
         'p_commerce': widget.commerceId,
         'p_fulfillment': _fulfillment,
         'p_delivery_zone': _fulfillment == 'delivery' ? _zone : null,
@@ -473,7 +479,14 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
         'p_coupon_code': _appliedCode,
         'p_points_to_redeem': _pointsToRedeem,
       });
+      if (_payOnline && orderId is String) {
+        try {
+          await supabase.rpc('commerce_order_set_payment',
+              params: {'p_order': orderId, 'p_method': 'online'});
+        } catch (_) {}
+      }
       if (!mounted) return;
+      if (_payOnline) showMsg(context, tr('pay_online_after_accept'));
       Navigator.pushReplacement(
           context,
           MaterialPageRoute(
@@ -674,17 +687,17 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                     ? tr('pay_cash_delivery')
                     : tr('pay_cash_pickup'),
                 subtitle: tr('pay_cash_sub'),
-                selected: true,
-                onTap: () {},
+                selected: !_payOnline,
+                onTap: () => setState(() => _payOnline = false),
               ),
               const SizedBox(width: 10),
               _ChoiceCard(
                 icon: Icons.credit_card_rounded,
                 title: tr('pay_online'),
-                subtitle: tr('soon'),
-                selected: false,
-                enabled: false,
-                onTap: () {},
+                subtitle: _onlineOn ? tr('pay_online_sub') : tr('soon'),
+                selected: _payOnline,
+                enabled: _onlineOn,
+                onTap: () => setState(() => _payOnline = true),
               ),
             ]),
             const SizedBox(height: 12),
@@ -1052,11 +1065,15 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
   late Map<String, dynamic> _order = widget.order;
   Map<String, dynamic>? _supportCase;
   bool _busy = false;
+  bool _onlineOn = false;
 
   @override
   void initState() {
     super.initState();
     _loadSupportCase();
+    OnlinePay.enabled().then((v) {
+      if (mounted) setState(() => _onlineOn = v);
+    });
   }
 
   Future<void> _loadSupportCase() async {
@@ -1265,12 +1282,14 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
         if (!paid && !closed && !refunded && !widget.merchant) ...[
           const SizedBox(height: 10),
           FilledButton.icon(
-            onPressed: null,
+            onPressed: _busy || !_onlineOn || status == 'pending' || status == 'completed'
+                ? null
+                : () => OnlinePay.start(context, kind: 'order', id: _order['id'] as String),
             icon: const Icon(Icons.credit_card_rounded),
-            label: Text('${tr('pay_online')} · ${tr('soon')}'),
+            label: Text(_onlineOn ? tr('pay_online_now') : '${tr('pay_online')} · ${tr('soon')}'),
           ),
           const SizedBox(height: 4),
-          Text(tr('pay_cash_hint'),
+          Text(_onlineOn && status == 'pending' ? tr('pay_online_after_accept') : tr('pay_cash_hint'),
               style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
         ],
         if (invoiceId != null) ...[

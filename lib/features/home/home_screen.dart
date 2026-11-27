@@ -1,3 +1,5 @@
+import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationStatus;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 import '../../core/brand.dart';
@@ -7,6 +9,7 @@ import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/notifier.dart';
 import '../../core/push.dart';
+import '../../core/online_pay.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/validators.dart';
@@ -56,6 +59,13 @@ class _HomeScreenState extends State<HomeScreen> {
       ..start();
     // Notifications push (téléphone qui sonne même application fermée)
     PushService.i.start();
+    // Retour de la page de paiement en ligne (version web)
+    final back = OnlinePay.returnMessage();
+    if (back != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showMsg(context, back, error: Uri.base.queryParameters['ok'] != '1');
+      });
+    }
   }
 
   @override
@@ -962,6 +972,7 @@ class _ProfileTabState extends State<_ProfileTab> {
           onTap: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const AddressesScreen())),
         ),
+        const _NotifTile(),
         if (widget.profile['role'] != 'professional')
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -1143,4 +1154,61 @@ class _ProfileHeader extends StatelessWidget {
 Future<void> _logout() async {
   await PushService.i.forget();
   await supabase.auth.signOut();
+}
+
+
+/// « Activer les notifications » : visible tant qu'elles ne sont pas autorisées.
+/// Sur le web (surtout iPhone), le navigateur exige que l'utilisateur touche un bouton.
+class _NotifTile extends StatefulWidget {
+  const _NotifTile();
+  @override
+  State<_NotifTile> createState() => _NotifTileState();
+}
+
+class _NotifTileState extends State<_NotifTile> {
+  AuthorizationStatus? _status;
+  bool _checked = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    PushService.i.status().then((s) {
+      if (mounted) setState(() { _status = s; _checked = true; });
+    });
+  }
+
+  bool get _ok => _status == AuthorizationStatus.authorized || _status == AuthorizationStatus.provisional;
+
+  Future<void> _enable() async {
+    if (_status == null) {
+      showMsg(context, tr('notif_ios_install'));
+      return;
+    }
+    if (_status == AuthorizationStatus.denied) {
+      showMsg(context, tr('notif_blocked'), error: true);
+      return;
+    }
+    setState(() => _busy = true);
+    final s = await PushService.i.enableFromTap();
+    if (!mounted) return;
+    setState(() { _status = s; _busy = false; });
+    final ok = s == AuthorizationStatus.authorized || s == AuthorizationStatus.provisional;
+    showMsg(context, ok ? tr('notif_enabled_ok') : tr('notif_blocked'), error: !ok);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_checked || _ok || (!kIsWeb && _status == null) || !PushService.i.enabled) return const SizedBox.shrink();
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.notifications_active_outlined, color: AppColors.accentDark),
+      title: Text(tr('notif_enable'), style: const TextStyle(fontWeight: FontWeight.w800)),
+      subtitle: Text(_status == null ? tr('notif_ios_install') : tr('notif_enable_sub')),
+      trailing: _busy
+          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.chevron_right),
+      onTap: _busy ? null : _enable,
+    );
+  }
 }

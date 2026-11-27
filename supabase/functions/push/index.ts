@@ -53,6 +53,7 @@ const TEXTS: Record<string, [string, string]> = {
   delivery_eta_updated: ["L'heure de livraison a changé 🛵", "تبدل وقت التوصيل 🛵"],
   loyalty_referral: ["Vous avez gagné des points 🎁", "ربحت نقاط 🎁"],
   commerce_order_paid: ["Paiement reçu pour votre commande ✅", "تم استلام خلاص طلبيتك ✅"],
+  commerce_order_paid_online: ["Une commande a été payée en ligne 💳", "طلبية تخلصت أونلاين 💳"],
 };
 
 // Adresse de l'application web (pour ouvrir Houmti quand on touche la notification sur ordinateur / PWA)

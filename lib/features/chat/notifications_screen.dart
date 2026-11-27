@@ -121,6 +121,7 @@ IconData notificationIcon(String kind) {
     case 'commerce_order_status':
       return Icons.event_available_rounded;
     case 'commerce_order_paid':
+    case 'commerce_order_paid_online':
       return Icons.payments_rounded;
     case 'commerce_support_new':
     case 'commerce_support_updated':
@@ -148,6 +149,7 @@ String notificationText(Map<String, dynamic> n) {
     return '${tr('n_cbooking_status')} ${tr('cbs_${data['status']}')}';
   if (kind == 'commerce_order_new') return tr('n_commerce_order_new');
   if (kind == 'commerce_order_paid') return tr('n_commerce_order_paid');
+  if (kind == 'commerce_order_paid_online') return tr('n_commerce_order_paid_online');
   if (kind == 'commerce_order_status') {
     return '${tr('n_commerce_order_status')} ${tr('commerce_order_${data['status']}')}';
   }
@@ -314,6 +316,9 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
       break;
     case 'commerce_order_paid':
       page = const CommerceOrdersScreen(merchant: false);
+      break;
+    case 'commerce_order_paid_online':
+      page = const CommerceOrdersScreen(merchant: true);
       break;
     case 'commerce_support_new':
       page = const CommerceOrdersScreen(merchant: true);

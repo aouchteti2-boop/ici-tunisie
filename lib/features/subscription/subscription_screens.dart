@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
+import '../../core/online_pay.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../geo/geo_repo.dart';
@@ -105,11 +106,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   bool _loading = true;
   bool _failed = false;
   bool _busy = false;
+  bool _onlineOn = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+    OnlinePay.enabled(refresh: true).then((v) { if (mounted) setState(() => _onlineOn = v); });
   }
 
   Future<void> _load() async {
@@ -222,9 +225,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 Text(tr('sub_reference'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                 SelectableText(pending['number'] as String, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.primary)),
                 if (_instructions.isNotEmpty) ...[const SizedBox(height: 10), Text(_instructions)],
-                const SizedBox(height: 8),
-                Text(tr('online_soon'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                 const SizedBox(height: 12),
+                if (_onlineOn) ...[
+                  AppButton(label: tr('pay_online_now'), icon: Icons.credit_card_rounded, loading: _busy, onPressed: () => OnlinePay.start(context, kind: 'subscription', id: pending!['id'] as String)),
+                  const SizedBox(height: 10),
+                ] else ...[
+                  Text(tr('online_soon'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                  const SizedBox(height: 12),
+                ],
                 AppButton(label: tr('sub_cancel_request'), secondary: true, loading: _busy, onPressed: () => _cancelPending(pending!['id'] as String)),
               ]),
             ),
