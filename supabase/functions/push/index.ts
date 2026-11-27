@@ -52,6 +52,7 @@ const TEXTS: Record<string, [string, string]> = {
   commerce_review_received: ["Vous avez reçu un nouvel avis ⭐", "وصلك تقييم جديد ⭐"],
   delivery_eta_updated: ["L'heure de livraison a changé 🛵", "تبدل وقت التوصيل 🛵"],
   loyalty_referral: ["Vous avez gagné des points 🎁", "ربحت نقاط 🎁"],
+  commerce_order_paid: ["Paiement reçu pour votre commande ✅", "تم استلام خلاص طلبيتك ✅"],
 };
 
 // Adresse de l'application web (pour ouvrir Houmti quand on touche la notification sur ordinateur / PWA)
@@ -202,7 +203,7 @@ Deno.serve(async (req) => {
             data: { id: String(n.id), kind: String(n.kind), data: JSON.stringify(n.data ?? {}) },
             android: {
               priority: "HIGH",
-              notification: { sound: "default", default_vibrate_timings: true, color: "#F2B705", notification_priority: "PRIORITY_HIGH" },
+              notification: { channel_id: "houmti_alerts", sound: "default", default_vibrate_timings: true, color: "#E0A000", notification_priority: "PRIORITY_HIGH", visibility: "PUBLIC" },
             },
             apns: { payload: { aps: { sound: "default" } } },
             webpush: { fcm_options: { link: SITE_URL }, notification: { icon: `${SITE_URL}/icons/Icon-192.png` } },

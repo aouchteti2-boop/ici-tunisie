@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../pro/pro_errors.dart';
 import '../chat/chat_repo.dart';
+import 'commerce_products.dart' show InvoiceDocumentScreen;
 
 String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
 
@@ -636,31 +637,57 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
             ),
             const SizedBox(height: 12),
             Text(tr('fulfillment_method'),
-                style: const TextStyle(fontWeight: FontWeight.w800)),
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(
-                    value: 'pickup',
-                    label: Text(tr('pickup')),
-                    icon: const Icon(Icons.storefront_outlined)),
-                ButtonSegment(
-                    value: 'delivery',
-                    label: Text(tr('delivery')),
-                    icon: const Icon(Icons.delivery_dining_outlined),
-                    enabled: canDeliver),
-              ],
-              selected: {_fulfillment},
-              onSelectionChanged: (values) =>
-                  setState(() => _fulfillment = values.first),
-            ),
-            Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                    canDeliver
-                        ? '${tr('delivery_fee')}: ${_orderMoney(_store['delivery_fee'] as num? ?? 0)}'
-                        : tr('delivery_unavailable'),
-                    style: const TextStyle(
-                        color: AppColors.textSecondary, fontSize: 13))),
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            const SizedBox(height: 8),
+            Row(children: [
+              _ChoiceCard(
+                icon: Icons.storefront_rounded,
+                title: tr('pickup'),
+                subtitle: tr('pickup_sub'),
+                selected: _fulfillment == 'pickup',
+                onTap: () => setState(() => _fulfillment = 'pickup'),
+              ),
+              const SizedBox(width: 10),
+              _ChoiceCard(
+                icon: Icons.delivery_dining_rounded,
+                title: tr('delivery'),
+                subtitle: canDeliver
+                    ? '${tr('delivery_fee')}: ${_orderMoney(_store['delivery_fee'] as num? ?? 0)}'
+                    : tr('delivery_unavailable'),
+                selected: _fulfillment == 'delivery',
+                enabled: canDeliver,
+                onTap: () => setState(() {
+                  _fulfillment = 'delivery';
+                  _zone ??= _zones.isEmpty ? null : _zones.first;
+                }),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            // Paiement : sur place (retrait / livraison) ; en ligne bientôt
+            Text(tr('payment_method'),
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            const SizedBox(height: 8),
+            Row(children: [
+              _ChoiceCard(
+                icon: Icons.payments_rounded,
+                title: _fulfillment == 'delivery'
+                    ? tr('pay_cash_delivery')
+                    : tr('pay_cash_pickup'),
+                subtitle: tr('pay_cash_sub'),
+                selected: true,
+                onTap: () {},
+              ),
+              const SizedBox(width: 10),
+              _ChoiceCard(
+                icon: Icons.credit_card_rounded,
+                title: tr('pay_online'),
+                subtitle: tr('soon'),
+                selected: false,
+                enabled: false,
+                onTap: () {},
+              ),
+            ]),
+            const SizedBox(height: 12),
             if (_fulfillment == 'delivery') ...[
               DropdownButtonFormField<String>(
                 initialValue: _zone,
@@ -773,7 +800,7 @@ class _CartProductRow extends StatelessWidget {
             Row(children: [
               Expanded(
                   child: Text(
-                      '${option['name'] == null ? '' : '${option['name']} · '}${_orderMoney(option['price'] as num)} · ${tr('product_stock')}: ${option['stock']}',
+                      '${option['name'] == null ? '' : '${option['name']} · '}${_orderMoney(option['price'] as num)}',
                       style: const TextStyle(
                           color: AppColors.textSecondary, fontSize: 13))),
               IconButton(
@@ -820,6 +847,67 @@ class _TotalRow extends StatelessWidget {
                   fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
                   fontSize: bold ? 18 : 15)),
         ]),
+      );
+}
+
+/// Grande carte de choix (retrait / livraison, mode de paiement) : on voit tout de suite ce qui est choisi.
+class _ChoiceCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+  const _ChoiceCard(
+      {required this.icon,
+      required this.title,
+      required this.subtitle,
+      required this.selected,
+      required this.onTap,
+      this.enabled = true});
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Opacity(
+          opacity: enabled ? 1 : 0.45,
+          child: Material(
+            color: selected ? AppColors.soft : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: enabled ? onTap : null,
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                      color: selected ? AppColors.accent : AppColors.border,
+                      width: selected ? 2 : 1),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Icon(icon, color: AppColors.primary),
+                    const Spacer(),
+                    Icon(
+                        selected
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded,
+                        color: selected ? AppColors.accentDark : AppColors.textSecondary,
+                        size: 20),
+                  ]),
+                  const SizedBox(height: 6),
+                  Text(title,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                  const SizedBox(height: 2),
+                  Text(subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                ]),
+              ),
+            ),
+          ),
+        ),
       );
 }
 
@@ -909,8 +997,26 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
                                   '${order['number']} · ${widget.merchant ? order['customer_name'] : order['seller_name']}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis),
-                              subtitle: Text(
-                                  '${_orderStatus(order['status'] as String)} · ${_orderDate(order['created_at'])}'),
+                              subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                        '${_orderStatus(order['status'] as String)} · ${_orderDate(order['created_at'])}'),
+                                    if (order['payment_status'] == 'unpaid' &&
+                                        !const {'cancelled', 'rejected'}
+                                            .contains(order['status']))
+                                      Text(tr('payment_unpaid_short'),
+                                          style: const TextStyle(
+                                              color: AppColors.error,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 12))
+                                    else if (order['payment_status'] == 'paid')
+                                      Text(tr('payment_paid_short'),
+                                          style: const TextStyle(
+                                              color: AppColors.green,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 12)),
+                                  ]),
                               trailing: Text(_orderMoney(order['total'] as num),
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w800)),
@@ -1084,7 +1190,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
       {String? reason, String? driverName, String? driverPhone}) async {
     setState(() => _busy = true);
     try {
-      await supabase.rpc('commerce_order_action', params: {
+      if (action != '__refresh__') await supabase.rpc('commerce_order_action', params: {
         'p_order': _order['id'],
         'p_action': action,
         'p_reason': reason,
@@ -1104,6 +1210,102 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
       if (mounted) showMsg(context, proErrMsg(e), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Paiement : rouge tant que ce n'est pas payé, vert quand c'est encaissé
+  Widget _paymentBox(String status) {
+    final paid = _order['payment_status'] == 'paid';
+    final refunded = _order['payment_status'] == 'refunded';
+    final method = (_order['payment_method'] as String?) ??
+        (_order['fulfillment'] == 'delivery' ? 'cash_on_delivery' : 'cash_on_pickup');
+    final closed = status == 'cancelled' || status == 'rejected';
+    final color = paid
+        ? AppColors.green
+        : (refunded || closed ? AppColors.textSecondary : AppColors.error);
+    final invoiceId = _order['invoice_id'] as String?;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color, width: 1.4),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(paid ? Icons.check_circle_rounded : Icons.payments_rounded, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+                paid
+                    ? tr('payment_paid')
+                    : refunded
+                        ? tr('payment_refunded')
+                        : closed
+                            ? tr('payment_none')
+                            : '${tr('payment_to_pay')} ${_orderMoney(_order['total'] as num)}',
+                style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 15)),
+          ),
+        ]),
+        const SizedBox(height: 4),
+        Text('${tr('payment_method')} : ${tr('pm_$method')}',
+            style: const TextStyle(color: AppColors.textSecondary)),
+        if (paid && _order['paid_at'] != null)
+          Text('${tr('payment_paid_on')} ${_orderDate(_order['paid_at'])}',
+              style: const TextStyle(color: AppColors.textSecondary)),
+        if (!paid && !closed && !refunded && widget.merchant &&
+            status != 'pending') ...[
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: _busy ? null : _markPaid,
+            icon: const Icon(Icons.point_of_sale_rounded),
+            label: Text(tr('payment_mark_paid')),
+          ),
+        ],
+        if (!paid && !closed && !refunded && !widget.merchant) ...[
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: null,
+            icon: const Icon(Icons.credit_card_rounded),
+            label: Text('${tr('pay_online')} · ${tr('soon')}'),
+          ),
+          const SizedBox(height: 4),
+          Text(tr('pay_cash_hint'),
+              style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+        ],
+        if (invoiceId != null) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : () => _openInvoice(invoiceId),
+            icon: const Icon(Icons.receipt_long_rounded),
+            label: Text(tr('see_invoice')),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  Future<void> _markPaid() async {
+    setState(() => _busy = true);
+    try {
+      await supabase.rpc('commerce_order_mark_paid', params: {'p_order': _order['id']});
+      await _act('__refresh__');
+      if (mounted) showMsg(context, tr('payment_marked'));
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openInvoice(String id) async {
+    try {
+      final inv = await supabase.from('commerce_invoices').select().eq('id', id).single();
+      if (!mounted) return;
+      Navigator.push(context,
+          MaterialPageRoute(builder: (_) => InvoiceDocumentScreen(invoice: inv)));
+    } catch (e) {
+      if (mounted) showMsg(context, tr('error_generic'), error: true);
     }
   }
 
@@ -1386,6 +1588,8 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
               label: tr('invoice_total'),
               value: _order['total'] as num,
               bold: true),
+          const SizedBox(height: 14),
+          _paymentBox(status),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _busy
@@ -1753,7 +1957,8 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
               Expanded(
                 child: TextField(
                   controller: _controller,
-                  maxLength: 2000,
+                  // 1000 caractères maximum (aussi vérifié par le serveur)
+                  maxLength: 1000,
                   decoration: InputDecoration(
                     hintText: tr('message'),
                     counterText: '',

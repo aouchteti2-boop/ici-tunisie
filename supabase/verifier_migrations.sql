@@ -20,5 +20,6 @@ from (values
   ('034_community_ai_reservations_analytics', to_regclass('public.commerce_ambassadors') is not null),
   ('035_fix_rls_missing',                coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.commerce_employees')), false)),
   ('036_category_modules', exists (select 1 from pg_proc where proname='commerce_capabilities')),
-  ('037_fix_loyalty_checkout', exists (select 1 from pg_proc where proname='my_commerce_loyalty_profile' and provolatile='v'))
+  ('037_fix_loyalty_checkout', exists (select 1 from pg_proc where proname='my_commerce_loyalty_profile' and provolatile='v')),
+  ('038_payments_wallet_invoices_messages', exists (select 1 from pg_proc where proname='my_wallet'))
 ) as m(migration, ok);

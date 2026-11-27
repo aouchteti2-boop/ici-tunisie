@@ -505,6 +505,10 @@ class _Composer extends StatelessWidget {
               controller: controller,
               minLines: 1,
               maxLines: 5,
+              // 1000 caractères maximum (aussi vérifié par le serveur)
+              maxLength: 1000,
+              buildCounter: (_, {required currentLength, required isFocused, maxLength}) =>
+                  currentLength > 900 ? Text('$currentLength/1000', style: const TextStyle(fontSize: 11)) : null,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.newline,
               decoration: InputDecoration(

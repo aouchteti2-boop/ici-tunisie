@@ -975,14 +975,13 @@ class _ProfileTabState extends State<_ProfileTab> {
         if (widget.profile['role'] != 'professional')
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading:
-                const Icon(Icons.payments_outlined, color: AppColors.primary),
-            title: Text(tr('my_payments')),
+            leading: const Icon(Icons.account_balance_wallet_outlined,
+                color: AppColors.primary),
+            title: Text(tr('my_wallet')),
+            subtitle: Text(tr('my_wallet_sub')),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => const PaymentsScreen(asPro: false))),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const WalletScreen())),
           ),
         const Divider(),
         Align(

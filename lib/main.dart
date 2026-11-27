@@ -50,9 +50,51 @@ class IciApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           theme: buildTheme(L10n.i.locale),
+          // Responsive : taille de texte maîtrisée + colonne centrée sur tablette / ordinateur
+          builder: (context, child) => ResponsiveFrame(child: child ?? const SizedBox()),
           home: const Gate(),
         ),
       );
+}
+
+/// Garde une mise en page « téléphone » lisible partout :
+/// - sur grand écran (tablette, ordinateur), l'app est centrée dans une colonne de 560 px max ;
+/// - la taille du texte du téléphone est respectée mais limitée (0,85 à 1,2) pour ne pas casser les écrans.
+class ResponsiveFrame extends StatelessWidget {
+  final Widget child;
+  const ResponsiveFrame({super.key, required this.child});
+
+  static const maxWidth = 560.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final text = mq.textScaler.clamp(minScaleFactor: 0.85, maxScaleFactor: 1.2);
+    final width = mq.size.width;
+    if (width <= maxWidth + 40) {
+      return MediaQuery(data: mq.copyWith(textScaler: text), child: child);
+    }
+    // Grand écran : colonne centrée, fond neutre de chaque côté
+    return ColoredBox(
+      color: const Color(0xFFE9E7E1),
+      child: Center(
+        child: Container(
+          width: maxWidth,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 24)],
+          ),
+          child: ClipRect(
+            child: MediaQuery(
+              data: mq.copyWith(
+                  textScaler: text, size: Size(maxWidth, mq.size.height)),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Décide quel écran afficher : logo animé → langue → bienvenue (pas connecté) → accueil (connecté).

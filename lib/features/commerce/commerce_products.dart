@@ -619,7 +619,7 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
                       DropdownMenuItem<String>(
                         value: variant['id'] as String,
                         child: Text(
-                            '${variant['name']} · ${variant['stock']} ${tr('product_stock')}'),
+                            '${variant['name']}'),
                       ),
                   ],
                   onChanged: (value) => setDialogState(() => variantId = value),
