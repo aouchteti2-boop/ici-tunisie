@@ -12,7 +12,16 @@
 
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+function serverKey(): string {
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (legacy) return legacy;
+  try {
+    const all = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    const v = Object.values(all)[0];
+    return typeof v === "string" ? v : "";
+  } catch { return ""; }
+}
+const SB_SERVICE = serverKey();
 const API_KEY = (Deno.env.get("KONNECT_API_KEY") ?? "").trim();
 const WALLET = (Deno.env.get("KONNECT_WALLET_ID") ?? "").trim();
 const ENV = (Deno.env.get("KONNECT_ENV") ?? "sandbox").trim().toLowerCase();
@@ -29,17 +38,18 @@ const cors = {
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-async function rpc(name: string, args: unknown, auth: string, key = SB_ANON) {
+async function rpc(name: string, args: unknown, auth: string | null, key = SB_ANON) {
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${name}`, {
     method: "POST",
-    headers: { apikey: key, Authorization: auth, "Content-Type": "application/json" },
+    headers: { apikey: key, ...(auth ? { Authorization: auth } : {}), "Content-Type": "application/json" },
     body: JSON.stringify(args),
   });
   const data = await r.json().catch(() => null);
   if (!r.ok) throw new Error((data as { message?: string })?.message ?? `Erreur ${r.status}`);
   return data;
 }
-const service = (name: string, args: unknown) => rpc(name, args, `Bearer ${SB_SERVICE}`, SB_SERVICE);
+const service = (name: string, args: unknown) =>
+  rpc(name, args, SB_SERVICE.startsWith("eyJ") ? `Bearer ${SB_SERVICE}` : null, SB_SERVICE);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
