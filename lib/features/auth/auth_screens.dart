@@ -580,8 +580,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       });
 
   Future<void> _reset() => _run(() async {
-        if (vPassword(_pwd.text) != null) {
-          showMsg(context, tr('pwd_short'), error: true);
+        final pwdErr = vPassword(_pwd.text);
+        if (pwdErr != null) {
+          showMsg(context, pwdErr, error: true);
           return;
         }
         await supabase.auth.verifyOTP(

@@ -224,6 +224,8 @@ const Map<String, List<String>> _s = {
   'invalid_email': ['E-mail invalide', 'بريد غير صالح'],
   'invalid_phone': ['Numéro tunisien invalide', 'رقم تونسي غير صالح'],
   'pwd_short': ['8 caractères minimum', '8 أحرف على الأقل'],
+  'pwd_weak': ['Mettez au moins une lettre et un chiffre', 'حط على الأقل حرف ورقم'],
+  'pwd_common': ['Mot de passe trop courant, choisissez-en un autre', 'كلمة السر هذي معروفة برشا، بدّلها'],
   'error_generic': [
     'Une erreur est survenue. Réessayez.',
     'حدث خطأ، حاول مرة أخرى.'
