@@ -23,6 +23,14 @@ jobs:
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             cp assets/icon/mipmap-$d/ic_launcher.png android/app/src/main/res/mipmap-$d/ic_launcher.png
           done
+          # Notifications avec son + bandeau : canal Android « houmti_alerts » (créé au démarrage)
+          MA=$(find android/app/src/main -name MainActivity.kt | head -1)
+          if [ -n "$MA" ]; then
+            PKG=$(grep -m1 '^package ' "$MA" | sed 's/^package //')
+            sed "s/^package PACKAGE_NAME/package $PKG/" android_extra/MainActivity.kt > "$MA"
+            echo "MainActivity Houmti installée ($PKG)"
+          fi
+          sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="houmti_alerts"/>\n    </application>#' android/app/src/main/AndroidManifest.xml
           # Nom affiché sous l'icône du téléphone
           sed -i 's/android:label="[^"]*"/android:label="Houmti"/' android/app/src/main/AndroidManifest.xml
           # Firebase (notifications push) demande Android 6 minimum
