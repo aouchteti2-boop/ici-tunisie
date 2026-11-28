@@ -70,7 +70,7 @@ class _ActivityTabState extends State<ActivityTab> {
   Widget _tile(IconData icon, String title, Widget page) => Card(
         elevation: 0,
         color: AppColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: AppColors.border)),
         child: ListTile(
           leading: Icon(icon, color: AppColors.primary),
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -148,7 +148,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                         return Card(
                           elevation: 0,
                           color: AppColors.card,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: AppColors.border)),
                           child: ListTile(
                             title: Row(children: [
                               Flexible(child: Text(s['title'] as String, style: const TextStyle(fontWeight: FontWeight.w600))),
@@ -452,7 +452,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
             Card(
               elevation: 0,
               color: AppColors.card,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: AppColors.border)),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

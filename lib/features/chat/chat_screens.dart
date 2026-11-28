@@ -384,7 +384,7 @@ class _Bubble extends StatelessWidget {
       content = Container(
         constraints: BoxConstraints(maxWidth: maxW),
         padding: photo != null && body.isEmpty ? const EdgeInsets.all(3) : const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(color: mine ? AppColors.primary : const Color(0xFFF0F0F0), borderRadius: radius),
+        decoration: BoxDecoration(color: mine ? AppColors.primary : AppColors.surface, borderRadius: radius),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           if (photo != null) _ChatPhoto(path: photo),
           if (body.isNotEmpty)
@@ -457,7 +457,7 @@ class _TypingBubbleState extends State<_TypingBubble> with SingleTickerProviderS
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              decoration: BoxDecoration(color: const Color(0xFFF0F0F0), borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20)),
               child: AnimatedBuilder(
                 animation: _c,
                 builder: (_, __) => Row(mainAxisSize: MainAxisSize.min, children: [
@@ -559,7 +559,7 @@ class _ChatPhoto extends StatelessWidget {
         builder: (_, s) {
           final url = s.data;
           if (url == null) {
-            return Container(width: 200, height: 150, decoration: BoxDecoration(color: const Color(0xFFE2E2E2), borderRadius: BorderRadius.circular(17)));
+            return Container(width: 200, height: 150, decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(17)));
           }
           return GestureDetector(
             onTap: () => Navigator.push(

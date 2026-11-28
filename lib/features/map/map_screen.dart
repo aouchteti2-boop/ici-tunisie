@@ -625,7 +625,7 @@ class _MiniCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(color: const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(20)),
+                          decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(20)),
                           child: Text('🔥 ${tr('promo_word')}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.goldDark)),
                         ),
                       ],

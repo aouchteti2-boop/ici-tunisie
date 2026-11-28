@@ -1150,7 +1150,7 @@ class _DossierScreenState extends State<DossierScreen> {
       color: AppColors.card,
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: Color(0xFFE2E2E2))),
+          side: BorderSide(color: AppColors.border)),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

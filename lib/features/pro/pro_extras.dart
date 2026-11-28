@@ -168,7 +168,7 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
                         onTap: () => _open(items[i]),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(10),
-                          child: Image.network(publicPhotoUrl(items[i]['storage_path'] as String), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFE2E2E2), child: Icon(Icons.broken_image_outlined))),
+                          child: Image.network(publicPhotoUrl(items[i]['storage_path'] as String), fit: BoxFit.cover, errorBuilder: (_, __, ___) => ColoredBox(color: AppColors.border, child: Icon(Icons.broken_image_outlined))),
                         ),
                       ),
                     ),

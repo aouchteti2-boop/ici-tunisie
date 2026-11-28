@@ -392,7 +392,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
               color: AppColors.card,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: Color(0xFFE2E2E2))),
+                  side: BorderSide(color: AppColors.border)),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
@@ -509,8 +509,8 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                   child: Image.network(
                       publicPhotoUrl(_photos[i]['storage_path'] as String),
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const ColoredBox(
-                          color: Color(0xFFE2E2E2),
+                      errorBuilder: (_, __, ___) => ColoredBox(
+                          color: AppColors.border,
                           child: Icon(Icons.broken_image_outlined))),
                 ),
               ),
@@ -527,7 +527,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
               decoration: BoxDecoration(
                   color: AppColors.card,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E2E2))),
+                  border: Border.all(color: AppColors.border)),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

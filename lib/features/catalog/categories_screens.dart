@@ -82,7 +82,7 @@ class CategoryCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         elevation: 0,
         color: AppColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: AppColors.border)),
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           leading: CategoryVisual(category: category, size: 60, radius: 12),

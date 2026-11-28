@@ -755,7 +755,7 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
                         color: AppColors.card,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
-                            side: const BorderSide(color: Color(0xFFE2E2E2))),
+                            side: BorderSide(color: AppColors.border)),
                         child: Padding(
                           padding: const EdgeInsets.all(10),
                           child: Row(children: [

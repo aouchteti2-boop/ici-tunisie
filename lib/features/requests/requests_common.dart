@@ -127,7 +127,7 @@ class SignedImage extends StatelessWidget {
         builder: (_, s) {
           if (s.hasError) return SizedBox(width: size, height: size, child: const Icon(Icons.broken_image_outlined));
           final url = s.data;
-          if (url == null) return SizedBox(width: size, height: size, child: const ColoredBox(color: Color(0xFFE2E2E2)));
+          if (url == null) return SizedBox(width: size, height: size, child: ColoredBox(color: AppColors.surface));
           return InkWell(
             onTap: () => showDialog<void>(context: context, builder: (_) => Dialog(child: Image.network(url, fit: BoxFit.contain))),
             child: ClipRRect(
@@ -152,7 +152,7 @@ Widget sectionTitle(BuildContext context, String t) => Padding(
       child: Text(t, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
     );
 
-BoxDecoration cardBox() => BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E2E2)));
+BoxDecoration cardBox() => BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.border));
 
 /// Pastille de statut traduite : prefix = rs (demande), as (destinataire), os (devis).
 Widget statusChip(String prefix, String status) => StatusBadge(label: tr('${prefix}_$status'), color: statusColor(status));
