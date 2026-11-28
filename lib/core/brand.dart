@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
 
-/// Le logo Houmti : un H noir et vert citron avec un toit (la maison = les services de la 7ouma).
-/// [color] blanc = version pour fond sombre ; [badge] = logo sur un carré blanc arrondi (comme l'icône de l'application).
+/// Le logo Houmti : le H noir et vert citron avec un toit, sans fond.
+/// [color] : blanc = version pour fond noir, noir (primary) = version toute noire pour fond vert citron,
+/// sinon les couleurs d'origine. [badge] est gardé pour compatibilité (plus de carré blanc).
 class IciMark extends StatelessWidget {
   final double size;
   final Color color;
@@ -10,20 +11,15 @@ class IciMark extends StatelessWidget {
   const IciMark({super.key, this.size = 48, this.color = AppColors.accent, this.badge = true});
   @override
   Widget build(BuildContext context) {
-    final onDark = !badge && color == Colors.white;
-    final img = Image.asset(onDark ? 'assets/brand/logo_white.png' : 'assets/brand/logo.png',
-        width: size, height: size, fit: BoxFit.contain, filterQuality: FilterQuality.medium);
-    if (!badge) return SizedBox(width: size, height: size, child: img);
-    return Container(
+    final asset = color == Colors.white
+        ? 'assets/brand/logo_white.png'
+        : color == AppColors.primary
+            ? 'assets/brand/logo_black.png'
+            : 'assets/brand/logo.png';
+    return SizedBox(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(size * 0.26),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: size * 0.2, offset: Offset(0, size * 0.05))],
-      ),
-      child: Image.asset('assets/brand/logo.png', fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+      child: Image.asset(asset, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
     );
   }
 }

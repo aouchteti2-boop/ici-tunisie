@@ -244,113 +244,109 @@ class _HomeTab extends StatelessWidget {
                   title: nameOf(c))));
     }
 
-    void openResults(SearchFilters f, String title) {
-      tapFeedback();
-      Navigator.push(context,
-          MaterialPageRoute(builder: (_) => ResultsScreen(filters: f, title: title)));
-    }
-
     return RefreshIndicator(
       onRefresh: _NearbySection.refresh,
       child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           children: [
-            // 1) En-tête : bonjour + quartier, grande recherche, idées rapides
+            // 1) Bonjour + quartier, puis la recherche (avec la carte à côté)
             FadeSlideIn(child: _HomeHero(firstName: first)),
-            const SizedBox(height: 16),
-            // 2) Bannière d'offres (offres flash puis promos de la 7ouma)
-            FadeSlideIn(delayMs: 80, child: HomeOfferBanner(onOpenPromos: onOpenPromos)),
-            const SizedBox(height: 18),
-            // 3) Raccourcis : carte autour de moi, ouvert maintenant, livraison, promos
-            Row(children: [
-              _QuickAction(
-                  icon: Icons.map_rounded,
-                  label: tr('map_around_me_short'),
-                  onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => ExploreScreen(
-                              filters: SearchFilters.withLocation(), title: tr('map_around_me_short'))))),
-              _QuickAction(
-                  icon: Icons.bolt_rounded,
-                  label: tr('available_now_chip'),
-                  onTap: () => openResults(
-                      SearchFilters.withLocation()..availableNow = true, tr('available_now_title'))),
-              _QuickAction(
-                  icon: Icons.schedule_rounded,
-                  label: tr('quick_open'),
-                  onTap: () => openResults(
-                      SearchFilters.withLocation()
-                        ..kind = 'commerce'
-                        ..sort = 'open_now',
-                      tr('open_now'))),
-              _QuickAction(
-                  icon: Icons.delivery_dining_rounded,
-                  label: tr('quick_delivery'),
-                  onTap: () => openResults(
-                      SearchFilters.withLocation()..deliveryOnly = true,
-                      tr('quick_delivery'))),
-            ]),
-            const SizedBox(height: 20),
-            // 4) Mon suivi : ce qui est en cours
+            // 2) En cours : n'apparaît que s'il y a quelque chose à suivre
             _ClientTracker(onOpen: (section) {
               tapFeedback();
               RequestsHub.openSection.value = section;
               onOpenRequests();
             }),
-            // 5) Catégories : cartes blanches, 3 par ligne
-            FutureBuilder<List<DbRow>>(
-              future: CatalogRepo.categories(),
-              builder: (_, snap) {
-                if (snap.hasError) {
-                  return Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(tr('error_generic'),
-                        style: const TextStyle(color: AppColors.error)),
-                  );
-                }
-                final all = snap.data;
-                if (all == null) {
-                  return const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator()));
-                }
-                final shops = all.where((c) => c['kind'] == 'commerce').toList();
-                final services =
-                    all.where((c) => (c['kind'] ?? 'service') == 'service').toList();
-                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  if (shops.isNotEmpty)
-                    _CategorySection(
-                      title: tr('commerces_near'),
-                      categories: shops,
-                      onTap: explore,
-                      onSeeAll: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => ExploreScreen(
-                                  filters: SearchFilters.withLocation()..kind = 'commerce',
-                                  title: tr('commerces_word')))),
-                    ),
-                  if (services.isNotEmpty)
-                    _CategorySection(
-                      title: tr('services_word'),
-                      categories: services,
-                      onTap: explore,
-                      onSeeAll: onOpenCategories,
-                    ),
-                ]);
-              },
-            ),
-            // 6) Disponibles maintenant (Houmti Now)
+            const SizedBox(height: 18),
+            // 3) Offres du moment
+            FadeSlideIn(delayMs: 80, child: HomeOfferBanner(onOpenPromos: onOpenPromos)),
+            // 4) Catégories : un seul bloc, Commerces / Services
+            _CategoriesBlock(onTap: explore, onSeeAll: onOpenCategories),
+            // 5) Disponibles maintenant
             const AvailableNowStrip(),
-            // 7) Mes pros de confiance (refaire en 1 clic)
+            // 6) Mes pros de confiance
             const TrustedProsSection(),
-            // 8) Recommandés près de chez moi
+            // 7) Recommandés près de chez moi
             const _NearbySection(),
             const SizedBox(height: 8),
           ]),
     );
   }
+}
+
+/// Catégories : bascule Commerces / Services, 6 cartes (3 par ligne) et « Tout voir ».
+class _CategoriesBlock extends StatefulWidget {
+  final void Function(DbRow) onTap;
+  final VoidCallback onSeeAll;
+  const _CategoriesBlock({required this.onTap, required this.onSeeAll});
+  @override
+  State<_CategoriesBlock> createState() => _CategoriesBlockState();
+}
+
+class _CategoriesBlockState extends State<_CategoriesBlock> {
+  final _future = CatalogRepo.categories();
+  bool _shops = true;
+
+  Widget _tab(String label, bool on, VoidCallback tap) => Expanded(
+        child: GestureDetector(
+          onTap: () {
+            tapFeedback();
+            tap();
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? AppColors.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(label,
+                style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: on ? AppColors.accent : AppColors.textSecondary)),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<DbRow>>(
+        future: _future,
+        builder: (_, snap) {
+          final all = snap.data;
+          if (all == null) {
+            return snap.hasError
+                ? const SizedBox.shrink()
+                : const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+          }
+          final shops = all.where((c) => c['kind'] == 'commerce').toList();
+          final services = all.where((c) => (c['kind'] ?? 'service') == 'service').toList();
+          final list = (_shops && shops.isNotEmpty) || services.isEmpty ? shops : services;
+          return Padding(
+            padding: const EdgeInsets.only(top: 22),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              _SectionTitle(title: tr('categories'), onSeeAll: widget.onSeeAll),
+              const SizedBox(height: 10),
+              if (shops.isNotEmpty && services.isNotEmpty) ...[
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(children: [
+                    _tab(tr('commerces_word'), _shops, () => setState(() => _shops = true)),
+                    _tab(tr('services_word'), !_shops, () => setState(() => _shops = false)),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+              ],
+              _CategoryGrid(categories: list, onTap: widget.onTap),
+            ]),
+          );
+        },
+      );
 }
 
 /// Titre de section de l'accueil (même style partout).
@@ -424,156 +420,93 @@ class _ClientTrackerState extends State<_ClientTracker> {
     }
   }
 
-  Widget _tile(IconData icon, int n, String label, int section) => Expanded(
-        child: Pressable(
-          child: Material(
-            color: n > 0 ? AppColors.accent : Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => widget.onOpen(section),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: n > 0 ? AppColors.accent : AppColors.border),
-                ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(icon, color: AppColors.primary, size: 22),
-                  const SizedBox(height: 8),
-                  Text('$n',
-                      style: const TextStyle(
-                          fontSize: 26, fontWeight: FontWeight.w900, height: 1)),
-                  const SizedBox(height: 4),
-                  Text(label,
-                      maxLines: 2,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          height: 1.15,
-                          color: n > 0 ? AppColors.primary : AppColors.textSecondary)),
-                ]),
-              ),
+  Widget _pill(IconData icon, int n, String label, int section) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: Material(
+          color: AppColors.accent,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () => widget.onOpen(section),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 18, color: AppColors.primary),
+                const SizedBox(width: 6),
+                Text('$n $label',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.primary)),
+              ]),
             ),
           ),
         ),
       );
 
+  /// Rien en cours = rien affiché (l'accueil reste simple).
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SectionTitle(title: tr('my_tracking')),
-          const SizedBox(height: 10),
-          Row(children: [
-            _tile(Icons.shopping_bag_outlined, _orders, tr('track_orders'), 0),
-            const SizedBox(width: 10),
-            _tile(Icons.event_available_outlined, _bookings, tr('track_bookings'), 1),
-            const SizedBox(width: 10),
-            _tile(Icons.request_quote_outlined, _quotes, tr('track_quotes'), 2),
+  Widget build(BuildContext context) {
+    if (_orders + _bookings + _quotes == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _SectionTitle(title: tr('my_tracking')),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            if (_orders > 0) _pill(Icons.shopping_bag_outlined, _orders, tr('track_orders'), 0),
+            if (_bookings > 0) _pill(Icons.event_available_outlined, _bookings, tr('track_bookings'), 1),
+            if (_quotes > 0) _pill(Icons.request_quote_outlined, _quotes, tr('track_quotes'), 2),
           ]),
-        ],
-      );
-}
-
-/// Raccourci rond de l'accueil client (icône + texte).
-class _QuickAction extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  const _QuickAction({required this.icon, required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-        child: Pressable(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: Column(children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color: AppColors.soft,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Icon(icon, color: AppColors.primary, size: 28),
-              ),
-              const SizedBox(height: 6),
-              Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-            ]),
-          ),
         ),
-      );
+      ]),
+    );
+  }
 }
 
-/// Bloc de catégories : titre + 6 cartes blanches (3 par ligne) + « Tout voir ».
-class _CategorySection extends StatelessWidget {
-  final String title;
+/// Grille de 6 catégories en cartes blanches (3 par ligne).
+class _CategoryGrid extends StatelessWidget {
   final List<DbRow> categories;
   final void Function(DbRow) onTap;
-  final VoidCallback onSeeAll;
-  const _CategorySection(
-      {required this.title,
-      required this.categories,
-      required this.onTap,
-      required this.onSeeAll});
+  const _CategoryGrid({required this.categories, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 22),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _SectionTitle(title: title, onSeeAll: onSeeAll),
-          const SizedBox(height: 10),
-          LayoutBuilder(builder: (context, box) {
-            const columns = 3;
-            const spacing = 10.0;
-            final tile = (box.maxWidth - spacing * (columns - 1)) / columns;
-            return Wrap(spacing: spacing, runSpacing: spacing, children: [
-              for (final (k, c) in categories.take(6).indexed)
-                FadeSlideIn(
-                  delayMs: 60 + k * 30,
-                  child: SizedBox(
-                    width: tile,
-                    child: Pressable(
-                      child: Material(
-                        color: Colors.white,
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        const columns = 3;
+        const spacing = 10.0;
+        final tile = (box.maxWidth - spacing * (columns - 1)) / columns;
+        return Wrap(spacing: spacing, runSpacing: spacing, children: [
+          for (final c in categories.take(6))
+            SizedBox(
+              width: tile,
+              child: Pressable(
+                child: Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => onTap(c),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+                      decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(18),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(18),
-                          onTap: () => onTap(c),
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Column(children: [
-                              CategoryVisual(category: c, size: tile * 0.52, radius: 14),
-                              const SizedBox(height: 8),
-                              Text(nameOf(c),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.15)),
-                            ]),
-                          ),
-                        ),
+                        border: Border.all(color: AppColors.border),
                       ),
+                      child: Column(children: [
+                        CategoryVisual(category: c, size: tile * 0.52, radius: 14),
+                        const SizedBox(height: 8),
+                        Text(nameOf(c),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, height: 1.15)),
+                      ]),
                     ),
                   ),
                 ),
-            ]);
-          }),
-        ]),
-      );
+              ),
+            ),
+        ]);
+      });
 }
 
 /// « Près de toi » : quelques commerces et pros de la zone choisie (rechargés quand la zone change).
@@ -631,23 +564,16 @@ class _NearbySectionState extends State<_NearbySection> {
                             filters: SearchFilters.withLocation(),
                             title: tr('recommended_for_you')))),
               ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 236,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: items.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (_, i) => _NearbyCard(pro: items[i]),
-                ),
-              ),
+              const SizedBox(height: 10),
+              for (final p in items.take(5))
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: _RecoTile(pro: p)),
             ]),
           );
         },
       );
 }
 
-/// En-tête de l'accueil client : bonjour + quartier, grande recherche et idées rapides (style épuré).
+/// En-tête de l'accueil client : bonjour + quartier, puis la recherche et la carte.
 class _HomeHero extends StatelessWidget {
   final String firstName;
   const _HomeHero({required this.firstName});
@@ -660,13 +586,6 @@ class _HomeHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ideas = [
-      ('☕', tr('idea_coffee')),
-      ('🚗', tr('idea_wash')),
-      ('🔧', tr('idea_plumber')),
-      ('🥖', tr('idea_bread')),
-      ('💇', tr('idea_hair')),
-    ];
     final initial = firstName.isEmpty ? 'H' : firstName.characters.first.toUpperCase();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
@@ -690,9 +609,6 @@ class _HomeHero extends StatelessWidget {
         ),
       ]),
       const SizedBox(height: 14),
-      Text(tr('what_need'),
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, height: 1.15, color: AppColors.primary)),
-      const SizedBox(height: 12),
       Row(children: [
         Expanded(
           child: Pressable(
@@ -745,137 +661,94 @@ class _HomeHero extends StatelessWidget {
           ),
         ),
       ]),
-      const SizedBox(height: 12),
-      SizedBox(
-        height: 36,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: ideas.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 8),
-          itemBuilder: (_, i) => Material(
-            color: Colors.white,
-            shape: const StadiumBorder(side: BorderSide(color: AppColors.border)),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: () => _search(context, ideas[i].$2),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                child: Text('${ideas[i].$1} ${ideas[i].$2}',
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-              ),
-            ),
-          ),
-        ),
-      ),
     ]);
   }
 }
 
-/// Carte « Près de chez vous » : photo du local, nom, catégorie, ouvert/fermé, distance, note.
-class _NearbyCard extends StatelessWidget {
+/// Ligne « Recommandé » : photo, nom, catégorie, ouvert/fermé, note, distance.
+class _RecoTile extends StatelessWidget {
   final DbRow pro;
-  const _NearbyCard({required this.pro});
+  const _RecoTile({required this.pro});
 
   @override
   Widget build(BuildContext context) {
-    final cover = (pro['cover_path'] as String?) ?? (pro['photo_path'] as String?);
-    final mainCat = pro['main_category'] is Map
-        ? Map<String, dynamic>.from(pro['main_category'] as Map)
-        : null;
+    final photo = (pro['photo_path'] as String?) ?? (pro['cover_path'] as String?);
+    final mainCat = pro['main_category'] is Map ? Map<String, dynamic>.from(pro['main_category'] as Map) : null;
     final commerce = pro['account_kind'] == 'commerce';
     final rated = ((pro['rating_count'] as num?) ?? 0) > 0;
     final promos = ((pro['promo_count'] as num?) ?? 0) > 0;
     Widget fallback() => mainCat == null
         ? Container(
             color: AppColors.soft,
-            child: Icon(commerce ? Icons.storefront_rounded : Icons.handyman_rounded,
-                size: 48, color: AppColors.primary))
-        : CategoryVisual(category: mainCat, size: 220, radius: 0);
-    return SizedBox(
-      width: 220,
-      child: Pressable(
-        scale: 0.97,
-        child: Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () {
-              tapFeedback();
-              Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => ProProfileScreen(proId: pro['user_id'] as String)));
-            },
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(
-                  height: 120,
-                  width: double.infinity,
-                  child: Stack(fit: StackFit.expand, children: [
-                    cover == null
-                        ? fallback()
-                        : Image.network(publicPhotoUrl(cover),
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stack) => fallback()),
-                    if (promos)
-                      PositionedDirectional(
-                        top: 8,
-                        start: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                              color: AppColors.accent,
-                              borderRadius: BorderRadius.circular(20)),
-                          child: Text(tr('promo_word'),
-                              style: const TextStyle(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 11)),
-                        ),
-                      ),
-                  ]),
+            child: Icon(commerce ? Icons.storefront_rounded : Icons.handyman_rounded, color: AppColors.primary))
+        : CategoryVisual(category: mainCat, size: 56, radius: 0);
+    return Pressable(
+      scale: 0.98,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () {
+            tapFeedback();
+            Navigator.push(context,
+                MaterialPageRoute(builder: (_) => ProProfileScreen(proId: pro['user_id'] as String)));
+          },
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
+            child: Row(children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: photo == null
+                      ? fallback()
+                      : Image.network(publicPhotoUrl(photo),
+                          fit: BoxFit.cover, errorBuilder: (context, error, stack) => fallback()),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text((pro['business_name'] as String?) ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                    if (mainCat != null)
-                      Text(nameOf(mainCat),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(
+                      child: Text((pro['business_name'] as String?) ?? '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 6),
-                    Row(children: [
-                      if (commerce) OpenBadge(open: pro['open_now'] == true),
-                      if (commerce) const SizedBox(width: 6),
-                      if (rated) ...[
-                        const Icon(Icons.star_rounded, size: 16, color: AppColors.gold),
-                        Text(' ${pro['rating_avg']}',
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                      ],
-                      const Spacer(),
-                      if (pro['distance_km'] != null)
-                        Text('${pro['distance_km']} ${tr('km')}',
-                            style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600)),
-                    ]),
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    ),
+                    if (promos)
+                      Container(
+                        margin: const EdgeInsetsDirectional.only(start: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(20)),
+                        child: Text(tr('promo_word'),
+                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                      ),
                   ]),
-                ),
-              ]),
-            ),
+                  if (mainCat != null)
+                    Text(nameOf(mainCat),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+                  const SizedBox(height: 4),
+                  Row(children: [
+                    if (commerce) ...[OpenBadge(open: pro['open_now'] == true), const SizedBox(width: 8)],
+                    if (rated) ...[
+                      const Icon(Icons.star_rounded, size: 15, color: AppColors.gold),
+                      Text(' ${pro['rating_avg']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                    ],
+                    const Spacer(),
+                    if (pro['distance_km'] != null)
+                      Text('${pro['distance_km']} ${tr('km')}',
+                          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+                  ]),
+                ]),
+              ),
+            ]),
           ),
         ),
       ),

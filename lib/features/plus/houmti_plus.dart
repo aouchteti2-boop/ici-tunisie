@@ -236,10 +236,10 @@ class _OfferSlide extends StatelessWidget {
               width: 112,
               height: double.infinity,
               child: img == null
-                  ? Center(child: IciMark(size: 64, color: flash ? AppColors.accent : Colors.white, badge: flash))
+                  ? Center(child: IciMark(size: 64, color: flash ? AppColors.primary : Colors.white))
                   : Image.network(publicPhotoUrl(img),
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Center(child: IciMark(size: 64, badge: flash, color: Colors.white))),
+                      errorBuilder: (_, __, ___) => Center(child: IciMark(size: 64, color: flash ? AppColors.primary : Colors.white))),
             ),
           ]),
         ),
@@ -277,7 +277,7 @@ class _WelcomeOffer extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(width: 10),
-                const IciMark(size: 70),
+                const IciMark(size: 70, color: AppColors.primary),
               ]),
             ),
           ),
