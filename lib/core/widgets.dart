@@ -143,7 +143,7 @@ class AppButton extends StatelessWidget {
         child: SizedBox(width: double.infinity, height: 56, child: OutlinedButton(onPressed: cb, child: child)),
       );
     }
-    // Bouton principal : jaune Houmti plein, texte noir gras (bien visible), sans dégradé
+    // Bouton principal : vert citron Houmti plein, texte noir gras (bien visible), sans dégradé
     final lit = action != null;
     return Pressable(
       enabled: cb != null,

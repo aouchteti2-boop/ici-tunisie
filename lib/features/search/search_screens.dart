@@ -21,6 +21,7 @@ import '../requests/request_wizard.dart';
 import 'favorites_controller.dart';
 import 'pro_profile_screen.dart';
 import 'search_repo.dart';
+import '../plus/houmti_plus.dart' show FoundProductsSection, PlusRepo;
 
 // C13 — Recherche : mot-clé, suggestions de catégories, historique
 class SearchScreen extends StatefulWidget {
@@ -47,6 +48,9 @@ class _SearchScreenState extends State<SearchScreen> {
   bool _openOnly = false;
   bool _topRated = false;
   bool _delivery = false;
+  bool _availableNow = false;
+  // Houmti Find : produits trouvés dans les commerces proches
+  List<DbRow> _products = const [];
 
   @override
   void initState() {
@@ -99,6 +103,7 @@ class _SearchScreenState extends State<SearchScreen> {
     if (_topRated) f.minRating = 4;
     if (_delivery) f.deliveryOnly = true;
     if (_openOnly) f.sort = 'open_now';
+    if (_availableNow) f.availableNow = true;
     return f;
   }
 
@@ -108,6 +113,7 @@ class _SearchScreenState extends State<SearchScreen> {
     if (_q.length < 2) {
       setState(() {
         _results = null;
+        _products = const [];
         _loading = false;
       });
       return;
@@ -126,6 +132,10 @@ class _SearchScreenState extends State<SearchScreen> {
     });
     try {
       final best = _matched.isEmpty ? null : _matched.first;
+      // Produits (Houmti Find) en parallèle, sans bloquer la recherche
+      PlusRepo.findProducts(q).then((p) {
+        if (mounted && seq == _seq) setState(() => _products = p);
+      });
       final lists = await Future.wait([
         SearchRepo.search(_filters(q: q), limit: 12),
         if (best != null)
@@ -312,10 +322,13 @@ class _SearchScreenState extends State<SearchScreen> {
               () => setState(() => _openOnly = !_openOnly)),
           _chip(tr('top_rated'), Icons.star_rounded, _topRated,
               () => setState(() => _topRated = !_topRated)),
+          _chip(tr('available_now_chip'), Icons.bolt_rounded, _availableNow,
+              () => setState(() => _availableNow = !_availableNow)),
           _chip(tr('delivery_short'), Icons.delivery_dining_rounded, _delivery,
               () => setState(() => _delivery = !_delivery)),
         ]),
       ),
+      FoundProductsSection(products: _products),
       if (matched.isNotEmpty) ...[
         _title(tr('categories')),
         Container(
@@ -762,6 +775,12 @@ class _FiltersSheetState extends State<FiltersSheet> {
               title: Text(tr('delivery_available_only')),
               value: _f.deliveryOnly,
               onChanged: (value) => setState(() => _f.deliveryOnly = value),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(tr('filter_available_now')),
+              value: _f.availableNow,
+              onChanged: (value) => setState(() => _f.availableNow = value),
             ),
             const SizedBox(height: 20),
             AppButton(label: tr('apply'), onPressed: _apply),

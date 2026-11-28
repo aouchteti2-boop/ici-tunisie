@@ -599,7 +599,7 @@ class _MiniMap extends StatelessWidget {
                       point: LatLng(lat, lng),
                       width: 46,
                       height: 46,
-                      child: const IciMark(size: 46, badge: false)),
+                      child: const IciMark(size: 46)),
                 ]),
                 const MapCredit(alignment: Alignment.bottomRight),
               ],

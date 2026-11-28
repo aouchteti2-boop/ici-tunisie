@@ -6,5 +6,5 @@
 <g transform="rotate(38 256 256)"><rect x="238" y="170" width="36" height="250" rx="18" fill="#C98B5E"/><rect x="258" y="170" width="16" height="250" rx="8" fill="#A9703F"/>
 <rect x="168" y="112" width="176" height="76" rx="16" fill="#8E98A4"/><rect x="168" y="112" width="176" height="30" rx="14" fill="#B8C0CA"/><rect x="306" y="112" width="38" height="76" rx="10" fill="#6F7884"/></g>
 <g transform="rotate(-40 256 256)"><rect x="244" y="96" width="24" height="170" rx="6" fill="#B8C0CA"/><rect x="250" y="96" width="8" height="170" fill="#E3E7EC"/><path d="M244 96 L268 96 L262 74 L250 74 Z" fill="#8E98A4"/>
-<rect x="226" y="262" width="60" height="150" rx="26" fill="#F2B705"/><rect x="262" y="262" width="24" height="150" rx="12" fill="#C99400"/><rect x="236" y="290" width="40" height="8" rx="4" fill="#FFD84D"/></g>
+<rect x="226" y="262" width="60" height="150" rx="26" fill="#B4F505"/><rect x="262" y="262" width="24" height="150" rx="12" fill="#6FA300"/><rect x="236" y="290" width="40" height="8" rx="4" fill="#D6FF66"/></g>
 </svg>

@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Identité Houmti : noir et jaune foncé. Le noir porte les actions, le jaune met en valeur.
+/// Identité Houmti : noir et vert citron (couleurs du logo H). Le noir porte le texte, le vert citron met en valeur.
 class AppColors {
   static const primary = Color(0xFF141414); // noir Houmti (boutons, icônes actives)
   static const dark = Color(0xFF000000); // noir profond (dégradés)
-  static const soft = Color(0xFFFFF1C2); // jaune très clair (fonds d'icônes)
-  static const accent = Color(0xFFE0A000); // jaune foncé Houmti (boutons, mise en valeur)
-  static const accentDark = Color(0xFFB07D00); // jaune plus sombre (appui)
+  static const soft = Color(0xFFF1FCD2); // vert citron très clair (fonds d'icônes)
+  static const accent = Color(0xFFB4F505); // vert citron Houmti (boutons, mise en valeur)
+  static const accentDark = Color(0xFF5E8F00); // vert plus sombre (appui, icônes sur fond blanc)
   static const green = Color(0xFF16A34A); // succès / disponible
   static const gold = Color(0xFFF5A623); // étoiles
   static const goldDark = Color(0xFFB45309);
-  static const bg = Color(0xFFF8F9FB);
+  static const bg = Color(0xFFF7F8F5);
   static const surface = Color(0xFFF4F4F5); // champs, puces
   static const text = Color(0xFF1A1A1A);
   static const textSecondary = Color(0xFF6B6B6B);
@@ -78,7 +78,7 @@ ThemeData buildTheme(Locale locale) {
       prefixIconColor: AppColors.textSecondary,
       hintStyle: const TextStyle(color: AppColors.textSecondary),
     ),
-    // Boutons : jaune Houmti plein + texte noir gras pour l'action principale (bien visible), retour à l'appui
+    // Boutons : vert citron Houmti plein + texte noir gras pour l'action principale (bien visible), retour à l'appui
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith((s) =>

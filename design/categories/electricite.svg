@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <rect width="512" height="512" rx="112" fill="#FFF8E6"/>
-<circle cx="256" cy="246" r="178" fill="#FFEFC2"/>
+<circle cx="256" cy="246" r="178" fill="#F1FCD2"/>
 <ellipse cx="256" cy="440" rx="160" ry="18" fill="#0B1B2B" opacity=".09"/>
 
-<g fill="#FFD23F" opacity=".55"><rect x="250" y="40" width="12" height="40" rx="6"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(45 256 220)"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(-45 256 220)"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(90 256 220)"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(-90 256 220)"/></g>
-<circle cx="256" cy="210" r="104" fill="#FFD23F"/>
-<path d="M256 106 A104 104 0 0 1 360 210 A104 104 0 0 1 300 304 L300 300 A96 96 0 0 0 340 210 A90 90 0 0 0 256 120 Z" fill="#F5B700"/>
+<g fill="#CCF54A" opacity=".55"><rect x="250" y="40" width="12" height="40" rx="6"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(45 256 220)"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(-45 256 220)"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(90 256 220)"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(-90 256 220)"/></g>
+<circle cx="256" cy="210" r="104" fill="#CCF54A"/>
+<path d="M256 106 A104 104 0 0 1 360 210 A104 104 0 0 1 300 304 L300 300 A96 96 0 0 0 340 210 A90 90 0 0 0 256 120 Z" fill="#A6EA00"/>
 <ellipse cx="214" cy="164" rx="26" ry="40" fill="#FFFFFF" opacity=".55" transform="rotate(30 214 164)"/>
-<path d="M210 300 L302 300 L296 330 L216 330 Z" fill="#F5B700"/>
-<path d="M270 160 L228 226 L262 226 L244 290 L292 214 L258 214 L278 160 Z" fill="#F2B705"/>
+<path d="M210 300 L302 300 L296 330 L216 330 Z" fill="#A6EA00"/>
+<path d="M270 160 L228 226 L262 226 L244 290 L292 214 L258 214 L278 160 Z" fill="#B4F505"/>
 <rect x="208" y="326" width="96" height="26" rx="8" fill="#B8C0CA"/><rect x="212" y="350" width="88" height="22" rx="8" fill="#8E98A4"/>
 <rect x="216" y="370" width="80" height="22" rx="8" fill="#B8C0CA"/><path d="M232 392 L280 392 Q276 414 256 414 Q236 414 232 392 Z" fill="#4A5562"/>
 <rect x="216" y="330" width="40" height="6" rx="3" fill="#E3E7EC"/>

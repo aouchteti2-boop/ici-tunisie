@@ -5,5 +5,5 @@
 
 <rect x="136" y="110" width="240" height="240" rx="56" fill="#2EAD57"/><rect x="136" y="250" width="240" height="100" rx="40" fill="#23944A"/>
 <path d="M226 150 L286 150 L286 200 L336 200 L336 260 L286 260 L286 310 L226 310 L226 260 L176 260 L176 200 L226 200 Z" fill="#FFFFFF"/>
-<g transform="rotate(-35 380 370)"><rect x="320" y="344" width="130" height="56" rx="28" fill="#FFFFFF"/><rect x="385" y="344" width="65" height="56" rx="28" fill="#F2B705"/><rect x="385" y="344" width="30" height="56" fill="#F2B705"/></g>
+<g transform="rotate(-35 380 370)"><rect x="320" y="344" width="130" height="56" rx="28" fill="#FFFFFF"/><rect x="385" y="344" width="65" height="56" rx="28" fill="#B4F505"/><rect x="385" y="344" width="30" height="56" fill="#B4F505"/></g>
 </svg>

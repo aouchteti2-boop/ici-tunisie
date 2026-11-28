@@ -8,5 +8,5 @@
 <g transform="translate(256 256) scale(.85) translate(-300 -236) rotate(-20 256 230)"><path d="M150 190 L400 190 L400 262 L150 236 Z" fill="#B8C0CA"/><path d="M150 236 L400 262 L400 250 L150 226 Z" fill="#8E98A4"/>
 <path d="M160 236 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -6" fill="#8E98A4"/>
 <rect x="160" y="198" width="200" height="10" rx="5" fill="#E3E7EC"/>
-<path d="M386 170 L470 170 Q490 170 490 190 L490 260 Q490 280 470 280 L386 280 Z" fill="#F2B705"/><rect x="420" y="200" width="44" height="50" rx="14" fill="#FFF6EA"/></g>
+<path d="M386 170 L470 170 Q490 170 490 190 L490 260 Q490 280 470 280 L386 280 Z" fill="#B4F505"/><rect x="420" y="200" width="44" height="50" rx="14" fill="#FFF6EA"/></g>
 </svg>

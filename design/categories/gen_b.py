@@ -1,4 +1,4 @@
-R="#F2B705"; RD="#C99400"; RL="#FFD84D"; ST="#B8C0CA"; STL="#E3E7EC"; STD="#8E98A4"; W="#3B9BF0"; WL="#BFE0FF"
+R="#B4F505"; RD="#6FA300"; RL="#D6FF66"; ST="#B8C0CA"; STL="#E3E7EC"; STD="#8E98A4"; W="#3B9BF0"; WL="#BFE0FF"
 def card(bg, deco, inner):
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <rect width="512" height="512" rx="112" fill="{bg}"/>
@@ -34,12 +34,12 @@ out['plomberie'] = card("#EEF6FE", "#DDECFB", f'''
 </g>''')
 
 # Électricité : ampoule + éclair
-out['electricite'] = card("#FFF8E6", "#FFEFC2", f'''
-<g fill="#FFD23F" opacity=".55"><rect x="250" y="40" width="12" height="40" rx="6"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(45 256 220)"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(-45 256 220)"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(90 256 220)"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(-90 256 220)"/></g>
-<circle cx="256" cy="210" r="104" fill="#FFD23F"/>
-<path d="M256 106 A104 104 0 0 1 360 210 A104 104 0 0 1 300 304 L300 300 A96 96 0 0 0 340 210 A90 90 0 0 0 256 120 Z" fill="#F5B700"/>
+out['electricite'] = card("#FFF8E6", "#F1FCD2", f'''
+<g fill="#CCF54A" opacity=".55"><rect x="250" y="40" width="12" height="40" rx="6"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(45 256 220)"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(-45 256 220)"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(90 256 220)"/><rect x="250" y="40" width="12" height="40" rx="6" transform="rotate(-90 256 220)"/></g>
+<circle cx="256" cy="210" r="104" fill="#CCF54A"/>
+<path d="M256 106 A104 104 0 0 1 360 210 A104 104 0 0 1 300 304 L300 300 A96 96 0 0 0 340 210 A90 90 0 0 0 256 120 Z" fill="#A6EA00"/>
 <ellipse cx="214" cy="164" rx="26" ry="40" fill="#FFFFFF" opacity=".55" transform="rotate(30 214 164)"/>
-<path d="M210 300 L302 300 L296 330 L216 330 Z" fill="#F5B700"/>
+<path d="M210 300 L302 300 L296 330 L216 330 Z" fill="#A6EA00"/>
 <path d="M270 160 L228 226 L262 226 L244 290 L292 214 L258 214 L278 160 Z" fill="{R}"/>
 <rect x="208" y="326" width="96" height="26" rx="8" fill="{ST}"/><rect x="212" y="350" width="88" height="22" rx="8" fill="{STD}"/>
 <rect x="216" y="370" width="80" height="22" rx="8" fill="{ST}"/><path d="M232 392 L280 392 Q276 414 256 414 Q236 414 232 392 Z" fill="#4A5562"/>
@@ -67,7 +67,7 @@ car = f'''
 <path d="M104 292 L420 292 L420 300 L104 300 Z" fill="{RL}" opacity=".7"/>
 <path d="M226 220 L190 276 L280 276 L280 220 Z" fill="#CFE8FA"/><path d="M226 220 L210 244 L244 244 L254 220 Z" fill="#FFFFFF" opacity=".6"/>
 <path d="M298 220 L298 276 L380 276 L344 220 Z" fill="#CFE8FA"/>
-<rect x="430" y="304" width="22" height="16" rx="6" fill="#FFE27A"/><rect x="68" y="304" width="18" height="16" rx="6" fill="#FF8A8A"/>
+<rect x="430" y="304" width="22" height="16" rx="6" fill="#E4FF99"/><rect x="68" y="304" width="18" height="16" rx="6" fill="#FF8A8A"/>
 <rect x="300" y="300" width="26" height="8" rx="4" fill="{RD}"/>
 <circle cx="160" cy="378" r="44" fill="#2E3742"/><circle cx="160" cy="378" r="20" fill="{ST}"/><circle cx="160" cy="378" r="8" fill="{STD}"/>
 <circle cx="362" cy="378" r="44" fill="#2E3742"/><circle cx="362" cy="378" r="20" fill="{ST}"/><circle cx="362" cy="378" r="8" fill="{STD}"/>

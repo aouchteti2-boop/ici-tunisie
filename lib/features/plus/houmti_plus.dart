@@ -1,0 +1,921 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import '../../core/brand.dart';
+import '../../core/commerce_caps.dart';
+import '../../core/config.dart';
+import '../../core/l10n.dart';
+import '../../core/motion.dart';
+import '../../core/names.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../commerce/commerce_orders.dart' show CommerceCheckoutScreen;
+import '../pro/pro_extras.dart' show publicPhotoUrl;
+import '../promos/promos.dart' show PromoRepo, quietLocation;
+import '../geo/location_controller.dart';
+import '../search/pro_profile_screen.dart';
+import '../search/search_repo.dart';
+import '../search/search_screens.dart' show ResultsScreen, SearchScreen;
+
+// =====================================================================
+// Houmti Now · Houmti Flash · Mes pros de confiance · Houmti Find
+// Tout est « silencieux » : si le serveur ne répond pas, la section se cache.
+// =====================================================================
+
+/// « encore 2 h » / « encore 35 min »
+String timeLeft(String? iso) {
+  if (iso == null) return '';
+  final end = DateTime.tryParse(iso)?.toLocal();
+  if (end == null) return '';
+  final d = end.difference(DateTime.now());
+  if (d.inMinutes <= 0) return tr('flash_ended');
+  if (d.inMinutes < 60) return '${tr('flash_left')} ${d.inMinutes} min';
+  return '${tr('flash_left')} ${d.inHours} h${d.inMinutes % 60 >= 10 ? ' ${d.inMinutes % 60}' : ''}';
+}
+
+void _openPro(BuildContext context, String id) {
+  tapFeedback();
+  Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: id)));
+}
+
+class PlusRepo {
+  static Future<List<DbRow>> flashNear() async {
+    try {
+      final at = await quietLocation();
+      final data = await supabase.rpc('flash_offers_near',
+          params: {'p_lat': at?.latitude, 'p_lng': at?.longitude, 'p_limit': 12});
+      return List<DbRow>.from((data as List?) ?? const []);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<List<String>> availableIds() async {
+    try {
+      final data = await supabase.rpc('available_now_ids');
+      return List<String>.from((data as List?) ?? const []);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Pros de confiance (déjà servi / favoris) avec leur fiche complète.
+  static Future<List<DbRow>> trusted() async {
+    try {
+      final rows = List<DbRow>.from((await supabase.rpc('my_trusted_pros') as List?) ?? const []);
+      if (rows.isEmpty) return const [];
+      final ids = rows.map((r) => r['professional_id'] as String).toList();
+      final cards = await SearchRepo.search(SearchFilters.withLocation(), ids: ids, limit: 30);
+      final byId = {for (final c in cards) c['user_id'] as String: c};
+      return [
+        for (final r in rows)
+          if (byId[r['professional_id']] != null) {...byId[r['professional_id']]!, 'times': r['times'], 'is_favorite': r['is_favorite']}
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<List<DbRow>> findProducts(String q) async {
+    if (q.trim().length < 2) return const [];
+    try {
+      final at = await quietLocation();
+      final data = await supabase.rpc('find_products',
+          params: {'p_q': q.trim(), 'p_lat': at?.latitude, 'p_lng': at?.longitude, 'p_limit': 12});
+      return List<DbRow>.from((data as List?) ?? const []);
+    } catch (_) {
+      return const [];
+    }
+  }
+}
+
+// ---------------------------------------------------------------------
+// Bannière d'offres de l'accueil (comme « Special Offer ») : offres flash puis promos
+// ---------------------------------------------------------------------
+class HomeOfferBanner extends StatefulWidget {
+  final VoidCallback onOpenPromos;
+  const HomeOfferBanner({super.key, required this.onOpenPromos});
+  @override
+  State<HomeOfferBanner> createState() => _HomeOfferBannerState();
+}
+
+class _HomeOfferBannerState extends State<HomeOfferBanner> {
+  List<DbRow> _items = const [];
+  final _page = PageController(viewportFraction: 0.92);
+  int _index = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    LocationController.i.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _page.dispose();
+    LocationController.i.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final flash = await PlusRepo.flashNear();
+    List<DbRow> promos = const [];
+    try {
+      final at = await quietLocation();
+      promos = await PromoRepo.near(at: at, governorateId: LocationController.i.governorateId);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _items = [
+          for (final f in flash) {...f, '_flash': true},
+          for (final p in promos.take(6)) {...p, '_flash': false},
+        ]);
+    _timer?.cancel();
+    if (_items.length > 1) {
+      _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+        if (!_page.hasClients) return;
+        final next = (_index + 1) % _items.length;
+        _page.animateToPage(next, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _items;
+    if (items.isEmpty) return _WelcomeOffer(onTap: widget.onOpenPromos);
+    return Column(children: [
+      SizedBox(
+        height: 156,
+        child: PageView.builder(
+          controller: _page,
+          padEnds: false,
+          itemCount: items.length,
+          onPageChanged: (i) => setState(() => _index = i),
+          itemBuilder: (_, i) => Padding(
+            padding: const EdgeInsetsDirectional.only(end: 10),
+            child: _OfferSlide(offer: items[i]),
+          ),
+        ),
+      ),
+      if (items.length > 1) ...[
+        const SizedBox(height: 8),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (var i = 0; i < items.length && i < 8; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: i == _index ? 18 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: i == _index ? AppColors.primary : AppColors.border,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+        ]),
+      ],
+    ]);
+  }
+}
+
+class _OfferSlide extends StatelessWidget {
+  final DbRow offer;
+  const _OfferSlide({required this.offer});
+  @override
+  Widget build(BuildContext context) {
+    final flash = offer['_flash'] == true;
+    final bg = flash ? AppColors.accent : AppColors.primary;
+    final fg = flash ? AppColors.primary : Colors.white;
+    final img = (offer['image_path'] as String?) ?? (offer['cover_path'] as String?) ?? (offer['photo_path'] as String?);
+    final details = (flash ? offer['details'] : offer['body']) as String?;
+    return Pressable(
+      scale: 0.98,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _openPro(context, offer['owner_id'] as String),
+          child: Row(children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: flash ? AppColors.primary : AppColors.accent,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                        flash ? '⚡ ${tr('flash_word')} · ${timeLeft(offer['ends_at'] as String?)}' : '🔥 ${tr('promo_word')}',
+                        style: TextStyle(
+                            color: flash ? AppColors.accent : AppColors.primary,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11)),
+                  ),
+                  const Spacer(),
+                  Text((offer['title'] as String?) ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: fg, fontSize: 19, fontWeight: FontWeight.w900, height: 1.15)),
+                  const SizedBox(height: 4),
+                  Text(
+                      [
+                        (offer['business_name'] as String?) ?? '',
+                        if (details != null && details.isNotEmpty) details,
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: fg.withValues(alpha: 0.75), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                ]),
+              ),
+            ),
+            SizedBox(
+              width: 112,
+              height: double.infinity,
+              child: img == null
+                  ? Center(child: IciMark(size: 64, color: flash ? AppColors.accent : Colors.white, badge: flash))
+                  : Image.network(publicPhotoUrl(img),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Center(child: IciMark(size: 64, badge: flash, color: Colors.white))),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Quand il n'y a encore aucune offre : une carte d'accueil utile.
+class _WelcomeOffer extends StatelessWidget {
+  final VoidCallback onTap;
+  const _WelcomeOffer({required this.onTap});
+  @override
+  Widget build(BuildContext context) => Pressable(
+        scale: 0.98,
+        child: Material(
+          color: AppColors.accent,
+          borderRadius: BorderRadius.circular(22),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: () {
+              tapFeedback();
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()));
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(tr('banner_welcome_title'),
+                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.primary, height: 1.15)),
+                    const SizedBox(height: 6),
+                    Text(tr('banner_welcome_sub'),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary)),
+                  ]),
+                ),
+                const SizedBox(width: 10),
+                const IciMark(size: 70),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+// ---------------------------------------------------------------------
+// « Disponibles tawa » (Houmti Now) sur l'accueil client
+// ---------------------------------------------------------------------
+class AvailableNowStrip extends StatefulWidget {
+  const AvailableNowStrip({super.key});
+  @override
+  State<AvailableNowStrip> createState() => _AvailableNowStripState();
+}
+
+class _AvailableNowStripState extends State<AvailableNowStrip> {
+  List<DbRow> _items = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    LocationController.i.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    LocationController.i.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final f = SearchFilters.withLocation()..availableNow = true;
+      final list = await SearchRepo.search(f, limit: 12);
+      if (mounted) setState(() => _items = list);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_items.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        HomeSectionHeader(
+          title: tr('available_now_title'),
+          leading: const _LiveDot(),
+          onSeeAll: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => ResultsScreen(
+                      filters: SearchFilters.withLocation()..availableNow = true,
+                      title: tr('available_now_title')))),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 112,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: _items.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (_, i) => _AvailableCard(pro: _items[i]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _LiveDot extends StatefulWidget {
+  const _LiveDot();
+  @override
+  State<_LiveDot> createState() => _LiveDotState();
+}
+
+class _LiveDotState extends State<_LiveDot> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..repeat(reverse: true);
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+        opacity: Tween(begin: 0.35, end: 1.0).animate(_c),
+        child: Container(
+          width: 12,
+          height: 12,
+          decoration: const BoxDecoration(color: AppColors.green, shape: BoxShape.circle),
+        ),
+      );
+}
+
+class _AvailableCard extends StatelessWidget {
+  final DbRow pro;
+  const _AvailableCard({required this.pro});
+  @override
+  Widget build(BuildContext context) {
+    final photo = (pro['photo_path'] as String?) ?? (pro['cover_path'] as String?);
+    final cat = pro['main_category'] is Map ? Map<String, dynamic>.from(pro['main_category'] as Map) : null;
+    return SizedBox(
+      width: 200,
+      child: Pressable(
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => _openPro(context, pro['user_id'] as String),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
+              child: Row(children: [
+                Stack(children: [
+                  CircleAvatar(
+                    radius: 26,
+                    backgroundColor: AppColors.soft,
+                    backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
+                    child: photo == null
+                        ? Icon(pro['account_kind'] == 'commerce' ? Icons.storefront_rounded : Icons.handyman_rounded,
+                            color: AppColors.primary)
+                        : null,
+                  ),
+                  PositionedDirectional(
+                    end: 0,
+                    bottom: 0,
+                    child: Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                          color: AppColors.green, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                    ),
+                  ),
+                ]),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text((pro['business_name'] as String?) ?? '',
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    if (cat != null)
+                      Text(nameOf(cat),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Text(tr('available_now_badge'),
+                        style: const TextStyle(color: AppColors.green, fontSize: 12, fontWeight: FontWeight.w800)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Titre de section de l'accueil, style épuré (titre + « Tout voir »).
+class HomeSectionHeader extends StatelessWidget {
+  final String title;
+  final Widget? leading;
+  final VoidCallback? onSeeAll;
+  const HomeSectionHeader({super.key, required this.title, this.leading, this.onSeeAll});
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        if (leading != null) ...[leading!, const SizedBox(width: 8)],
+        Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
+        if (onSeeAll != null)
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: onSeeAll,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Text(tr('see_all'),
+                  style: const TextStyle(color: AppColors.accentDark, fontWeight: FontWeight.w800, fontSize: 13.5)),
+            ),
+          ),
+      ]);
+}
+
+// ---------------------------------------------------------------------
+// Mes pros de confiance (Rebook en 1 clic)
+// ---------------------------------------------------------------------
+class TrustedProsSection extends StatefulWidget {
+  const TrustedProsSection({super.key});
+  @override
+  State<TrustedProsSection> createState() => _TrustedProsSectionState();
+}
+
+class _TrustedProsSectionState extends State<TrustedProsSection> {
+  List<DbRow> _items = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    PlusRepo.trusted().then((v) {
+      if (mounted) setState(() => _items = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_items.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        HomeSectionHeader(
+          title: tr('trusted_title'),
+          leading: const Icon(Icons.verified_rounded, color: AppColors.accentDark, size: 22),
+          onSeeAll: _items.length > 3
+              ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrustedProsScreen(items: _items)))
+              : null,
+        ),
+        const SizedBox(height: 10),
+        for (final p in _items.take(3))
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: TrustedProTile(pro: p)),
+      ]),
+    );
+  }
+}
+
+class TrustedProsScreen extends StatelessWidget {
+  final List<DbRow> items;
+  const TrustedProsScreen({super.key, required this.items});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(tr('trusted_title'))),
+        body: ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: items.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          itemBuilder: (_, i) => TrustedProTile(pro: items[i]),
+        ),
+      );
+}
+
+/// Ligne « pro de confiance » : photo, nom, catégorie, note, nombre de fois + bouton « Refaire ».
+class TrustedProTile extends StatelessWidget {
+  final DbRow pro;
+  const TrustedProTile({super.key, required this.pro});
+
+  Future<void> _again(BuildContext context) async {
+    tapFeedback();
+    final id = pro['user_id'] as String;
+    if (pro['account_kind'] == 'commerce') {
+      final caps = await CommerceCaps.of(id);
+      if (!context.mounted) return;
+      if (caps.orders) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => CommerceCheckoutScreen(commerceId: id)));
+        return;
+      }
+    }
+    _openPro(context, id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = (pro['photo_path'] as String?) ?? (pro['cover_path'] as String?);
+    final cat = pro['main_category'] is Map ? Map<String, dynamic>.from(pro['main_category'] as Map) : null;
+    final times = (pro['times'] as num?)?.toInt() ?? 0;
+    final rated = ((pro['rating_count'] as num?) ?? 0) > 0;
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _openPro(context, pro['user_id'] as String),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
+          child: Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                width: 52,
+                height: 52,
+                child: photo == null
+                    ? Container(
+                        color: AppColors.soft,
+                        child: Icon(pro['account_kind'] == 'commerce' ? Icons.storefront_rounded : Icons.handyman_rounded,
+                            color: AppColors.primary))
+                    : Image.network(publicPhotoUrl(photo),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(color: AppColors.soft)),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text((pro['business_name'] as String?) ?? '',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                const SizedBox(height: 4),
+                Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  if (cat != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(20)),
+                      child: Text(nameOf(cat),
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                    ),
+                  if (rated)
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.star_rounded, size: 15, color: AppColors.gold),
+                      Text(' ${pro['rating_avg']}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    ]),
+                  if (times > 0)
+                    Text('$times× ${tr('trusted_times')}',
+                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+                ]),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: () => _again(context),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                minimumSize: const Size(0, 40),
+              ),
+              child: Text(times > 0 ? tr('rebook') : tr('see')),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------
+// Houmti Find : produits trouvés dans les commerces proches (dans la recherche)
+// ---------------------------------------------------------------------
+class FoundProductsSection extends StatelessWidget {
+  final List<DbRow> products;
+  const FoundProductsSection({super.key, required this.products});
+
+  Future<void> _open(BuildContext context, DbRow p) async {
+    tapFeedback();
+    final id = p['commerce_id'] as String;
+    final caps = await CommerceCaps.of(id);
+    if (!context.mounted) return;
+    if (caps.orders) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => CommerceCheckoutScreen(commerceId: id)));
+    } else {
+      _openPro(context, id);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (products.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 8),
+        child: Row(children: [
+          const Icon(Icons.inventory_2_rounded, size: 20, color: AppColors.accentDark),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text('${tr('find_title')} · ${products.length}',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+        ]),
+      ),
+      SizedBox(
+        height: 196,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: products.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 10),
+          itemBuilder: (_, i) {
+            final p = products[i];
+            final img = p['image_path'] as String?;
+            final inStock = p['in_stock'] == true;
+            final dist = p['distance_km'] as num?;
+            return SizedBox(
+              width: 150,
+              child: Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _open(context, p),
+                  child: Container(
+                    decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(
+                        height: 86,
+                        width: double.infinity,
+                        child: img == null
+                            ? Container(
+                                color: AppColors.soft,
+                                child: const Icon(Icons.inventory_2_outlined, color: AppColors.primary, size: 34))
+                            : Image.network(publicPhotoUrl(img),
+                                fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: AppColors.soft)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text((p['title'] as String?) ?? '',
+                              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                          Text('${(p['price'] as num?)?.toStringAsFixed(3) ?? '-'} ${tr('tnd')}',
+                              style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.accentDark)),
+                          const SizedBox(height: 2),
+                          Text((p['business_name'] as String?) ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                          Text(
+                              [
+                                inStock ? tr('find_available') : tr('find_ask'),
+                                if (dist != null) '$dist ${tr('km')}',
+                              ].join(' · '),
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: inStock ? AppColors.green : AppColors.textSecondary)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ]);
+  }
+}
+
+// ---------------------------------------------------------------------
+// Côté pro / commerçant : « Disponible tawa » + offres flash
+// ---------------------------------------------------------------------
+class ProNowFlashCard extends StatefulWidget {
+  const ProNowFlashCard({super.key});
+  @override
+  State<ProNowFlashCard> createState() => _ProNowFlashCardState();
+}
+
+class _ProNowFlashCardState extends State<ProNowFlashCard> {
+  DateTime? _until;
+  List<DbRow> _flash = const [];
+  bool _busy = false;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final u = await supabase.rpc('my_available_until');
+      final rows = await supabase
+          .from('flash_offers')
+          .select('id, title, details, ends_at')
+          .eq('owner_id', supabase.auth.currentUser!.id)
+          .gt('ends_at', DateTime.now().toUtc().toIso8601String())
+          .order('ends_at');
+      if (!mounted) return;
+      setState(() {
+        _until = u is String ? DateTime.tryParse(u)?.toLocal() : null;
+        _flash = List<DbRow>.from(rows);
+        _ready = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _ready = false);
+    }
+  }
+
+  Future<void> _setAvailable(int hours) async {
+    setState(() => _busy = true);
+    try {
+      await supabase.rpc('set_available_now', params: {'p_hours': hours});
+      await _load();
+      if (mounted) showMsg(context, hours > 0 ? tr('available_on_msg') : tr('available_off_msg'));
+    } catch (e) {
+      if (mounted) showMsg(context, e.toString().replaceFirst(RegExp(r'^.*?message: '), '').split(',').first, error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _pickHours() async {
+    final h = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(tr('available_for'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 12),
+            Wrap(spacing: 10, runSpacing: 10, children: [
+              for (final h in [1, 2, 4, 8, 12])
+                ActionChip(
+                  label: Text('$h h', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  onPressed: () => Navigator.pop(ctx, h),
+                ),
+            ]),
+          ]),
+        ),
+      ),
+    );
+    if (h != null) await _setAvailable(h);
+  }
+
+  Future<void> _newFlash() async {
+    final title = TextEditingController();
+    final details = TextEditingController();
+    var hours = 3;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('⚡ ${tr('flash_new')}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(tr('flash_new_hint'), style: const TextStyle(color: AppColors.textSecondary)),
+            const SizedBox(height: 12),
+            TextField(
+                controller: title,
+                maxLength: 80,
+                decoration: InputDecoration(labelText: tr('flash_title_label'), hintText: tr('flash_title_hint'))),
+            TextField(controller: details, maxLength: 200, decoration: InputDecoration(labelText: tr('flash_details_label'))),
+            Text(tr('flash_duration'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, children: [
+              for (final h in [1, 2, 3, 6, 12])
+                ChoiceChip(label: Text('$h h'), selected: hours == h, onSelected: (_) => set(() => hours = h)),
+            ]),
+            const SizedBox(height: 16),
+            AppButton(
+              label: tr('flash_publish'),
+              onPressed: () {
+                if (title.text.trim().length < 3) return;
+                Navigator.pop(ctx, true);
+              },
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      await supabase.rpc('create_flash_offer',
+          params: {'p_title': title.text.trim(), 'p_details': details.text.trim(), 'p_hours': hours});
+      await _load();
+      if (mounted) showMsg(context, tr('flash_published'));
+    } catch (e) {
+      final msg = e.toString();
+      final m = RegExp(r'message: ([^,]+)').firstMatch(msg);
+      if (mounted) showMsg(context, m?.group(1) ?? tr('error_generic'), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _endFlash(String id) async {
+    setState(() => _busy = true);
+    try {
+      await supabase.rpc('end_flash_offer', params: {'p_id': id});
+      await _load();
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) return const SizedBox.shrink();
+    final on = _until != null && _until!.isAfter(DateTime.now());
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: on ? AppColors.green : AppColors.border, width: on ? 1.6 : 1),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(color: on ? AppColors.green : AppColors.border, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('available_now_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              Text(
+                  on
+                      ? '${tr('available_until')} ${_until!.hour.toString().padLeft(2, '0')}:${_until!.minute.toString().padLeft(2, '0')}'
+                      : tr('available_off_hint'),
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+            ]),
+          ),
+          Switch(
+            value: on,
+            onChanged: _busy ? null : (v) => v ? _pickHours() : _setAvailable(0),
+          ),
+        ]),
+        const Divider(height: 22),
+        Row(children: [
+          const Text('⚡', style: TextStyle(fontSize: 20)),
+          const SizedBox(width: 8),
+          Expanded(child: Text(tr('flash_mine'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+          TextButton.icon(
+            onPressed: _busy || _flash.length >= 3 ? null : _newFlash,
+            icon: const Icon(Icons.add_rounded),
+            label: Text(tr('flash_new_short')),
+          ),
+        ]),
+        if (_flash.isEmpty)
+          Text(tr('flash_none'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5))
+        else
+          for (final f in _flash)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text((f['title'] as String?) ?? '', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(timeLeft(f['ends_at'] as String?)),
+              trailing: TextButton(
+                onPressed: _busy ? null : () => _endFlash(f['id'] as String),
+                child: Text(tr('flash_stop')),
+              ),
+            ),
+      ]),
+    );
+  }
+}

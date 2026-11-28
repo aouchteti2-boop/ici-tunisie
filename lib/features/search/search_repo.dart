@@ -20,6 +20,8 @@ class SearchFilters {
   String? kind;
   bool deliveryOnly;
   String sort;
+  /// Houmti Now : seulement les pros / commerces « disponibles maintenant »
+  bool availableNow;
 
   SearchFilters({
     this.q = '',
@@ -37,6 +39,7 @@ class SearchFilters {
     this.kind,
     this.deliveryOnly = false,
     this.sort = 'recommended',
+    this.availableNow = false,
   });
 
   /// Démarre avec la zone choisie par le client sur l'accueil.
@@ -64,12 +67,14 @@ class SearchFilters {
         kind: kind,
         deliveryOnly: deliveryOnly,
         sort: sort,
+        availableNow: availableNow,
       );
 
   /// Nombre de filtres actifs (le mot-clé n'est pas compté).
   int get activeCount =>
       [categoryId, subcategoryId, governorateId, minPrice, maxPrice, weekday, minRating, maxKm].where((v) => v != null).length +
-      (deliveryOnly ? 1 : 0);
+      (deliveryOnly ? 1 : 0) +
+      (availableNow ? 1 : 0);
 
   Map<String, dynamic> toParams() => {
         'p_q': q.trim().isEmpty ? null : q.trim(),
@@ -92,6 +97,17 @@ class SearchFilters {
 
 class SearchRepo {
   static Future<List<DbRow>> search(SearchFilters f, {int offset = 0, int limit = 20, List<String>? ids}) async {
+    if (f.availableNow) {
+      // Houmti Now : on limite la recherche aux pros disponibles maintenant
+      List<String> now;
+      try {
+        now = List<String>.from((await supabase.rpc('available_now_ids') as List?) ?? const []);
+      } catch (_) {
+        now = const [];
+      }
+      ids = ids == null ? now : ids.where(now.contains).toList();
+      if (ids.isEmpty) return const [];
+    }
     final data = await supabase.rpc('search_professionals', params: {
       ...f.toParams(),
       'p_offset': offset,

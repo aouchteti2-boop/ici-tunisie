@@ -4,7 +4,7 @@
 <ellipse cx="256" cy="440" rx="160" ry="18" fill="#0B1B2B" opacity=".09"/>
 
 <path d="M196 160 L196 132 Q196 112 216 112 L296 112 Q316 112 316 132 L316 160" fill="none" stroke="#8E98A4" stroke-width="20"/>
-<rect x="90" y="160" width="332" height="230" rx="24" fill="#F2B705"/><rect x="90" y="160" width="332" height="80" rx="24" fill="#C99400"/><rect x="90" y="214" width="332" height="26" fill="#C99400"/>
+<rect x="90" y="160" width="332" height="230" rx="24" fill="#B4F505"/><rect x="90" y="160" width="332" height="80" rx="24" fill="#6FA300"/><rect x="90" y="214" width="332" height="26" fill="#6FA300"/>
 <rect x="226" y="222" width="60" height="40" rx="8" fill="#B8C0CA"/><rect x="236" y="232" width="40" height="10" rx="5" fill="#8E98A4"/>
-<rect x="110" y="178" width="120" height="10" rx="5" fill="#FFD84D" opacity=".7"/><path d="M227.2 327.6 L256 296.4 L284.8 327.6 L284.8 351.6 L227.2 351.6 Z" fill="#FFFFFF"/>
+<rect x="110" y="178" width="120" height="10" rx="5" fill="#D6FF66" opacity=".7"/><path d="M227.2 327.6 L256 296.4 L284.8 327.6 L284.8 351.6 L227.2 351.6 Z" fill="#FFFFFF"/>
 </svg>

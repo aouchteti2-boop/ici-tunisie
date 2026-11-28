@@ -3,10 +3,10 @@
 <circle cx="256" cy="246" r="178" fill="#DDECFB"/>
 <ellipse cx="256" cy="440" rx="160" ry="18" fill="#0B1B2B" opacity=".09"/>
 
-<rect x="150" y="120" width="60" height="120" rx="10" fill="#F5B700"/><rect x="150" y="150" width="60" height="40" fill="#FFFFFF"/>
+<rect x="150" y="120" width="60" height="120" rx="10" fill="#A6EA00"/><rect x="150" y="150" width="60" height="40" fill="#FFFFFF"/>
 <rect x="214" y="100" width="70" height="140" rx="14" fill="#3B6FB6"/><rect x="224" y="140" width="50" height="50" rx="6" fill="#FFFFFF"/>
 <rect x="290" y="140" width="68" height="100" rx="34" fill="#45C96F"/>
-<path d="M96 230 L416 230 L390 400 Q386 420 366 420 L146 420 Q126 420 122 400 Z" fill="#F2B705"/><path d="M320 230 L416 230 L390 400 Q386 420 366 420 L342 420 Q362 412 366 392 Z" fill="#C99400"/>
-<g stroke="#C99400" stroke-width="10"><path d="M150 270 L362 270 M156 320 L356 320 M162 370 L350 370"/><path d="M190 240 L200 410 M256 240 L256 410 M322 240 L312 410"/></g>
+<path d="M96 230 L416 230 L390 400 Q386 420 366 420 L146 420 Q126 420 122 400 Z" fill="#B4F505"/><path d="M320 230 L416 230 L390 400 Q386 420 366 420 L342 420 Q362 412 366 392 Z" fill="#6FA300"/>
+<g stroke="#6FA300" stroke-width="10"><path d="M150 270 L362 270 M156 320 L356 320 M162 370 L350 370"/><path d="M190 240 L200 410 M256 240 L256 410 M322 240 L312 410"/></g>
 <path d="M140 232 Q140 150 196 150" fill="none" stroke="#8E98A4" stroke-width="14" stroke-linecap="round"/><path d="M372 232 Q372 150 316 150" fill="none" stroke="#8E98A4" stroke-width="14" stroke-linecap="round"/>
 </svg>

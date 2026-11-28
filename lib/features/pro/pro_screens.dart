@@ -34,6 +34,7 @@ import 'pro_extras.dart'
         pickAndUploadProPhoto,
         removeProPhotoQuietly;
 import 'pro_errors.dart' show proErrMsg;
+import '../plus/houmti_plus.dart' show ProNowFlashCard;
 
 Color proStatusColor(String s) {
   switch (s) {
@@ -392,6 +393,8 @@ class _ProHomeTabState extends State<ProHomeTab> {
           children: [
             // En-tête : la photo du local / du pro en grand, son nom et son statut
             FadeSlideIn(child: _hero(pro, s)),
+            // Houmti Now + offres flash (visible quand la fiche est approuvée)
+            if (s == 'approved') const ProNowFlashCard(),
             const SizedBox(height: 20),
             if (s == 'approved') ...[
               // 1) Ce qui attend une réponse : un appui ouvre l'onglet Demandes

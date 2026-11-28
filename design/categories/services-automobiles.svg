@@ -3,10 +3,10 @@
 <circle cx="256" cy="246" r="178" fill="#E8E7E2"/>
 <ellipse cx="256" cy="440" rx="160" ry="18" fill="#0B1B2B" opacity=".09"/>
 
-<path d="M120 260 L156 172 Q166 150 190 150 L322 150 Q346 150 356 172 L392 260 Z" fill="#C99400"/>
+<path d="M120 260 L156 172 Q166 150 190 150 L322 150 Q346 150 356 172 L392 260 Z" fill="#6FA300"/>
 <path d="M164 252 L188 184 Q194 170 210 170 L302 170 Q318 170 324 184 L348 252 Z" fill="#CFE8FA"/>
-<rect x="96" y="250" width="320" height="110" rx="34" fill="#F2B705"/><rect x="96" y="320" width="320" height="40" rx="20" fill="#C99400"/>
-<circle cx="156" cy="296" r="22" fill="#FFE27A"/><circle cx="356" cy="296" r="22" fill="#FFE27A"/>
+<rect x="96" y="250" width="320" height="110" rx="34" fill="#B4F505"/><rect x="96" y="320" width="320" height="40" rx="20" fill="#6FA300"/>
+<circle cx="156" cy="296" r="22" fill="#E4FF99"/><circle cx="356" cy="296" r="22" fill="#E4FF99"/>
 <rect x="208" y="284" width="96" height="26" rx="8" fill="#2E3742"/>
 <rect x="116" y="350" width="56" height="54" rx="12" fill="#2E3742"/><rect x="340" y="350" width="56" height="54" rx="12" fill="#2E3742"/>
 <g transform="rotate(40 380 150)"><rect x="368" y="110" width="24" height="120" rx="10" fill="#B8C0CA"/><path d="M356 110 Q356 76 380 70 Q404 76 404 110 Q404 128 380 130 Q356 128 356 110 Z" fill="#B8C0CA"/><rect x="370" y="64" width="20" height="32" fill="#FEF0F0"/></g>

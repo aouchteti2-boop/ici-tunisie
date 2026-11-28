@@ -4,8 +4,8 @@
 <ellipse cx="256" cy="440" rx="160" ry="18" fill="#0B1B2B" opacity=".09"/>
 
 <rect x="110" y="120" width="292" height="196" rx="18" fill="#2E3742"/><rect x="126" y="136" width="260" height="164" rx="8" fill="#FFFFFF"/>
-<rect x="126" y="136" width="260" height="30" fill="#F2B705"/><circle cx="144" cy="151" r="6" fill="#FFFFFF"/><circle cx="162" cy="151" r="6" fill="#FFFFFF" opacity=".7"/>
-<path d="M220 226 L256 187 L292 226 L292 256 L220 256 Z" fill="#F2B705"/>
+<rect x="126" y="136" width="260" height="30" fill="#B4F505"/><circle cx="144" cy="151" r="6" fill="#FFFFFF"/><circle cx="162" cy="151" r="6" fill="#FFFFFF" opacity=".7"/>
+<path d="M220 226 L256 187 L292 226 L292 256 L220 256 Z" fill="#B4F505"/>
 <rect x="150" y="268" width="80" height="10" rx="5" fill="#E3E7EC"/><rect x="282" y="268" width="80" height="10" rx="5" fill="#E3E7EC"/>
 <path d="M70 330 L442 330 L420 370 Q414 380 400 380 L112 380 Q98 380 92 370 Z" fill="#B8C0CA"/><path d="M70 330 L442 330 L438 340 L74 340 Z" fill="#E3E7EC"/>
 <rect x="220" y="334" width="72" height="12" rx="6" fill="#8E98A4"/>

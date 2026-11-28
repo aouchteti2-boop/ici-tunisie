@@ -31,14 +31,14 @@ o['menuiserie'] = card("#FFF6EA", "#FCE8CC", f'''
 <path d="M160 236 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -8 l10 10 l10 -6" fill="{STD}"/>
 <rect x="160" y="198" width="200" height="10" rx="5" fill="{STL}"/>
 <path d="M386 170 L470 170 Q490 170 490 190 L490 260 Q490 280 470 280 L386 280 Z" fill="{R}"/><rect x="420" y="200" width="44" height="50" rx="14" fill="#FFF6EA"/></g>''')
-o['serrurerie'] = card("#FFF8E6", "#FFEFC2", f'''
+o['serrurerie'] = card("#FFF8E6", "#F1FCD2", f'''
 <path d="M170 210 L170 160 Q170 90 240 90 Q310 90 310 160 L310 210" fill="none" stroke="{STD}" stroke-width="30"/>
 <path d="M170 210 L170 160 Q170 90 240 90" fill="none" stroke="{ST}" stroke-width="12"/>
 <rect x="120" y="200" width="240" height="190" rx="34" fill="{R}"/><rect x="300" y="200" width="60" height="190" rx="30" fill="{RD}"/><rect x="138" y="214" width="16" height="150" rx="8" fill="{RL}"/>
 <circle cx="240" cy="280" r="24" fill="#7A0A0E"/><rect x="230" y="290" width="20" height="50" rx="8" fill="#7A0A0E"/>
-<g transform="rotate(-30 380 330)"><circle cx="380" cy="270" r="44" fill="#F5B700"/><circle cx="380" cy="270" r="18" fill="#FFF8E6"/>
-<rect x="368" y="306" width="24" height="120" rx="6" fill="#F5B700"/><rect x="392" y="372" width="26" height="16" fill="#F5B700"/><rect x="392" y="400" width="20" height="16" fill="#F5B700"/>
-<circle cx="366" cy="252" r="10" fill="#FFE07A"/></g>''')
+<g transform="rotate(-30 380 330)"><circle cx="380" cy="270" r="44" fill="#A6EA00"/><circle cx="380" cy="270" r="18" fill="#FFF8E6"/>
+<rect x="368" y="306" width="24" height="120" rx="6" fill="#A6EA00"/><rect x="392" y="372" width="26" height="16" fill="#A6EA00"/><rect x="392" y="400" width="20" height="16" fill="#A6EA00"/>
+<circle cx="366" cy="252" r="10" fill="#E4FF99"/></g>''')
 o['jardinage'] = card("#EEFAF0", "#D8F2DD", f'''
 <path d="M256 250 Q190 170 210 96 Q276 150 256 250 Z" fill="#2EAD57"/><path d="M256 250 Q232 170 210 96 Q276 150 256 250 Z" fill="#45C96F"/>
 <path d="M256 260 Q340 200 400 220 Q350 290 256 260 Z" fill="#2EAD57"/><path d="M256 260 Q120 210 96 250 Q160 300 256 260 Z" fill="#45C96F"/>
@@ -57,6 +57,6 @@ o['transport-livraison'] = card("#EEF2FE", "#DDE4FB", f'''<g transform="translat
 <path d="M346 220 L398 220 L426 270 L346 270 Z" fill="#CFE8FA"/>
 <rect x="130" y="206" width="120" height="70" rx="12" fill="#FFFFFF"/>{house(190, 232, 2, R)}
 <circle cx="136" cy="364" r="40" fill="#2E3742"/><circle cx="136" cy="364" r="17" fill="{ST}"/><circle cx="384" cy="364" r="40" fill="#2E3742"/><circle cx="384" cy="364" r="17" fill="{ST}"/>
-<rect x="452" y="300" width="16" height="14" rx="4" fill="#FFE27A"/></g>''')
+<rect x="452" y="300" width="16" height="14" rx="4" fill="#E4FF99"/></g>''')
 for k, v in o.items(): open(f'{k}.svg', 'w').write(v)
 print(len(o))

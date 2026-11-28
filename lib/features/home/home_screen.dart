@@ -33,6 +33,7 @@ import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../pro/pro_screens.dart';
 import '../promos/promos.dart';
 import '../community/community_screen.dart';
+import '../plus/houmti_plus.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
 /// Le rôle vient du serveur (table profiles).
@@ -254,30 +255,27 @@ class _HomeTab extends StatelessWidget {
       child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           children: [
-            // 1) En-tête rouge Houmti : bonjour + grande recherche + idées rapides
+            // 1) En-tête : bonjour + quartier, grande recherche, idées rapides
             FadeSlideIn(child: _HomeHero(firstName: first)),
-            const SizedBox(height: 10),
-            const Align(alignment: AlignmentDirectional.centerStart, child: LocationChip()),
+            const SizedBox(height: 16),
+            // 2) Bannière d'offres (offres flash puis promos de la 7ouma)
+            FadeSlideIn(delayMs: 80, child: HomeOfferBanner(onOpenPromos: onOpenPromos)),
             const SizedBox(height: 18),
-            // 2) Mon suivi : ce qui est en cours (comme « À faire » chez le pro)
-            _ClientTracker(onOpen: (section) {
-              tapFeedback();
-              RequestsHub.openSection.value = section;
-              onOpenRequests();
-            }),
-            const SizedBox(height: 22),
-            _SectionTitle(icon: Icons.bolt_rounded, title: tr('quick_access')),
-            const SizedBox(height: 10),
-            // 3) Quatre raccourcis clairs
+            // 3) Raccourcis : carte autour de moi, ouvert maintenant, livraison, promos
             Row(children: [
               _QuickAction(
                   icon: Icons.map_rounded,
-                  label: tr('map'),
+                  label: tr('map_around_me_short'),
                   onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
                           builder: (_) => ExploreScreen(
-                              filters: SearchFilters.withLocation(), title: tr('map'))))),
+                              filters: SearchFilters.withLocation(), title: tr('map_around_me_short'))))),
+              _QuickAction(
+                  icon: Icons.bolt_rounded,
+                  label: tr('available_now_chip'),
+                  onTap: () => openResults(
+                      SearchFilters.withLocation()..availableNow = true, tr('available_now_title'))),
               _QuickAction(
                   icon: Icons.schedule_rounded,
                   label: tr('quick_open'),
@@ -287,21 +285,20 @@ class _HomeTab extends StatelessWidget {
                         ..sort = 'open_now',
                       tr('open_now'))),
               _QuickAction(
-                  icon: Icons.local_offer_rounded,
-                  label: tr('promos_tab'),
-                  onTap: () {
-                    tapFeedback();
-                    onOpenPromos();
-                  }),
-              _QuickAction(
                   icon: Icons.delivery_dining_rounded,
                   label: tr('quick_delivery'),
                   onTap: () => openResults(
                       SearchFilters.withLocation()..deliveryOnly = true,
                       tr('quick_delivery'))),
             ]),
-            const SizedBox(height: 8),
-            // 4) Catégories : commerces puis services
+            const SizedBox(height: 20),
+            // 4) Mon suivi : ce qui est en cours
+            _ClientTracker(onOpen: (section) {
+              tapFeedback();
+              RequestsHub.openSection.value = section;
+              onOpenRequests();
+            }),
+            // 5) Catégories : cartes blanches, 3 par ligne
             FutureBuilder<List<DbRow>>(
               future: CatalogRepo.categories(),
               builder: (_, snap) {
@@ -324,7 +321,6 @@ class _HomeTab extends StatelessWidget {
                 return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   if (shops.isNotEmpty)
                     _CategorySection(
-                      icon: Icons.storefront_rounded,
                       title: tr('commerces_near'),
                       categories: shops,
                       onTap: explore,
@@ -337,7 +333,6 @@ class _HomeTab extends StatelessWidget {
                     ),
                   if (services.isNotEmpty)
                     _CategorySection(
-                      icon: Icons.handyman_rounded,
                       title: tr('services_word'),
                       categories: services,
                       onTap: explore,
@@ -346,9 +341,11 @@ class _HomeTab extends StatelessWidget {
                 ]);
               },
             ),
-            // 5) Promos du moment
-            HomePromosStrip(onSeeAll: onOpenPromos),
-            // 6) Près de toi : les commerces et pros de ma zone
+            // 6) Disponibles maintenant (Houmti Now)
+            const AvailableNowStrip(),
+            // 7) Mes pros de confiance (refaire en 1 clic)
+            const TrustedProsSection(),
+            // 8) Recommandés près de chez moi
             const _NearbySection(),
             const SizedBox(height: 8),
           ]),
@@ -358,23 +355,11 @@ class _HomeTab extends StatelessWidget {
 
 /// Titre de section de l'accueil (même style partout).
 class _SectionTitle extends StatelessWidget {
-  final IconData icon;
   final String title;
-  const _SectionTitle({required this.icon, required this.title});
+  final VoidCallback? onSeeAll;
+  const _SectionTitle({required this.title, this.onSeeAll});
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-              color: AppColors.accent, borderRadius: BorderRadius.circular(9)),
-          child: Icon(icon, size: 18, color: AppColors.primary),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-            child: Text(title,
-                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
-      ]);
+  Widget build(BuildContext context) => HomeSectionHeader(title: title, onSeeAll: onSeeAll);
 }
 
 /// « Mon suivi » : commandes en cours, réservations à venir, devis reçus. Un appui ouvre « Mes demandes ».
@@ -478,7 +463,7 @@ class _ClientTrackerState extends State<_ClientTracker> {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionTitle(icon: Icons.track_changes_rounded, title: tr('my_tracking')),
+          _SectionTitle(title: tr('my_tracking')),
           const SizedBox(height: 10),
           Row(children: [
             _tile(Icons.shopping_bag_outlined, _orders, tr('track_orders'), 0),
@@ -526,64 +511,61 @@ class _QuickAction extends StatelessWidget {
       );
 }
 
-/// Bloc de catégories : titre + 8 icônes (4 par ligne) + « Tout voir ».
+/// Bloc de catégories : titre + 6 cartes blanches (3 par ligne) + « Tout voir ».
 class _CategorySection extends StatelessWidget {
-  final IconData icon;
   final String title;
   final List<DbRow> categories;
   final void Function(DbRow) onTap;
   final VoidCallback onSeeAll;
   const _CategorySection(
-      {required this.icon,
-      required this.title,
+      {required this.title,
       required this.categories,
       required this.onTap,
       required this.onSeeAll});
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 18),
+        padding: const EdgeInsets.only(top: 22),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                  color: AppColors.accent, borderRadius: BorderRadius.circular(9)),
-              child: Icon(icon, size: 18, color: AppColors.primary),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-                child: Text(title,
-                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
-            TextButton(onPressed: onSeeAll, child: Text('${tr('see_all')} ›')),
-          ]),
-          const SizedBox(height: 6),
+          _SectionTitle(title: title, onSeeAll: onSeeAll),
+          const SizedBox(height: 10),
           LayoutBuilder(builder: (context, box) {
-            const columns = 4;
+            const columns = 3;
             const spacing = 10.0;
             final tile = (box.maxWidth - spacing * (columns - 1)) / columns;
-            return Wrap(spacing: spacing, runSpacing: 14, children: [
-              for (final (k, c) in categories.take(8).indexed)
+            return Wrap(spacing: spacing, runSpacing: spacing, children: [
+              for (final (k, c) in categories.take(6).indexed)
                 FadeSlideIn(
-                  delayMs: 80 + k * 30,
+                  delayMs: 60 + k * 30,
                   child: SizedBox(
                     width: tile,
                     child: Pressable(
-                      child: GestureDetector(
-                        onTap: () => onTap(c),
-                        child: Column(children: [
-                          CategoryVisual(category: c, size: tile * 0.86, radius: 18),
-                          const SizedBox(height: 6),
-                          Text(nameOf(c),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.15)),
-                        ]),
+                      child: Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () => onTap(c),
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Column(children: [
+                              CategoryVisual(category: c, size: tile * 0.52, radius: 14),
+                              const SizedBox(height: 8),
+                              Text(nameOf(c),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.15)),
+                            ]),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -638,30 +620,17 @@ class _NearbySectionState extends State<_NearbySection> {
             return const SizedBox.shrink();
           }
           return Padding(
-            padding: const EdgeInsets.only(top: 18),
+            padding: const EdgeInsets.only(top: 22),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                      color: AppColors.accent, borderRadius: BorderRadius.circular(9)),
-                  child: Icon(Icons.near_me_rounded, size: 18, color: AppColors.primary),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: Text(tr('near_you'),
-                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
-                TextButton(
-                  onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => ResultsScreen(
-                              filters: SearchFilters.withLocation(),
-                              title: tr('near_you')))),
-                  child: Text('${tr('see_all')} ›'),
-                ),
-              ]),
+              _SectionTitle(
+                title: tr('recommended_for_you'),
+                onSeeAll: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => ResultsScreen(
+                            filters: SearchFilters.withLocation(),
+                            title: tr('recommended_for_you')))),
+              ),
               const SizedBox(height: 8),
               SizedBox(
                 height: 236,
@@ -678,7 +647,7 @@ Container(
       );
 }
 
-/// En-tête de l'accueil client : rouge Houmti, bonjour, recherche et idées rapides.
+/// En-tête de l'accueil client : bonjour + quartier, grande recherche et idées rapides (style épuré).
 class _HomeHero extends StatelessWidget {
   final String firstName;
   const _HomeHero({required this.firstName});
@@ -698,78 +667,107 @@ class _HomeHero extends StatelessWidget {
       ('🥖', tr('idea_bread')),
       ('💇', tr('idea_hair')),
     ];
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        color: AppColors.primary,
-        boxShadow: const [
-          BoxShadow(color: Color(0x40000000), blurRadius: 20, offset: Offset(0, 8))
-        ],
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('${tr('hello')} ${firstName.isEmpty ? '' : firstName} 👋',
-            style: const TextStyle(
-                color: Colors.white70, fontSize: 15, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 4),
-        Text(tr('what_need'),
-            style: const TextStyle(
-                color: AppColors.accent,
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-                height: 1.15)),
-        const SizedBox(height: 14),
-        Pressable(
-          scale: 0.98,
-          child: Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => _search(context),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                child: Row(children: [
-                  const Icon(Icons.search_rounded, size: 26, color: AppColors.accentDark),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: Text(tr('search_hint_smart'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 15))),
-                ]),
-              ),
-            ),
-          ),
+    final initial = firstName.isEmpty ? 'H' : firstName.characters.first.toUpperCase();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
+          child: Text(initial,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.primary)),
         ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 34,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: ideas.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, i) => Material(
-              color: const Color(0x33FFFFFF),
-              shape: const StadiumBorder(),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${tr('hello')}${firstName.isEmpty ? '' : ' $firstName'} 👋',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            const LocationChip(),
+          ]),
+        ),
+      ]),
+      const SizedBox(height: 14),
+      Text(tr('what_need'),
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, height: 1.15, color: AppColors.primary)),
+      const SizedBox(height: 12),
+      Row(children: [
+        Expanded(
+          child: Pressable(
+            scale: 0.98,
+            child: Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
               child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: () => _search(context, ideas[i].$2),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  child: Text('${ideas[i].$1} ${ideas[i].$2}',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13)),
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => _search(context),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.search_rounded, size: 24, color: AppColors.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: Text(tr('search_hint_smart'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 15))),
+                  ]),
                 ),
               ),
             ),
           ),
         ),
+        const SizedBox(width: 10),
+        Material(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () {
+              tapFeedback();
+              Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => ExploreScreen(
+                          filters: SearchFilters.withLocation(), title: tr('map_around_me_short'))));
+            },
+            child: const SizedBox(
+              width: 54,
+              height: 54,
+              child: Icon(Icons.map_rounded, color: AppColors.accent),
+            ),
+          ),
+        ),
       ]),
-    );
+      const SizedBox(height: 12),
+      SizedBox(
+        height: 36,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: ideas.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, i) => Material(
+            color: Colors.white,
+            shape: const StadiumBorder(side: BorderSide(color: AppColors.border)),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: () => _search(context, ideas[i].$2),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                child: Text('${ideas[i].$1} ${ideas[i].$2}',
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -1144,7 +1142,7 @@ class _ProfileHeader extends StatelessWidget {
                   style: const TextStyle(color: Colors.white70)),
             ]),
           ),
-          const IciMark(size: 34, color: AppColors.accent, badge: false),
+          const IciMark(size: 34, color: Colors.white, badge: false),
         ]),
       ),
     );

@@ -16,6 +16,7 @@ import '../commerce/commerce_orders.dart'
     show CommerceOrdersScreen, CommerceReviewsScreen;
 import 'chat_screens.dart';
 import '../promos/promos.dart' show MyPromosTab;
+import '../search/pro_profile_screen.dart' show ProProfileScreen;
 
 Stream<List<Map<String, dynamic>>> _notifStream() => supabase
     .from('notifications')
@@ -123,6 +124,8 @@ IconData notificationIcon(String kind) {
     case 'commerce_order_paid':
     case 'commerce_order_paid_online':
       return Icons.payments_rounded;
+    case 'flash_offer':
+      return Icons.bolt_rounded;
     case 'commerce_support_new':
     case 'commerce_support_updated':
       return Icons.support_agent_outlined;
@@ -150,6 +153,9 @@ String notificationText(Map<String, dynamic> n) {
   if (kind == 'commerce_order_new') return tr('n_commerce_order_new');
   if (kind == 'commerce_order_paid') return tr('n_commerce_order_paid');
   if (kind == 'commerce_order_paid_online') return tr('n_commerce_order_paid_online');
+  if (kind == 'flash_offer') {
+    return '⚡ ${data['business'] ?? ''} : ${data['title'] ?? tr('n_flash_offer')}';
+  }
   if (kind == 'commerce_order_status') {
     return '${tr('n_commerce_order_status')} ${tr('commerce_order_${data['status']}')}';
   }
@@ -319,6 +325,9 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
       break;
     case 'commerce_order_paid_online':
       page = const CommerceOrdersScreen(merchant: true);
+      break;
+    case 'flash_offer':
+      if (data['owner_id'] is String) page = ProProfileScreen(proId: data['owner_id'] as String);
       break;
     case 'commerce_support_new':
       page = const CommerceOrdersScreen(merchant: true);

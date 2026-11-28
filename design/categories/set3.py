@@ -13,8 +13,8 @@ o['patisseries'] = card("#FFF0F5", "#FCDDE8", f'''
 <rect x="96" y="300" width="320" height="34" fill="#F7A8C4"/><rect x="96" y="356" width="320" height="22" fill="{R}"/>
 <path d="M96 300 Q120 330 144 300 Q168 330 192 300 Q216 330 240 300 Q264 330 288 300 Q312 330 336 300 Q360 330 384 300 Q400 320 416 300" fill="#FFFFFF"/>
 <path d="M256 228 Q226 190 238 168 Q256 150 274 168 Q286 190 256 228 Z" fill="{R}"/><path d="M246 160 Q256 140 268 160" fill="none" stroke="#2EAD57" stroke-width="8" stroke-linecap="round"/>
-<g fill="#FFE07A"><circle cx="244" cy="190" r="3"/><circle cx="262" cy="184" r="3"/><circle cx="256" cy="204" r="3"/></g>''')
-o['boulangeries'] = card("#FFF8E6", "#FFEFC2", f'''
+<g fill="#E4FF99"><circle cx="244" cy="190" r="3"/><circle cx="262" cy="184" r="3"/><circle cx="256" cy="204" r="3"/></g>''')
+o['boulangeries'] = card("#FFF8E6", "#F1FCD2", f'''
 <g transform="rotate(-30 256 240)"><rect x="80" y="196" width="360" height="86" rx="43" fill="#D99A4E"/><rect x="80" y="240" width="360" height="42" rx="21" fill="#B87A32"/>
 <g fill="#F2C98A"><path d="M130 214 Q150 206 168 226" stroke="#F2C98A" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M200 210 Q220 202 238 222" stroke="#F2C98A" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M270 210 Q290 202 308 222" stroke="#F2C98A" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M340 210 Q360 202 378 222" stroke="#F2C98A" stroke-width="12" stroke-linecap="round" fill="none"/></g></g>
 <path d="M150 410 Q150 320 256 320 Q362 320 362 410 Z" fill="#E0A55E"/><path d="M290 324 Q362 334 362 410 L320 410 Q322 350 290 324 Z" fill="#C4873E"/>
@@ -28,7 +28,7 @@ o['fruits-legumes'] = card("#EEFAF0", "#D8F2DD", f'''
 <path d="M220 186 Q222 150 240 130" fill="none" stroke="#6B3E26" stroke-width="10" stroke-linecap="round"/><path d="M228 160 Q260 120 290 140 Q262 176 228 160 Z" fill="#45C96F"/>
 <ellipse cx="150" cy="250" rx="16" ry="34" fill="#FFFFFF" opacity=".45" transform="rotate(20 150 250)"/>''')
 o['epiceries'] = card("#EEF6FE", "#DDECFB", f'''
-<rect x="150" y="120" width="60" height="120" rx="10" fill="#F5B700"/><rect x="150" y="150" width="60" height="40" fill="#FFFFFF"/>
+<rect x="150" y="120" width="60" height="120" rx="10" fill="#A6EA00"/><rect x="150" y="150" width="60" height="40" fill="#FFFFFF"/>
 <rect x="214" y="100" width="70" height="140" rx="14" fill="#3B6FB6"/><rect x="224" y="140" width="50" height="50" rx="6" fill="#FFFFFF"/>
 <rect x="290" y="140" width="68" height="100" rx="34" fill="#45C96F"/>
 <path d="M96 230 L416 230 L390 400 Q386 420 366 420 L146 420 Q126 420 122 400 Z" fill="{R}"/><path d="M320 230 L416 230 L390 400 Q386 420 366 420 L342 420 Q362 412 366 392 Z" fill="{RD}"/>
@@ -72,12 +72,12 @@ o['telephonie'] = card("#EEF2FE", "#DDE4FB", f'''
 <rect x="226" y="80" width="60" height="10" rx="5" fill="#1C232B"/>
 <rect x="170" y="98" width="172" height="110" rx="16" fill="{R}"/><rect x="170" y="180" width="172" height="28" fill="{R}"/>{house(256, 146, 2.4)}
 <g fill="#E3E7EC"><rect x="188" y="228" width="60" height="60" rx="14"/><rect x="264" y="228" width="60" height="60" rx="14"/><rect x="188" y="302" width="60" height="60" rx="14"/><rect x="264" y="302" width="60" height="60" rx="14"/></g>
-<circle cx="218" cy="258" r="12" fill="#3B9BF0"/><circle cx="294" cy="258" r="12" fill="#2EAD57"/><circle cx="218" cy="332" r="12" fill="#F5B700"/><circle cx="294" cy="332" r="12" fill="{R}"/>''')
+<circle cx="218" cy="258" r="12" fill="#3B9BF0"/><circle cx="294" cy="258" r="12" fill="#2EAD57"/><circle cx="218" cy="332" r="12" fill="#A6EA00"/><circle cx="294" cy="332" r="12" fill="{R}"/>''')
 o['quincaillerie'] = card("#F3F5F8", "#E3E8EE", f'''
 <g transform="rotate(-30 200 260)"><path d="M140 110 L260 110 L260 150 L140 150 Z" fill="{STD}"/><rect x="176" y="150" width="48" height="230" fill="{ST}"/>
 <g stroke="{STD}" stroke-width="10"><path d="M176 180 L224 196 M176 214 L224 230 M176 248 L224 264 M176 282 L224 298 M176 316 L224 332 M176 350 L224 366"/></g></g>
 <path d="M344 236 L392 264 L392 320 L344 348 L296 320 L296 264 Z" fill="{R}"/><path d="M344 236 L392 264 L392 320 L344 348 Z" fill="{RD}"/><circle cx="344" cy="292" r="22" fill="#F3F5F8"/>''')
-o['librairies'] = card("#FFF8E6", "#FFEFC2", f'''
+o['librairies'] = card("#FFF8E6", "#F1FCD2", f'''
 <path d="M256 150 Q196 116 86 128 L86 376 Q196 364 256 398 Z" fill="#FFFFFF"/><path d="M256 150 Q316 116 426 128 L426 376 Q316 364 256 398 Z" fill="#F4F1EC"/>
 <path d="M86 376 Q196 364 256 398 Q316 364 426 376 L426 396 Q316 384 256 416 Q196 384 86 396 Z" fill="{R}"/>
 <g stroke="#D8D2C8" stroke-width="8" stroke-linecap="round"><path d="M116 176 L226 186 M116 216 L226 226 M116 256 L226 266 M116 296 L200 304"/><path d="M286 186 L396 176 M286 226 L396 216 M286 266 L396 256 M286 306 L370 298"/></g>
@@ -85,9 +85,9 @@ o['librairies'] = card("#FFF8E6", "#FFEFC2", f'''
 o['fleuristes'] = card("#FFF0F5", "#FCDDE8", f'''
 <g stroke="#2EAD57" stroke-width="10" stroke-linecap="round"><path d="M256 330 L200 190 M256 330 L256 170 M256 330 L314 190"/></g>
 <path d="M200 230 Q170 200 190 180 Q210 204 200 230 Z" fill="#45C96F"/><path d="M314 240 Q350 220 340 190 Q310 206 314 240 Z" fill="#45C96F"/>
-<g><circle cx="200" cy="172" r="40" fill="{R}"/><circle cx="200" cy="172" r="18" fill="#FFE27A"/></g>
-<g><circle cx="256" cy="140" r="44" fill="#F7A8C4"/><circle cx="256" cy="140" r="20" fill="#FFE27A"/></g>
-<g><circle cx="318" cy="180" r="38" fill="#A97CF0"/><circle cx="318" cy="180" r="16" fill="#FFE27A"/></g>
+<g><circle cx="200" cy="172" r="40" fill="{R}"/><circle cx="200" cy="172" r="18" fill="#E4FF99"/></g>
+<g><circle cx="256" cy="140" r="44" fill="#F7A8C4"/><circle cx="256" cy="140" r="20" fill="#E4FF99"/></g>
+<g><circle cx="318" cy="180" r="38" fill="#A97CF0"/><circle cx="318" cy="180" r="16" fill="#E4FF99"/></g>
 <path d="M186 290 L326 290 L290 430 L222 430 Z" fill="{R}"/><path d="M270 290 L326 290 L290 430 L272 430 Z" fill="{RD}"/>
 <path d="M226 320 Q256 350 286 320" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>''')
 o['autres-commerces'] = card("#F4F4F1", "#E8E7E2", f'''
