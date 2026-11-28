@@ -196,11 +196,11 @@ class _ProHomeTabState extends State<ProHomeTab> {
             Image.network(publicPhotoUrl(cover),
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stack) =>
-                    const ColoredBox(color: AppColors.dark))
+                    ColoredBox(color: AppColors.ink))
           else
             Container(
-              decoration: const BoxDecoration(
-                  color: AppColors.primary),
+              decoration: BoxDecoration(
+                  color: AppColors.ink),
               alignment: const Alignment(0, -0.35),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(commerce ? '🏪' : '🛠️',
@@ -228,7 +228,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
             end: 12,
             child: Pressable(
               child: Material(
-                color: Colors.white,
+                color: AppColors.card,
                 elevation: 3,
                 shape: const StadiumBorder(),
                 child: InkWell(
@@ -243,7 +243,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.photo_camera_rounded,
+                          : Icon(Icons.photo_camera_rounded,
                               size: 18, color: AppColors.primary),
                       const SizedBox(width: 6),
                       Text(cover == null ? tr('cover_add') : tr('cover_change'),
@@ -262,8 +262,8 @@ class _ProHomeTabState extends State<ProHomeTab> {
             child: Row(children: [
               Container(
                 padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(
-                    color: Colors.white, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                    color: AppColors.card, shape: BoxShape.circle),
                 child: CircleAvatar(
                   radius: 30,
                   backgroundColor: AppColors.soft,
@@ -271,7 +271,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                       ? null
                       : NetworkImage(publicPhotoUrl(photo)),
                   child: photo == null
-                      ? const Icon(Icons.person_rounded,
+                      ? Icon(Icons.person_rounded,
                           size: 32, color: AppColors.primary)
                       : null,
                 ),
@@ -294,7 +294,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 3),
                         decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.card,
                             borderRadius: BorderRadius.circular(20)),
                         child: Text(tr('status_$s'),
                             style: TextStyle(
@@ -342,7 +342,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                             style: TextStyle(
                                 fontSize: 30,
                                 fontWeight: FontWeight.w900,
-                                color: AppColors.text,
+                                color: hot ? AppColors.onAccent : AppColors.text,
                                 height: 1)),
                         const SizedBox(height: 4),
                       ],
@@ -350,7 +350,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                           style: TextStyle(
                               fontWeight: FontWeight.w700,
                               color:
-                                  hot ? AppColors.primary : AppColors.textSecondary,
+                                  hot ? AppColors.onAccent : AppColors.textSecondary,
                               fontSize: 13)),
                     ]),
               ),
@@ -510,7 +510,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
             if (s != 'approved')
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.card,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                     color: editable ? AppColors.primary : AppColors.border,
@@ -532,7 +532,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                     ]),
                     const SizedBox(height: 8),
                     Text(tr('status_msg_$s'),
-                        style: const TextStyle(color: AppColors.textSecondary)),
+                        style: TextStyle(color: AppColors.textSecondary)),
                     if (note.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Text(tr('review_note'),
@@ -542,7 +542,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                     if (editable && _left > 0) ...[
                       const SizedBox(height: 10),
                       Text('${tr('items_left')} $_left',
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: AppColors.primary,
                               fontWeight: FontWeight.w700)),
                     ],
@@ -667,7 +667,7 @@ class _CommercePoliciesScreenState extends State<CommercePoliciesScreen> {
                     padding: const EdgeInsets.all(20),
                     children: [
                       Text(tr('merchant_policies_hint'),
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: AppColors.textSecondary)),
                       const SizedBox(height: 16),
                       _policyField(_returns, tr('returns_policy')),
@@ -694,13 +694,13 @@ class NextStepBox extends StatelessWidget {
         decoration: BoxDecoration(
             color: AppColors.soft, borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
-          const Icon(Icons.touch_app_rounded, color: AppColors.primary),
+          Icon(Icons.touch_app_rounded, color: AppColors.primary),
           const SizedBox(width: 10),
           Expanded(
               child: Text(text,
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.primary, fontWeight: FontWeight.w800))),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
+          Icon(Icons.chevron_right_rounded, color: AppColors.primary),
         ]),
       );
 }
@@ -1073,7 +1073,7 @@ class _DossierScreenState extends State<DossierScreen> {
     final sel = _kind == kind;
     return Pressable(
       child: Material(
-        color: sel ? AppColors.soft : Colors.white,
+        color: sel ? AppColors.soft : AppColors.card,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -1112,7 +1112,7 @@ class _DossierScreenState extends State<DossierScreen> {
                 Text(emoji, style: const TextStyle(fontSize: 26)),
                 const Spacer(),
                 if (sel)
-                  const Icon(Icons.check_circle_rounded,
+                  Icon(Icons.check_circle_rounded,
                       color: AppColors.primary),
               ]),
               const SizedBox(height: 8),
@@ -1121,7 +1121,7 @@ class _DossierScreenState extends State<DossierScreen> {
                       fontWeight: FontWeight.w800, fontSize: 15)),
               const SizedBox(height: 2),
               Text(sub,
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.textSecondary, fontSize: 12)),
             ]),
           ),
@@ -1147,7 +1147,7 @@ class _DossierScreenState extends State<DossierScreen> {
     final note = (doc?['review_note'] as String?) ?? '';
     return Card(
       elevation: 0,
-      color: Colors.white,
+      color: AppColors.card,
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: const BorderSide(color: Color(0xFFE2E2E2))),
@@ -1167,7 +1167,7 @@ class _DossierScreenState extends State<DossierScreen> {
             Text(doc['file_name'] ?? '',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.textSecondary, fontSize: 12)),
             const SizedBox(height: 6),
             Align(
@@ -1330,7 +1330,7 @@ class _DossierScreenState extends State<DossierScreen> {
                 label: Text(tr('add_area'))),
           _section(tr('documents_section')),
           Text(tr('file_type'),
-              style: const TextStyle(
+              style: TextStyle(
                   color: AppColors.textSecondary, fontSize: 12)),
           const SizedBox(height: 8),
           for (final t in _types) ...[_docTile(t), const SizedBox(height: 8)],
@@ -1391,14 +1391,14 @@ class _ProSettingsSectionState extends State<ProSettingsSection> {
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
             child: Text(title,
-                style: const TextStyle(
+                style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
                     color: AppColors.textSecondary)),
           ),
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.card,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: AppColors.border),
             ),

@@ -81,7 +81,7 @@ class PromoCard extends StatelessWidget {
     return Pressable(
       scale: 0.98,
       child: Material(
-        color: Colors.white,
+        color: AppColors.card,
         elevation: 3,
         shadowColor: Colors.black26,
         borderRadius: BorderRadius.circular(20),
@@ -98,7 +98,7 @@ class PromoCard extends StatelessWidget {
                 width: double.infinity,
                 child: img == null
                     ? Container(
-                        decoration: const BoxDecoration(color: AppColors.primary),
+                        decoration: BoxDecoration(color: AppColors.primary),
                         alignment: Alignment.center,
                         child: const Text('🔥', style: TextStyle(fontSize: 46)),
                       )
@@ -111,7 +111,7 @@ class PromoCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(20)),
-                  child: Text('🔥 ${tr('promo_word')}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11.5)),
+                  child: Text('🔥 ${tr('promo_word')}', style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w900, fontSize: 11.5)),
                 ),
               ),
               PositionedDirectional(
@@ -119,7 +119,7 @@ class PromoCard extends StatelessWidget {
                 top: 10,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                  decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
                   child: Text('${tr('promo_until')} ${_date(promo['ends_at'])}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5)),
                 ),
               ),
@@ -131,7 +131,7 @@ class PromoCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, height: 1.2)),
                 if (!compact && ((promo['body'] as String?) ?? '').isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(promo['body'] as String, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textSecondary)),
+                  Text(promo['body'] as String, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textSecondary)),
                 ],
                 const SizedBox(height: 6),
                 Row(children: [
@@ -141,7 +141,7 @@ class PromoCard extends StatelessWidget {
                     child: Text((promo['business_name'] as String?) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                   ),
-                  if (dist != null) Text('${dist.toStringAsFixed(dist < 10 ? 1 : 0)} ${tr('km')}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+                  if (dist != null) Text('${dist.toStringAsFixed(dist < 10 ? 1 : 0)} ${tr('km')}', style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                 ]),
               ]),
             ),
@@ -247,7 +247,7 @@ class _PromosTabState extends State<PromosTab> {
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 28), children: [
         Text(tr('promos_houma'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
-        Text(_at == null ? tr('promos_sub_zone') : tr('promos_sub_near'), style: const TextStyle(color: AppColors.textSecondary)),
+        Text(_at == null ? tr('promos_sub_zone') : tr('promos_sub_near'), style: TextStyle(color: AppColors.textSecondary)),
         const SizedBox(height: 12),
         if (_at == null) ...[
           AppButton(label: tr('my_houma'), icon: Icons.my_location_rounded, secondary: true, onPressed: _locate),
@@ -263,7 +263,7 @@ class _PromosTabState extends State<PromosTab> {
             child: Column(children: [
               const Text('🏷️', style: TextStyle(fontSize: 52)),
               const SizedBox(height: 10),
-              Text(tr('promos_empty'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+              Text(tr('promos_empty'), textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
             ]),
           )
         else
@@ -378,7 +378,7 @@ class _MyPromosTabState extends State<MyPromosTab> {
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 28), children: [
         Text(tr('my_promos'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
-        Text(tr('my_promos_sub'), style: const TextStyle(color: AppColors.textSecondary)),
+        Text(tr('my_promos_sub'), style: TextStyle(color: AppColors.textSecondary)),
         const SizedBox(height: 14),
         AppButton(label: tr('promo_new'), icon: Icons.add_rounded, onPressed: () => _edit()),
         const SizedBox(height: 18),
@@ -392,14 +392,14 @@ class _MyPromosTabState extends State<MyPromosTab> {
             child: Column(children: [
               const Text('📣', style: TextStyle(fontSize: 52)),
               const SizedBox(height: 10),
-              Text(tr('my_promos_empty'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+              Text(tr('my_promos_empty'), textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
             ]),
           )
         else
           for (final p in items)
             Container(
               margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
+              decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
               clipBehavior: Clip.antiAlias,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (p['image_path'] != null)
@@ -407,7 +407,7 @@ class _MyPromosTabState extends State<MyPromosTab> {
                     height: 130,
                     width: double.infinity,
                     child: Image.network(publicPhotoUrl(p['image_path'] as String), fit: BoxFit.cover,
-                        errorBuilder: (context, error, stack) => const ColoredBox(color: AppColors.soft)),
+                        errorBuilder: (context, error, stack) => ColoredBox(color: AppColors.soft)),
                   ),
                 Padding(
                   padding: const EdgeInsets.all(14),
@@ -417,7 +417,7 @@ class _MyPromosTabState extends State<MyPromosTab> {
                       StatusBadge(label: tr('promo_st_${p['status']}'), color: _statusColor(p['status'] as String)),
                     ]),
                     const SizedBox(height: 4),
-                    Text('${tr('promo_until')} ${_date(p['ends_at'])}', style: const TextStyle(color: AppColors.textSecondary)),
+                    Text('${tr('promo_until')} ${_date(p['ends_at'])}', style: TextStyle(color: AppColors.textSecondary)),
                     if (((p['review_note'] as String?) ?? '').isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text('${tr('review_note')} ${p['review_note']}', style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w600)),
@@ -527,7 +527,7 @@ class _PromoEditScreenState extends State<PromoEditScreen> {
                     clipBehavior: Clip.antiAlias,
                     child: _image == null
                         ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            const Icon(Icons.add_photo_alternate_rounded, size: 44, color: AppColors.primary),
+                            Icon(Icons.add_photo_alternate_rounded, size: 44, color: AppColors.primary),
                             const SizedBox(height: 8),
                             Text(tr('promo_photo'), style: const TextStyle(fontWeight: FontWeight.w700)),
                           ])
@@ -538,7 +538,7 @@ class _PromoEditScreenState extends State<PromoEditScreen> {
                               bottom: 10,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                                decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
                                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                                   const Icon(Icons.photo_camera_rounded, size: 16),
                                   const SizedBox(width: 6),
@@ -567,7 +567,7 @@ class _PromoEditScreenState extends State<PromoEditScreen> {
               const SizedBox(height: 8),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.event_rounded, color: AppColors.primary),
+                leading: Icon(Icons.event_rounded, color: AppColors.primary),
                 title: Text(tr('promo_ends')),
                 subtitle: Text('${_ends.day.toString().padLeft(2, '0')}/${_ends.month.toString().padLeft(2, '0')}/${_ends.year}'),
                 trailing: const Icon(Icons.chevron_right_rounded),

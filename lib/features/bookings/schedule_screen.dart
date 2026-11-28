@@ -102,7 +102,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         child: ListView(padding: const EdgeInsets.all(20), children: [
           Text(widget.proName, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
           const SizedBox(height: 4),
-          Text(tr('estimated_duration'), style: const TextStyle(color: AppColors.textSecondary)),
+          Text(tr('estimated_duration'), style: TextStyle(color: AppColors.textSecondary)),
           sectionTitle(context, tr('pick_date')),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final k in _days) ChoiceChip(label: Text(_dayLabel(k)), selected: _day == k, onSelected: (_) => setState(() { _day = k; _slot = null; })),

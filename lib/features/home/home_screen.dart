@@ -1,6 +1,7 @@
 import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationStatus;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 import '../../core/brand.dart';
 import '../../core/config.dart';
@@ -251,6 +252,8 @@ class _HomeTab extends StatelessWidget {
           children: [
             // 1) Bonjour + quartier, puis la recherche (avec la carte à côté)
             FadeSlideIn(child: _HomeHero(firstName: first)),
+            // Première visite : « Comment ça marche » en 3 étapes (se ferme)
+            const _HowItWorks(),
             // 2) En cours : n'apparaît que s'il y a quelque chose à suivre
             _ClientTracker(onOpen: (section) {
               tapFeedback();
@@ -270,6 +273,74 @@ class _HomeTab extends StatelessWidget {
             const _NearbySection(),
             const SizedBox(height: 8),
           ]),
+    );
+  }
+}
+
+/// « Comment ça marche » : 3 étapes simples, affiché jusqu'à ce que le client le ferme.
+class _HowItWorks extends StatefulWidget {
+  const _HowItWorks();
+  @override
+  State<_HowItWorks> createState() => _HowItWorksState();
+}
+
+class _HowItWorksState extends State<_HowItWorks> {
+  bool _show = false;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      if (mounted && p.getBool('houmti_how_done') != true) setState(() => _show = true);
+    }).catchError((_) {});
+  }
+
+  Future<void> _close() async {
+    setState(() => _show = false);
+    try {
+      (await SharedPreferences.getInstance()).setBool('houmti_how_done', true);
+    } catch (_) {}
+  }
+
+  Widget _step(String n, IconData icon, String title, String sub) => Expanded(
+        child: Column(children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(14)),
+            child: Icon(icon, color: AppColors.primary),
+          ),
+          const SizedBox(height: 6),
+          Text('$n. $title',
+              textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+          Text(sub,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5, height: 1.2)),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_show) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.fromLTRB(14, 10, 8, 14),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(children: [
+        Row(children: [
+          Expanded(child: Text(tr('how_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+          IconButton(onPressed: _close, icon: const Icon(Icons.close_rounded), tooltip: tr('close')),
+        ]),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _step('1', Icons.search_rounded, tr('how_1'), tr('how_1_sub')),
+          _step('2', Icons.shopping_bag_outlined, tr('how_2'), tr('how_2_sub')),
+          _step('3', Icons.check_circle_outline_rounded, tr('how_3'), tr('how_3_sub')),
+        ]),
+      ]),
     );
   }
 }
@@ -304,7 +375,7 @@ class _CategoriesBlockState extends State<_CategoriesBlock> {
             child: Text(label,
                 style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: on ? AppColors.accent : AppColors.textSecondary)),
+                    color: on ? AppColors.onPrimary : AppColors.textSecondary)),
           ),
         ),
       );
@@ -325,13 +396,13 @@ class _CategoriesBlockState extends State<_CategoriesBlock> {
           return Padding(
             padding: const EdgeInsets.only(top: 22),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _SectionTitle(title: tr('categories'), onSeeAll: widget.onSeeAll),
+              _SectionTitle(title: tr('categories'), subtitle: tr('categories_sub'), onSeeAll: widget.onSeeAll),
               const SizedBox(height: 10),
               if (shops.isNotEmpty && services.isNotEmpty) ...[
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.card,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: AppColors.border),
                   ),
@@ -352,10 +423,11 @@ class _CategoriesBlockState extends State<_CategoriesBlock> {
 /// Titre de section de l'accueil (même style partout).
 class _SectionTitle extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final VoidCallback? onSeeAll;
-  const _SectionTitle({required this.title, this.onSeeAll});
+  const _SectionTitle({required this.title, this.subtitle, this.onSeeAll});
   @override
-  Widget build(BuildContext context) => HomeSectionHeader(title: title, onSeeAll: onSeeAll);
+  Widget build(BuildContext context) => HomeSectionHeader(title: title, subtitle: subtitle, onSeeAll: onSeeAll);
 }
 
 /// « Mon suivi » : commandes en cours, réservations à venir, devis reçus. Un appui ouvre « Mes demandes ».
@@ -431,10 +503,10 @@ class _ClientTrackerState extends State<_ClientTracker> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 18, color: AppColors.primary),
+                Icon(icon, size: 18, color: AppColors.onAccent),
                 const SizedBox(width: 6),
                 Text('$n $label',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.primary)),
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.onAccent)),
               ]),
             ),
           ),
@@ -480,7 +552,7 @@ class _CategoryGrid extends StatelessWidget {
               width: tile,
               child: Pressable(
                 child: Material(
-                  color: Colors.white,
+                  color: AppColors.card,
                   borderRadius: BorderRadius.circular(18),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(18),
@@ -557,6 +629,7 @@ class _NearbySectionState extends State<_NearbySection> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _SectionTitle(
                 title: tr('recommended_for_you'),
+                subtitle: tr('recommended_sub'),
                 onSeeAll: () => Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -565,7 +638,7 @@ class _NearbySectionState extends State<_NearbySection> {
                             title: tr('recommended_for_you')))),
               ),
               const SizedBox(height: 10),
-              for (final p in items.take(5))
+              for (final p in items.take(4))
                 Padding(padding: const EdgeInsets.only(bottom: 10), child: _RecoTile(pro: p)),
             ]),
           );
@@ -595,7 +668,7 @@ class _HomeHero extends StatelessWidget {
           alignment: Alignment.center,
           decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle),
           child: Text(initial,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.primary)),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.onAccent)),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -614,7 +687,7 @@ class _HomeHero extends StatelessWidget {
           child: Pressable(
             scale: 0.98,
             child: Material(
-              color: Colors.white,
+              color: AppColors.card,
               borderRadius: BorderRadius.circular(16),
               child: InkWell(
                 borderRadius: BorderRadius.circular(16),
@@ -626,13 +699,13 @@ class _HomeHero extends StatelessWidget {
                     border: Border.all(color: AppColors.border),
                   ),
                   child: Row(children: [
-                    const Icon(Icons.search_rounded, size: 24, color: AppColors.primary),
+                    Icon(Icons.search_rounded, size: 24, color: AppColors.primary),
                     const SizedBox(width: 10),
                     Expanded(
                         child: Text(tr('search_hint_smart'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 15))),
+                            style: TextStyle(color: AppColors.textSecondary, fontSize: 15))),
                   ]),
                 ),
               ),
@@ -641,7 +714,7 @@ class _HomeHero extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Material(
-          color: AppColors.primary,
+          color: AppColors.accent,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -656,7 +729,7 @@ class _HomeHero extends StatelessWidget {
             child: const SizedBox(
               width: 54,
               height: 54,
-              child: Icon(Icons.map_rounded, color: AppColors.accent),
+              child: Icon(Icons.map_rounded, color: AppColors.onAccent),
             ),
           ),
         ),
@@ -685,7 +758,7 @@ class _RecoTile extends StatelessWidget {
     return Pressable(
       scale: 0.98,
       child: Material(
-        color: Colors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
@@ -726,14 +799,14 @@ class _RecoTile extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(20)),
                         child: Text(tr('promo_word'),
-                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.onAccent)),
                       ),
                   ]),
                   if (mainCat != null)
                     Text(nameOf(mainCat),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+                        style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                   const SizedBox(height: 4),
                   Row(children: [
                     if (commerce) ...[OpenBadge(open: pro['open_now'] == true), const SizedBox(width: 8)],
@@ -744,7 +817,7 @@ class _RecoTile extends StatelessWidget {
                     const Spacer(),
                     if (pro['distance_km'] != null)
                       Text('${pro['distance_km']} ${tr('km')}',
-                          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
                   ]),
                 ]),
               ),
@@ -811,7 +884,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
           child: Text(tr('settings_account'),
-              style: const TextStyle(
+              style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 15,
                   color: AppColors.textSecondary)),
@@ -837,7 +910,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading:
-              const Icon(Icons.location_on_outlined, color: AppColors.primary),
+              Icon(Icons.location_on_outlined, color: AppColors.primary),
           title: Text(tr('my_addresses')),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.push(context,
@@ -847,7 +920,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         if (widget.profile['role'] != 'professional')
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.groups_outlined, color: AppColors.primary),
+            leading: Icon(Icons.groups_outlined, color: AppColors.primary),
             title: Text(tr('community')),
             subtitle: Text(tr('community_hint')),
             trailing: const Icon(Icons.chevron_right),
@@ -857,7 +930,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         if (widget.profile['role'] != 'professional')
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.account_balance_wallet_outlined,
+            leading: Icon(Icons.account_balance_wallet_outlined,
                 color: AppColors.primary),
             title: Text(tr('my_wallet')),
             subtitle: Text(tr('my_wallet_sub')),
@@ -877,6 +950,20 @@ class _ProfileTabState extends State<_ProfileTab> {
           ],
           selected: {L10n.i.locale.languageCode},
           onSelectionChanged: (s) => L10n.i.set(s.first),
+        ),
+        const SizedBox(height: 16),
+        // Apparence : noir ou blanc (enregistré sur le téléphone)
+        Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(tr('appearance'))),
+        const SizedBox(height: 8),
+        SegmentedButton<bool>(
+          segments: [
+            ButtonSegment(value: true, icon: const Icon(Icons.dark_mode_rounded), label: Text(tr('theme_dark'))),
+            ButtonSegment(value: false, icon: const Icon(Icons.light_mode_rounded), label: Text(tr('theme_light'))),
+          ],
+          selected: {AppTheme.dark},
+          onSelectionChanged: (s) => AppTheme.setDark(s.first),
         ),
         const SizedBox(height: 20),
         AppButton(label: tr('save'), loading: _loading, onPressed: _save),
@@ -899,7 +986,7 @@ class _ProfileTabState extends State<_ProfileTab> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded,
+        icon: Icon(Icons.warning_amber_rounded,
             color: AppColors.primary, size: 44),
         title: Text(tr('delete_account')),
         content: Text(tr('delete_account_text')),
@@ -965,13 +1052,13 @@ class _ProfileHeader extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          color: AppColors.primary,
+          color: AppColors.ink,
         ),
         child: Row(children: [
           Container(
             padding: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(
-                color: Colors.white, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+                color: AppColors.card, shape: BoxShape.circle),
             child: FutureBuilder<String?>(
               // Le professionnel voit sa photo ; le client voit ses initiales
               future: isPro
@@ -992,7 +1079,7 @@ class _ProfileHeader extends StatelessWidget {
                       : NetworkImage(publicPhotoUrl(photo)),
                   child: photo == null
                       ? Text(initials,
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: AppColors.primary,
                               fontWeight: FontWeight.w900,
                               fontSize: 20))
@@ -1073,7 +1160,7 @@ class _NotifTileState extends State<_NotifTile> {
     if (!_checked || _ok || (!kIsWeb && _status == null) || !PushService.i.enabled) return const SizedBox.shrink();
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.notifications_active_outlined, color: AppColors.accentDark),
+      leading: Icon(Icons.notifications_active_outlined, color: AppColors.accentDark),
       title: Text(tr('notif_enable'), style: const TextStyle(fontWeight: FontWeight.w800)),
       subtitle: Text(_status == null ? tr('notif_ios_install') : tr('notif_enable_sub')),
       trailing: _busy

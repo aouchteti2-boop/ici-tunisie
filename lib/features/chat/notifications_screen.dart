@@ -244,7 +244,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   subtitle: Text(
                                       fmtDateTime(n['created_at'] as String?)),
                                   trailing: unread
-                                      ? const Icon(Icons.circle,
+                                      ? Icon(Icons.circle,
                                           size: 10, color: AppColors.primary)
                                       : null,
                                   onTap: () => _open(n),

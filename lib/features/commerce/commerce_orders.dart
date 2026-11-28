@@ -542,7 +542,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                         '${tr('loyalty_tier')}: ${tr('loyalty_${_loyaltyProfile['tier']}')}'),
                   ),
                   Chip(
-                    avatar: const Icon(Icons.card_giftcard_outlined,
+                    avatar: Icon(Icons.card_giftcard_outlined,
                         color: AppColors.primary),
                     label: Text(
                         '${tr('loyalty_referral')}: ${_loyaltyProfile['referral_code']}'),
@@ -555,7 +555,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                 ],
               ),
               Text(tr('loyalty_referral_hint'),
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.textSecondary, fontSize: 12)),
             ],
             if (_points > 0) ...[
@@ -597,7 +597,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
             Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 12),
                 child: Text(tr('loyalty_earn_hint'),
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.textSecondary, fontSize: 13))),
             const SizedBox(height: 12),
             Text(tr('cart_title'),
@@ -727,7 +727,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
               if ((_store['minimum_order'] as num? ?? 0) > 0)
                 Text(
                     '${tr('delivery_minimum')}: ${_orderMoney(_store['minimum_order'] as num)}',
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: AppColors.textSecondary)),
             ],
             const SizedBox(height: 12),
             Row(children: [
@@ -766,7 +766,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
             _TotalRow(label: tr('invoice_total'), value: _total, bold: true),
             const SizedBox(height: 12),
             Text(tr('pay_on_pickup'),
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: AppColors.textSecondary)),
             const SizedBox(height: 12),
             AppButton(
                 label: tr('place_order'),
@@ -814,7 +814,7 @@ class _CartProductRow extends StatelessWidget {
               Expanded(
                   child: Text(
                       '${option['name'] == null ? '' : '${option['name']} · '}${_orderMoney(option['price'] as num)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                           color: AppColors.textSecondary, fontSize: 13))),
               IconButton(
                   onPressed: (quantities[option['id'] as String] ?? 0) > 0
@@ -884,7 +884,7 @@ class _ChoiceCard extends StatelessWidget {
         child: Opacity(
           opacity: enabled ? 1 : 0.45,
           child: Material(
-            color: selected ? AppColors.soft : Colors.white,
+            color: selected ? AppColors.soft : AppColors.card,
             borderRadius: BorderRadius.circular(16),
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
@@ -915,7 +915,7 @@ class _ChoiceCard extends StatelessWidget {
                   Text(subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                 ]),
               ),
             ),
@@ -990,7 +990,7 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
                               ? tr('no_merchant_orders')
                               : tr('no_customer_orders'),
                           style:
-                              const TextStyle(color: AppColors.textSecondary)))
+                              TextStyle(color: AppColors.textSecondary)))
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView.separated(
@@ -1115,7 +1115,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
               decoration: InputDecoration(labelText: tr('support_description')),
             ),
             Text(tr('support_offline_notice'),
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: AppColors.textSecondary)),
           ]),
         ),
         actions: [
@@ -1266,10 +1266,10 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
         ]),
         const SizedBox(height: 4),
         Text('${tr('payment_method')} : ${tr('pm_$method')}',
-            style: const TextStyle(color: AppColors.textSecondary)),
+            style: TextStyle(color: AppColors.textSecondary)),
         if (paid && _order['paid_at'] != null)
           Text('${tr('payment_paid_on')} ${_orderDate(_order['paid_at'])}',
-              style: const TextStyle(color: AppColors.textSecondary)),
+              style: TextStyle(color: AppColors.textSecondary)),
         if (!paid && !closed && !refunded && widget.merchant &&
             status != 'pending') ...[
           const SizedBox(height: 10),
@@ -1290,7 +1290,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
           ),
           const SizedBox(height: 4),
           Text(_onlineOn && status == 'pending' ? tr('pay_online_after_accept') : tr('pay_cash_hint'),
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
         ],
         if (invoiceId != null) ...[
           const SizedBox(height: 8),
@@ -1706,7 +1706,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
           if (status == 'completed' && !widget.merchant) ...[
             const SizedBox(height: 20),
             Text(tr('verified_review_hint'),
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: AppColors.textSecondary)),
             if (_order['has_shop_review'] != true)
               OutlinedButton.icon(
                   onPressed: _busy
@@ -1819,7 +1819,7 @@ class _CommerceReviewsScreenState extends State<CommerceReviewsScreen> {
                                         if (review['product_name'] != null)
                                           Text(
                                               '${tr('rate_product')}: ${review['product_name']}',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                   color:
                                                       AppColors.textSecondary)),
                                         if (((review['comment'] as String?) ??
@@ -1836,7 +1836,7 @@ class _CommerceReviewsScreenState extends State<CommerceReviewsScreen> {
                                             child: Text(
                                                 _orderDate(
                                                     review['created_at']),
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                     color:
                                                         AppColors.textSecondary,
                                                     fontSize: 12))),
@@ -1959,7 +1959,7 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
                                       message['body'] as String? ?? '',
                                       style: TextStyle(
                                         color: message['sender_id'] == uid
-                                            ? Colors.white
+                                            ? AppColors.onPrimary
                                             : AppColors.text,
                                       ),
                                     ),
@@ -2533,15 +2533,15 @@ class _CommerceDeliverySettingsScreenState
                 tooltip: tr('coupon_add')),
           ]),
           Text(tr('existing_promos_hint'),
-              style: const TextStyle(color: AppColors.textSecondary)),
+              style: TextStyle(color: AppColors.textSecondary)),
           const SizedBox(height: 8),
           if (_coupons.isEmpty)
             Text(tr('coupon_none'),
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: AppColors.textSecondary)),
           for (final coupon in _coupons)
             Card(
               child: ListTile(
-                leading: const Icon(Icons.local_offer_outlined,
+                leading: Icon(Icons.local_offer_outlined,
                     color: AppColors.primary),
                 title: Text(coupon['code'] as String),
                 subtitle: Text(

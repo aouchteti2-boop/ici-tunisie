@@ -11,8 +11,7 @@ import 'features/home/home_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await L10n.i.load();
-  await LocationController.i.load();
+  await Future.wait([L10n.i.load(), LocationController.i.load(), AppTheme.load()]);
   if (Config.supabaseUrl.isEmpty || Config.supabaseAnonKey.isEmpty) {
     runApp(const MaterialApp(
       home: Scaffold(
@@ -37,8 +36,10 @@ class IciApp extends StatelessWidget {
   const IciApp({super.key});
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: L10n.i,
+        animation: Listenable.merge([L10n.i, AppTheme.mode]),
         builder: (_, __) => MaterialApp(
+          // Changer d'apparence (noir / blanc) reconstruit toute l'application avec les nouvelles couleurs
+          key: ValueKey(AppTheme.dark),
           title: 'Houmti',
           navigatorKey: appNavigatorKey,
           debugShowCheckedModeBanner: false,
@@ -76,12 +77,12 @@ class ResponsiveFrame extends StatelessWidget {
     }
     // Grand écran : colonne centrée, fond neutre de chaque côté
     return ColoredBox(
-      color: const Color(0xFFE9E7E1),
+      color: AppTheme.dark ? const Color(0xFF000000) : const Color(0xFFE9E7E1),
       child: Center(
         child: Container(
           width: maxWidth,
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: AppColors.card,
             boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 24)],
           ),
           child: ClipRect(
@@ -111,14 +112,14 @@ class _GateState extends State<Gate> {
   void initState() {
     super.initState();
     // Laisse le temps au logo de faire son animation à l'ouverture de l'application
-    Future.delayed(const Duration(milliseconds: 1700), () {
+    Future.delayed(const Duration(milliseconds: 700), () {
       if (mounted) setState(() => _introDone = true);
     });
   }
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-        duration: const Duration(milliseconds: 450),
+        duration: const Duration(milliseconds: 300),
         child: !_introDone
             ? const SplashScreen(key: ValueKey('splash'))
             : AnimatedBuilder(

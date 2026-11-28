@@ -222,15 +222,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${_planName(pending['plan_code'] as String?)} · ${fmtNum(pending['price'] as num)} ${tr('tnd')}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 10),
-                Text(tr('sub_reference'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                SelectableText(pending['number'] as String, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                Text(tr('sub_reference'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                SelectableText(pending['number'] as String, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.primary)),
                 if (_instructions.isNotEmpty) ...[const SizedBox(height: 10), Text(_instructions)],
                 const SizedBox(height: 12),
                 if (_onlineOn) ...[
                   AppButton(label: tr('pay_online_now'), icon: Icons.credit_card_rounded, loading: _busy, onPressed: () => OnlinePay.start(context, kind: 'subscription', id: pending!['id'] as String)),
                   const SizedBox(height: 10),
                 ] else ...[
-                  Text(tr('online_soon'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                  Text(tr('online_soon'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                   const SizedBox(height: 12),
                 ],
                 AppButton(label: tr('sub_cancel_request'), secondary: true, loading: _busy, onPressed: () => _cancelPending(pending!['id'] as String)),
@@ -248,7 +248,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${nameOf(p)} · ${p['months']} ${tr('sub_months')}', style: const TextStyle(fontWeight: FontWeight.w700)),
                       Text('${fmtNum(p['price'] as num)} ${tr('tnd')}', style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w800, fontSize: 18)),
-                      Text('≈ ${fmtNum(((p['price'] as num) / (p['months'] as num) * 1000).round() / 1000)} ${tr('sub_per_month')}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                      Text('≈ ${fmtNum(((p['price'] as num) / (p['months'] as num) * 1000).round() / 1000)} ${tr('sub_per_month')}', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                     ]),
                   ),
                   FilledButton(onPressed: _busy ? null : () => _subscribe(p), child: Text(tr('sub_subscribe'))),
@@ -268,7 +268,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     if (_invoices[s['id']] != null)
                       IconButton(
                         tooltip: tr('receipt'),
-                        icon: const Icon(Icons.receipt_long_outlined, color: AppColors.primary),
+                        icon: Icon(Icons.receipt_long_outlined, color: AppColors.primary),
                         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReceiptScreen(invoice: _invoices[s['id']]!))),
                       ),
                     StatusBadge(label: tr('sub_status_${_displayStatus(s)}'), color: _subColor(_displayStatus(s))),
@@ -295,7 +295,7 @@ class ReceiptScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: cardBox(),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr('brand'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.dark)),
+                Text(tr('brand'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.dark)),
                 const SizedBox(height: 12),
                 kv(tr('receipt'), invoice['number'] as String),
                 kv('Date', fmtDate(invoice['issued_at'] as String?)),
@@ -305,7 +305,7 @@ class ReceiptScreen extends StatelessWidget {
               ]),
             ),
             const SizedBox(height: 12),
-            Text(tr('receipt_note'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            Text(tr('receipt_note'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
           ]),
         ),
       );

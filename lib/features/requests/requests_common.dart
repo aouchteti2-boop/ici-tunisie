@@ -142,7 +142,7 @@ class SignedImage extends StatelessWidget {
 Widget kv(String k, String v) => Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(k, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+        Text(k, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
         Text(v),
       ]),
     );
@@ -152,7 +152,7 @@ Widget sectionTitle(BuildContext context, String t) => Padding(
       child: Text(t, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
     );
 
-BoxDecoration cardBox() => BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E2E2)));
+BoxDecoration cardBox() => BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E2E2)));
 
 /// Pastille de statut traduite : prefix = rs (demande), as (destinataire), os (devis).
 Widget statusChip(String prefix, String status) => StatusBadge(label: tr('${prefix}_$status'), color: statusColor(status));

@@ -73,7 +73,7 @@ class TermsOfUseScreen extends StatelessWidget {
                   color: AppColors.warning, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text('${tr('terms_version')}: $termsVersion',
-              style: const TextStyle(color: AppColors.textSecondary)),
+              style: TextStyle(color: AppColors.textSecondary)),
           const SizedBox(height: 16),
           for (final section in sections)
             Padding(

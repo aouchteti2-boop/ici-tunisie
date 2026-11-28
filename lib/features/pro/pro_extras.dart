@@ -352,7 +352,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
               radius: 52,
               backgroundColor: AppColors.primary.withValues(alpha: 0.1),
               backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
-              child: photo == null ? const Icon(Icons.person, size: 48, color: AppColors.primary) : null,
+              child: photo == null ? Icon(Icons.person, size: 48, color: AppColors.primary) : null,
             ),
           ),
           const SizedBox(height: 8),
@@ -365,7 +365,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           const SizedBox(height: 16),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.location_on_outlined, color: AppColors.primary),
+            leading: Icon(Icons.location_on_outlined, color: AppColors.primary),
             title: Text(tr('set_position')),
             subtitle: Text(pro['latitude'] == null ? tr('position_none') : tr('position_set')),
             trailing: const Icon(Icons.chevron_right),
@@ -375,7 +375,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             },
           ),
           const SizedBox(height: 8),
-          Text(tr('sensitive_note'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+          Text(tr('sensitive_note'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
         ]),
       ),
     );

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'theme.dart';
 
 /// Le logo Houmti : le H noir et vert citron avec un toit, sans fond.
-/// [color] : blanc = version pour fond noir, noir (primary) = version toute noire pour fond vert citron,
+/// [color] : blanc = version pour fond noir, AppColors.onAccent = version toute noire pour fond vert citron,
 /// sinon les couleurs d'origine. [badge] est gardé pour compatibilité (plus de carré blanc).
 class IciMark extends StatelessWidget {
   final double size;
@@ -13,7 +13,7 @@ class IciMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final asset = color == Colors.white
         ? 'assets/brand/logo_white.png'
-        : color == AppColors.primary
+        : color == AppColors.onAccent
             ? 'assets/brand/logo_black.png'
             : 'assets/brand/logo.png';
     return SizedBox(

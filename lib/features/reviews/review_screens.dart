@@ -126,11 +126,11 @@ class _ProReviewsScreenState extends State<ProReviewsScreen> {
         child: ListView(padding: const EdgeInsets.all(16), children: [
           if (items.isNotEmpty)
             Row(children: [
-              Text(avg.toStringAsFixed(1), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: AppColors.dark)),
+              Text(avg.toStringAsFixed(1), style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: AppColors.dark)),
               const SizedBox(width: 10),
               Stars(value: avg, size: 22),
               const SizedBox(width: 8),
-              Text('(${items.length})', style: const TextStyle(color: AppColors.textSecondary)),
+              Text('(${items.length})', style: TextStyle(color: AppColors.textSecondary)),
             ]),
           if (items.isEmpty) SizedBox(height: 320, child: EmptyState(icon: Icons.star_border, message: tr('no_reviews'))),
           for (final r in items)
@@ -142,7 +142,7 @@ class _ProReviewsScreenState extends State<ProReviewsScreen> {
                 Row(children: [
                   Stars(value: (r['rating'] as num).toDouble()),
                   const Spacer(),
-                  Text(fmtDate(r['created_at'] as String?), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                  Text(fmtDate(r['created_at'] as String?), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                 ]),
                 if (((r['comment'] as String?) ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(r['comment'] as String)),
                 if (((r['reply'] as String?) ?? '').isNotEmpty) ...[

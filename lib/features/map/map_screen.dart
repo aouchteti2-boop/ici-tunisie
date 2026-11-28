@@ -293,7 +293,7 @@ class _ExploreViewState extends State<ExploreView> {
         padding: const EdgeInsetsDirectional.only(end: 8),
         child: Pressable(
           child: Material(
-            color: selected ? AppColors.primary : Colors.white,
+            color: selected ? AppColors.primary : AppColors.card,
             elevation: 4,
             shadowColor: Colors.black26,
             borderRadius: BorderRadius.circular(30),
@@ -305,7 +305,7 @@ class _ExploreViewState extends State<ExploreView> {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   leading,
                   const SizedBox(width: 8),
-                  Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? Colors.white : AppColors.text)),
+                  Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? AppColors.onPrimary : AppColors.text)),
                 ]),
               ),
             ),
@@ -325,7 +325,7 @@ class _ExploreViewState extends State<ExploreView> {
     } else {
       final cat = _cats.where((c) => c['id'] == cid).toList();
       children.add(_chip(
-        leading: const CircleAvatar(radius: 15, backgroundColor: AppColors.surface, child: Icon(Icons.close_rounded, size: 18, color: AppColors.text)),
+        leading: CircleAvatar(radius: 15, backgroundColor: AppColors.surface, child: Icon(Icons.close_rounded, size: 18, color: AppColors.text)),
         label: tr('all_services'),
         selected: false,
         onTap: () => _pickCategory(null),
@@ -350,7 +350,7 @@ class _ExploreViewState extends State<ExploreView> {
 
   Widget _roundButton({required IconData icon, required String tooltip, required VoidCallback onTap, bool hot = false, String? label}) => Pressable(
         child: Material(
-          color: hot ? AppColors.primary : Colors.white,
+          color: hot ? AppColors.primary : AppColors.card,
           elevation: 5,
           shadowColor: Colors.black38,
           shape: label == null ? const CircleBorder() : const StadiumBorder(),
@@ -362,10 +362,10 @@ class _ExploreViewState extends State<ExploreView> {
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: label == null ? 12 : 16, vertical: 12),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, size: 22, color: hot ? Colors.white : AppColors.primary),
+                  Icon(icon, size: 22, color: hot ? AppColors.onPrimary : AppColors.primary),
                   if (label != null) ...[
                     const SizedBox(width: 8),
-                    Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: hot ? Colors.white : AppColors.text)),
+                    Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: hot ? AppColors.onPrimary : AppColors.text)),
                   ],
                 ]),
               ),
@@ -481,7 +481,7 @@ class _BizPin extends StatelessWidget {
       height: selected ? 52 : 42,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: commerce ? AppColors.primary : Colors.white,
+        color: commerce ? AppColors.primary : AppColors.card,
         border: Border.all(color: commerce ? Colors.white : AppColors.primary, width: 3),
         boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
       ),
@@ -546,7 +546,7 @@ class _ClusterPin extends StatelessWidget {
           boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
         ),
         alignment: Alignment.center,
-        child: Text('$count', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+        child: Text('$count', style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w900, fontSize: 18)),
       );
 }
 
@@ -592,7 +592,7 @@ class _MiniCard extends StatelessWidget {
       child: Pressable(
         scale: 0.98,
         child: Material(
-          color: Colors.white,
+          color: AppColors.card,
           elevation: selected ? 8 : 3,
           shadowColor: Colors.black38,
           borderRadius: BorderRadius.circular(20),
@@ -619,7 +619,7 @@ class _MiniCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(color: commerce ? AppColors.primary : AppColors.surface, borderRadius: BorderRadius.circular(20)),
                         child: Text(commerce ? tr('kind_commerce') : tr('kind_pro'),
-                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: commerce ? Colors.white : AppColors.text)),
+                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: commerce ? AppColors.onPrimary : AppColors.text)),
                       ),
                       if (promos > 0) ...[
                         const SizedBox(width: 6),
@@ -638,7 +638,7 @@ class _MiniCard extends StatelessWidget {
                       [if (mainCat != null) nameOf(mainCat), if (dist != null) '${dist.toStringAsFixed(dist < 10 ? 1 : 0)} ${tr('km')}'].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                     ),
                     const SizedBox(height: 6),
                     Row(children: [
@@ -650,7 +650,7 @@ class _MiniCard extends StatelessWidget {
                         Text('${pro['rating_avg']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
                       ],
                       const Spacer(),
-                      const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textSecondary),
+                      Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textSecondary),
                     ]),
                   ]),
                 ),
@@ -674,7 +674,7 @@ class _InfoCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Material(
-          color: Colors.white,
+          color: AppColors.card,
           elevation: 4,
           shadowColor: Colors.black26,
           borderRadius: BorderRadius.circular(20),

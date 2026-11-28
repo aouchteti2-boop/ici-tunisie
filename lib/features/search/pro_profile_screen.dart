@@ -287,8 +287,8 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                   bottom: 0,
                   child: Container(
                     padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                        color: Colors.white,
+                    decoration: BoxDecoration(
+                        color: AppColors.card,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(color: Color(0x22000000), blurRadius: 12)
@@ -300,7 +300,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                           ? null
                           : NetworkImage(publicPhotoUrl(photo)),
                       child: photo == null
-                          ? const Icon(Icons.person,
+                          ? Icon(Icons.person,
                               size: 44, color: AppColors.primary)
                           : null,
                     ),
@@ -330,19 +330,19 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
           ]),
           if (_cats.isNotEmpty)
             Text(_cats.map(nameOf).join(' · '),
-                style: const TextStyle(
+                style: TextStyle(
                     color: AppColors.textSecondary, fontSize: 15)),
           if (_place.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Row(children: [
-                const Icon(Icons.place_outlined,
+                Icon(Icons.place_outlined,
                     size: 16, color: AppColors.textSecondary),
                 const SizedBox(width: 4),
                 Expanded(
                     child: Text(_place,
                         style:
-                            const TextStyle(color: AppColors.textSecondary))),
+                            TextStyle(color: AppColors.textSecondary))),
               ]),
             ),
           if (((pro['rating_count'] as num?) ?? 0) > 0)
@@ -356,7 +356,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                         fontWeight: FontWeight.w800, fontSize: 16)),
                 const SizedBox(width: 4),
                 Text('(${pro['rating_count']} ${tr('reviews_word')})',
-                    style: const TextStyle(color: AppColors.textSecondary)),
+                    style: TextStyle(color: AppColors.textSecondary)),
               ]),
             ),
           if (_cats.isNotEmpty) ...[
@@ -385,11 +385,11 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
           _section(tr('services')),
           if (_services.isEmpty)
             Text(tr('no_services_public'),
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: AppColors.textSecondary)),
           for (final s in _services)
             Card(
               elevation: 0,
-              color: Colors.white,
+              color: AppColors.card,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                   side: const BorderSide(color: Color(0xFFE2E2E2))),
@@ -419,13 +419,13 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                         const SizedBox(height: 4),
                         Text(
                             '${tr('travel_fee_short')} ${fmtNum(s['travel_fee'] as num)} ${tr('tnd')}',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: AppColors.textSecondary, fontSize: 12))
                       ],
                       if (((s['conditions'] as String?) ?? '').isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(s['conditions'] as String,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: AppColors.textSecondary, fontSize: 12))
                       ],
                     ]),
@@ -519,13 +519,13 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
           _section(tr('reviews')),
           if (_reviews.isEmpty)
             Text(tr('no_reviews'),
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: AppColors.textSecondary)),
           for (final r in _reviews)
             Container(
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.card,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: const Color(0xFFE2E2E2))),
               child: Column(
@@ -535,7 +535,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                       Stars(value: (r['rating'] as num).toDouble(), size: 15),
                       const Spacer(),
                       Text((r['created_at'] as String).substring(0, 10),
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: AppColors.textSecondary, fontSize: 12)),
                     ]),
                     if (((r['comment'] as String?) ?? '').isNotEmpty)
@@ -546,7 +546,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                       Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text('${tr('pro_reply')} : ${r['reply']}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 13))),
                   ]),
@@ -563,8 +563,8 @@ class _CoverFallback extends StatelessWidget {
   const _CoverFallback();
   @override
   Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.primary,
+        decoration: BoxDecoration(
+          color: AppColors.ink,
         ),
         alignment: AlignmentDirectional.centerEnd,
         padding: const EdgeInsetsDirectional.only(end: 24),
@@ -608,7 +608,7 @@ class _MiniMap extends StatelessWidget {
               end: 10,
               bottom: 10,
               child: Material(
-                color: Colors.white,
+                color: AppColors.card,
                 elevation: 3,
                 borderRadius: BorderRadius.circular(20),
                 child: InkWell(
@@ -618,7 +618,7 @@ class _MiniMap extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.directions_rounded,
+                      Icon(Icons.directions_rounded,
                           size: 18, color: AppColors.primary),
                       const SizedBox(width: 6),
                       Text(tr('directions'),

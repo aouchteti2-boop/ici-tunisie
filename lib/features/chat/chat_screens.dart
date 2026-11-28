@@ -63,7 +63,7 @@ class _Avatar extends StatelessWidget {
   Widget build(BuildContext context) => CircleAvatar(
         radius: radius,
         backgroundColor: AppColors.primary,
-        child: Text(_initials(name), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: radius * 0.8)),
+        child: Text(_initials(name), style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w800, fontSize: radius * 0.8)),
       );
 }
 
@@ -242,7 +242,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     final name = widget.title.isEmpty ? tr('messages') : widget.title;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.bg,
       appBar: AppBar(
         titleSpacing: 0,
         title: Row(children: [
@@ -282,7 +282,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         const SizedBox(height: 12),
                         Text(name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 6),
-                        Text(tr('say_hello'), style: const TextStyle(color: AppColors.textSecondary)),
+                        Text(tr('say_hello'), style: TextStyle(color: AppColors.textSecondary)),
                       ]),
                     ),
                   );
@@ -349,7 +349,7 @@ class _DayChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+        child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
       );
 }
 
@@ -390,7 +390,7 @@ class _Bubble extends StatelessWidget {
           if (body.isNotEmpty)
             Padding(
               padding: EdgeInsets.only(top: photo == null ? 0 : 6),
-              child: Text(body, style: TextStyle(color: mine ? Colors.white : AppColors.text, fontSize: 16, height: 1.3)),
+              child: Text(body, style: TextStyle(color: mine ? AppColors.onPrimary : AppColors.text, fontSize: 16, height: 1.3)),
             ),
         ]),
       );
@@ -491,12 +491,12 @@ class _Composer extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
-        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: AppColors.border))),
+        decoration: BoxDecoration(color: AppColors.card, border: Border(top: BorderSide(color: AppColors.border))),
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Pressable(
             child: IconButton(
               tooltip: tr('photo'),
-              icon: const Icon(Icons.photo_camera_rounded, size: 26, color: AppColors.primary),
+              icon: Icon(Icons.photo_camera_rounded, size: 26, color: AppColors.primary),
               onPressed: busy ? null : onPhoto,
             ),
           ),
@@ -531,7 +531,7 @@ class _Composer extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 2),
                       child: IconButton.filled(
-                        style: IconButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+                        style: IconButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: AppColors.onPrimary),
                         icon: const Icon(Icons.arrow_upward_rounded),
                         onPressed: busy ? null : onSend,
                       ),
@@ -632,7 +632,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     if (items == null) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
     return Scaffold(
       appBar: bar,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.bg,
       body: RefreshIndicator(
         onRefresh: _load,
         child: items.isEmpty
@@ -673,7 +673,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(color: bold ? AppColors.text : AppColors.textSecondary, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
                                 ),
-                                if (when.isNotEmpty) Text('  ·  $when', style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                                if (when.isNotEmpty) Text('  ·  $when', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
                               ]),
                             ]),
                           ),
@@ -682,7 +682,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                               margin: const EdgeInsetsDirectional.only(start: 8),
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                               decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(12)),
-                              child: Text('$unread', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                              child: Text('$unread', style: TextStyle(color: AppColors.onPrimary, fontSize: 12, fontWeight: FontWeight.w800)),
                             ),
                         ]),
                       ),

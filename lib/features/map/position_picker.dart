@@ -93,7 +93,7 @@ class _PositionPickerScreenState extends State<PositionPickerScreen> {
           options: MapOptions(initialCenter: _center, initialZoom: _zoom, onTap: (_, p) => setState(() => _pos = p)),
           children: [
             const BaseMapLayer(),
-            if (_pos != null) MarkerLayer(markers: [Marker(point: _pos!, width: 46, height: 46, child: const Icon(Icons.location_on, size: 46, color: AppColors.primary))]),
+            if (_pos != null) MarkerLayer(markers: [Marker(point: _pos!, width: 46, height: 46, child: Icon(Icons.location_on, size: 46, color: AppColors.primary))]),
           ],
         ),
         Positioned(
@@ -102,7 +102,7 @@ class _PositionPickerScreenState extends State<PositionPickerScreen> {
           right: 8,
           child: Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)]),
+            decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)]),
             child: Text(_pos == null ? '${tr('position_hint')}\n${tr('position_none')}' : tr('position_set'), style: const TextStyle(fontSize: 13)),
           ),
         ),

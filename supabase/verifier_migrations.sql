@@ -24,5 +24,6 @@ from (values
   ('038_payments_wallet_invoices_messages', exists (select 1 from pg_proc where proname='my_wallet')),
   ('039_online_payment_konnect', to_regclass('public.online_payments') is not null),
   ('040_fix_function_search_path', exists (select 1 from pg_proc where proname='haversine_km' and proconfig is not null)),
-  ('041_now_flash_trusted_find', to_regclass('public.flash_offers') is not null)
+  ('041_now_flash_trusted_find', to_regclass('public.flash_offers') is not null),
+  ('042_available_24h', exists (select 1 from pg_proc where proname='set_available_now' and prosrc ilike '%least(p_hours, 24)%'))
 ) as m(migration, ok);

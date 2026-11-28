@@ -89,7 +89,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       (value?.trim().length ?? 0) < 3 ? tr('required') : null,
                 ),
                 Text(tr('community_moderation'),
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: AppColors.textSecondary, fontSize: 12)),
               ]),
             ),

@@ -99,7 +99,7 @@ class LogoMark extends StatelessWidget {
           const SizedBox(width: 6),
           Opacity(
             opacity: v.clamp(0.0, 1.0),
-            child: Text(tr('brand'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -0.3, color: AppColors.text)),
+            child: Text(tr('brand'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -0.3, color: AppColors.text)),
           ),
         ]),
       );
@@ -130,7 +130,7 @@ class AppButton extends StatelessWidget {
               key: const ValueKey('loading'),
               height: 22,
               width: 22,
-              child: const CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary),
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primary),
             )
           : Row(key: const ValueKey('label'), mainAxisSize: MainAxisSize.min, children: [
               if (icon != null) ...[Icon(icon, size: 22), const SizedBox(width: 10)],
@@ -161,7 +161,7 @@ class AppButton extends StatelessWidget {
             backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
             shadowColor: const WidgetStatePropertyAll(Colors.transparent),
             elevation: const WidgetStatePropertyAll(0),
-            foregroundColor: WidgetStatePropertyAll(lit ? AppColors.primary : AppColors.textSecondary),
+            foregroundColor: WidgetStatePropertyAll(lit ? AppColors.onAccent : AppColors.textSecondary),
             textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
             shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
           ),
@@ -221,7 +221,7 @@ class EmptyState extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 56, color: AppColors.textSecondary),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+            Text(message, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
           ]),
         ),
       );

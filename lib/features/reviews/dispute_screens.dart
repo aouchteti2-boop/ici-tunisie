@@ -98,7 +98,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
             ),
             const SizedBox(height: 14),
             AppField(controller: _desc, label: tr('dispute_describe'), maxLines: 5),
-            Text(tr('dispute_note'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            Text(tr('dispute_note'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
             const SizedBox(height: 16),
             AppButton(label: tr('dispute_open_btn'), loading: _busy, onPressed: _open),
           ] else ...[
@@ -112,7 +112,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
             kv(tr('description'), d['description'] as String),
             if (((d['response'] as String?) ?? '').isNotEmpty) kv(tr('dispute_response'), d['response'] as String),
             if (((d['resolution'] as String?) ?? '').isNotEmpty) kv(tr('resolution'), d['resolution'] as String),
-            if (active) Text(tr('dispute_note'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            if (active) Text(tr('dispute_note'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
             if (active && d['against'] == _uid && ((d['response'] as String?) ?? '').isEmpty) ...[
               const SizedBox(height: 16),
               AppField(controller: _response, label: tr('dispute_response'), maxLines: 4),

@@ -203,7 +203,7 @@ class _CommerceBookingScreenState extends State<CommerceBookingScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
-            child: Text(tr('cb_no_slot'), style: const TextStyle(color: AppColors.textSecondary)),
+            child: Text(tr('cb_no_slot'), style: TextStyle(color: AppColors.textSecondary)),
           )
         else
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -307,7 +307,7 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.card,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: status == 'pending' && widget.asCommerce ? AppColors.primary : AppColors.border, width: status == 'pending' && widget.asCommerce ? 1.6 : 1),
                     ),
@@ -318,8 +318,8 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(14)),
                           child: Column(children: [
-                            Text(_dayName(at), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                            Text('${at.day}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.primary)),
+                            Text(_dayName(at), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                            Text('${at.day}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.primary)),
                           ]),
                         ),
                         const SizedBox(width: 12),
@@ -328,8 +328,8 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
                             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                             const SizedBox(height: 2),
                             Text('🕘 ${_hm(at)} · 👥 ${b['people']}${service == null ? '' : ' · $service'}',
-                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-                            Text('${b['number']}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                                style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                            Text('${b['number']}', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
                           ]),
                         ),
                         StatusBadge(label: tr('cbs_$status'), color: _statusColor(status)),
@@ -457,7 +457,7 @@ class _BookingSettingsScreenState extends State<BookingSettingsScreen> {
                 ]),
                 const SizedBox(height: 20),
                 Text(tr('cb_capacity'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text(tr('cb_capacity_sub'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                Text(tr('cb_capacity_sub'), style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
                 const SizedBox(height: 8),
                 Row(children: [
                   IconButton.filledTonal(onPressed: _capacity > 1 ? () => setState(() => _capacity--) : null, icon: const Icon(Icons.remove_rounded)),
@@ -468,7 +468,7 @@ class _BookingSettingsScreenState extends State<BookingSettingsScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(12)),
-                  child: Text(tr('cb_hours_hint'), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                  child: Text(tr('cb_hours_hint'), style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
                 ),
                 const SizedBox(height: 24),
                 AppButton(label: tr('save'), loading: _busy, onPressed: _save),

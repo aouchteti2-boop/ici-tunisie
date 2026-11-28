@@ -251,7 +251,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                   ? Center(
                       child: Text(tr('no_products'),
                           style:
-                              const TextStyle(color: AppColors.textSecondary)))
+                              TextStyle(color: AppColors.textSecondary)))
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
                       itemCount: products.length,
@@ -462,7 +462,7 @@ class _CommerceProductVariantsScreenState
                     children: [
                       Text(tr('variant_inventory_hint'),
                           style:
-                              const TextStyle(color: AppColors.textSecondary)),
+                              TextStyle(color: AppColors.textSecondary)),
                       const SizedBox(height: 8),
                       for (final variant in _variants!)
                         Card(
@@ -637,7 +637,7 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
                 },
               ),
               Text(tr('reservation_hold_hint'),
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.textSecondary, fontSize: 12)),
             ]),
           ),
@@ -688,7 +688,7 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
             return Padding(
                 padding: const EdgeInsets.only(top: 20),
                 child: Text(tr('catalog_unavailable'),
-                    style: const TextStyle(color: AppColors.textSecondary)));
+                    style: TextStyle(color: AppColors.textSecondary)));
           }
           final products = snapshot.data ?? const [];
           return Column(
@@ -735,7 +735,7 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
                                     '★ ${review['rating']}/5 · ${review['product_name'] ?? tr('rate_shop')}${((review['comment'] as String?) ?? '').isEmpty ? '' : ' — ${review['comment']}'}',
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         color: AppColors.textSecondary,
                                         fontSize: 12)),
                               ),
@@ -743,7 +743,7 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
                     }),
                 if (products.isEmpty)
                   Text(tr('no_products_public'),
-                      style: const TextStyle(color: AppColors.textSecondary))
+                      style: TextStyle(color: AppColors.textSecondary))
                 else
                   for (final raw in products)
                     Builder(builder: (context) {
@@ -752,7 +752,7 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
                       final summary = _reviewSummary;
                       return Card(
                         elevation: 0,
-                        color: Colors.white,
+                        color: AppColors.card,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                             side: const BorderSide(color: Color(0xFFE2E2E2))),
@@ -769,7 +769,7 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
                                     fit: BoxFit.cover),
                               )
                             else
-                              const SizedBox(
+                              SizedBox(
                                   width: 72,
                                   height: 72,
                                   child: Icon(Icons.inventory_2_outlined,
@@ -791,7 +791,7 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
                                             raw['description'] as String,
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                                 color: AppColors.textSecondary,
                                                 fontSize: 13))),
                                   Padding(
@@ -1077,7 +1077,7 @@ class _CommerceInvoiceScreenState extends State<CommerceInvoiceScreen> {
                 const SizedBox(height: 16),
                 if (_products.isEmpty)
                   Text(tr('no_products'),
-                      style: const TextStyle(color: AppColors.textSecondary))
+                      style: TextStyle(color: AppColors.textSecondary))
                 else
                   for (final product in _products)
                     _InvoiceProductRow(
@@ -1113,12 +1113,12 @@ class _CommerceInvoiceScreenState extends State<CommerceInvoiceScreen> {
                 const SizedBox(height: 8),
                 if (_invoices.isEmpty)
                   Text(tr('invoice_none'),
-                      style: const TextStyle(color: AppColors.textSecondary))
+                      style: TextStyle(color: AppColors.textSecondary))
                 else
                   for (final invoice in _invoices)
                     Card(
                       child: ListTile(
-                        leading: const Icon(Icons.receipt_long_outlined,
+                        leading: Icon(Icons.receipt_long_outlined,
                             color: AppColors.primary),
                         title: Text(
                             '${invoice['number']} · ${invoice['customer_name']}'),
@@ -1171,7 +1171,7 @@ class _InvoiceProductRow extends StatelessWidget {
               Expanded(
                   child: Text(
                       '${option['name'] == null ? '' : '${option['name']} · '}${_money(option['price'] as num)} · ${tr('product_stock')}: ${option['stock']}',
-                      style: const TextStyle(
+                      style: TextStyle(
                           color: AppColors.textSecondary, fontSize: 13))),
               IconButton(
                   onPressed: (quantities[option['id'] as String] ?? 0) > 0

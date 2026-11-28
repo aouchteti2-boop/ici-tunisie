@@ -109,7 +109,7 @@ class _RequestsTabState extends State<RequestsTab> {
                       child: Pressable(
                         scale: 0.98,
                         child: Material(
-                          color: Colors.white,
+                          color: AppColors.card,
                           borderRadius: BorderRadius.circular(18),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(18),
@@ -133,7 +133,7 @@ class _RequestsTabState extends State<RequestsTab> {
                                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                       Text(nameOf(cat), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                                       const SizedBox(height: 2),
-                                      Text('${r['number']} · ${fmtDate(r['created_at'] as String?)}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                                      Text('${r['number']} · ${fmtDate(r['created_at'] as String?)}', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                                     ]),
                                   ),
                                   statusChip('rs', status),
@@ -294,14 +294,14 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                 if (const ['pending', 'offered', 'accepted'].contains(a['status']))
                   IconButton(
                     tooltip: tr('write_message'),
-                    icon: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
+                    icon: Icon(Icons.chat_bubble_outline, color: AppColors.primary),
                     onPressed: () => openChat(context, widget.requestId, a['professional_id'] as String, _name(a['professional_id'] as String)),
                   ),
                 statusChip('as', a['status'] as String),
               ]),
             ),
           sectionTitle(context, tr('quotes')),
-          if (sent.isEmpty) Text(tr('no_quotes_yet'), style: const TextStyle(color: AppColors.textSecondary)),
+          if (sent.isEmpty) Text(tr('no_quotes_yet'), style: TextStyle(color: AppColors.textSecondary)),
           for (final o in sent)
             Container(
               margin: const EdgeInsets.only(bottom: 8),
@@ -389,7 +389,7 @@ class CompareOffersScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   kv(tr('delay'), o['delay_days'] == null ? '-' : '${o['delay_days']} ${tr('days')}'),
                   kv(tr('valid_until'), fmtDate(o['valid_until'] as String?)),
-                  Text(tr('included'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                  Text(tr('included'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                   const SizedBox(height: 4),
                   for (final it in (List<Map<String, dynamic>>.from(o['offer_items'] as List)..sort((a, b) => (a['sort_order'] as int).compareTo(b['sort_order'] as int))))
                     Padding(padding: const EdgeInsets.only(bottom: 2), child: Text('• ${it['label']}', style: const TextStyle(fontSize: 13))),
@@ -479,7 +479,7 @@ class _OfferDetailScreenState extends State<OfferDetailScreen> {
             statusChip('os', o['status'] as String),
           ]),
           const SizedBox(height: 16),
-          Text(tr('total_price'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+          Text(tr('total_price'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
           Text('${fmtNum(o['total_price'] as num)} ${tr('tnd')}', style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w800, fontSize: 28)),
           sectionTitle(context, tr('included')),
           for (final it in items)
@@ -487,7 +487,7 @@ class _OfferDetailScreenState extends State<OfferDetailScreen> {
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(children: [
                 Expanded(child: Text(it['label'] as String)),
-                if (it['amount'] != null) Text('${fmtNum(it['amount'] as num)} ${tr('tnd')}', style: const TextStyle(color: AppColors.textSecondary)),
+                if (it['amount'] != null) Text('${fmtNum(it['amount'] as num)} ${tr('tnd')}', style: TextStyle(color: AppColors.textSecondary)),
               ]),
             ),
           const Divider(),

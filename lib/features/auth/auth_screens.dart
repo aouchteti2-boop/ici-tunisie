@@ -50,8 +50,8 @@ class LanguageScreen extends StatelessWidget {
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
-  Widget build(BuildContext context) => const Scaffold(
-        backgroundColor: Colors.white,
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: AppColors.bg,
         body: Stack(children: [
           Center(
               child: Padding(
@@ -72,7 +72,7 @@ class WelcomeScreen extends StatelessWidget {
         .headlineMedium
         ?.copyWith(fontWeight: FontWeight.w900, height: 1.15);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.bg,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
@@ -99,7 +99,7 @@ class WelcomeScreen extends StatelessWidget {
             FadeSlideIn(
               delayMs: 220,
               child: Text(tr('welcome_title'),
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 16,
                       height: 1.4)),
@@ -155,7 +155,7 @@ class _WelcomeArtState extends State<_WelcomeArt>
                 Container(
                     width: s * 0.95,
                     height: s * 0.95,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                         color: AppColors.soft, shape: BoxShape.circle)),
                 Positioned(
                   bottom: s * 0.08,
@@ -163,7 +163,7 @@ class _WelcomeArtState extends State<_WelcomeArt>
                     width: s * 0.46,
                     height: s * 0.78,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.card,
                       borderRadius: BorderRadius.circular(s * 0.07),
                       border:
                           Border.all(color: AppColors.text, width: s * 0.025),

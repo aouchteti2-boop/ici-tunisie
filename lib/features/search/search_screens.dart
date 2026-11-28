@@ -206,7 +206,7 @@ class _SearchScreenState extends State<SearchScreen> {
               fontWeight: FontWeight.w700,
               fontSize: 13),
           selectedColor: AppColors.primary,
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.card,
           side: BorderSide(color: on ? AppColors.primary : AppColors.border),
           shape: const StadiumBorder(),
           onSelected: (_) {
@@ -290,17 +290,17 @@ class _SearchScreenState extends State<SearchScreen> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(children: [
-                const Icon(Icons.map_rounded, color: AppColors.primary, size: 28),
+                Icon(Icons.map_rounded, color: AppColors.primary, size: 28),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(tr('map_around_me'),
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                     Text(tr('map_around_me_sub'),
-                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+                        style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                   ]),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
+                Icon(Icons.chevron_right_rounded, color: AppColors.primary),
               ]),
             ),
           ),
@@ -333,7 +333,7 @@ class _SearchScreenState extends State<SearchScreen> {
         _title(tr('categories')),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppColors.border),
           ),
@@ -365,11 +365,11 @@ class _SearchScreenState extends State<SearchScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: Column(children: [
-            const Icon(Icons.search_off_rounded, size: 48, color: AppColors.textSecondary),
+            Icon(Icons.search_off_rounded, size: 48, color: AppColors.textSecondary),
             const SizedBox(height: 8),
             Text(tr('no_results_try'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSecondary)),
+                style: TextStyle(color: AppColors.textSecondary)),
             const SizedBox(height: 12),
             OutlinedButton.icon(
                 onPressed: _openMap,
@@ -404,12 +404,12 @@ class _SearchScreenState extends State<SearchScreen> {
           margin: const EdgeInsetsDirectional.only(end: 12),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.card,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.primary, width: 1.5),
           ),
           child: Row(children: [
-            const Icon(Icons.search_rounded, color: AppColors.primary),
+            Icon(Icons.search_rounded, color: AppColors.primary),
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
@@ -437,7 +437,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   _changed('');
                   _focus.requestFocus();
                 },
-                child: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                child: Icon(Icons.close_rounded, color: AppColors.textSecondary),
               ),
           ]),
         ),
@@ -814,7 +814,7 @@ class ProCard extends StatelessWidget {
         return Pressable(
           scale: 0.98,
           child: Material(
-            color: Colors.white,
+            color: AppColors.card,
             borderRadius: BorderRadius.circular(18),
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
@@ -838,9 +838,9 @@ class ProCard extends StatelessWidget {
                       width: 84,
                       height: 84,
                       child: photo == null
-                          ? Container(color: AppColors.soft, child: const Icon(Icons.person_rounded, size: 44, color: AppColors.primary))
+                          ? Container(color: AppColors.soft, child: Icon(Icons.person_rounded, size: 44, color: AppColors.primary))
                           : Image.network(publicPhotoUrl(photo), fit: BoxFit.cover,
-                              errorBuilder: (context, error, stack) => Container(color: AppColors.soft, child: const Icon(Icons.person_rounded, size: 44, color: AppColors.primary))),
+                              errorBuilder: (context, error, stack) => Container(color: AppColors.soft, child: Icon(Icons.person_rounded, size: 44, color: AppColors.primary))),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -860,7 +860,7 @@ class ProCard extends StatelessWidget {
                           if (mainCat != null)
                             Flexible(
                               child: Text(nameOf(mainCat), maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+                                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
                             ),
                           if (commerce) ...[const SizedBox(width: 6), OpenBadge(open: pro['open_now'] == true)],
                         ]),
@@ -870,20 +870,20 @@ class ProCard extends StatelessWidget {
                         if (rated) ...[
                           const Icon(Icons.star_rounded, size: 18, color: AppColors.gold),
                           Text(' ${pro['rating_avg']} ', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                          Text('(${pro['rating_count']})', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                          Text('(${pro['rating_count']})', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                           const SizedBox(width: 8),
                         ],
                         if (pro['distance_km'] != null) ...[
-                          const Icon(Icons.near_me_rounded, size: 14, color: AppColors.textSecondary),
+                          Icon(Icons.near_me_rounded, size: 14, color: AppColors.textSecondary),
                           Text(' ${pro['is_exact'] == true ? '' : '≈ '}${pro['distance_km']} ${tr('km')}',
-                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+                              style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
                         ],
                       ]),
                       const SizedBox(height: 2),
                       FutureBuilder<String>(
                         future: GeoRepo.placeLabel(pro['governorate_id'] as int?, pro['delegation_id'] as int?),
                         builder: (context, s) => Text(s.data ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                            style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                       ),
                       const SizedBox(height: 6),
                       if (commerce)
@@ -893,7 +893,7 @@ class ProCard extends StatelessWidget {
                         Expanded(
                           child: Text(minPrice != null ? formatPrice('from', minPrice) : tr('price_quote'),
                               maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w800, fontSize: 13)),
+                              style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w800, fontSize: 13)),
                         ),
                         if (!selecting)
                           SizedBox(

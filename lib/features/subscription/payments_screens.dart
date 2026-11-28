@@ -78,11 +78,11 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
         decoration: cardBox(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label,
-              style: const TextStyle(
+              style: TextStyle(
                   color: AppColors.textSecondary, fontSize: 12)),
           const SizedBox(height: 4),
           Text(value,
-              style: const TextStyle(
+              style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 18,
                   color: AppColors.dark)),
@@ -233,12 +233,12 @@ class _WalletScreenState extends State<WalletScreen> {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.card,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.border),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            Text(label, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
             const SizedBox(height: 4),
             Text(_money(value),
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: color)),
@@ -262,7 +262,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
+                        color: AppColors.ink,
                         borderRadius: BorderRadius.circular(22),
                       ),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -294,7 +294,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         padding: const EdgeInsets.all(24),
                         child: Text(tr('wallet_empty'),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: AppColors.textSecondary)),
+                            style: TextStyle(color: AppColors.textSecondary)),
                       ),
                     for (final raw in (w['items'] as List?) ?? const [])
                       Builder(builder: (_) {

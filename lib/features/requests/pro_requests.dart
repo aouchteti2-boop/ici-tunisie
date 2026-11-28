@@ -99,7 +99,7 @@ class _ProRequestsTabState extends State<ProRequestsTab> {
                       child: Pressable(
                         scale: 0.98,
                         child: Material(
-                          color: Colors.white,
+                          color: AppColors.card,
                           borderRadius: BorderRadius.circular(18),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(18),
@@ -126,7 +126,7 @@ class _ProRequestsTabState extends State<ProRequestsTab> {
                                       FutureBuilder<String>(
                                         future: GeoRepo.placeLabel(r['governorate_id'] as int?, r['delegation_id'] as int?),
                                         builder: (_, s) => Text('📍 ${s.data ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                                            style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                                       ),
                                     ]),
                                   ),
@@ -284,7 +284,7 @@ class _ProRequestDetailScreenState extends State<ProRequestDetailScreen> {
           if (_private != null)
             Text('${_private!['street']}${_private!['complement'] == null ? '' : '\n${_private!['complement']}'}${_private!['instructions'] == null ? '' : '\n${_private!['instructions']}'}')
           else
-            Text(tr('address_after_accept'), style: const TextStyle(color: AppColors.textSecondary)),
+            Text(tr('address_after_accept'), style: TextStyle(color: AppColors.textSecondary)),
           if (o != null) ...[
             sectionTitle(context, tr('my_quote')),
             Container(
@@ -299,7 +299,7 @@ class _ProRequestDetailScreenState extends State<ProRequestDetailScreen> {
                 for (final it in items) Text('• ${it['label']}${it['amount'] == null ? '' : ' : ${fmtNum(it['amount'] as num)} ${tr('tnd')}'}'),
                 const SizedBox(height: 8),
                 if (o['delay_days'] != null) Text('${tr('delay')} : ${o['delay_days']} ${tr('days')}'),
-                Text('${tr('valid_until')} ${fmtDate(o['valid_until'] as String?)}', style: const TextStyle(color: AppColors.textSecondary)),
+                Text('${tr('valid_until')} ${fmtDate(o['valid_until'] as String?)}', style: TextStyle(color: AppColors.textSecondary)),
               ]),
             ),
           ],
@@ -443,6 +443,6 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: strong ? AppColors.primary : AppColors.surface, borderRadius: BorderRadius.circular(20)),
-        child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: strong ? Colors.white : AppColors.text)),
+        child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: strong ? AppColors.onPrimary : AppColors.text)),
       );
 }

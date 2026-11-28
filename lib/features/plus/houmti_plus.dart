@@ -185,8 +185,10 @@ class _OfferSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final flash = offer['_flash'] == true;
+    // Offre flash : vert citron + texte noir ; promo : bloc « encre » (noir en mode blanc, blanc en mode noir)
     final bg = flash ? AppColors.accent : AppColors.primary;
-    final fg = flash ? AppColors.primary : Colors.white;
+    final fg = flash ? AppColors.onAccent : AppColors.onPrimary;
+    final logoColor = flash ? AppColors.onAccent : (AppTheme.dark ? AppColors.accent : Colors.white);
     final img = (offer['image_path'] as String?) ?? (offer['cover_path'] as String?) ?? (offer['photo_path'] as String?);
     final details = (flash ? offer['details'] : offer['body']) as String?;
     return Pressable(
@@ -205,13 +207,13 @@ class _OfferSlide extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                     decoration: BoxDecoration(
-                      color: flash ? AppColors.primary : AppColors.accent,
+                      color: flash ? AppColors.ink : AppColors.accent,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                         flash ? '⚡ ${tr('flash_word')} · ${timeLeft(offer['ends_at'] as String?)}' : '🔥 ${tr('promo_word')}',
                         style: TextStyle(
-                            color: flash ? AppColors.accent : AppColors.primary,
+                            color: flash ? AppColors.accent : AppColors.onAccent,
                             fontWeight: FontWeight.w800,
                             fontSize: 11)),
                   ),
@@ -236,10 +238,10 @@ class _OfferSlide extends StatelessWidget {
               width: 112,
               height: double.infinity,
               child: img == null
-                  ? Center(child: IciMark(size: 64, color: flash ? AppColors.primary : Colors.white))
+                  ? Center(child: IciMark(size: 64, color: logoColor))
                   : Image.network(publicPhotoUrl(img),
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Center(child: IciMark(size: 64, color: flash ? AppColors.primary : Colors.white))),
+                      errorBuilder: (_, __, ___) => Center(child: IciMark(size: 64, color: logoColor))),
             ),
           ]),
         ),
@@ -270,14 +272,14 @@ class _WelcomeOffer extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(tr('banner_welcome_title'),
-                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.primary, height: 1.15)),
+                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.onAccent, height: 1.15)),
                     const SizedBox(height: 6),
                     Text(tr('banner_welcome_sub'),
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary)),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.onAccent)),
                   ]),
                 ),
                 const SizedBox(width: 10),
-                const IciMark(size: 70, color: AppColors.primary),
+                IciMark(size: 70, color: AppColors.primary),
               ]),
             ),
           ),
@@ -326,6 +328,7 @@ class _AvailableNowStripState extends State<AvailableNowStrip> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         HomeSectionHeader(
           title: tr('available_now_title'),
+          subtitle: tr('available_now_sub'),
           leading: const _LiveDot(),
           onSeeAll: () => Navigator.push(
               context,
@@ -385,7 +388,7 @@ class _AvailableCard extends StatelessWidget {
       width: 200,
       child: Pressable(
         child: Material(
-          color: Colors.white,
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(18),
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
@@ -425,7 +428,7 @@ class _AvailableCard extends StatelessWidget {
                       Text(nameOf(cat),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                     const SizedBox(height: 4),
                     Text(tr('available_now_badge'),
                         style: const TextStyle(color: AppColors.green, fontSize: 12, fontWeight: FontWeight.w800)),
@@ -443,13 +446,21 @@ class _AvailableCard extends StatelessWidget {
 /// Titre de section de l'accueil, style épuré (titre + « Tout voir »).
 class HomeSectionHeader extends StatelessWidget {
   final String title;
+  /// Une phrase courte qui explique la section
+  final String? subtitle;
   final Widget? leading;
   final VoidCallback? onSeeAll;
-  const HomeSectionHeader({super.key, required this.title, this.leading, this.onSeeAll});
+  const HomeSectionHeader({super.key, required this.title, this.subtitle, this.leading, this.onSeeAll});
   @override
   Widget build(BuildContext context) => Row(children: [
         if (leading != null) ...[leading!, const SizedBox(width: 8)],
-        Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            if (subtitle != null)
+              Text(subtitle!, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, fontWeight: FontWeight.w500)),
+          ]),
+        ),
         if (onSeeAll != null)
           InkWell(
             borderRadius: BorderRadius.circular(8),
@@ -457,7 +468,7 @@ class HomeSectionHeader extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               child: Text(tr('see_all'),
-                  style: const TextStyle(color: AppColors.accentDark, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                  style: TextStyle(color: AppColors.accentDark, fontWeight: FontWeight.w800, fontSize: 13.5)),
             ),
           ),
       ]);
@@ -491,7 +502,8 @@ class _TrustedProsSectionState extends State<TrustedProsSection> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         HomeSectionHeader(
           title: tr('trusted_title'),
-          leading: const Icon(Icons.verified_rounded, color: AppColors.accentDark, size: 22),
+          subtitle: tr('trusted_sub'),
+          leading: Icon(Icons.verified_rounded, color: AppColors.accentDark, size: 22),
           onSeeAll: _items.length > 3
               ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrustedProsScreen(items: _items)))
               : null,
@@ -545,7 +557,7 @@ class TrustedProTile extends StatelessWidget {
     final times = (pro['times'] as num?)?.toInt() ?? 0;
     final rated = ((pro['rating_count'] as num?) ?? 0) > 0;
     return Material(
-      color: Colors.white,
+      color: AppColors.card,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -581,7 +593,7 @@ class TrustedProTile extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(20)),
                       child: Text(nameOf(cat),
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
                     ),
                   if (rated)
                     Row(mainAxisSize: MainAxisSize.min, children: [
@@ -590,7 +602,7 @@ class TrustedProTile extends StatelessWidget {
                     ]),
                   if (times > 0)
                     Text('$times× ${tr('trusted_times')}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
                 ]),
               ]),
             ),
@@ -636,7 +648,7 @@ class FoundProductsSection extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.only(top: 16, bottom: 8),
         child: Row(children: [
-          const Icon(Icons.inventory_2_rounded, size: 20, color: AppColors.accentDark),
+          Icon(Icons.inventory_2_rounded, size: 20, color: AppColors.accentDark),
           const SizedBox(width: 8),
           Expanded(
               child: Text('${tr('find_title')} · ${products.length}',
@@ -657,7 +669,7 @@ class FoundProductsSection extends StatelessWidget {
             return SizedBox(
               width: 150,
               child: Material(
-                color: Colors.white,
+                color: AppColors.card,
                 borderRadius: BorderRadius.circular(16),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -672,7 +684,7 @@ class FoundProductsSection extends StatelessWidget {
                         child: img == null
                             ? Container(
                                 color: AppColors.soft,
-                                child: const Icon(Icons.inventory_2_outlined, color: AppColors.primary, size: 34))
+                                child: Icon(Icons.inventory_2_outlined, color: AppColors.primary, size: 34))
                             : Image.network(publicPhotoUrl(img),
                                 fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: AppColors.soft)),
                       ),
@@ -682,12 +694,12 @@ class FoundProductsSection extends StatelessWidget {
                           Text((p['title'] as String?) ?? '',
                               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                           Text('${(p['price'] as num?)?.toStringAsFixed(3) ?? '-'} ${tr('tnd')}',
-                              style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.accentDark)),
+                              style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.accentDark)),
                           const SizedBox(height: 2),
                           Text((p['business_name'] as String?) ?? '',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                              style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                           Text(
                               [
                                 inStock ? tr('find_available') : tr('find_ask'),
@@ -776,9 +788,9 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
             Text(tr('available_for'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(height: 12),
             Wrap(spacing: 10, runSpacing: 10, children: [
-              for (final h in [1, 2, 4, 8, 12])
+              for (final h in [1, 2, 4, 8, 12, 24])
                 ActionChip(
-                  label: Text('$h h', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  label: Text(h == 24 ? tr('available_24h') : '$h h', style: const TextStyle(fontWeight: FontWeight.w800)),
                   onPressed: () => Navigator.pop(ctx, h),
                 ),
             ]),
@@ -803,7 +815,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('⚡ ${tr('flash_new')}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
-            Text(tr('flash_new_hint'), style: const TextStyle(color: AppColors.textSecondary)),
+            Text(tr('flash_new_hint'), style: TextStyle(color: AppColors.textSecondary)),
             const SizedBox(height: 12),
             TextField(
                 controller: title,
@@ -863,7 +875,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
       margin: const EdgeInsets.only(top: 14),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: on ? AppColors.green : AppColors.border, width: on ? 1.6 : 1),
       ),
@@ -882,7 +894,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
                   on
                       ? '${tr('available_until')} ${_until!.hour.toString().padLeft(2, '0')}:${_until!.minute.toString().padLeft(2, '0')}'
                       : tr('available_off_hint'),
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
             ]),
           ),
           Switch(
@@ -902,7 +914,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
           ),
         ]),
         if (_flash.isEmpty)
-          Text(tr('flash_none'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5))
+          Text(tr('flash_none'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5))
         else
           for (final f in _flash)
             ListTile(

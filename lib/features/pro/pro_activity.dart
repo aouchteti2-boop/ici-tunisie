@@ -69,7 +69,7 @@ class _ActivityTabState extends State<ActivityTab> {
 
   Widget _tile(IconData icon, String title, Widget page) => Card(
         elevation: 0,
-        color: Colors.white,
+        color: AppColors.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
         child: ListTile(
           leading: Icon(icon, color: AppColors.primary),
@@ -147,7 +147,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                         final cat = nameOf(Map<String, dynamic>.from(s['categories'] as Map));
                         return Card(
                           elevation: 0,
-                          color: Colors.white,
+                          color: AppColors.card,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
                           child: ListTile(
                             title: Row(children: [
@@ -451,7 +451,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
           for (var w = 1; w <= 7; w++)
             Card(
               elevation: 0,
-              color: Colors.white,
+              color: AppColors.card,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E2E2))),
               child: Padding(
                 padding: const EdgeInsets.all(12),
@@ -464,17 +464,17 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
                           label: Text('${_hm(r['start_time'] as String)} - ${_hm(r['end_time'] as String)}'),
                           onDeleted: () => _removeRange(r['id'] as String),
                         ),
-                      if (!_rules.any((r) => r['weekday'] == w)) Text(tr('closed'), style: const TextStyle(color: AppColors.textSecondary)),
+                      if (!_rules.any((r) => r['weekday'] == w)) Text(tr('closed'), style: TextStyle(color: AppColors.textSecondary)),
                     ]),
                   ),
-                  IconButton(tooltip: tr('add_hours'), icon: const Icon(Icons.add_circle_outline, color: AppColors.primary), onPressed: () => _addRange(w)),
+                  IconButton(tooltip: tr('add_hours'), icon: Icon(Icons.add_circle_outline, color: AppColors.primary), onPressed: () => _addRange(w)),
                 ]),
               ),
             ),
           const SizedBox(height: 20),
           Text(tr('blocked_days'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
           const SizedBox(height: 8),
-          if (_blocks.isEmpty) Text(tr('no_blocked_days'), style: const TextStyle(color: AppColors.textSecondary)),
+          if (_blocks.isEmpty) Text(tr('no_blocked_days'), style: TextStyle(color: AppColors.textSecondary)),
           for (final b in _blocks)
             ListTile(
               contentPadding: EdgeInsets.zero,

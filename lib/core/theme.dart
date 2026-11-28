@@ -1,22 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Identité Houmti : noir et vert citron (couleurs du logo H). Le noir porte le texte, le vert citron met en valeur.
+/// Apparence choisie par l'utilisateur : noir (par défaut) ou blanc. Enregistrée sur le téléphone.
+class AppTheme {
+  AppTheme._();
+  static final mode = ValueNotifier<bool>(true); // true = noir
+  static bool get dark => mode.value;
+
+  static Future<void> load() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      mode.value = p.getBool('houmti_dark') ?? true;
+    } catch (_) {}
+  }
+
+  static Future<void> setDark(bool v) async {
+    mode.value = v;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool('houmti_dark', v);
+    } catch (_) {}
+  }
+}
+
+/// Identité Houmti : noir et vert citron (couleurs du logo H).
+/// Les couleurs « de surface » changent avec l'apparence (noir / blanc) ; le vert citron reste le même.
 class AppColors {
-  static const primary = Color(0xFF141414); // noir Houmti (boutons, icônes actives)
-  static const dark = Color(0xFF000000); // noir profond (dégradés)
-  static const soft = Color(0xFFF1FCD2); // vert citron très clair (fonds d'icônes)
+  static bool get _d => AppTheme.dark;
+  /// Encre principale (texte fort, icônes actives) : noir sur blanc, blanc sur noir
+  static Color get primary => _d ? const Color(0xFFF2F2F2) : const Color(0xFF141414);
+  /// Texte / icône posé SUR la couleur principale
+  static Color get onPrimary => _d ? const Color(0xFF111111) : Colors.white;
+  /// Titres très contrastés
+  static Color get dark => _d ? Colors.white : Colors.black;
+  /// Fonds d'icônes (vert citron très clair / vert très sombre)
+  static Color get soft => _d ? const Color(0xFF223004) : const Color(0xFFF1FCD2);
+  /// Noir Houmti fixe (blocs sombres avec texte blanc, dans les deux apparences)
+  static const ink = Color(0xFF141414);
   static const accent = Color(0xFFB4F505); // vert citron Houmti (boutons, mise en valeur)
-  static const accentDark = Color(0xFF5E8F00); // vert plus sombre (appui, icônes sur fond blanc)
-  static const green = Color(0xFF16A34A); // succès / disponible
+  /// Texte / icône posé SUR le vert citron (toujours noir)
+  static const onAccent = Color(0xFF141414);
+  /// Vert lisible sur le fond (liens, icônes)
+  static Color get accentDark => _d ? const Color(0xFFB4F505) : const Color(0xFF5E8F00);
+  static const green = Color(0xFF22B455); // succès / disponible
   static const gold = Color(0xFFF5A623); // étoiles
   static const goldDark = Color(0xFFB45309);
-  static const bg = Color(0xFFF7F8F5);
-  static const surface = Color(0xFFF4F4F5); // champs, puces
-  static const text = Color(0xFF1A1A1A);
-  static const textSecondary = Color(0xFF6B6B6B);
-  static const border = Color(0xFFECECEC);
-  static const error = Color(0xFFD32F2F);
+  static Color get bg => _d ? const Color(0xFF0B0B0B) : const Color(0xFFF7F8F5);
+  /// Cartes, listes, barres
+  static Color get card => _d ? const Color(0xFF171717) : Colors.white;
+  static Color get surface => _d ? const Color(0xFF222222) : const Color(0xFFF4F4F5); // champs, puces
+  static Color get text => _d ? const Color(0xFFF2F2F2) : const Color(0xFF1A1A1A);
+  static Color get textSecondary => _d ? const Color(0xFFA3A3A3) : const Color(0xFF6B6B6B);
+  static Color get border => _d ? const Color(0xFF2C2C2C) : const Color(0xFFECECEC);
+  static const error = Color(0xFFE5484D);
   static const warning = Color(0xFFF59E0B);
 }
 
@@ -31,16 +68,29 @@ ThemeData buildTheme(Locale locale) {
       OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none);
   const bold =
       TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.1);
+  final dark = AppTheme.dark;
   return ThemeData(
     useMaterial3: true,
+    brightness: dark ? Brightness.dark : Brightness.light,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
+      seedColor: AppColors.accent,
+      brightness: dark ? Brightness.dark : Brightness.light,
       primary: AppColors.primary,
-      onPrimary: Colors.white,
+      onPrimary: AppColors.onPrimary,
       secondary: AppColors.accent,
-      onSecondary: AppColors.primary,
-      surface: Colors.white,
+      onSecondary: AppColors.onAccent,
+      surface: AppColors.card,
+      onSurface: AppColors.text,
       error: AppColors.error,
+    ),
+    canvasColor: AppColors.card,
+    dialogTheme: DialogThemeData(backgroundColor: AppColors.card),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: AppColors.card, surfaceTintColor: Colors.transparent),
+    popupMenuTheme: PopupMenuThemeData(color: AppColors.card),
+    listTileTheme: ListTileThemeData(iconColor: AppColors.primary, textColor: AppColors.text),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.onAccent : null),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.accent : null),
     ),
     scaffoldBackgroundColor: AppColors.bg,
     splashFactory: InkSparkle.splashFactory,
@@ -52,7 +102,7 @@ ThemeData buildTheme(Locale locale) {
           titleMedium: base.titleMedium
               ?.copyWith(fontWeight: FontWeight.w700, color: AppColors.text),
         ),
-    dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1),
+    dividerTheme: DividerThemeData(color: AppColors.border, thickness: 1),
     appBarTheme: AppBarTheme(
       backgroundColor: AppColors.bg,
       foregroundColor: AppColors.text,
@@ -70,13 +120,13 @@ ThemeData buildTheme(Locale locale) {
       enabledBorder: noBorder,
       focusedBorder: OutlineInputBorder(
           borderRadius: radius,
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.6)),
+          borderSide: BorderSide(color: AppColors.primary, width: 1.6)),
       errorBorder: OutlineInputBorder(
           borderRadius: radius,
           borderSide: const BorderSide(color: AppColors.error, width: 1.5)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       prefixIconColor: AppColors.textSecondary,
-      hintStyle: const TextStyle(color: AppColors.textSecondary),
+      hintStyle: TextStyle(color: AppColors.textSecondary),
     ),
     // Boutons : vert citron Houmti plein + texte noir gras pour l'action principale (bien visible), retour à l'appui
     filledButtonTheme: FilledButtonThemeData(
@@ -90,7 +140,7 @@ ThemeData buildTheme(Locale locale) {
         foregroundColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.disabled)
                 ? AppColors.textSecondary
-                : AppColors.primary),
+                : AppColors.onAccent),
         overlayColor: const WidgetStatePropertyAll(Color(0x14000000)),
         elevation: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.disabled) || s.contains(WidgetState.pressed)
@@ -110,7 +160,7 @@ ThemeData buildTheme(Locale locale) {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.card,
         foregroundColor: AppColors.text,
         elevation: 3,
         shadowColor: Colors.black26,
@@ -131,7 +181,7 @@ ThemeData buildTheme(Locale locale) {
                 ? AppColors.textSecondary
                 : AppColors.primary),
         backgroundColor: WidgetStateProperty.resolveWith((s) =>
-            s.contains(WidgetState.pressed) ? AppColors.soft : Colors.white),
+            s.contains(WidgetState.pressed) ? AppColors.soft : AppColors.card),
         overlayColor:
             WidgetStatePropertyAll(AppColors.primary.withValues(alpha: 0.06)),
         side: WidgetStateProperty.resolveWith((s) => BorderSide(
@@ -172,9 +222,11 @@ ThemeData buildTheme(Locale locale) {
         backgroundColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
                 ? AppColors.accent
-                : Colors.white),
-        foregroundColor: const WidgetStatePropertyAll(AppColors.primary),
-        iconColor: const WidgetStatePropertyAll(AppColors.primary),
+                : AppColors.card),
+        foregroundColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected) ? AppColors.onAccent : AppColors.text),
+        iconColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected) ? AppColors.onAccent : AppColors.text),
         side: const WidgetStatePropertyAll(
             BorderSide(color: Color(0xFFDDDDE0), width: 1.5)),
         textStyle: const WidgetStatePropertyAll(
@@ -186,20 +238,20 @@ ThemeData buildTheme(Locale locale) {
       selectedColor: AppColors.soft,
       checkmarkColor: AppColors.primary,
       labelStyle:
-          const TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
+          TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
       side: BorderSide.none,
       shape: const StadiumBorder(),
     ),
     cardTheme: CardThemeData(
-      color: Colors.white,
+      color: AppColors.card,
       elevation: 0,
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.border)),
+          side: BorderSide(color: AppColors.border)),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
+      backgroundColor: AppColors.card,
+      surfaceTintColor: AppColors.card,
       height: 76,
       labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
       indicatorColor: AppColors.accent,
@@ -207,7 +259,7 @@ ThemeData buildTheme(Locale locale) {
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
             color: s.contains(WidgetState.selected)
-                ? AppColors.primary
+                ? AppColors.onAccent
                 : AppColors.textSecondary,
             size: 23,
           )),
@@ -223,16 +275,17 @@ ThemeData buildTheme(Locale locale) {
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: AppColors.accent,
-      foregroundColor: AppColors.primary,
+      foregroundColor: AppColors.onAccent,
       elevation: 4,
       highlightElevation: 1,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       extendedTextStyle: bold,
     ),
     progressIndicatorTheme:
-        const ProgressIndicatorThemeData(color: AppColors.primary),
+        ProgressIndicatorThemeData(color: AppColors.primary),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.text,
+      contentTextStyle: TextStyle(color: AppColors.bg, fontWeight: FontWeight.w600),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: radius),
     ),

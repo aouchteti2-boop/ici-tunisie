@@ -250,7 +250,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(tr('error_generic')),
               const SizedBox(height: 12),
-              SelectableText(_error, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              SelectableText(_error, style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
               const SizedBox(height: 12),
               FilledButton(onPressed: () { setState(() { _failed = false; _loading = true; }); _init(); }, child: Text(tr('retry'))),
             ]),
@@ -305,7 +305,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
             if (_photos.length < 5)
               InkWell(
                 onTap: _busy ? null : _addPhoto,
-                child: Container(width: 72, height: 72, decoration: cardBox(), child: const Icon(Icons.add_a_photo_outlined, color: AppColors.primary)),
+                child: Container(width: 72, height: 72, decoration: cardBox(), child: Icon(Icons.add_a_photo_outlined, color: AppColors.primary)),
               ),
           ]),
           sectionTitle(context, tr('intervention_address')),
@@ -357,12 +357,12 @@ class RequestSentScreen extends StatelessWidget {
                   child: Container(
                     width: 110,
                     height: 110,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.primary,
                       shape: BoxShape.circle,
                       boxShadow: [BoxShadow(color: Color(0x55F2B705), blurRadius: 30, offset: Offset(0, 12))],
                     ),
-                    child: const Icon(Icons.check_rounded, size: 70, color: Colors.white),
+                    child: Icon(Icons.check_rounded, size: 70, color: AppColors.onPrimary),
                   ),
                 ),
               ),
