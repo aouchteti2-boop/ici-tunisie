@@ -332,13 +332,13 @@ class _HowItWorksState extends State<_HowItWorks> {
       ),
       child: Column(children: [
         Row(children: [
-          Expanded(child: Text(tr('how_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+          Expanded(child: Text(tr('home_how_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
           IconButton(onPressed: _close, icon: const Icon(Icons.close_rounded), tooltip: tr('close')),
         ]),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _step('1', Icons.search_rounded, tr('how_1'), tr('how_1_sub')),
-          _step('2', Icons.shopping_bag_outlined, tr('how_2'), tr('how_2_sub')),
-          _step('3', Icons.check_circle_outline_rounded, tr('how_3'), tr('how_3_sub')),
+          _step('1', Icons.search_rounded, tr('home_how_1'), tr('home_how_1_sub')),
+          _step('2', Icons.shopping_bag_outlined, tr('home_how_2'), tr('home_how_2_sub')),
+          _step('3', Icons.check_circle_outline_rounded, tr('home_how_3'), tr('home_how_3_sub')),
         ]),
       ]),
     );
