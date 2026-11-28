@@ -456,7 +456,11 @@ extension _TopPadding on Widget {
 class ResultsScreen extends StatefulWidget {
   final SearchFilters filters;
   final String? title;
-  const ResultsScreen({super.key, required this.filters, this.title});
+  /// true : s'ouvre directement en mode « choisir des pros pour un devis » (Houmti One Request)
+  final bool selecting;
+  /// Texte de la demande (repris dans le devis)
+  final String? requestText;
+  const ResultsScreen({super.key, required this.filters, this.title, this.selecting = false, this.requestText});
   @override
   State<ResultsScreen> createState() => _ResultsScreenState();
 }
@@ -469,7 +473,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
   bool _loadingMore = false;
   bool _hasMore = false;
   bool _failed = false;
-  bool _select = false;
+  late bool _select = widget.selecting;
   final Map<String, DbRow> _picked = {};
 
   @override
@@ -556,7 +560,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: AppButton(
                   label: '${tr('quote_to_n')} ${_picked.length}',
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: _picked.values.toList(), categoryId: _f.categoryId))),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: _picked.values.toList(), categoryId: _f.categoryId, initialDescription: widget.requestText))),
                 ),
               ),
             )

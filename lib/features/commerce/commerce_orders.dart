@@ -6,7 +6,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../pro/pro_errors.dart';
 import '../chat/chat_repo.dart';
-import 'commerce_products.dart' show InvoiceDocumentScreen;
+import 'commerce_products.dart' show InvoiceDocumentScreen, availabilityColor;
 
 String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
 
@@ -80,7 +80,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
       final results = await Future.wait<dynamic>([
         supabase
             .from('commerce_products')
-            .select('id, title, price, stock, image_path')
+            .select('id, title, price, stock, image_path, availability')
             .eq('commerce_id', widget.commerceId)
             .eq('is_active', true)
             .order('title'),
@@ -803,12 +803,27 @@ class _CartProductRow extends StatelessWidget {
             }
           ]
         : variants;
+    // Houmti Tawa : « Non disponible » = on ne peut pas l'ajouter ; « Stock limité » = affiché en orange
+    final state = (product['availability'] as String?) ?? 'available';
+    final out = state == 'out';
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(product['title'] as String,
-              style: const TextStyle(fontWeight: FontWeight.w700)),
+          Row(children: [
+            Expanded(
+              child: Text(product['title'] as String,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: out ? AppColors.textSecondary : AppColors.text)),
+            ),
+            if (state != 'available')
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                    color: availabilityColor(state).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
+                child: Text(tr('avail_$state'),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: availabilityColor(state))),
+              ),
+          ]),
           for (final option in options)
             Row(children: [
               Expanded(
@@ -825,7 +840,7 @@ class _CartProductRow extends StatelessWidget {
               Text('${quantities[option['id'] as String] ?? 0}',
                   style: const TextStyle(fontWeight: FontWeight.w800)),
               IconButton(
-                  onPressed: (quantities[option['id'] as String] ?? 0) <
+                  onPressed: !out && (quantities[option['id'] as String] ?? 0) <
                           (option['stock'] as num).toInt()
                       ? () => onChanged(option['id'] as String,
                           (quantities[option['id'] as String] ?? 0) + 1)

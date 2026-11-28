@@ -54,6 +54,7 @@ const TEXTS: Record<string, [string, string]> = {
   loyalty_referral: ["Vous avez gagné des points 🎁", "ربحت نقاط 🎁"],
   commerce_order_paid: ["Paiement reçu pour votre commande ✅", "تم استلام خلاص طلبيتك ✅"],
   commerce_order_paid_online: ["Une commande a été payée en ligne 💳", "طلبية تخلصت أونلاين 💳"],
+  care_reminder: ["⏰ Rappel : une échéance approche", "⏰ تذكير: موعد قريب"],
   flash_offer: ["⚡ Offre flash chez un de vos favoris", "⚡ عرض فلاش عند محل من المفضلة متاعك"],
 };
 

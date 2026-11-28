@@ -35,6 +35,7 @@ import '../pro/pro_screens.dart';
 import '../promos/promos.dart';
 import '../community/community_screen.dart';
 import '../plus/houmti_plus.dart';
+import '../plus/reminders.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
 /// Le rôle vient du serveur (table profiles).
@@ -254,6 +255,8 @@ class _HomeTab extends StatelessWidget {
             FadeSlideIn(child: _HomeHero(firstName: first)),
             // Première visite : « Comment ça marche » en 3 étapes (se ferme)
             const _HowItWorks(),
+            // Houmti One Request : « Chnowa t7tej lyoum ? »
+            const OneRequestCard(),
             // 2) En cours : n'apparaît que s'il y a quelque chose à suivre
             _ClientTracker(onOpen: (section) {
               tapFeedback();
@@ -263,7 +266,9 @@ class _HomeTab extends StatelessWidget {
             const SizedBox(height: 18),
             // 3) Offres du moment
             FadeSlideIn(delayMs: 80, child: HomeOfferBanner(onOpenPromos: onOpenPromos)),
-            // 4) Catégories : un seul bloc, Commerces / Services
+            // 4) Besoins du jour (Houmti Tawa)
+            const DailyNeedsRow(),
+            // 5) Catégories : un seul bloc, Commerces / Services
             _CategoriesBlock(onTap: explore, onSeeAll: onOpenCategories),
             // 5) Disponibles maintenant
             const AvailableNowStrip(),
@@ -938,6 +943,15 @@ class _ProfileTabState extends State<_ProfileTab> {
             onTap: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const WalletScreen())),
           ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.notifications_active_outlined, color: AppColors.primary),
+          title: Text(tr('rem_title')),
+          subtitle: Text(tr('rem_tile_sub')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const RemindersScreen())),
+        ),
         const Divider(),
         Align(
             alignment: AlignmentDirectional.centerStart,

@@ -221,6 +221,20 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
     }
   }
 
+  Future<void> _setAvailability(DbRow product, String state) async {
+    final old = product['availability'];
+    setState(() => product['availability'] = state);
+    try {
+      await supabase.rpc('set_product_availability',
+          params: {'p_product': product['id'], 'p_state': state});
+    } catch (e) {
+      if (mounted) {
+        setState(() => product['availability'] = old);
+        showMsg(context, tr('error_generic'), error: true);
+      }
+    }
+  }
+
   Future<void> _archive(DbRow product) async {
     try {
       await supabase
@@ -261,7 +275,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                         final image = item['image_path'] as String?;
                         final active = item['is_active'] == true;
                         return Card(
-                          child: ListTile(
+                          child: Column(children: [ListTile(
                             leading: image == null
                                 ? const CircleAvatar(
                                     child: Icon(Icons.inventory_2_outlined))
@@ -299,6 +313,25 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                               ],
                             ),
                           ),
+                          // Houmti Tawa : l'état du produit en un geste
+                          if (active)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                              child: Row(children: [
+                                for (final s in const ['available', 'limited', 'out'])
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                                      child: _AvailabilityButton(
+                                        state: s,
+                                        selected: (item['availability'] ?? 'available') == s,
+                                        onTap: () => _setAvailability(item, s),
+                                      ),
+                                    ),
+                                  ),
+                              ]),
+                            ),
+                          ]),
                         );
                       },
                     ),
@@ -1353,3 +1386,43 @@ class InvoiceDocumentScreen extends StatelessWidget {
 }
 
 String _money(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
+
+
+/// Bouton d'état d'un produit : 🟢 Disponible · 🟠 Stock limité · 🔴 Non disponible.
+class _AvailabilityButton extends StatelessWidget {
+  final String state;
+  final bool selected;
+  final VoidCallback onTap;
+  const _AvailabilityButton({required this.state, required this.selected, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final color = availabilityColor(state);
+    return Material(
+      color: selected ? color.withValues(alpha: 0.16) : AppColors.surface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: selected ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: selected ? color : Colors.transparent, width: 1.5),
+          ),
+          alignment: Alignment.center,
+          child: Text(tr('avail_$state'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: selected ? color : AppColors.textSecondary)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Couleur de l'état d'un produit (Houmti Tawa).
+Color availabilityColor(String? state) => switch (state) {
+      'limited' => const Color(0xFFF59E0B),
+      'out' => const Color(0xFFE5484D),
+      _ => const Color(0xFF22B455),
+    };

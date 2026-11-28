@@ -9,12 +9,15 @@ import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../commerce/commerce_orders.dart' show CommerceCheckoutScreen;
+import '../commerce/commerce_products.dart' show availabilityColor;
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../promos/promos.dart' show PromoRepo, quietLocation;
 import '../geo/location_controller.dart';
 import '../search/pro_profile_screen.dart';
 import '../search/search_repo.dart';
 import '../search/search_screens.dart' show ResultsScreen, SearchScreen;
+import '../catalog/catalog_repo.dart';
+import '../../core/search_words.dart';
 
 // =====================================================================
 // Houmti Now · Houmti Flash · Mes pros de confiance · Houmti Find
@@ -665,6 +668,7 @@ class FoundProductsSection extends StatelessWidget {
             final p = products[i];
             final img = p['image_path'] as String?;
             final inStock = p['in_stock'] == true;
+            final state = (p['availability'] as String?) ?? (inStock ? 'available' : 'out');
             final dist = p['distance_km'] as num?;
             return SizedBox(
               width: 150,
@@ -702,13 +706,13 @@ class FoundProductsSection extends StatelessWidget {
                               style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                           Text(
                               [
-                                inStock ? tr('find_available') : tr('find_ask'),
+                                tr('avail_$state'),
                                 if (dist != null) '$dist ${tr('km')}',
                               ].join(' · '),
                               style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
-                                  color: inStock ? AppColors.green : AppColors.textSecondary)),
+                                  color: availabilityColor(state))),
                         ]),
                       ),
                     ]),
@@ -927,6 +931,160 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
                 child: Text(tr('flash_stop')),
               ),
             ),
+      ]),
+    );
+  }
+}
+
+
+// ---------------------------------------------------------------------
+// Houmti One Request : « Chnowa t7tej lyoum ? » — on écrit comme on parle, Houmti oriente.
+// ---------------------------------------------------------------------
+class OneRequestCard extends StatefulWidget {
+  const OneRequestCard({super.key});
+  @override
+  State<OneRequestCard> createState() => _OneRequestCardState();
+}
+
+class _OneRequestCardState extends State<OneRequestCard> {
+  final _ctrl = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go() async {
+    final text = _ctrl.text.trim();
+    if (text.length < 2) {
+      showMsg(context, tr('one_req_empty'));
+      return;
+    }
+    tapFeedback();
+    setState(() => _busy = true);
+    DbRow? best;
+    try {
+      final cats = await CatalogRepo.categories();
+      final found = matchCategories(text, cats);
+      if (found.isNotEmpty) best = found.first;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (best != null && (best['kind'] ?? 'service') == 'service') {
+      // Un service : on montre les pros de cette catégorie, prêts à être choisis pour un devis
+      Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => ResultsScreen(
+                    filters: SearchFilters.withLocation(categoryId: best!['id'] as String),
+                    title: nameOf(best),
+                    selecting: true,
+                    requestText: text,
+                  )));
+    } else {
+      // Un produit ou un commerce : recherche (commerces + produits trouvés près de chez moi)
+      Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initial: text)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(top: 16),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(22)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr('one_req_title'),
+              style: const TextStyle(color: AppColors.accent, fontSize: 20, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(tr('one_req_sub'), style: const TextStyle(color: Colors.white70, fontSize: 13)),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _ctrl,
+            minLines: 1,
+            maxLines: 3,
+            maxLength: 300,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => _go(),
+            style: const TextStyle(color: AppColors.onAccent),
+            decoration: InputDecoration(
+              counterText: '',
+              filled: true,
+              fillColor: Colors.white,
+              hintText: tr('one_req_hint'),
+              hintStyle: const TextStyle(color: Color(0xFF7A7A7A)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 50,
+            child: FilledButton.icon(
+              onPressed: _busy ? null : _go,
+              icon: _busy
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.search_rounded),
+              label: Text(tr('one_req_go')),
+            ),
+          ),
+        ]),
+      );
+}
+
+// ---------------------------------------------------------------------
+// Houmti Tawa : « Besoins du jour » (pain, lait, eau, gaz, œufs, pharmacie…)
+// ---------------------------------------------------------------------
+class DailyNeedsRow extends StatelessWidget {
+  const DailyNeedsRow({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final needs = [
+      ('🥖', tr('need_bread')),
+      ('🥛', tr('need_milk')),
+      ('💧', tr('need_water')),
+      ('🔥', tr('need_gas')),
+      ('🥚', tr('need_eggs')),
+      ('💊', tr('need_pharmacy')),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        HomeSectionHeader(title: tr('needs_title'), subtitle: tr('needs_sub')),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 84,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: needs.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (_, i) => Pressable(
+              child: Material(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () {
+                    tapFeedback();
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initial: needs[i].$2)));
+                  },
+                  child: Container(
+                    width: 82,
+                    decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text(needs[i].$1, style: const TextStyle(fontSize: 28)),
+                      const SizedBox(height: 4),
+                      Text(needs[i].$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ]),
     );
   }

@@ -26,7 +26,9 @@ class _Photo {
 class NewRequestScreen extends StatefulWidget {
   final List<DbRow> pros;
   final String? categoryId;
-  const NewRequestScreen({super.key, required this.pros, this.categoryId});
+  /// Texte déjà écrit par le client (Houmti One Request)
+  final String? initialDescription;
+  const NewRequestScreen({super.key, required this.pros, this.categoryId, this.initialDescription});
   @override
   State<NewRequestScreen> createState() => _NewRequestScreenState();
 }
@@ -34,7 +36,7 @@ class NewRequestScreen extends StatefulWidget {
 class _NewRequestScreenState extends State<NewRequestScreen> {
   final String _uid = supabase.auth.currentUser!.id;
   final _type = TextEditingController();
-  final _desc = TextEditingController();
+  late final _desc = TextEditingController(text: widget.initialDescription ?? '');
   List<DbRow> _cats = [];
   List<DbRow> _subs = [];
   List<DbRow> _addrs = [];
