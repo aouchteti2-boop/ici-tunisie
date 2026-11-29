@@ -26,5 +26,6 @@ from (values
   ('040_fix_function_search_path', exists (select 1 from pg_proc where proname='haversine_km' and proconfig is not null)),
   ('041_now_flash_trusted_find', to_regclass('public.flash_offers') is not null),
   ('042_available_24h', exists (select 1 from pg_proc where proname='set_available_now' and prosrc ilike '%least(p_hours, 24)%')),
-  ('043_tawa_reminders', to_regclass('public.care_reminders') is not null)
+  ('043_tawa_reminders', to_regclass('public.care_reminders') is not null),
+  ('044_more_categories', exists (select 1 from categories where slug = 'opticiens'))
 ) as m(migration, ok);

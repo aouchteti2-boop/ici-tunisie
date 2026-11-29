@@ -75,6 +75,42 @@ IconData iconFor(String? name) {
       return Icons.local_florist_rounded;
     case 'store':
       return Icons.store_rounded;
+    case 'visibility':
+      return Icons.visibility_rounded;
+    case 'local_laundry_service':
+      return Icons.local_laundry_service_rounded;
+    case 'tv':
+      return Icons.tv_rounded;
+    case 'auto_awesome':
+      return Icons.auto_awesome_rounded;
+    case 'pets':
+      return Icons.pets_rounded;
+    case 'diamond':
+      return Icons.diamond_rounded;
+    case 'chair':
+      return Icons.chair_rounded;
+    case 'car_repair':
+      return Icons.car_repair_rounded;
+    case 'fitness_center':
+      return Icons.fitness_center_rounded;
+    case 'toys':
+      return Icons.toys_rounded;
+    case 'design_services':
+      return Icons.design_services_rounded;
+    case 'room_service':
+      return Icons.room_service_rounded;
+    case 'child_care':
+      return Icons.child_care_rounded;
+    case 'elderly':
+      return Icons.elderly_rounded;
+    case 'window':
+      return Icons.window_rounded;
+    case 'roofing':
+      return Icons.roofing_rounded;
+    case 'pest_control':
+      return Icons.pest_control_rounded;
+    case 'handyman':
+      return Icons.handyman_rounded;
     case 'more_horiz':
       return Icons.more_horiz_rounded;
     default:

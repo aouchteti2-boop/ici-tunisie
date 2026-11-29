@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationStatus;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -83,8 +84,10 @@ class _HomeScreenState extends State<HomeScreen> {
       final uid = supabase.auth.currentUser!.id;
       final data =
           await supabase.from('profiles').select().eq('id', uid).single();
-      if (data['role'] != 'professional')
+      if (data['role'] != 'professional') {
         FavoritesController.i.ensureLoaded().catchError((_) {});
+        ClientActivity.refresh();
+      }
       if (mounted) setState(() => _profile = data);
     } catch (_) {
       if (mounted) setState(() => _failed = true);
@@ -144,9 +147,10 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.local_offer_outlined),
             selectedIcon: const Icon(Icons.local_offer_rounded),
             label: tr('promos_tab')),
+        // « Mes demandes » : le nombre de choses en cours est affiché sur l'icône
         NavigationDestination(
-            icon: const Icon(Icons.receipt_long_outlined),
-            selectedIcon: const Icon(Icons.receipt_long_rounded),
+            icon: _CountBadge(child: const Icon(Icons.receipt_long_outlined)),
+            selectedIcon: _CountBadge(child: const Icon(Icons.receipt_long_rounded)),
             label: tr('my_requests_tab')),
         NavigationDestination(
             icon: const Icon(Icons.favorite_border),
@@ -190,6 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: KeyedSubtree(key: ValueKey(_tab), child: pages[_tab]),
       ),
       bottomNavigationBar: NavigationBar(
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: _tab,
         onDestinationSelected: (i) {
           tapFeedback();
@@ -246,45 +251,285 @@ class _HomeTab extends StatelessWidget {
                   title: nameOf(c))));
     }
 
-    return RefreshIndicator(
-      onRefresh: _NearbySection.refresh,
-      child: ListView(
+    void openHub(String kind) {
+      tapFeedback();
+      Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => ClientHubScreen(
+                    kind: kind,
+                    firstName: first,
+                    explore: explore,
+                    onOpenCategories: onOpenCategories,
+                    onOpenRequests: () {
+                      Navigator.of(context).popUntil((r) => r.isFirst);
+                      onOpenRequests();
+                    },
+                    onOpenPromos: () {
+                      Navigator.of(context).popUntil((r) => r.isFirst);
+                      onOpenPromos();
+                    },
+                  )));
+    }
+
+    // Page d'accueil : bonjour animé, zone, puis le choix Commerces / Services et l'explication de Houmti
+    return _ClientLanding(firstName: first, onOpenHub: openHub);
+  }
+}
+
+/// Accueil du client (1re page) : bonjour animé, choix de la zone, Commerces ou Services, et « Comment ça marche ».
+class _ClientLanding extends StatelessWidget {
+  final String firstName;
+  final void Function(String kind) onOpenHub;
+  const _ClientLanding({required this.firstName, required this.onOpenHub});
+
+  Widget _choice(BuildContext context,
+          {required String emoji, required String title, required String sub, required List<String> examples, required bool lime, required VoidCallback onTap}) =>
+      Pressable(
+        scale: 0.98,
+        child: Material(
+          color: lime ? AppColors.accent : AppColors.ink,
+          borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: lime ? AppColors.ink : AppColors.accent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(emoji, style: const TextStyle(fontSize: 32)),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title,
+                        style: TextStyle(
+                            fontSize: 22, fontWeight: FontWeight.w900, color: lime ? AppColors.onAccent : Colors.white)),
+                    const SizedBox(height: 2),
+                    Text(sub,
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: lime ? AppColors.onAccent : Colors.white70)),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 6, runSpacing: 6, children: [
+                      for (final x in examples)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: lime ? const Color(0x22000000) : const Color(0x22FFFFFF),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(x,
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: lime ? AppColors.onAccent : Colors.white)),
+                        ),
+                    ]),
+                  ]),
+                ),
+                Icon(Icons.arrow_forward_rounded, color: lime ? AppColors.onAccent : AppColors.accent),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        children: [
+          // 1) Bonjour animé + présentation
+          _AnimatedHello(firstName: firstName),
+          const SizedBox(height: 18),
+          // 2) Choisir la zone
+          FadeSlideIn(
+            delayMs: 150,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(14)),
+                  child: Icon(Icons.location_on_rounded, color: AppColors.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(tr('choose_zone'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                    const LocationChip(),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 22),
+          // 3) Commerces ou Services
+          FadeSlideIn(
+            delayMs: 250,
+            child: Text(tr('landing_question'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          ),
+          const SizedBox(height: 12),
+          FadeSlideIn(
+            delayMs: 320,
+            child: _choice(context,
+                emoji: '🏪',
+                title: tr('commerces_word'),
+                sub: tr('landing_shops_sub'),
+                examples: [tr('need_bread'), tr('idea_coffee'), tr('need_pharmacy'), tr('landing_ex_grocery')],
+                lime: true,
+                onTap: () => onOpenHub('commerce')),
+          ),
+          const SizedBox(height: 12),
+          FadeSlideIn(
+            delayMs: 400,
+            child: _choice(context,
+                emoji: '🛠️',
+                title: tr('services_word'),
+                sub: tr('landing_services_sub'),
+                examples: [tr('idea_plumber'), tr('landing_ex_electric'), tr('idea_wash'), tr('landing_ex_cleaning')],
+                lime: false,
+                onTap: () => onOpenHub('service')),
+          ),
+          const SizedBox(height: 8),
+          // 4) Explication de l'application
+          const FadeSlideIn(delayMs: 480, child: _HowItWorks(dismissible: false)),
+        ],
+      );
+}
+
+/// « Bonjour Yassine 👋 » animé (la main fait coucou) + phrase de présentation.
+class _AnimatedHello extends StatefulWidget {
+  final String firstName;
+  const _AnimatedHello({required this.firstName});
+  @override
+  State<_AnimatedHello> createState() => _AnimatedHelloState();
+}
+
+class _AnimatedHelloState extends State<_AnimatedHello> with SingleTickerProviderStateMixin {
+  late final _wave = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..forward();
+
+  @override
+  void dispose() {
+    _wave.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = widget.firstName;
+    return FadeSlideIn(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Flexible(
+                child: Text('${tr('hello')}${name.isEmpty ? '' : ' $name'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.dark)),
+              ),
+              const SizedBox(width: 6),
+              AnimatedBuilder(
+                animation: _wave,
+                builder: (_, child) => Transform.rotate(
+                  angle: 0.45 * math.sin(_wave.value * math.pi * 4) * (1 - _wave.value),
+                  alignment: const Alignment(0.2, 0.8),
+                  child: child,
+                ),
+                child: const Text('👋', style: TextStyle(fontSize: 28)),
+              ),
+            ]),
+            const SizedBox(height: 4),
+            Text(tr('landing_intro'),
+                style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.35)),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        const IciMark(size: 56),
+      ]),
+    );
+  }
+}
+
+/// Page « Commerces » ou « Services » : recherche, demande, suivi, besoins, catégories, offres…
+class ClientHubScreen extends StatelessWidget {
+  final String kind;
+  final String firstName;
+  final void Function(DbRow) explore;
+  final VoidCallback onOpenCategories;
+  final VoidCallback onOpenRequests;
+  final VoidCallback onOpenPromos;
+  const ClientHubScreen(
+      {super.key,
+      required this.kind,
+      required this.firstName,
+      required this.explore,
+      required this.onOpenCategories,
+      required this.onOpenRequests,
+      required this.onOpenPromos});
+
+  @override
+  Widget build(BuildContext context) {
+    final shops = kind == 'commerce';
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(shops ? '🏪 ${tr('commerces_word')}' : '🛠️ ${tr('services_word')}'),
+        actions: const [MessagesButton(), NotificationsBell(), SizedBox(width: 6)],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _NearbySection.refresh,
+        child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           children: [
-            // 1) Bonjour + quartier, puis la recherche (avec la carte à côté)
-            FadeSlideIn(child: _HomeHero(firstName: first)),
-            // Première visite : « Comment ça marche » en 3 étapes (se ferme)
-            const _HowItWorks(),
-            // Houmti One Request : « Chnowa t7tej lyoum ? »
+            // 1) Haut : bonjour + zone, recherche et bouton Carte
+            FadeSlideIn(child: _HomeHero(firstName: firstName)),
+            // 2) « Chnowa t7tej lyoum ? »
             const OneRequestCard(),
-            // 2) En cours : n'apparaît que s'il y a quelque chose à suivre
+            // 3) Mon suivi (commandes, réservations, devis)
             _ClientTracker(onOpen: (section) {
               tapFeedback();
               RequestsHub.openSection.value = section;
               onOpenRequests();
             }),
+            // 4) Besoins du jour (commerces) / Besoins fréquents (services)
+            DailyNeedsRow(kind: kind),
+            // 5) Catégories de ce côté (avec « Plus »)
+            _CategoriesBlock(onTap: explore, onSeeAll: onOpenCategories, kind: kind),
             const SizedBox(height: 18),
-            // 3) Offres du moment
-            FadeSlideIn(delayMs: 80, child: HomeOfferBanner(onOpenPromos: onOpenPromos)),
-            // 4) Besoins du jour (Houmti Tawa)
-            const DailyNeedsRow(),
-            // 5) Catégories : un seul bloc, Commerces / Services
-            _CategoriesBlock(onTap: explore, onSeeAll: onOpenCategories),
-            // 5) Disponibles maintenant
-            const AvailableNowStrip(),
-            // 6) Mes pros de confiance
+            // 6) Offres du moment
+            HomeOfferBanner(onOpenPromos: onOpenPromos),
+            // 7) Disponibles maintenant, pros de confiance, recommandés
+            AvailableNowStrip(kind: kind),
             const TrustedProsSection(),
-            // 7) Recommandés près de chez moi
-            const _NearbySection(),
+            _NearbySection(kind: kind),
             const SizedBox(height: 8),
-          ]),
+          ],
+        ),
+      ),
     );
   }
 }
 
 /// « Comment ça marche » : 3 étapes simples, affiché jusqu'à ce que le client le ferme.
 class _HowItWorks extends StatefulWidget {
-  const _HowItWorks();
+  /// false : toujours affiché (page d'accueil), sans bouton pour le fermer
+  final bool dismissible;
+  const _HowItWorks({this.dismissible = true});
   @override
   State<_HowItWorks> createState() => _HowItWorksState();
 }
@@ -295,6 +540,10 @@ class _HowItWorksState extends State<_HowItWorks> {
   @override
   void initState() {
     super.initState();
+    if (!widget.dismissible) {
+      _show = true;
+      return;
+    }
     SharedPreferences.getInstance().then((p) {
       if (mounted && p.getBool('houmti_how_done') != true) setState(() => _show = true);
     }).catchError((_) {});
@@ -338,7 +587,8 @@ class _HowItWorksState extends State<_HowItWorks> {
       child: Column(children: [
         Row(children: [
           Expanded(child: Text(tr('home_how_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-          IconButton(onPressed: _close, icon: const Icon(Icons.close_rounded), tooltip: tr('close')),
+          if (widget.dismissible)
+            IconButton(onPressed: _close, icon: const Icon(Icons.close_rounded), tooltip: tr('close')),
         ]),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _step('1', Icons.search_rounded, tr('home_how_1'), tr('home_how_1_sub')),
@@ -354,14 +604,16 @@ class _HowItWorksState extends State<_HowItWorks> {
 class _CategoriesBlock extends StatefulWidget {
   final void Function(DbRow) onTap;
   final VoidCallback onSeeAll;
-  const _CategoriesBlock({required this.onTap, required this.onSeeAll});
+  /// 'commerce' ou 'service' : seulement ce côté, 8 catégories + « Plus »
+  final String? kind;
+  const _CategoriesBlock({required this.onTap, required this.onSeeAll, this.kind});
   @override
   State<_CategoriesBlock> createState() => _CategoriesBlockState();
 }
 
 class _CategoriesBlockState extends State<_CategoriesBlock> {
   final _future = CatalogRepo.categories();
-  bool _shops = true;
+  late bool _shops = widget.kind != 'service';
 
   Widget _tab(String label, bool on, VoidCallback tap) => Expanded(
         child: GestureDetector(
@@ -398,6 +650,25 @@ class _CategoriesBlockState extends State<_CategoriesBlock> {
           final shops = all.where((c) => c['kind'] == 'commerce').toList();
           final services = all.where((c) => (c['kind'] ?? 'service') == 'service').toList();
           final list = (_shops && shops.isNotEmpty) || services.isEmpty ? shops : services;
+          if (widget.kind != null) {
+            // Page Commerces / Services : 8 catégories + « Plus » (toutes les catégories de ce côté)
+            void more() {
+              tapFeedback();
+              Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => CategoriesKindScreen(
+                          kind: widget.kind!, categories: list, onTap: widget.onTap)));
+            }
+            return Padding(
+              padding: const EdgeInsets.only(top: 22),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _SectionTitle(title: tr('categories'), subtitle: tr('categories_sub'), onSeeAll: more),
+                const SizedBox(height: 10),
+                _CategoryGrid(categories: list, onTap: widget.onTap, max: 8, onMore: list.length > 8 ? more : null),
+              ]),
+            );
+          }
           return Padding(
             padding: const EdgeInsets.only(top: 22),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -435,31 +706,32 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => HomeSectionHeader(title: title, subtitle: subtitle, onSeeAll: onSeeAll);
 }
 
-/// « Mon suivi » : commandes en cours, réservations à venir, devis reçus. Un appui ouvre « Mes demandes ».
-class _ClientTracker extends StatefulWidget {
-  final void Function(int section) onOpen;
-  const _ClientTracker({required this.onOpen});
+/// Petit rond avec le nombre de commandes / réservations / devis en cours.
+class _CountBadge extends StatelessWidget {
+  final Widget child;
+  const _CountBadge({required this.child});
   @override
-  State<_ClientTracker> createState() => _ClientTrackerState();
+  Widget build(BuildContext context) => ValueListenableBuilder<(int, int, int)>(
+        valueListenable: ClientActivity.counts,
+        builder: (_, c, __) {
+          final n = c.$1 + c.$2 + c.$3;
+          return Badge(
+            isLabelVisible: n > 0,
+            backgroundColor: AppColors.error,
+            textColor: Colors.white,
+            label: Text('$n'),
+            child: child,
+          );
+        },
+      );
 }
 
-class _ClientTrackerState extends State<_ClientTracker> {
-  int _orders = 0, _bookings = 0, _quotes = 0;
+/// Activité en cours du client (commandes, réservations, devis reçus) : partagée par « Mon suivi » et l'onglet « Mes demandes ».
+class ClientActivity {
+  static final counts = ValueNotifier<(int, int, int)>((0, 0, 0));
+  static int get total => counts.value.$1 + counts.value.$2 + counts.value.$3;
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-    _NearbySection._reload.addListener(_load);
-  }
-
-  @override
-  void dispose() {
-    _NearbySection._reload.removeListener(_load);
-    super.dispose();
-  }
-
-  Future<void> _load() async {
+  static Future<void> refresh() async {
     final uid = supabase.auth.currentUser?.id;
     if (uid == null) return;
     var orders = 0, bookings = 0, quotes = 0;
@@ -481,70 +753,120 @@ class _ClientTrackerState extends State<_ClientTracker> {
       bookings += (rows as List).length;
     } catch (_) {}
     try {
-      final rows = await supabase
-          .from('requests')
-          .select('id')
-          .eq('client_id', uid)
-          .eq('status', 'offers_received');
+      final rows = await supabase.from('requests').select('id').eq('client_id', uid).eq('status', 'offers_received');
       quotes = (rows as List).length;
     } catch (_) {}
-    if (mounted) {
-      setState(() {
-        _orders = orders;
-        _bookings = bookings;
-        _quotes = quotes;
-      });
-    }
+    counts.value = (orders, bookings, quotes);
+  }
+}
+
+/// « Mon suivi » : 3 cartes claires (commandes, réservations, devis). Un appui ouvre « Mes demandes ».
+class _ClientTracker extends StatefulWidget {
+  final void Function(int section) onOpen;
+  const _ClientTracker({required this.onOpen});
+  @override
+  State<_ClientTracker> createState() => _ClientTrackerState();
+}
+
+class _ClientTrackerState extends State<_ClientTracker> {
+  @override
+  void initState() {
+    super.initState();
+    ClientActivity.refresh();
+    _NearbySection._reload.addListener(ClientActivity.refresh);
   }
 
-  Widget _pill(IconData icon, int n, String label, int section) => Padding(
-        padding: const EdgeInsetsDirectional.only(end: 8),
+  @override
+  void dispose() {
+    _NearbySection._reload.removeListener(ClientActivity.refresh);
+    super.dispose();
+  }
+
+  Widget _card(IconData icon, int n, String label, int section) {
+    final on = n > 0;
+    return Expanded(
+      child: Pressable(
         child: Material(
-          color: AppColors.accent,
-          shape: const StadiumBorder(),
+          color: on ? AppColors.accent : AppColors.card,
+          borderRadius: BorderRadius.circular(20),
           child: InkWell(
-            customBorder: const StadiumBorder(),
+            borderRadius: BorderRadius.circular(20),
             onTap: () => widget.onOpen(section),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 18, color: AppColors.onAccent),
-                const SizedBox(width: 6),
-                Text('$n $label',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.onAccent)),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: on ? AppColors.accent : AppColors.border),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Icon(icon, size: 22, color: on ? AppColors.onAccent : AppColors.primary),
+                  const Spacer(),
+                  Icon(Icons.arrow_forward_ios_rounded, size: 12, color: on ? AppColors.onAccent : AppColors.textSecondary),
+                ]),
+                const SizedBox(height: 10),
+                Text('$n',
+                    style: TextStyle(
+                        fontSize: 26, fontWeight: FontWeight.w900, height: 1, color: on ? AppColors.onAccent : AppColors.text)),
+                const SizedBox(height: 4),
+                Text(label,
+                    maxLines: 2,
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        height: 1.15,
+                        color: on ? AppColors.onAccent : AppColors.textSecondary)),
               ]),
             ),
           ),
         ),
-      );
-
-  /// Rien en cours = rien affiché (l'accueil reste simple).
-  @override
-  Widget build(BuildContext context) {
-    if (_orders + _bookings + _quotes == 0) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _SectionTitle(title: tr('my_tracking')),
-        const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            if (_orders > 0) _pill(Icons.shopping_bag_outlined, _orders, tr('track_orders'), 0),
-            if (_bookings > 0) _pill(Icons.event_available_outlined, _bookings, tr('track_bookings'), 1),
-            if (_quotes > 0) _pill(Icons.request_quote_outlined, _quotes, tr('track_quotes'), 2),
-          ]),
-        ),
-      ]),
+      ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 20),
+        child: ValueListenableBuilder<(int, int, int)>(
+          valueListenable: ClientActivity.counts,
+          builder: (_, c, __) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _SectionTitle(title: tr('my_tracking'), subtitle: tr('tracking_sub')),
+            const SizedBox(height: 10),
+            Row(children: [
+              _card(Icons.shopping_bag_outlined, c.$1, tr('track_orders'), 0),
+              const SizedBox(width: 10),
+              _card(Icons.event_available_outlined, c.$2, tr('track_bookings'), 1),
+              const SizedBox(width: 10),
+              _card(Icons.request_quote_outlined, c.$3, tr('track_quotes'), 2),
+            ]),
+          ]),
+        ),
+      );
+}
+
+/// « Plus » : toutes les catégories d'un côté (commerces ou services).
+class CategoriesKindScreen extends StatelessWidget {
+  final String kind;
+  final List<DbRow> categories;
+  final void Function(DbRow) onTap;
+  const CategoriesKindScreen({super.key, required this.kind, required this.categories, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(kind == 'commerce' ? tr('all_shops_cats') : tr('all_services_cats'))),
+        body: ListView(padding: const EdgeInsets.all(20), children: [
+          _CategoryGrid(categories: categories, onTap: onTap, max: 999),
+        ]),
+      );
 }
 
 /// Grille de 6 catégories en cartes blanches (3 par ligne).
 class _CategoryGrid extends StatelessWidget {
   final List<DbRow> categories;
   final void Function(DbRow) onTap;
-  const _CategoryGrid({required this.categories, required this.onTap});
+  final int max;
+  /// Carte « Plus » à la fin (toutes les catégories)
+  final VoidCallback? onMore;
+  const _CategoryGrid({required this.categories, required this.onTap, this.max = 6, this.onMore});
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
@@ -552,7 +874,7 @@ class _CategoryGrid extends StatelessWidget {
         const spacing = 10.0;
         final tile = (box.maxWidth - spacing * (columns - 1)) / columns;
         return Wrap(spacing: spacing, runSpacing: spacing, children: [
-          for (final c in categories.take(6))
+          for (final c in categories.take(onMore != null ? max - 1 : max))
             SizedBox(
               width: tile,
               child: Pressable(
@@ -582,13 +904,39 @@ class _CategoryGrid extends StatelessWidget {
                 ),
               ),
             ),
+          if (onMore != null)
+            SizedBox(
+              width: tile,
+              child: Pressable(
+                child: Material(
+                  color: AppColors.soft,
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: onMore,
+                    child: Container(
+                      height: tile * 0.52 + 52,
+                      alignment: Alignment.center,
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(Icons.add_circle_outline_rounded, size: tile * 0.3, color: AppColors.primary),
+                        const SizedBox(height: 6),
+                        Text(tr('more_categories'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ]);
       });
 }
 
 /// « Près de toi » : quelques commerces et pros de la zone choisie (rechargés quand la zone change).
 class _NearbySection extends StatefulWidget {
-  const _NearbySection();
+  final String? kind;
+  const _NearbySection({this.kind});
   static final _reload = ValueNotifier<int>(0);
   static Future<void> refresh() async {
     _reload.value++;
@@ -601,7 +949,7 @@ class _NearbySectionState extends State<_NearbySection> {
   late Future<List<DbRow>> _future = _fetch();
 
   Future<List<DbRow>> _fetch() =>
-      SearchRepo.search(SearchFilters.withLocation(), limit: 8);
+      SearchRepo.search(SearchFilters.withLocation()..kind = widget.kind, limit: 8);
 
   void _reload() {
     if (mounted) setState(() => _future = _fetch());
@@ -639,7 +987,7 @@ class _NearbySectionState extends State<_NearbySection> {
                     context,
                     MaterialPageRoute(
                         builder: (_) => ResultsScreen(
-                            filters: SearchFilters.withLocation(),
+                            filters: SearchFilters.withLocation()..kind = widget.kind,
                             title: tr('recommended_for_you')))),
               ),
               const SizedBox(height: 10),
@@ -718,6 +1066,7 @@ class _HomeHero extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
+        // Bouton « Carte » bien visible (icône + mot)
         Material(
           color: AppColors.accent,
           borderRadius: BorderRadius.circular(16),
@@ -731,10 +1080,17 @@ class _HomeHero extends StatelessWidget {
                       builder: (_) => ExploreScreen(
                           filters: SearchFilters.withLocation(), title: tr('map_around_me_short'))));
             },
-            child: const SizedBox(
-              width: 54,
+            child: SizedBox(
               height: 54,
-              child: Icon(Icons.map_rounded, color: AppColors.onAccent),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.map_rounded, color: AppColors.onAccent, size: 24),
+                  const SizedBox(width: 6),
+                  Text(tr('map_button'),
+                      style: const TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w900, fontSize: 14)),
+                ]),
+              ),
             ),
           ),
         ),

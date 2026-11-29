@@ -294,7 +294,9 @@ class _WelcomeOffer extends StatelessWidget {
 // « Disponibles tawa » (Houmti Now) sur l'accueil client
 // ---------------------------------------------------------------------
 class AvailableNowStrip extends StatefulWidget {
-  const AvailableNowStrip({super.key});
+  /// 'commerce' / 'service' / null (tous)
+  final String? kind;
+  const AvailableNowStrip({super.key, this.kind});
   @override
   State<AvailableNowStrip> createState() => _AvailableNowStripState();
 }
@@ -317,7 +319,9 @@ class _AvailableNowStripState extends State<AvailableNowStrip> {
 
   Future<void> _load() async {
     try {
-      final f = SearchFilters.withLocation()..availableNow = true;
+      final f = SearchFilters.withLocation()
+        ..availableNow = true
+        ..kind = widget.kind;
       final list = await SearchRepo.search(f, limit: 12);
       if (mounted) setState(() => _items = list);
     } catch (_) {}
@@ -337,7 +341,9 @@ class _AvailableNowStripState extends State<AvailableNowStrip> {
               context,
               MaterialPageRoute(
                   builder: (_) => ResultsScreen(
-                      filters: SearchFilters.withLocation()..availableNow = true,
+                      filters: SearchFilters.withLocation()
+                        ..availableNow = true
+                        ..kind = widget.kind,
                       title: tr('available_now_title')))),
         ),
         const SizedBox(height: 10),
@@ -1035,21 +1041,35 @@ class _OneRequestCardState extends State<OneRequestCard> {
 // Houmti Tawa : « Besoins du jour » (pain, lait, eau, gaz, œufs, pharmacie…)
 // ---------------------------------------------------------------------
 class DailyNeedsRow extends StatelessWidget {
-  const DailyNeedsRow({super.key});
+  /// 'commerce' : besoins du jour ; 'service' : besoins fréquents (dépannages)
+  final String kind;
+  const DailyNeedsRow({super.key, this.kind = 'commerce'});
   @override
   Widget build(BuildContext context) {
-    final needs = [
-      ('🥖', tr('need_bread')),
-      ('🥛', tr('need_milk')),
-      ('💧', tr('need_water')),
-      ('🔥', tr('need_gas')),
-      ('🥚', tr('need_eggs')),
-      ('💊', tr('need_pharmacy')),
-    ];
+    final shops = kind != 'service';
+    final needs = shops
+        ? [
+            ('🥖', tr('need_bread')),
+            ('🥛', tr('need_milk')),
+            ('💧', tr('need_water')),
+            ('🔥', tr('need_gas')),
+            ('🥚', tr('need_eggs')),
+            ('💊', tr('need_pharmacy')),
+          ]
+        : [
+            ('🚰', tr('idea_plumber')),
+            ('💡', tr('landing_ex_electric')),
+            ('❄️', tr('need_ac')),
+            ('🔑', tr('need_locksmith')),
+            ('🧹', tr('landing_ex_cleaning')),
+            ('🚗', tr('need_mechanic')),
+          ];
     return Padding(
       padding: const EdgeInsets.only(top: 22),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        HomeSectionHeader(title: tr('needs_title'), subtitle: tr('needs_sub')),
+        HomeSectionHeader(
+            title: shops ? tr('needs_title') : tr('needs_services_title'),
+            subtitle: shops ? tr('needs_sub') : tr('needs_services_sub')),
         const SizedBox(height: 10),
         SizedBox(
           height: 84,
