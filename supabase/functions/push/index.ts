@@ -58,7 +58,44 @@ const TEXTS: Record<string, [string, string]> = {
   daily_digest: ["🔥 Nouveautés dans votre 7ouma aujourd'hui", "🔥 جديد حومتك اليوم"],
   care_reminder: ["⏰ Rappel : une échéance approche", "⏰ تذكير: موعد قريب"],
   flash_offer: ["⚡ Offre flash chez un de vos favoris", "⚡ عرض فلاش عند محل من المفضلة متاعك"],
+  cbooking_reminder: ["⏰ Rappel de votre réservation", "⏰ تذكير بالحجز متاعك"],
+  commerce_message: ["💬 Nouveau message de la boutique", "💬 ميساج جديد من الحانوت"],
 };
+
+// Texte précis (heure du rendez-vous, nom de la boutique, début du message…)
+function hhmm(iso: unknown): string {
+  try {
+    return new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Tunis" })
+      .format(new Date(String(iso)));
+  } catch {
+    return "";
+  }
+}
+function richText(kind: string, d: Record<string, unknown>, lang: Lang): string | null {
+  const ar = lang === "ar";
+  const at = hhmm(d.starts_at);
+  const when = d.step === "30m" ? (ar ? "بعد 30 دقيقة" : "dans 30 min")
+    : d.step === "2h" ? (ar ? "بعد ساعتين" : "dans 2 h")
+    : (ar ? "غدوة" : "demain");
+  if (kind === "cbooking_reminder") {
+    const where = [d.service, d.business].filter(Boolean).join(ar ? " عند " : " chez ");
+    if (d.role === "commerce") {
+      return ar ? `⏰ عندك حريف ${when} على ${at}` : `⏰ Un client arrive ${when} (${at})`;
+    }
+    return ar ? `⏰ موعدك ${where ? where + " " : ""}${when} على ${at}` : `⏰ Rendez-vous ${where ? where + " " : ""}${when} à ${at}`;
+  }
+  if (kind === "booking_reminder" && at) {
+    return ar ? `⏰ موعدك ${when} على ${at}` : `⏰ Votre rendez-vous ${when} à ${at}`;
+  }
+  if (kind === "commerce_message") {
+    const who = d.from_shop ? String(d.business ?? (ar ? "الحانوت" : "La boutique")) : (ar ? "حريف" : "Client");
+    return `💬 ${who} : ${String(d.preview ?? "")}`;
+  }
+  if ((kind === "offer_nearby" || kind === "flash_offer") && d.title) {
+    return `${d.offer_kind === "flash" || kind === "flash_offer" ? "⚡" : "🔥"} ${d.business ?? ""} : ${d.title}`;
+  }
+  return null;
+}
 
 // Adresse de l'application web (pour ouvrir Houmti quand on touche la notification sur ordinateur / PWA)
 const SITE_URL = Deno.env.get("SITE_URL") ?? "https://houmti-d71f3.web.app";
@@ -194,7 +231,7 @@ Deno.serve(async (req) => {
     step = "google";
     const at = await accessToken(sa as { client_email: string; private_key: string });
     step = "envoi";
-    const body = textFor(n.kind, lang);
+    const body = richText(n.kind, (n.data ?? {}) as Record<string, unknown>, lang) ?? textFor(n.kind, lang);
     let sent = 0;
     let lastErr = "";
     for (const { token } of tokens) {

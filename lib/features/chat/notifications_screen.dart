@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
-import '../../core/history.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -14,7 +13,7 @@ import '../reviews/review_screens.dart';
 import '../subscription/subscription_screens.dart';
 import '../commerce/commerce_bookings.dart' show CommerceBookingsScreen;
 import '../commerce/commerce_orders.dart'
-    show CommerceOrdersScreen, CommerceReviewsScreen;
+    show CommerceOrdersScreen, CommerceReviewsScreen, CommerceChatScreen;
 import 'chat_screens.dart';
 import '../promos/promos.dart' show MyPromosTab, PromosTab;
 import '../search/pro_profile_screen.dart' show ProProfileScreen;
@@ -129,6 +128,10 @@ IconData notificationIcon(String kind) {
       return Icons.payments_rounded;
     case 'flash_offer':
       return Icons.bolt_rounded;
+    case 'cbooking_reminder':
+      return Icons.alarm_rounded;
+    case 'commerce_message':
+      return Icons.chat_bubble_rounded;
     case 'care_reminder':
       return Icons.notifications_active_outlined;
     case 'offer_nearby':
@@ -180,6 +183,18 @@ String notificationText(Map<String, dynamic> n) {
     return '${tr('n_commerce_order_status')} ${tr('commerce_order_${data['status']}')}';
   }
   if (kind == 'commerce_review_received') return tr('n_review_received');
+  if (kind == 'cbooking_reminder' || (kind == 'booking_reminder' && data['step'] != null)) {
+    final at = DateTime.tryParse('${data['starts_at']}')?.toLocal();
+    final hm = at == null ? '' : '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+    final when = tr('rem_${data['step'] ?? '24h'}');
+    if (data['role'] == 'commerce') return '⏰ ${tr('rem_client_arrives')} $when · $hm';
+    final where = [data['service'], data['business']].where((e) => e != null && '$e'.isNotEmpty).join(' · ');
+    return '⏰ ${tr('rem_your_booking')}${where.isEmpty ? '' : ' $where'} $when · $hm';
+  }
+  if (kind == 'commerce_message') {
+    final who = data['from_shop'] == true ? (data['business'] ?? tr('commerce_chat')) : tr('client_word');
+    return '💬 $who : ${data['preview'] ?? ''}';
+  }
   if (kind == 'booking_reminder' ||
       kind == 'booking_reschedule_requested' ||
       kind == 'booking_reschedule_updated' ||
@@ -194,15 +209,64 @@ String notificationText(Map<String, dynamic> n) {
   return tr('n_$kind');
 }
 
-// C36 / P22 — Notifications
+// C36 / P22 — Notifications : classées par jour, filtres, sélection multiple pour supprimer
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
+/// Famille d'une notification (pour le filtre et la couleur).
+String notificationGroup(String kind) {
+  if (kind == 'message' || kind == 'commerce_message') return 'messages';
+  if (kind.startsWith('commerce_order') || kind == 'delivery_eta_updated' || kind.startsWith('commerce_support')) {
+    return 'orders';
+  }
+  if (kind.contains('booking') || kind == 'care_reminder') return 'bookings';
+  if (kind == 'offer_nearby' || kind == 'flash_offer' || kind == 'daily_digest' || kind.startsWith('promo_')) {
+    return 'offers';
+  }
+  if (kind.startsWith('request') || kind.startsWith('offer_')) return 'requests';
+  return 'other';
+}
+
+Color _groupColor(String g) => switch (g) {
+      'messages' => const Color(0xFF3B82F6),
+      'orders' => AppColors.green,
+      'bookings' => const Color(0xFFF59E0B),
+      'offers' => const Color(0xFF8BC400),
+      'requests' => const Color(0xFF8B5CF6),
+      _ => AppColors.textSecondary,
+    };
+
+String _ago(String? iso) {
+  final d = DateTime.tryParse(iso ?? '')?.toLocal();
+  if (d == null) return '';
+  final diff = DateTime.now().difference(d);
+  if (diff.inMinutes < 1) return tr('ago_now');
+  if (diff.inMinutes < 60) return '${tr('ago_prefix')} ${diff.inMinutes} min';
+  if (diff.inHours < 24) return '${tr('ago_prefix')} ${diff.inHours} h';
+  return fmtDateTime(iso);
+}
+
+String _dayLabel(String? iso) {
+  final d = DateTime.tryParse(iso ?? '')?.toLocal();
+  if (d == null) return '';
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(d.year, d.month, d.day);
+  final n = today.difference(day).inDays;
+  if (n == 0) return tr('today');
+  if (n == 1) return tr('yesterday');
+  if (n < 7) return tr('this_week');
+  return tr('older');
+}
+
 class _NotificationsScreenState extends State<NotificationsScreen> {
   late final Stream<List<Map<String, dynamic>>> _stream = _notifStream();
+  final Set<String> _selected = {};
+  bool _selecting = false;
+  String _filter = 'all';
 
   Future<void> _markRead(List<String> ids) async {
     try {
@@ -212,121 +276,273 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   void _open(Map<String, dynamic> n) => openNotification(context, n);
 
-  Future<void> _delete(String id) async {
+  Future<void> _deleteIds(List<String> ids) async {
+    if (ids.isEmpty) return;
     try {
-      await supabase.from('notifications').delete().eq('id', id);
+      await supabase.rpc('delete_notifications', params: {'p_ids': ids});
+      if (mounted) {
+        setState(() {
+          _selected.clear();
+          _selecting = false;
+        });
+        if (ids.length > 1) showMsg(context, '${ids.length} ${tr('notif_deleted_n')}');
+      }
     } catch (_) {
       if (mounted) showMsg(context, tr('error_generic'), error: true);
     }
   }
 
-  Future<void> _clearAll() async {
+  Future<void> _confirmDelete(List<String> ids) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(tr('hist_clear_notif_title')),
-        content: Text(tr('hist_clear_notif_body')),
+        title: Text('${tr('delete')} ${ids.length} ${tr('notif_word')} ?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(tr('hist_clear')),
+            child: Text(tr('delete')),
           ),
         ],
       ),
     );
-    if (ok != true) return;
-    try {
-      await supabase.from('notifications').delete().eq('user_id', supabase.auth.currentUser!.id);
-      if (mounted) showMsg(context, tr('hist_cleared'));
-    } catch (_) {
-      if (mounted) showMsg(context, tr('error_generic'), error: true);
-    }
+    if (ok == true) await _deleteIds(ids);
   }
 
+  void _toggle(String id) => setState(() {
+        if (!_selected.remove(id)) _selected.add(id);
+        if (_selected.isEmpty) _selecting = false;
+      });
+
+  Widget _chip(String key, String label, int count) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: ChoiceChip(
+          label: Text(count > 0 ? '$label · $count' : label),
+          selected: _filter == key,
+          onSelected: (_) => setState(() => _filter = key),
+        ),
+      );
+
   @override
-  Widget build(BuildContext context) =>
-      StreamBuilder<List<Map<String, dynamic>>>(
+  Widget build(BuildContext context) => StreamBuilder<List<Map<String, dynamic>>>(
         stream: _stream,
         builder: (_, snap) {
-          final items = snap.data;
+          final all = snap.data;
+          final items = all == null
+              ? null
+              : all.where((n) {
+                  if (_filter == 'all') return true;
+                  if (_filter == 'unread') return n['is_read'] == false;
+                  return notificationGroup(n['kind'] as String) == _filter;
+                }).toList();
           final unreadIds = [
-            for (final n in items ?? const <Map<String, dynamic>>[])
+            for (final n in all ?? const <Map<String, dynamic>>[])
               if (n['is_read'] == false) n['id'] as String
           ];
+          int countOf(String g) => (all ?? const <Map<String, dynamic>>[])
+              .where((n) => n['is_read'] == false && notificationGroup(n['kind'] as String) == g)
+              .length;
+          final visibleIds = [for (final n in items ?? const <Map<String, dynamic>>[]) n['id'] as String];
           return Scaffold(
-            appBar: AppBar(
-              title: Text(tr('notifications')),
-              actions: [
-                if (unreadIds.isNotEmpty)
-                  TextButton(
-                      onPressed: () => _markRead(unreadIds),
-                      child: Text(tr('mark_all_read'))),
-                if ((items ?? const []).isNotEmpty)
-                  IconButton(
-                    tooltip: tr('hist_clear'),
-                    onPressed: _clearAll,
-                    icon: const Icon(Icons.delete_sweep_outlined),
+            appBar: _selecting
+                ? AppBar(
+                    leading: IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => setState(() {
+                              _selecting = false;
+                              _selected.clear();
+                            })),
+                    title: Text('${_selected.length} ${tr('selected_word')}'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => setState(() {
+                          if (_selected.length == visibleIds.length) {
+                            _selected.clear();
+                          } else {
+                            _selected
+                              ..clear()
+                              ..addAll(visibleIds);
+                          }
+                        }),
+                        child: Text(_selected.length == visibleIds.length ? tr('select_none') : tr('select_all')),
+                      ),
+                      IconButton(
+                        tooltip: tr('delete'),
+                        onPressed: _selected.isEmpty ? null : () => _confirmDelete(_selected.toList()),
+                        icon: Icon(Icons.delete_rounded, color: _selected.isEmpty ? null : AppColors.error),
+                      ),
+                    ],
+                  )
+                : AppBar(
+                    title: Text(tr('notifications')),
+                    actions: [
+                      if (unreadIds.isNotEmpty)
+                        IconButton(
+                            tooltip: tr('mark_all_read'),
+                            onPressed: () => _markRead(unreadIds),
+                            icon: const Icon(Icons.done_all_rounded)),
+                      if ((all ?? const []).isNotEmpty)
+                        IconButton(
+                          tooltip: tr('select_word'),
+                          onPressed: () => setState(() => _selecting = true),
+                          icon: const Icon(Icons.checklist_rounded),
+                        ),
+                    ],
                   ),
-              ],
-            ),
             body: snap.hasError
                 ? Center(child: Text(tr('error_generic')))
                 : items == null
                     ? const Center(child: CircularProgressIndicator())
-                    : items.isEmpty
-                        ? EmptyState(
-                            icon: Icons.notifications_none,
-                            message: tr('no_notifications'))
-                        : ListView.separated(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: items.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (_, i) {
-                              final n = items[i];
-                              final unread = n['is_read'] == false;
-                              // Glisser vers le côté = supprimer
-                              return Dismissible(
-                                key: ValueKey(n['id']),
-                                direction: DismissDirection.endToStart,
-                                background: Container(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  padding: const EdgeInsetsDirectional.only(end: 20),
-                                  decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(14)),
-                                  child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
-                                ),
-                                onDismissed: (_) => _delete(n['id'] as String),
-                                child: Container(
-                                decoration: cardBox(),
-                                child: ListTile(
-                                  leading: Icon(
-                                      notificationIcon(n['kind'] as String),
-                                      color: unread
-                                          ? AppColors.primary
-                                          : AppColors.textSecondary),
-                                  title: Text(notificationText(n),
-                                      style: TextStyle(
-                                          fontWeight: unread
-                                              ? FontWeight.w700
-                                              : FontWeight.w400)),
-                                  subtitle: Text(
-                                      fmtDateTime(n['created_at'] as String?)),
-                                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                                    if (unread)
-                                      Icon(Icons.circle, size: 10, color: AppColors.primary),
-                                    HistoryDeleteButton(onPressed: () => _delete(n['id'] as String)),
-                                  ]),
-                                  onTap: () => _open(n),
-                                ),
-                              ),
-                              );
-                            },
+                    : Column(children: [
+                        SizedBox(
+                          height: 52,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+                            children: [
+                              _chip('all', tr('filter_all'), 0),
+                              _chip('unread', tr('filter_unread'), unreadIds.length),
+                              _chip('orders', tr('filter_orders'), countOf('orders')),
+                              _chip('bookings', tr('filter_bookings'), countOf('bookings')),
+                              _chip('messages', tr('filter_messages'), countOf('messages')),
+                              _chip('offers', tr('filter_offers'), countOf('offers')),
+                              _chip('requests', tr('filter_requests'), countOf('requests')),
+                            ],
                           ),
+                        ),
+                        Expanded(
+                          child: items.isEmpty
+                              ? EmptyState(icon: Icons.notifications_none, message: tr('no_notifications'))
+                              : ListView.builder(
+                                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                                  itemCount: items.length,
+                                  itemBuilder: (_, i) {
+                                    final n = items[i];
+                                    final day = _dayLabel(n['created_at'] as String?);
+                                    final showHeader =
+                                        i == 0 || _dayLabel(items[i - 1]['created_at'] as String?) != day;
+                                    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      if (showHeader)
+                                        Padding(
+                                          padding: EdgeInsets.only(top: i == 0 ? 4 : 16, bottom: 8),
+                                          child: Text(day,
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.w900,
+                                                  color: AppColors.textSecondary,
+                                                  fontSize: 13)),
+                                        ),
+                                      _NotifCard(
+                                        n: n,
+                                        selecting: _selecting,
+                                        selected: _selected.contains(n['id']),
+                                        onTap: () => _selecting ? _toggle(n['id'] as String) : _open(n),
+                                        onLongPress: () => setState(() {
+                                          _selecting = true;
+                                          _selected.add(n['id'] as String);
+                                        }),
+                                        onDelete: () => _deleteIds([n['id'] as String]),
+                                      ),
+                                    ]);
+                                  },
+                                ),
+                        ),
+                      ]),
           );
         },
       );
+}
+
+class _NotifCard extends StatelessWidget {
+  final Map<String, dynamic> n;
+  final bool selecting;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+  final VoidCallback onDelete;
+  const _NotifCard(
+      {required this.n,
+      required this.selecting,
+      required this.selected,
+      required this.onTap,
+      required this.onLongPress,
+      required this.onDelete});
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = n['kind'] as String;
+    final unread = n['is_read'] == false;
+    final color = _groupColor(notificationGroup(kind));
+    final card = Material(
+      color: selected ? AppColors.accent.withValues(alpha: 0.18) : AppColors.card,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: selected ? AppColors.accent : (unread ? color.withValues(alpha: 0.5) : AppColors.border)),
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (selecting)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8, top: 6),
+                child: Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    color: selected ? AppColors.green : AppColors.textSecondary),
+              ),
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
+              child: Icon(notificationIcon(kind), color: color, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(notificationText(n),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: unread ? FontWeight.w800 : FontWeight.w500, height: 1.25)),
+                const SizedBox(height: 4),
+                Text(_ago(n['created_at'] as String?), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+              ]),
+            ),
+            if (unread && !selecting)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, left: 4, right: 4),
+                child: Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+              ),
+            if (!selecting)
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: tr('delete'),
+                onPressed: onDelete,
+                icon: Icon(Icons.close_rounded, size: 18, color: AppColors.textSecondary),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (selecting) return Padding(padding: const EdgeInsets.only(bottom: 8), child: card);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Dismissible(
+        key: ValueKey(n['id']),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          alignment: AlignmentDirectional.centerEnd,
+          padding: const EdgeInsetsDirectional.only(end: 20),
+          decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(16)),
+          child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+        ),
+        onDismissed: (_) => onDelete(),
+        child: card,
+      ),
+    );
+  }
 }
 
 /// Ouvre l'écran lié à une notification (aussi utilisé par la bannière en direct).
@@ -403,6 +619,16 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
       return;
     case 'care_reminder':
       page = const RemindersScreen();
+      break;
+    case 'cbooking_reminder':
+      page = CommerceBookingsScreen(asCommerce: data['role'] == 'commerce');
+      break;
+    case 'commerce_message':
+      if (data['conversation_id'] is String) {
+        page = CommerceChatScreen(
+            conversationId: data['conversation_id'] as String,
+            title: data['from_shop'] == true ? '${data['business'] ?? tr('commerce_chat')}' : tr('commerce_chat'));
+      }
       break;
     case 'offer_nearby':
       if (data['offer_kind'] == 'flash') {

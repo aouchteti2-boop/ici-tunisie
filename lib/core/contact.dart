@@ -102,3 +102,26 @@ class CommerceActions extends StatelessWidget {
     ]);
   }
 }
+
+
+/// Ajoute un rendez-vous à l'agenda du téléphone (Google Agenda), avec un rappel.
+Future<void> addToCalendar(BuildContext context,
+    {required String title, required DateTime start, required DateTime end, String details = ''}) async {
+  String f(DateTime d) {
+    final u = d.toUtc();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${u.year}${two(u.month)}${two(u.day)}T${two(u.hour)}${two(u.minute)}00Z';
+  }
+
+  final uri = Uri.https('calendar.google.com', '/calendar/render', {
+    'action': 'TEMPLATE',
+    'text': title,
+    'dates': '${f(start)}/${f(end)}',
+    'details': details,
+  });
+  try {
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) throw 'ko';
+  } catch (_) {
+    if (context.mounted) showMsg(context, tr('error_generic'), error: true);
+  }
+}

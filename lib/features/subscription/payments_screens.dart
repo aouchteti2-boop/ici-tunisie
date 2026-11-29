@@ -42,8 +42,9 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
           .from('commerce_invoices')
           .select('number, customer_name, total, created_at')
           .eq('commerce_id', uid)
+          .isFilter('order_id', null) // les factures des commandes sont déjà comptées avec la commande
           .order('created_at', ascending: false)
-          .limit(50);
+          .limit(100);
       // Commandes ENCAISSÉES (l'argent est entré)
       final commerceOrders = await supabase
           .from('commerce_orders')
@@ -51,7 +52,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
           .eq('commerce_id', uid)
           .eq('payment_status', 'paid')
           .order('paid_at', ascending: false)
-          .limit(50);
+          .limit(100);
       DbRow? summary;
       if (widget.asPro) {
         final r = await supabase.rpc('my_revenue') as List;
@@ -73,122 +74,176 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     }
   }
 
-  Widget _stat(String label, String value) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: cardBox(),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label,
-              style: TextStyle(
-                  color: AppColors.textSecondary, fontSize: 12)),
-          const SizedBox(height: 4),
-          Text(value,
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                  color: AppColors.dark)),
-        ]),
-      );
+  int _period = 0; // 0 = ce mois, 1 = 3 mois, 2 = tout
 
   @override
   Widget build(BuildContext context) {
-    final bar =
-        AppBar(title: Text(widget.asPro ? tr('revenue') : tr('my_payments')));
+    final bar = AppBar(title: Text(widget.asPro ? tr('revenue') : tr('my_payments')));
     if (_failed) {
       return Scaffold(
-          appBar: bar,
-          body: Center(
-              child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
+          appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
     }
     final items = _items;
     if (items == null) {
-      return Scaffold(
-          appBar: bar, body: const Center(child: CircularProgressIndicator()));
+      return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
     }
     final s = _summary;
     String money(Object? v) => '${fmtNum((v as num?) ?? 0)} ${tr('tnd')}';
+    // Une seule liste : rendez-vous payés, commandes encaissées, factures de caisse
+    final entries = <Map<String, dynamic>>[
+      for (final p in items)
+        {
+          'emoji': '🛠️',
+          'type': tr('rev_type_booking'),
+          'title': p['bookings'] is Map
+              ? '${(p['bookings'] as Map)['number']} · ${nameOf(Map<String, dynamic>.from(((p['bookings'] as Map)['requests'] as Map)['categories'] as Map))}'
+              : '${p['reference'] ?? ''}',
+          'sub': tr('pay_method_${p['method']}'),
+          'date': DateTime.tryParse('${p['paid_at']}')?.toLocal(),
+          'amount': p['amount'],
+        },
+      for (final o in _commerceOrders)
+        {
+          'emoji': '🛒',
+          'type': tr('rev_type_order'),
+          'title': '${o['number']}',
+          'sub': '${o['customer_name'] ?? ''}',
+          'date': DateTime.tryParse('${o['completed_at']}')?.toLocal(),
+          'amount': o['total'],
+        },
+      for (final i in _invoices)
+        {
+          'emoji': '🧾',
+          'type': tr('rev_type_invoice'),
+          'title': '${i['number']}',
+          'sub': '${i['customer_name'] ?? ''}',
+          'date': DateTime.tryParse('${i['created_at']}')?.toLocal(),
+          'amount': i['total'],
+        },
+    ]..sort((a, b) => (b['date'] as DateTime? ?? DateTime(2000)).compareTo(a['date'] as DateTime? ?? DateTime(2000)));
+    final now = DateTime.now();
+    final from = switch (_period) {
+      0 => DateTime(now.year, now.month),
+      1 => DateTime(now.year, now.month - 2),
+      _ => DateTime(2000),
+    };
+    final shown = entries.where((e) => (e['date'] as DateTime? ?? DateTime(2000)).isAfter(from)).toList();
+    final shownTotal = shown.fold<num>(0, (t, e) => t + ((e['amount'] as num?) ?? 0));
+    const months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    String monthOf(DateTime? d) => d == null ? '' : '${months[d.month - 1]} ${d.year}';
     return Scaffold(
       appBar: bar,
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
           if (s != null) ...[
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.9,
-              children: [
-                _stat(tr('rev_total'), money(s['total'])),
-                _stat(tr('rev_month'), money(s['month_total'])),
-                _stat(tr('rev_count'), '${s['paid_count'] ?? 0}'),
-                _stat(tr('rev_pending'), money(s['pending_amount'])),
-              ],
+            // Le chiffre important en grand
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(22)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tr('rev_month'), style: const TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(money(s['month_total']),
+                      style: const TextStyle(color: AppColors.onAccent, fontSize: 32, fontWeight: FontWeight.w900)),
+                ),
+                const SizedBox(height: 4),
+                Text('${tr('rev_total')} : ${money(s['total'])}',
+                    style: const TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: cardBox(),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('✅ ${tr('rev_count')}', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Text('${s['paid_count'] ?? 0}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
+                  ]),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: cardBox(),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('⏳ ${tr('rev_pending')}', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(money(s['pending_amount']),
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: AppColors.warning)),
+                    ),
+                  ]),
+                ),
+              ),
+            ]),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(tr('rev_pending_hint'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
             ),
             const SizedBox(height: 16),
           ],
-          if (items.isEmpty && _invoices.isEmpty && _commerceOrders.isEmpty)
-            SizedBox(
-                height: 280,
-                child: EmptyState(
-                    icon: Icons.payments_outlined, message: tr('no_payments'))),
-          for (final p in items)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              decoration: cardBox(),
-              child: ListTile(
-                title: Text(
-                  p['bookings'] is Map
-                      ? '${(p['bookings'] as Map)['number']} · ${nameOf(Map<String, dynamic>.from(((p['bookings'] as Map)['requests'] as Map)['categories'] as Map))}'
-                      : (p['reference'] as String),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+          // Historique
+          Row(children: [
+            Expanded(child: Text(tr('rev_history'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))),
+            Text(money(shownTotal), style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.green)),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, children: [
+            for (final (i, l) in [(0, tr('period_month')), (1, tr('period_3months')), (2, tr('period_all'))])
+              ChoiceChip(label: Text(l), selected: _period == i, onSelected: (_) => setState(() => _period = i)),
+          ]),
+          const SizedBox(height: 10),
+          if (shown.isEmpty)
+            SizedBox(height: 220, child: EmptyState(icon: Icons.payments_outlined, message: tr('no_payments')))
+          else
+            for (var k = 0; k < shown.length; k++) ...[
+              if (k == 0 || monthOf(shown[k]['date'] as DateTime?) != monthOf(shown[k - 1]['date'] as DateTime?))
+                Padding(
+                  padding: EdgeInsets.only(top: k == 0 ? 0 : 12, bottom: 6),
+                  child: Text(monthOf(shown[k]['date'] as DateTime?).toUpperCase(),
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: AppColors.textSecondary)),
                 ),
-                subtitle: Text(
-                    '${fmtDate(p['paid_at'] as String?)} · ${tr('pay_method_${p['method']}')} · ${p['reference']}'),
-                trailing: Text(money(p['amount']),
-                    style: const TextStyle(
-                        color: AppColors.green, fontWeight: FontWeight.w800)),
+              Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: cardBox(),
+                child: Row(children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(12)),
+                    child: Text(shown[k]['emoji'] as String, style: const TextStyle(fontSize: 20)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${shown[k]['type']} · ${shown[k]['title']}',
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text(
+                          [
+                            if ((shown[k]['sub'] as String).isNotEmpty) shown[k]['sub'],
+                            if (shown[k]['date'] != null) fmtDate((shown[k]['date'] as DateTime).toIso8601String()),
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+                    ]),
+                  ),
+                  Text('+${money(shown[k]['amount'])}',
+                      style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w900)),
+                ]),
               ),
-            ),
-          for (final invoice in _invoices)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              decoration: cardBox(),
-              child: ListTile(
-                title: Text(
-                  '${tr('sales_invoices')} · ${invoice['number']}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  '${fmtDate(invoice['created_at'] as String?)} · ${invoice['customer_name']}',
-                ),
-                trailing: Text(
-                  money(invoice['total']),
-                  style: const TextStyle(
-                      color: AppColors.green, fontWeight: FontWeight.w800),
-                ),
-              ),
-            ),
-          for (final order in _commerceOrders)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              decoration: cardBox(),
-              child: ListTile(
-                title: Text(
-                  '${tr('my_commerce_orders')} · ${order['number']}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  '${fmtDate(order['completed_at'] as String?)} · ${order['customer_name']}',
-                ),
-                trailing: Text(
-                  money(order['total']),
-                  style: const TextStyle(
-                      color: AppColors.green, fontWeight: FontWeight.w800),
-                ),
-              ),
-            ),
+            ],
         ]),
       ),
     );

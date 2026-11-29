@@ -248,6 +248,13 @@ class CommerceBookingsList extends StatefulWidget {
   State<CommerceBookingsList> createState() => _CommerceBookingsListState();
 }
 
+String _countdown(DateTime at) {
+  final d = at.difference(DateTime.now());
+  if (d.inMinutes < 60) return '${tr('in_word')} ${d.inMinutes.clamp(0, 59)} min';
+  if (d.inHours < 24) return '${tr('in_word')} ${d.inHours} h ${d.inMinutes % 60} min';
+  return '${tr('in_word')} ${d.inDays} ${tr('days_word')}';
+}
+
 bool _cbFinished(String? s) => s == 'done' || s == 'cancelled' || s == 'declined' || s == 'no_show';
 
 class _CommerceBookingsListState extends State<CommerceBookingsList> {
@@ -350,6 +357,24 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
                         ),
                         StatusBadge(label: tr('cbs_$status'), color: _statusColor(status)),
                       ]),
+                      // Ce qui se passe maintenant, en clair (+ compte à rebours)
+                      if (future && (status == 'pending' || status == 'confirmed')) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: (status == 'confirmed' ? AppColors.green : AppColors.warning).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            status == 'pending'
+                                ? (widget.asCommerce ? tr('cb_pending_shop') : tr('cb_pending_client'))
+                                : '⏰ ${_countdown(at)} · ${widget.asCommerce ? tr('cb_confirmed_shop') : tr('cb_confirmed_client')}',
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                        ),
+                      ],
                       if (note.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         Container(
@@ -371,6 +396,16 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
                           FilledButton(onPressed: () => _act(b['id'] as String, 'done'), child: Text(tr('cb_done'))),
                           if (!future) OutlinedButton(onPressed: () => _act(b['id'] as String, 'no_show'), child: Text(tr('cb_no_show'))),
                         ],
+                        if (!widget.asCommerce && status == 'confirmed' && future)
+                          OutlinedButton.icon(
+                            onPressed: () => addToCalendar(context,
+                                title: '${service ?? tr('cb_booking_word')} · $name',
+                                start: at,
+                                end: _dt(b['ends_at']) ?? at.add(const Duration(minutes: 30)),
+                                details: '${b['number']}'),
+                            icon: const Icon(Icons.event_rounded, size: 18),
+                            label: Text(tr('add_to_calendar')),
+                          ),
                         if (!widget.asCommerce && (status == 'pending' || status == 'confirmed') && future)
                           OutlinedButton(onPressed: () => _act(b['id'] as String, 'cancel'), child: Text(tr('cancel'))),
                         if (!widget.asCommerce && _cbFinished(status))

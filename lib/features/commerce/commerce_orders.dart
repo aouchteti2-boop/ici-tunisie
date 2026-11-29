@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/cart.dart';
 import '../../core/config.dart';
+import '../../core/contact.dart' show callPhone;
 import '../../core/history.dart';
 import '../../core/l10n.dart';
 import '../../core/online_pay.dart';
@@ -1459,66 +1461,180 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
         : status == 'pending'
             ? ['cancel']
             : <String>[];
+    final delivery = _order['fulfillment'] == 'delivery';
+    final steps = delivery
+        ? const ['pending', 'accepted', 'preparing', 'ready', 'on_the_way', 'completed']
+        : const ['pending', 'accepted', 'preparing', 'ready', 'completed'];
+    final closed = status == 'cancelled' || status == 'rejected';
+    final current = steps.indexOf(status == 'picked_up' ? 'on_the_way' : status);
+    final mainActions = actions.where((a) => a != 'cancel' && a != 'reject').toList();
+    final dangerActions = actions.where((a) => a == 'cancel' || a == 'reject').toList();
+    Widget card(List<Widget> children, {Color? border}) => Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: border ?? AppColors.border, width: border == null ? 1 : 1.6),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        );
+    Widget title(String t, IconData icon) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(children: [
+            Icon(icon, size: 18, color: AppColors.textSecondary),
+            const SizedBox(width: 6),
+            Text(t, style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.textSecondary)),
+          ]),
+        );
+    final statusColor = closed
+        ? AppColors.error
+        : status == 'completed'
+            ? AppColors.green
+            : status == 'pending'
+                ? AppColors.warning
+                : AppColors.primary;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('order_details'))),
+      appBar: AppBar(title: Text('${tr('order_details')} ${_order['number'] ?? ''}')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
-          Text('${_order['number']} · ${_orderStatus(status)}',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w900)),
-          const SizedBox(height: 6),
-          Text('${tr('invoice_date')}: ${_orderDate(_order['created_at'])}'),
-          Text(
-              '${tr('fulfillment_method')}: ${tr(_order['fulfillment'] == 'delivery' ? 'delivery' : 'pickup')}'),
-          if (status == 'cancelled' &&
-              ((_order['cancellation_reason'] as String?) ?? '').isNotEmpty)
-            Text('${tr('cancel_reason')}: ${_order['cancellation_reason']}'),
-          if (widget.merchant) ...[
-            Text('${tr('client_name')}: ${_order['customer_name']}'),
-            Text('${tr('client_phone')}: ${_order['customer_phone']}'),
-          ],
-          if (_order['fulfillment'] == 'delivery') ...[
-            Text('${tr('delivery_zone')}: ${_order['delivery_zone']}'),
-            Text('${tr('delivery_address')}: ${_order['delivery_address']}'),
-            if ((_order['driver_name'] as String?) != null)
-              Text(
-                  '${tr('delivery_driver')}: ${_order['driver_name']} · ${_order['driver_phone']}'),
-            if ((_order['estimated_delivery_minutes'] as num?) != null)
-              Text(
-                  '${tr('delivery_eta')}: ${_order['estimated_delivery_minutes']} ${tr('minutes')}'),
-          ],
-          const Divider(height: 28),
-          for (final item in _items)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                  '${item['title']}${item['variant_name'] == null ? '' : ' · ${item['variant_name']}'}'),
-              subtitle: Text(
-                  '${item['quantity']} × ${_orderMoney(item['unit_price'] as num)}'),
-              trailing: Text(_orderMoney(item['total'] as num)),
-            ),
-          const Divider(),
-          _TotalRow(
-              label: tr('cart_subtotal'), value: _order['subtotal'] as num),
-          if ((_order['discount'] as num) > 0)
-            _TotalRow(
-                label: tr('cart_discount'),
-                value: -(_order['discount'] as num)),
-          if ((_order['points_discount'] as num? ?? 0) > 0)
-            _TotalRow(
-                label: tr('loyalty_discount'),
-                value: -(_order['points_discount'] as num)),
-          if ((_order['delivery_fee'] as num) > 0)
-            _TotalRow(
-                label: tr('delivery_fee'),
-                value: _order['delivery_fee'] as num),
-          _TotalRow(
-              label: tr('invoice_total'),
-              value: _order['total'] as num,
-              bold: true),
+          // 1) Statut + étapes
+          card([
+            Row(children: [
+              Expanded(
+                child: Text(_orderStatus(status),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: statusColor)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(20)),
+                child: Text(delivery ? '🛵 ${tr('delivery')}' : '🏪 ${tr('pickup')}',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+              ),
+            ]),
+            const SizedBox(height: 2),
+            Text(_orderDate(_order['created_at']), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+            if (!closed) ...[
+              const SizedBox(height: 14),
+              Row(children: [
+                for (var i = 0; i < steps.length; i++) ...[
+                  Expanded(
+                    child: Column(children: [
+                      Container(
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: i <= current ? AppColors.green : AppColors.border,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(tr('step_${steps[i]}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: i == current ? FontWeight.w900 : FontWeight.w500,
+                              color: i <= current ? AppColors.text : AppColors.textSecondary)),
+                    ]),
+                  ),
+                  if (i < steps.length - 1) const SizedBox(width: 4),
+                ],
+              ]),
+            ],
+            if (closed && ((_order['cancellation_reason'] as String?) ?? '').isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('${tr('cancel_reason')} : ${_order['cancellation_reason']}'),
+            ],
+          ], border: status == 'pending' && widget.merchant ? AppColors.warning : null),
+          // 2) Ce que le commerçant doit faire maintenant
+          if (widget.merchant && mainActions.isNotEmpty)
+            card([
+              title(tr('order_next_step'), Icons.flag_rounded),
+              Text(tr('order_hint_$status'), style: const TextStyle(fontSize: 13.5)),
+              const SizedBox(height: 12),
+              AppButton(
+                label: tr('order_action_${mainActions.first}'),
+                icon: Icons.check_rounded,
+                loading: _busy,
+                onPressed: () => _startAction(mainActions.first),
+              ),
+              if (mainActions.length > 1) ...[
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final a in mainActions.skip(1))
+                    OutlinedButton(
+                      onPressed: _busy ? null : () => _startAction(a),
+                      child: Text(tr('order_action_$a')),
+                    ),
+                ]),
+              ],
+            ], border: AppColors.accent),
+          // 3) Client et livraison
+          card([
+            title(widget.merchant ? tr('order_client') : tr('order_shop'), Icons.person_rounded),
+            if (widget.merchant) ...[
+              Text('${_order['customer_name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 6),
+              Row(children: [
+                Expanded(child: Text('${_order['customer_phone']}')),
+                IconButton.filledTonal(
+                  tooltip: tr('call'),
+                  onPressed: () => callPhone(context, _order['customer_phone'] as String?),
+                  icon: const Icon(Icons.phone_rounded),
+                ),
+              ]),
+            ] else
+              Text('${_order['seller_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            if (delivery) ...[
+              const Divider(height: 20),
+              Text('📍 ${_order['delivery_address'] ?? ''}'),
+              if ((_order['delivery_zone'] as String?) != null && _order['delivery_zone'] != 'Livraison')
+                Text('${tr('delivery_zone')} : ${_order['delivery_zone']}',
+                    style: TextStyle(color: AppColors.textSecondary)),
+              if ((_order['driver_name'] as String?) != null)
+                Text('🛵 ${_order['driver_name']} · ${_order['driver_phone']}'),
+              if ((_order['estimated_delivery_minutes'] as num?) != null)
+                Text('⏱️ ${tr('delivery_eta')} : ${_order['estimated_delivery_minutes']} ${tr('minutes')}'),
+            ],
+          ]),
+          // 4) Articles et total
+          card([
+            title('${tr('order_items')} (${_items.length})', Icons.shopping_basket_rounded),
+            for (final item in _items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(children: [
+                  Container(
+                    width: 30,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(8)),
+                    child: Text('${item['quantity']}×', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${item['title']}${item['variant_name'] == null ? '' : ' · ${item['variant_name']}'}',
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text(_orderMoney(item['unit_price'] as num),
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    ]),
+                  ),
+                  Text(_orderMoney(item['total'] as num), style: const TextStyle(fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            const Divider(height: 18),
+            _TotalRow(label: tr('cart_subtotal'), value: _order['subtotal'] as num),
+            if ((_order['discount'] as num) > 0)
+              _TotalRow(label: tr('cart_discount'), value: -(_order['discount'] as num)),
+            if ((_order['points_discount'] as num? ?? 0) > 0)
+              _TotalRow(label: tr('loyalty_discount'), value: -(_order['points_discount'] as num)),
+            if ((_order['delivery_fee'] as num) > 0)
+              _TotalRow(label: tr('delivery_fee'), value: _order['delivery_fee'] as num),
+            _TotalRow(label: tr('invoice_total'), value: _order['total'] as num, bold: true),
+          ]),
           const SizedBox(height: 14),
           _paymentBox(status),
           const SizedBox(height: 12),
@@ -1537,7 +1653,9 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                         MaterialPageRoute(
                           builder: (_) => CommerceChatScreen(
                             conversationId: conversationId,
-                            title: tr('commerce_chat'),
+                            title: widget.merchant
+                                ? '${_order['customer_name'] ?? tr('client_word')}'
+                                : '${_order['seller_name'] ?? tr('commerce_chat')}',
                           ),
                         ),
                       );
@@ -1545,8 +1663,8 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                       if (mounted) showMsg(context, proErrMsg(e), error: true);
                     }
                   },
-            icon: const Icon(Icons.chat_outlined),
-            label: Text(tr('commerce_chat')),
+            icon: const Icon(Icons.chat_rounded),
+            label: Text(widget.merchant ? tr('chat_with_client') : tr('chat_with_shop')),
           ),
           if (_supportCase != null) ...[
             const Divider(height: 32),
@@ -1639,19 +1757,14 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                     icon: const Icon(Icons.star_outline_rounded),
                     label: Text('${tr('rate_product')}: ${item['title']}')),
           ],
-          if (actions.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            for (final action in actions)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: AppButton(
-                    label: tr('order_action_$action'),
-                    icon: action == 'reject' || action == 'cancel'
-                        ? Icons.close_rounded
-                        : Icons.check_rounded,
-                    secondary: action == 'reject' || action == 'cancel',
-                    loading: _busy,
-                    onPressed: () => _startAction(action)),
+          if (dangerActions.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            for (final action in dangerActions)
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                onPressed: _busy ? null : () => _startAction(action),
+                icon: const Icon(Icons.close_rounded),
+                label: Text(tr('order_action_$action')),
               ),
           ],
         ],
@@ -1777,30 +1890,35 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
   bool _loading = true;
   bool _sending = false;
   bool _failed = false;
+  Timer? _poll;
 
   @override
   void initState() {
     super.initState();
     _load();
+    // Nouveaux messages toutes les 5 secondes tant que l'écran est ouvert
+    _poll = Timer.periodic(const Duration(seconds: 5), (_) => _load(quiet: true));
   }
 
   @override
   void dispose() {
+    _poll?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool quiet = false}) async {
     try {
       final messages = await ChatRepo.commerceMessages(widget.conversationId);
       if (!mounted) return;
+      if (quiet && messages.length == _messages.length) return;
       setState(() {
         _messages = messages;
         _loading = false;
         _failed = false;
       });
     } catch (_) {
-      if (mounted) {
+      if (mounted && !quiet) {
         setState(() {
           _loading = false;
           _failed = true;
@@ -1824,89 +1942,108 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
     }
   }
 
+  String _time(dynamic iso) {
+    final d = DateTime.tryParse('$iso')?.toLocal();
+    if (d == null) return '';
+    return '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final uid = supabase.auth.currentUser?.id;
+    final list = _messages.reversed.toList();
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: Column(children: [
+        // Discussion privée : seulement le client et la boutique
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(12)),
+          child: Row(children: [
+            const Icon(Icons.lock_outline_rounded, size: 16),
+            const SizedBox(width: 8),
+            Expanded(child: Text(tr('commerce_chat_private'), style: const TextStyle(fontSize: 12))),
+          ]),
+        ),
         Expanded(
           child: _failed
-              ? Center(
-                  child:
-                      FilledButton(onPressed: _load, child: Text(tr('retry'))),
-                )
+              ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
               : _loading
                   ? const Center(child: CircularProgressIndicator())
-                  : _messages.isEmpty
-                      ? Center(child: Text(tr('commerce_chat_hint')))
-                      : RefreshIndicator(
-                          onRefresh: _load,
-                          child: ListView(
-                            padding: const EdgeInsets.all(12),
-                            children: [
-                              for (final message in _messages)
-                                Align(
-                                  alignment: message['sender_id'] == uid
-                                      ? AlignmentDirectional.centerEnd
-                                      : AlignmentDirectional.centerStart,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 4),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 9),
-                                    constraints: BoxConstraints(
-                                        maxWidth:
-                                            MediaQuery.sizeOf(context).width *
-                                                0.78),
-                                    decoration: BoxDecoration(
-                                      color: message['sender_id'] == uid
-                                          ? AppColors.primary
-                                          : AppColors.surface,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border:
-                                          Border.all(color: AppColors.border),
-                                    ),
-                                    child: Text(
-                                      message['body'] as String? ?? '',
-                                      style: TextStyle(
-                                        color: message['sender_id'] == uid
-                                            ? AppColors.onPrimary
-                                            : AppColors.text,
-                                      ),
-                                    ),
+                  : list.isEmpty
+                      ? Center(
+                          child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(tr('commerce_chat_hint'), textAlign: TextAlign.center),
+                        ))
+                      : ListView.builder(
+                          reverse: true,
+                          padding: const EdgeInsets.all(12),
+                          itemCount: list.length,
+                          itemBuilder: (_, i) {
+                            final message = list[i];
+                            final mine = message['sender_id'] == uid;
+                            return Align(
+                              alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(vertical: 3),
+                                padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
+                                decoration: BoxDecoration(
+                                  color: mine ? AppColors.accent : AppColors.card,
+                                  borderRadius: BorderRadiusDirectional.only(
+                                    topStart: const Radius.circular(16),
+                                    topEnd: const Radius.circular(16),
+                                    bottomStart: Radius.circular(mine ? 16 : 4),
+                                    bottomEnd: Radius.circular(mine ? 4 : 16),
                                   ),
+                                  border: mine ? null : Border.all(color: AppColors.border),
                                 ),
-                            ],
-                          ),
+                                child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(message['body'] as String? ?? '',
+                                          style: TextStyle(
+                                              color: mine ? AppColors.onAccent : AppColors.text, fontSize: 15)),
+                                      const SizedBox(height: 2),
+                                      Text(_time(message['created_at']),
+                                          style: TextStyle(
+                                              fontSize: 10.5,
+                                              color: mine
+                                                  ? AppColors.onAccent.withValues(alpha: 0.6)
+                                                  : AppColors.textSecondary)),
+                                    ]),
+                              ),
+                            );
+                          },
                         ),
         ),
         SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
             child: Row(children: [
               Expanded(
                 child: TextField(
                   controller: _controller,
                   // 1000 caractères maximum (aussi vérifié par le serveur)
                   maxLength: 1000,
-                  decoration: InputDecoration(
-                    hintText: tr('message'),
-                    counterText: '',
-                  ),
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.send,
+                  decoration: InputDecoration(hintText: tr('message'), counterText: ''),
                   onSubmitted: (_) => _send(),
                 ),
               ),
               const SizedBox(width: 8),
               IconButton.filled(
+                style: IconButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: AppColors.onAccent),
                 onPressed: _sending ? null : _send,
                 icon: _sending
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.send),
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.send_rounded),
               ),
             ]),
           ),
