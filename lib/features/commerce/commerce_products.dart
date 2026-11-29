@@ -11,7 +11,8 @@ import '../../core/widgets.dart';
 import 'commerce_orders.dart';
 import '../pro/pro_errors.dart';
 import '../pro/pro_extras.dart';
-import '../community/community_repo.dart';
+import '../../core/cart.dart';
+import 'cart_screen.dart' show AddToCartControl;
 
 class CommerceProductsScreen extends StatefulWidget {
   const CommerceProductsScreen({super.key});
@@ -37,6 +38,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
           .from('commerce_products')
           .select()
           .eq('commerce_id', supabase.auth.currentUser!.id)
+          .isFilter('deleted_at', null)
           .order('title');
       if (mounted) {
         setState(() {
@@ -235,11 +237,36 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
     }
   }
 
-  Future<void> _archive(DbRow product) async {
+  Future<void> _delete(DbRow product) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('product_delete')),
+        content: Text('« ${product['title']} » — ${tr('product_delete_hint')}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('cancel'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('delete')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
     try {
-      await supabase
-          .from('commerce_products')
-          .update({'is_active': false}).eq('id', product['id']);
+      await supabase.rpc('delete_commerce_product', params: {'p_product': product['id']});
+      await _load();
+      if (mounted) showMsg(context, tr('product_deleted'));
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
+  }
+
+  // Réactiver un ancien produit mis de côté (avant la suppression simple)
+  Future<void> _reactivate(DbRow product) async {
+    try {
+      await supabase.from('commerce_products').update({'is_active': true}).eq('id', product['id']);
       await _load();
     } catch (e) {
       if (mounted) showMsg(context, proErrMsg(e), error: true);
@@ -289,27 +316,21 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                             trailing: PopupMenuButton<String>(
                               onSelected: (action) {
                                 if (action == 'edit') _edit(item);
-                                if (action == 'archive') _archive(item);
-                                if (action == 'variants') {
-                                  Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                          builder: (_) =>
-                                              CommerceProductVariantsScreen(
-                                                  product: item)));
-                                }
+                                if (action == 'delete') _delete(item);
+                                if (action == 'reactivate') _reactivate(item);
                               },
                               itemBuilder: (_) => [
                                 PopupMenuItem(
                                     value: 'edit',
                                     child: Text(tr('product_edit'))),
-                                PopupMenuItem(
-                                    value: 'variants',
-                                    child: Text(tr('product_variants'))),
-                                if (active)
+                                if (!active)
                                   PopupMenuItem(
-                                      value: 'archive',
-                                      child: Text(tr('archive_product'))),
+                                      value: 'reactivate',
+                                      child: Text(tr('product_reactivate'))),
+                                PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text(tr('product_delete'),
+                                        style: TextStyle(color: AppColors.error))),
                               ],
                             ),
                           ),
@@ -339,382 +360,71 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
   }
 }
 
-class CommerceProductVariantsScreen extends StatefulWidget {
-  final DbRow product;
-  const CommerceProductVariantsScreen({super.key, required this.product});
-
-  @override
-  State<CommerceProductVariantsScreen> createState() =>
-      _CommerceProductVariantsScreenState();
-}
-
-class _CommerceProductVariantsScreenState
-    extends State<CommerceProductVariantsScreen> {
-  List<DbRow>? _variants;
-  bool _failed = false;
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final rows = await supabase
-          .from('commerce_product_variants')
-          .select()
-          .eq('product_id', widget.product['id'])
-          .order('name');
-      if (mounted) {
-        setState(() {
-          _variants = List<DbRow>.from(rows);
-          _failed = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
-    }
-  }
-
-  Future<void> _edit([DbRow? variant]) async {
-    final name = TextEditingController(text: variant?['name'] as String? ?? '');
-    final price = TextEditingController(
-        text: variant?['price']?.toString() ??
-            widget.product['price']?.toString() ??
-            '');
-    final stock =
-        TextEditingController(text: variant?['stock']?.toString() ?? '0');
-    final key = GlobalKey<FormState>();
-    final data = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(variant == null ? tr('variant_add') : tr('variant_edit')),
-        content: Form(
-          key: key,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextFormField(
-                controller: name,
-                maxLength: 80,
-                decoration: InputDecoration(labelText: tr('variant_name')),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? tr('required') : null),
-            TextFormField(
-                controller: price,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: tr('product_price')),
-                validator: (v) {
-                  final amount = num.tryParse((v ?? '').replaceAll(',', '.'));
-                  return amount == null || amount < 0
-                      ? tr('invalid_price')
-                      : null;
-                }),
-            TextFormField(
-                controller: stock,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: tr('product_stock')),
-                validator: (v) {
-                  final amount = int.tryParse(v ?? '');
-                  return amount == null || amount < 0 || amount > 1000000
-                      ? tr('invalid_stock')
-                      : null;
-                }),
-          ]),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
-          FilledButton(
-              onPressed: () {
-                if (!key.currentState!.validate()) return;
-                Navigator.pop(ctx, {
-                  'name': name.text.trim(),
-                  'price': num.parse(price.text.replaceAll(',', '.')),
-                  'stock': int.parse(stock.text),
-                  'updated_at': DateTime.now().toUtc().toIso8601String(),
-                });
-              },
-              child: Text(tr('save'))),
-        ],
-      ),
-    );
-    name.dispose();
-    price.dispose();
-    stock.dispose();
-    if (data == null) return;
-    setState(() => _busy = true);
-    try {
-      if (variant == null) {
-        await supabase.from('commerce_product_variants').insert({
-          ...data,
-          'product_id': widget.product['id'],
-        });
-      } else {
-        await supabase
-            .from('commerce_product_variants')
-            .update(data)
-            .eq('id', variant['id']);
-      }
-      await _load();
-    } catch (e) {
-      if (mounted) showMsg(context, proErrMsg(e), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _archive(DbRow variant) async {
-    try {
-      await supabase
-          .from('commerce_product_variants')
-          .update({'is_active': false}).eq('id', variant['id']);
-      await _load();
-    } catch (e) {
-      if (mounted) showMsg(context, proErrMsg(e), error: true);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-            title:
-                Text('${tr('product_variants')} · ${widget.product['title']}')),
-        floatingActionButton: FloatingActionButton.extended(
-            onPressed: _busy ? null : () => _edit(),
-            icon: const Icon(Icons.add),
-            label: Text(tr('variant_add'))),
-        body: _failed
-            ? Center(
-                child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
-            : _variants == null
-                ? const Center(child: CircularProgressIndicator())
-                : ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Text(tr('variant_inventory_hint'),
-                          style:
-                              TextStyle(color: AppColors.textSecondary)),
-                      const SizedBox(height: 8),
-                      for (final variant in _variants!)
-                        Card(
-                          child: ListTile(
-                            title: Text(variant['name'] as String),
-                            subtitle: Text(
-                                '${_money(variant['price'] as num)} · ${tr('product_stock')}: ${variant['stock']}${variant['is_active'] == true ? '' : ' · ${tr('product_archived')}'}'),
-                            trailing: PopupMenuButton<String>(
-                              onSelected: (value) {
-                                if (value == 'edit') _edit(variant);
-                                if (value == 'archive') _archive(variant);
-                              },
-                              itemBuilder: (_) => [
-                                PopupMenuItem(
-                                    value: 'edit',
-                                    child: Text(tr('variant_edit'))),
-                                if (variant['is_active'] == true)
-                                  PopupMenuItem(
-                                      value: 'archive',
-                                      child: Text(tr('archive_product'))),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-      );
-}
-
 class CommercePublicProducts extends StatefulWidget {
   final String commerceId;
-  const CommercePublicProducts({super.key, required this.commerceId});
+  final String commerceName;
+  const CommercePublicProducts({super.key, required this.commerceId, this.commerceName = ''});
 
   @override
   State<CommercePublicProducts> createState() => _CommercePublicProductsState();
 }
 
 class _CommercePublicProductsState extends State<CommercePublicProducts> {
-  late final Future<List<dynamic>> _products = _loadProducts();
+  late final Future<List<Map<String, dynamic>>> _products = _loadProducts();
   late final Future<dynamic> _reviewSummary = supabase.rpc(
       'commerce_review_summary',
       params: {'p_commerce': widget.commerceId});
 
-  Future<List<dynamic>> _loadProducts() async {
+  Future<List<Map<String, dynamic>>> _loadProducts() async {
     final rows = await supabase
         .from('commerce_products')
-        .select('id, title, description, price, stock, image_path')
+        .select('id, title, description, price, stock, image_path, availability')
         .eq('commerce_id', widget.commerceId)
         .eq('is_active', true)
         .order('title');
-    final products = List<Map<String, dynamic>>.from(rows);
+    final products = List<Map<String, dynamic>>.from(rows)
+      ..removeWhere((p) => (p['stock'] as num) <= 0);
     if (products.isEmpty) return products;
-    final variants = await supabase
-        .from('commerce_product_variants')
-        .select('id, product_id, name, price, stock')
-        .inFilter('product_id', products.map((p) => p['id'] as String).toList())
-        .eq('is_active', true)
-        .order('name');
-    for (final product in products) {
-      product['variants'] = List<Map<String, dynamic>>.from(variants)
-          .where((v) => v['product_id'] == product['id'])
-          .toList();
-    }
-    products.removeWhere((p) {
-      final options = List<Map<String, dynamic>>.from(p['variants'] as List);
-      return options.isEmpty
-          ? (p['stock'] as num) <= 0
-          : !options.any((option) => (option['stock'] as num) > 0);
-    });
+    // Ventes flash en cours : prix barré + prix flash
+    try {
+      final flash = await supabase
+          .from('flash_offers')
+          .select('product_id, flash_price, ends_at')
+          .eq('owner_id', widget.commerceId)
+          .gt('ends_at', DateTime.now().toUtc().toIso8601String())
+          .not('product_id', 'is', null);
+      for (final f in List<Map<String, dynamic>>.from(flash)) {
+        for (final p in products) {
+          if (p['id'] == f['product_id'] && f['flash_price'] != null) {
+            p['normal_price'] = p['price'];
+            p['price'] = f['flash_price'];
+            p['flash_ends_at'] = f['ends_at'];
+          }
+        }
+      }
+    } catch (_) {}
+    // Les produits en vente flash d'abord
+    products.sort((a, b) => (b['normal_price'] != null ? 1 : 0) - (a['normal_price'] != null ? 1 : 0));
     return products;
   }
 
-  Future<void> _askCommerce(String question) async {
-    try {
-      final result =
-          await CommunityRepo.askAssistant(widget.commerceId, question);
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(tr('assistant')),
-          content: Text(result['answer'] as String? ?? ''),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx), child: Text(tr('close'))),
-          ],
-        ),
-      );
-    } catch (e) {
-      if (mounted) showMsg(context, proErrMsg(e), error: true);
-    }
-  }
-
-  Future<void> _showAssistant() async {
-    final question = TextEditingController();
-    final form = GlobalKey<FormState>();
-    final value = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('assistant')),
-        content: Form(
-          key: form,
-          child: TextFormField(
-            controller: question,
-            maxLength: 1000,
-            minLines: 2,
-            maxLines: 4,
-            decoration: InputDecoration(labelText: tr('assistant_question')),
-            validator: (value) =>
-                (value?.trim().length ?? 0) < 2 ? tr('required') : null,
-          ),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) {
-                Navigator.pop(ctx, question.text.trim());
-              }
-            },
-            child: Text(tr('send')),
-          ),
-        ],
-      ),
-    );
-    question.dispose();
-    if (value == null || value.length < 2) return;
-    await _askCommerce(value);
-  }
-
-  Future<void> _reserveProduct(
-      Map<String, dynamic> product, List<Map<String, dynamic>> variants) async {
-    final form = GlobalKey<FormState>();
-    final quantity = TextEditingController(text: '1');
-    String? variantId;
-    final availableVariants =
-        variants.where((variant) => (variant['stock'] as num) > 0).toList();
-    final data = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(tr('product_reservation')),
-          content: Form(
-            key: form,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              if (availableVariants.isNotEmpty)
-                DropdownButtonFormField<String>(
-                  initialValue: variantId,
-                  decoration:
-                      InputDecoration(labelText: tr('product_variants')),
-                  items: [
-                    for (final variant in availableVariants)
-                      DropdownMenuItem<String>(
-                        value: variant['id'] as String,
-                        child: Text(
-                            '${variant['name']}'),
-                      ),
-                  ],
-                  onChanged: (value) => setDialogState(() => variantId = value),
-                  validator: (value) => value == null ? tr('required') : null,
-                ),
-              TextFormField(
-                controller: quantity,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: tr('invoice_quantity')),
-                validator: (value) {
-                  final parsed = int.tryParse(value ?? '');
-                  return parsed == null || parsed < 1
-                      ? tr('invalid_stock')
-                      : null;
-                },
-              ),
-              Text(tr('reservation_hold_hint'),
-                  style: TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12)),
-            ]),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
-            FilledButton(
-              onPressed: () {
-                if (!form.currentState!.validate()) return;
-                Navigator.pop(ctx, {
-                  'variant': variantId,
-                  'quantity': int.parse(quantity.text),
-                });
-              },
-              child: Text(tr('save')),
-            ),
-          ],
-        ),
-      ),
-    );
-    quantity.dispose();
-    if (data == null) return;
-    try {
-      await CommunityRepo.reserveProduct(
+  CartItem _item(Map<String, dynamic> p) => CartItem(
         commerceId: widget.commerceId,
-        productId: product['id'] as String,
-        variantId: data['variant'] as String?,
-        quantity: data['quantity'] as int,
-        hours: 2,
+        commerceName: widget.commerceName,
+        productId: p['id'] as String,
+        title: p['title'] as String,
+        price: p['price'] as num,
+        normalPrice: p['normal_price'] as num?,
+        image: p['image_path'] as String?,
       );
-      if (mounted) showMsg(context, tr('reservation_created'));
-    } catch (e) {
-      if (mounted) showMsg(context, proErrMsg(e), error: true);
-    }
-  }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<dynamic>>(
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
         future: _products,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
+          if (snapshot.connectionState != ConnectionState.done) {
             return const Padding(
-                padding: EdgeInsets.all(24),
+                padding: EdgeInsets.all(20),
                 child: Center(child: CircularProgressIndicator()));
           }
           if (snapshot.hasError) {
@@ -724,191 +434,148 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
                     style: TextStyle(color: AppColors.textSecondary)));
           }
           final products = snapshot.data ?? const [];
-          return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 24, bottom: 8),
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 24, bottom: 8),
+              child: Row(children: [
+                Expanded(
                   child: Text(tr('store_products'),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700, color: AppColors.dark)),
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w900, color: AppColors.dark)),
                 ),
                 FutureBuilder<dynamic>(
                     future: _reviewSummary,
                     builder: (context, summary) {
                       final data = summary.data;
-                      if (data is! Map) {
-                        return const SizedBox.shrink();
-                      }
-                      final count = data['shop_count'] as num? ?? 0;
-                      final latest = List<Map<String, dynamic>>.from(
-                          data['latest'] as List? ?? const []);
-                      if (count == 0 && latest.isEmpty) {
-                        return const SizedBox.shrink();
-                      }
-                      return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (count > 0)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Row(children: [
-                                  const Icon(Icons.star_rounded,
-                                      color: AppColors.gold, size: 20),
-                                  Text(
-                                      '${data['shop_rating']} ($count ${tr('reviews_word')})',
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w700)),
-                                ]),
-                              ),
-                            for (final review in latest.take(3))
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: Text(
-                                    '★ ${review['rating']}/5 · ${review['product_name'] ?? tr('rate_shop')}${((review['comment'] as String?) ?? '').isEmpty ? '' : ' — ${review['comment']}'}',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        color: AppColors.textSecondary,
-                                        fontSize: 12)),
-                              ),
-                          ]);
+                      final count = data is Map ? (data['shop_count'] as num? ?? 0) : 0;
+                      if (count == 0) return const SizedBox.shrink();
+                      return Row(children: [
+                        const Icon(Icons.star_rounded, color: AppColors.gold, size: 18),
+                        Text(' ${data['shop_rating']} ($count)',
+                            style: const TextStyle(fontWeight: FontWeight.w800)),
+                      ]);
                     }),
-                if (products.isEmpty)
-                  Text(tr('no_products_public'),
-                      style: TextStyle(color: AppColors.textSecondary))
-                else
-                  for (final raw in products)
-                    Builder(builder: (context) {
-                      final variants = List<Map<String, dynamic>>.from(
-                          raw['variants'] as List);
-                      final summary = _reviewSummary;
-                      return Card(
-                        elevation: 0,
-                        color: AppColors.card,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            side: BorderSide(color: AppColors.border)),
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Row(children: [
-                            if (raw['image_path'] != null)
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: Image.network(
-                                    publicPhotoUrl(raw['image_path'] as String),
-                                    width: 72,
-                                    height: 72,
-                                    fit: BoxFit.cover),
-                              )
-                            else
-                              SizedBox(
-                                  width: 72,
-                                  height: 72,
-                                  child: Icon(Icons.inventory_2_outlined,
-                                      color: AppColors.textSecondary)),
-                            const SizedBox(width: 12),
-                            Expanded(
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                  Text(raw['title'] as String,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w700)),
-                                  if (((raw['description'] as String?) ?? '')
-                                      .isNotEmpty)
-                                    Padding(
-                                        padding: const EdgeInsets.only(top: 3),
-                                        child: Text(
-                                            raw['description'] as String,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                                color: AppColors.textSecondary,
-                                                fontSize: 13))),
-                                  Padding(
-                                      padding: const EdgeInsets.only(top: 5),
-                                      child: Text(
-                                          variants.isEmpty
-                                              ? _money(raw['price'] as num)
-                                              : '${tr('product_variants')}: ${variants.map((v) => '${v['name']} ${_money(v['price'] as num)}').join(' · ')}',
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                              color: AppColors.green,
-                                              fontWeight: FontWeight.w800))),
-                                  FutureBuilder<dynamic>(
-                                      future: summary,
-                                      builder: (context, ratingSnapshot) {
-                                        final data = ratingSnapshot.data;
-                                        if (data is! Map) {
-                                          return const SizedBox.shrink();
-                                        }
-                                        final ratings =
-                                            List<Map<String, dynamic>>.from(
-                                                data['products'] as List? ??
-                                                    []);
-                                        final matches = ratings
-                                            .where((r) =>
-                                                r['product_id'] == raw['id'])
-                                            .toList();
-                                        if (matches.isEmpty) {
-                                          return const SizedBox.shrink();
-                                        }
-                                        final rating = matches.first;
-                                        return Text(
-                                            '★ ${rating['rating']} (${rating['count']})',
-                                            style: const TextStyle(
-                                                color: AppColors.gold,
-                                                fontSize: 12));
-                                      }),
-                                  const SizedBox(height: 8),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 4,
-                                    children: [
-                                      OutlinedButton.icon(
-                                        onPressed: _showAssistant,
-                                        icon: const Icon(Icons.chat_outlined),
-                                        label: Text(tr('assistant')),
-                                      ),
-                                      FilledButton.tonalIcon(
-                                        onPressed: () => _reserveProduct(
-                                          raw,
-                                          List<Map<String, dynamic>>.from(
-                                              variants),
-                                        ),
-                                        icon: const Icon(
-                                            Icons.bookmark_add_outlined),
-                                        label: Text(tr('product_reservation')),
-                                      ),
-                                    ],
-                                  ),
-                                ])),
-                          ]),
-                        ),
-                      );
-                    }),
-                if (products.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: AppButton(
-                      label: tr('cart_checkout'),
-                      icon: Icons.shopping_bag_outlined,
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => CommerceCheckoutScreen(
-                            commerceId: widget.commerceId,
-                          ),
-                        ),
+              ]),
+            ),
+            if (products.isEmpty)
+              Text(tr('no_products_public'), style: TextStyle(color: AppColors.textSecondary))
+            else
+              for (final p in products) _PublicProductTile(product: p, item: _item(p)),
+            const SizedBox(height: 8),
+            ListenableBuilder(
+              listenable: Cart.i,
+              builder: (context, _) {
+                final mine = Cart.i.items.where((e) => e.commerceId == widget.commerceId).toList();
+                if (mine.isEmpty) return const SizedBox.shrink();
+                final n = mine.fold<int>(0, (s, e) => s + e.quantity);
+                final total = mine.fold<num>(0, (s, e) => s + e.total);
+                return AppButton(
+                  label: '${tr('cart_order_now')} · $n · ${_money(total)}',
+                  icon: Icons.shopping_bag_outlined,
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => CommerceCheckoutScreen(
+                        commerceId: widget.commerceId,
+                        initialItems: Cart.i.orderItemsFor(widget.commerceId),
                       ),
                     ),
                   ),
-              ]);
+                );
+              },
+            ),
+          ]);
         },
       );
+}
+
+class _PublicProductTile extends StatelessWidget {
+  final Map<String, dynamic> product;
+  final CartItem item;
+  const _PublicProductTile({required this.product, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final image = product['image_path'] as String?;
+    final normal = product['normal_price'] as num?;
+    final state = (product['availability'] as String?) ?? 'available';
+    final desc = (product['description'] as String?) ?? '';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: normal != null ? AppColors.accent : AppColors.border, width: normal != null ? 1.6 : 1),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            width: 84,
+            height: 84,
+            child: image == null
+                ? ColoredBox(
+                    color: AppColors.soft,
+                    child: Icon(Icons.inventory_2_outlined, color: AppColors.textSecondary))
+                : Image.network(publicPhotoUrl(image),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => ColoredBox(
+                        color: AppColors.soft,
+                        child: Icon(Icons.inventory_2_outlined, color: AppColors.textSecondary))),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              if (normal != null)
+                Container(
+                  margin: const EdgeInsetsDirectional.only(end: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(8)),
+                  child: Text('⚡ ${tr('flash_word')}',
+                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: AppColors.onAccent)),
+                ),
+              Expanded(
+                child: Text(product['title'] as String,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              ),
+            ]),
+            if (desc.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(desc,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+              ),
+            const SizedBox(height: 6),
+            Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+              Text(_money(product['price'] as num),
+                  style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w900, fontSize: 15)),
+              if (normal != null)
+                Text(_money(normal),
+                    style: TextStyle(
+                        color: AppColors.textSecondary, fontSize: 12, decoration: TextDecoration.lineThrough)),
+              if (state != 'available')
+                Text(tr('avail_$state'),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: availabilityColor(state))),
+            ]),
+            const SizedBox(height: 6),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: state == 'out' ? const SizedBox.shrink() : AddToCartControl(item: item, stock: (product['stock'] as num).toInt()),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
 }
 
 class CommerceInvoiceScreen extends StatefulWidget {

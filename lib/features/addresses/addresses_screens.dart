@@ -138,6 +138,10 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
+    if (_gov == null || _del == null) {
+      showMsg(context, tr('address_pick_zone'), error: true);
+      return;
+    }
     setState(() => _loading = true);
     String? orNull(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     final data = {
@@ -173,13 +177,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
             Form(
               key: _form,
               child: Column(children: [
-                AppField(controller: _label, label: tr('address_label')),
+                // 3 cases seulement : gouvernorat, délégation, rue
                 GeoPicker(governorateId: _gov, delegationId: _del, onChanged: (g, d) { _gov = g; _del = d; }),
-                AppField(controller: _locality, label: tr('locality')),
-                AppField(controller: _street, label: tr('street'), validator: vRequired),
-                AppField(controller: _complement, label: tr('complement')),
-                AppField(controller: _instructions, label: tr('instructions')),
-                SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(tr('default_address')), value: _default, onChanged: (v) => setState(() => _default = v)),
+                AppField(controller: _street, label: tr('street_simple'), validator: vRequired),
                 const SizedBox(height: 8),
                 AppButton(label: tr('save'), loading: _loading, onPressed: _save),
               ]),

@@ -36,6 +36,8 @@ import '../promos/promos.dart';
 import '../community/community_screen.dart';
 import '../plus/houmti_plus.dart';
 import '../plus/reminders.dart';
+import '../commerce/cart_screen.dart' show CartButton;
+import '../../core/cart.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
 /// Le rôle vient du serveur (table profiles).
@@ -87,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
         FavoritesController.i.ensureLoaded().catchError((_) {});
         ClientActivity.refresh();
         LocationController.i.syncToServer();
+        Cart.i.load();
       }
       if (mounted) setState(() => _profile = data);
     } catch (_) {
@@ -175,10 +178,11 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const LogoMark(),
         toolbarHeight: 64,
-        actions: const [
-          MessagesButton(),
-          NotificationsBell(),
-          SizedBox(width: 10),
+        actions: [
+          if (!isPro) const CartButton(),
+          const MessagesButton(),
+          const NotificationsBell(),
+          const SizedBox(width: 10),
         ],
       ),
       body: AnimatedSwitcher(
@@ -313,12 +317,18 @@ class _ClientLanding extends StatelessWidget {
                     child: Text(emoji, style: const TextStyle(fontSize: 28)),
                   ),
                   const SizedBox(height: 14),
-                  Text(title,
-                      style: TextStyle(
-                          fontSize: 19, fontWeight: FontWeight.w900, color: lime ? AppColors.onAccent : Colors.white)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(title,
+                        maxLines: 1,
+                        style: TextStyle(
+                            fontSize: 19, fontWeight: FontWeight.w900, color: lime ? AppColors.onAccent : Colors.white)),
+                  ),
                   const SizedBox(height: 4),
                   Text(sub,
                       maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           fontSize: 12.5,
                           height: 1.25,

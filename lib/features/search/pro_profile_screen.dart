@@ -372,7 +372,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             FutureBuilder<CommerceCaps>(
               future: CommerceCaps.of(widget.proId),
               builder: (_, caps) => (caps.data?.orders ?? false)
-                  ? CommercePublicProducts(commerceId: widget.proId)
+                  ? CommercePublicProducts(commerceId: widget.proId, commerceName: (pro['business_name'] as String?) ?? '')
                   : const SizedBox.shrink(),
             ),
           if (desc.isNotEmpty) ...[_section(tr('about')), Text(desc)],

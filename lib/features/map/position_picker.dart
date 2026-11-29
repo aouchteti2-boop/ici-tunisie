@@ -42,11 +42,24 @@ class _PositionPickerScreenState extends State<PositionPickerScreen> {
         _center = _pos!;
         _zoom = 15;
       } else {
-        final govs = await GeoRepo.governorates();
-        final g = govs.firstWhere((x) => x['id'] == pro['governorate_id'], orElse: () => <String, dynamic>{});
-        if (g['latitude'] != null) {
-          _center = LatLng((g['latitude'] as num).toDouble(), (g['longitude'] as num).toDouble());
-          _zoom = 10;
+        // Pas encore de position : on centre sur la délégation (ex. La Marsa), sinon le gouvernorat
+        final govId = pro['governorate_id'] as int?;
+        final delId = pro['delegation_id'] as int?;
+        Map<String, dynamic> d = {};
+        if (govId != null && delId != null) {
+          final dels = await GeoRepo.delegations(govId);
+          d = dels.firstWhere((x) => x['id'] == delId, orElse: () => <String, dynamic>{});
+        }
+        if (d['latitude'] != null) {
+          _center = LatLng((d['latitude'] as num).toDouble(), (d['longitude'] as num).toDouble());
+          _zoom = 14;
+        } else {
+          final govs = await GeoRepo.governorates();
+          final g = govs.firstWhere((x) => x['id'] == govId, orElse: () => <String, dynamic>{});
+          if (g['latitude'] != null) {
+            _center = LatLng((g['latitude'] as num).toDouble(), (g['longitude'] as num).toDouble());
+            _zoom = 10;
+          }
         }
       }
     } catch (_) {}

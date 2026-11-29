@@ -1387,6 +1387,7 @@ class ProSettingsSection extends StatefulWidget {
 class _ProSettingsSectionState extends State<ProSettingsSection> {
   DbRow? _pro;
   CommerceCaps _caps = const CommerceCaps();
+  bool _deliveryOn = false;
 
   @override
   void initState() {
@@ -1400,10 +1401,22 @@ class _ProSettingsSectionState extends State<ProSettingsSection> {
       final caps = p['account_kind'] == 'commerce'
           ? await CommerceCaps.mine()
           : const CommerceCaps();
+      bool? delivery;
+      if (p['account_kind'] == 'commerce') {
+        try {
+          final d = await supabase
+              .from('commerce_delivery_settings')
+              .select('enabled')
+              .eq('commerce_id', p['user_id'])
+              .maybeSingle();
+          delivery = d?['enabled'] == true;
+        } catch (_) {}
+      }
       if (mounted) {
         setState(() {
           _pro = p;
           _caps = caps;
+          _deliveryOn = delivery ?? false;
         });
       }
     } catch (_) {}
@@ -1436,7 +1449,7 @@ class _ProSettingsSectionState extends State<ProSettingsSection> {
         ]),
       );
 
-  Widget _item(IconData icon, String label, Widget page) => ListTile(
+  Widget _item(IconData icon, String label, Widget page, {Widget? status}) => ListTile(
         leading: Container(
           width: 36,
           height: 36,
@@ -1445,10 +1458,14 @@ class _ProSettingsSectionState extends State<ProSettingsSection> {
           child: Icon(icon, color: AppColors.primary, size: 20),
         ),
         title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () {
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (status != null) status,
+          const Icon(Icons.chevron_right),
+        ]),
+        onTap: () async {
           tapFeedback();
-          Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+          if (status != null) _load();
         },
       );
 
@@ -1484,7 +1501,19 @@ class _ProSettingsSectionState extends State<ProSettingsSection> {
                 const BookingSettingsScreen()),
           if (_caps.delivery)
             _item(Icons.local_shipping_outlined, tr('delivery_settings'),
-                const CommerceDeliverySettingsScreen()),
+                const CommerceDeliverySettingsScreen(),
+                status: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: (_deliveryOn ? AppColors.green : AppColors.textSecondary).withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(_deliveryOn ? tr('delivery_on') : tr('delivery_off'),
+                      style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: _deliveryOn ? AppColors.green : AppColors.textSecondary)),
+                )),
           _item(Icons.rule_outlined, tr('merchant_policies'),
               const CommercePoliciesScreen()),
         ]),

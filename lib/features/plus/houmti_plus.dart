@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../commerce/commerce_orders.dart' show CommerceCheckoutScreen;
 import '../commerce/commerce_products.dart' show availabilityColor;
+import '../commerce/cart_screen.dart' show openFlashOffer;
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../promos/promos.dart' show PromoRepo, quietLocation;
 import '../geo/location_controller.dart';
@@ -211,7 +212,7 @@ class _OfferSlide extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _openPro(context, offer['owner_id'] as String),
+          onTap: () => flash ? openFlashOffer(context, offer) : _openPro(context, offer['owner_id'] as String),
           child: Row(children: [
             Expanded(
               child: Padding(
@@ -849,49 +850,121 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
   }
 
   Future<void> _newFlash() async {
+    // Commerçant : la vente flash porte sur un de ses produits (le client l'ouvre directement)
+    List<DbRow> products = const [];
+    try {
+      final rows = await supabase
+          .from('commerce_products')
+          .select('id, title, price, image_path')
+          .eq('commerce_id', supabase.auth.currentUser!.id)
+          .eq('is_active', true)
+          .isFilter('deleted_at', null)
+          .order('title');
+      products = List<DbRow>.from(rows);
+    } catch (_) {}
+    if (!mounted) return;
     final title = TextEditingController();
     final details = TextEditingController();
+    final price = TextEditingController();
+    String? productId = products.isEmpty ? null : products.first['id'] as String;
     var hours = 3;
+    String? error;
+    DbRow? selected() => productId == null ? null : products.firstWhere((p) => p['id'] == productId);
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('⚡ ${tr('flash_new')}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(tr('flash_new_hint'), style: TextStyle(color: AppColors.textSecondary)),
-            const SizedBox(height: 12),
-            TextField(
-                controller: title,
-                maxLength: 80,
-                decoration: InputDecoration(labelText: tr('flash_title_label'), hintText: tr('flash_title_hint'))),
-            TextField(controller: details, maxLength: 200, decoration: InputDecoration(labelText: tr('flash_details_label'))),
-            Text(tr('flash_duration'), style: const TextStyle(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, children: [
-              for (final h in [1, 2, 3, 6, 12])
-                ChoiceChip(label: Text('$h h'), selected: hours == h, onSelected: (_) => set(() => hours = h)),
-            ]),
-            const SizedBox(height: 16),
-            AppButton(
-              label: tr('flash_publish'),
-              onPressed: () {
-                if (title.text.trim().length < 3) return;
-                Navigator.pop(ctx, true);
-              },
+        builder: (ctx, set) {
+          final prod = selected();
+          final normal = prod?['price'] as num?;
+          final newPrice = double.tryParse(price.text.trim().replaceAll(',', '.'));
+          final pct = (normal != null && newPrice != null && newPrice > 0 && newPrice < normal)
+              ? ((1 - newPrice / normal) * 100).round()
+              : null;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('⚡ ${tr('flash_new')}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                Text(products.isEmpty ? tr('flash_new_hint') : tr('flash_product_hint'),
+                    style: TextStyle(color: AppColors.textSecondary)),
+                const SizedBox(height: 12),
+                if (products.isNotEmpty) ...[
+                  DropdownButtonFormField<String>(
+                    initialValue: productId,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: tr('flash_product')),
+                    items: [
+                      for (final p in products)
+                        DropdownMenuItem(
+                            value: p['id'] as String,
+                            child: Text('${p['title']} · ${(p['price'] as num).toStringAsFixed(3)} ${tr('tnd')}',
+                                overflow: TextOverflow.ellipsis)),
+                    ],
+                    onChanged: (v) => set(() {
+                      productId = v;
+                      error = null;
+                    }),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: price,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => set(() => error = null),
+                    decoration: InputDecoration(
+                      labelText: tr('flash_price'),
+                      helperText: normal == null
+                          ? null
+                          : '${tr('flash_price_normal')} ${normal.toStringAsFixed(3)} ${tr('tnd')}${pct == null ? '' : '  →  -$pct %'}',
+                      errorText: error,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ] else
+                  TextField(
+                      controller: title,
+                      maxLength: 80,
+                      decoration: InputDecoration(labelText: tr('flash_title_label'), hintText: tr('flash_title_hint'))),
+                TextField(controller: details, maxLength: 200, decoration: InputDecoration(labelText: tr('flash_details_label'))),
+                Text(tr('flash_duration'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, children: [
+                  for (final h in [1, 2, 3, 6, 12])
+                    ChoiceChip(label: Text('$h h'), selected: hours == h, onSelected: (_) => set(() => hours = h)),
+                ]),
+                const SizedBox(height: 16),
+                AppButton(
+                  label: tr('flash_publish'),
+                  onPressed: () {
+                    if (products.isNotEmpty) {
+                      if (newPrice == null || newPrice <= 0 || normal == null || newPrice >= normal) {
+                        set(() => error = tr('flash_price_error'));
+                        return;
+                      }
+                    } else if (title.text.trim().length < 3) {
+                      return;
+                    }
+                    Navigator.pop(ctx, true);
+                  },
+                ),
+              ]),
             ),
-          ]),
-        ),
+          );
+        },
       ),
     );
     if (ok != true) return;
     setState(() => _busy = true);
     try {
-      await supabase.rpc('create_flash_offer',
-          params: {'p_title': title.text.trim(), 'p_details': details.text.trim(), 'p_hours': hours});
+      await supabase.rpc('create_flash_offer', params: {
+        'p_title': title.text.trim(),
+        'p_details': details.text.trim(),
+        'p_hours': hours,
+        if (productId != null) 'p_product': productId,
+        if (productId != null) 'p_price': double.tryParse(price.text.trim().replaceAll(',', '.')),
+      });
       await _load();
       if (mounted) showMsg(context, tr('flash_published'));
     } catch (e) {
@@ -936,7 +1009,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tr('available_now_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              Text(tr('online_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
               Text(
                   on
                       ? '${tr('available_until')} ${_until!.hour.toString().padLeft(2, '0')}:${_until!.minute.toString().padLeft(2, '0')}'
@@ -949,6 +1022,17 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
             onChanged: _busy ? null : (v) => v ? _pickHours() : _setAvailable(0),
           ),
         ]),
+        // Explication simple : à quoi sert « En ligne »
+        Container(
+          margin: const EdgeInsets.only(top: 10),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(12)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('💡', style: TextStyle(fontSize: 16)),
+            const SizedBox(width: 8),
+            Expanded(child: Text(tr('online_explain'), style: const TextStyle(fontSize: 12.5, height: 1.3))),
+          ]),
+        ),
         const Divider(height: 22),
         Row(children: [
           const Text('⚡', style: TextStyle(fontSize: 20)),

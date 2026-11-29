@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/cart.dart';
 import '../../core/config.dart';
 import '../../core/history.dart';
 import '../../core/l10n.dart';
@@ -126,6 +127,23 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
           product['variants'] = <Map<String, dynamic>>[];
         }
       }
+      // Ventes flash en cours : le prix flash remplace le prix normal
+      try {
+        final flash = await supabase
+            .from('flash_offers')
+            .select('product_id, flash_price')
+            .eq('owner_id', widget.commerceId)
+            .gt('ends_at', DateTime.now().toUtc().toIso8601String())
+            .not('product_id', 'is', null);
+        for (final f in List<Map<String, dynamic>>.from(flash)) {
+          for (final product in products) {
+            if (product['id'] == f['product_id'] && f['flash_price'] != null) {
+              product['normal_price'] = product['price'];
+              product['price'] = f['flash_price'];
+            }
+          }
+        }
+      } catch (_) {}
       if (!mounted) return;
       final stockByOption = <String, int>{};
       for (final product in products) {
@@ -221,6 +239,28 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
   num get _total => _subtotal - _discount - _pointsDiscount + _deliveryFee;
 
   void _setQuantity(String id, int quantity) {
+    // Le panier (en haut de l'app) suit les changements faits ici
+    final product = _products.where((p) => p['id'] == id).toList();
+    if (product.isNotEmpty) {
+      final p = product.first;
+      if (quantity <= 0) {
+        Cart.i.remove(id);
+      } else if (Cart.i.quantityOf(id) == 0) {
+        Cart.i.add(
+            CartItem(
+              commerceId: widget.commerceId,
+              commerceName: (_store['business_name'] as String?) ?? '',
+              productId: id,
+              title: p['title'] as String,
+              price: p['price'] as num,
+              normalPrice: p['normal_price'] as num?,
+              image: p['image_path'] as String?,
+            ),
+            quantity: quantity);
+      } else {
+        Cart.i.setQuantity(id, quantity);
+      }
+    }
     setState(() {
       if (quantity == 0) {
         _quantities.remove(id);
@@ -268,119 +308,6 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
     return stock;
   }
 
-  Future<void> _saveShoppingList() async {
-    final items = _orderItems;
-    if (items.isEmpty) {
-      showMsg(context, tr('cart_empty'), error: true);
-      return;
-    }
-    final name = TextEditingController();
-    final value = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('save_shopping_list')),
-        content: TextField(
-          controller: name,
-          maxLength: 60,
-          decoration: InputDecoration(labelText: tr('shopping_list_name')),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
-          FilledButton(
-            onPressed: () {
-              if (name.text.trim().isEmpty) {
-                showMsg(ctx, tr('required'), error: true);
-                return;
-              }
-              Navigator.pop(ctx, name.text.trim());
-            },
-            child: Text(tr('save')),
-          ),
-        ],
-      ),
-    );
-    name.dispose();
-    if (value == null) return;
-    setState(() => _saving = true);
-    try {
-      await supabase.rpc('save_commerce_shopping_list', params: {
-        'p_commerce': widget.commerceId,
-        'p_name': value,
-        'p_items': items,
-      });
-      if (mounted) showMsg(context, tr('shopping_list_saved'));
-    } catch (e) {
-      if (mounted) showMsg(context, proErrMsg(e), error: true);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Future<void> _loadShoppingList() async {
-    setState(() => _saving = true);
-    try {
-      final data = await supabase.rpc('my_commerce_saved_lists',
-          params: {'p_commerce': widget.commerceId});
-      final lists = List<Map<String, dynamic>>.from(data as List);
-      if (!mounted) return;
-      if (lists.isEmpty) {
-        showMsg(context, tr('no_saved_lists'));
-        return;
-      }
-      final selected = await showModalBottomSheet<Map<String, dynamic>>(
-        context: context,
-        showDragHandle: true,
-        builder: (ctx) => SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(tr('saved_shopping_lists'),
-                    style: Theme.of(ctx).textTheme.titleLarge),
-              ),
-              for (final list in lists)
-                ListTile(
-                  leading: const Icon(Icons.list_alt_outlined),
-                  title: Text(list['name'] as String),
-                  subtitle: Text(
-                      '${(list['items'] as List).length} ${tr('products')}'),
-                  onTap: () => Navigator.pop(ctx, list),
-                ),
-            ],
-          ),
-        ),
-      );
-      if (selected == null || !mounted) return;
-      final stock = _availableStockByOption;
-      final restored = <String, int>{};
-      for (final raw in selected['items'] as List) {
-        final item = Map<String, dynamic>.from(raw as Map);
-        final id =
-            (item['variant_id'] as String?) ?? item['product_id'] as String?;
-        final count = (item['quantity'] as num?)?.toInt() ?? 0;
-        final available = stock[id];
-        if (id != null && available != null && count > 0 && available > 0) {
-          restored[id] = count < available ? count : available;
-        }
-      }
-      setState(() {
-        _quantities
-          ..clear()
-          ..addAll(restored);
-        _discount = 0;
-        _appliedCode = null;
-        _coupon.clear();
-      });
-      showMsg(context, tr('shopping_list_loaded'));
-    } catch (e) {
-      if (mounted) showMsg(context, proErrMsg(e), error: true);
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
   Future<void> _applyCoupon() async {
     if (_coupon.text.trim().isEmpty || _subtotal <= 0) {
       showMsg(context, tr('coupon_enter_code'), error: true);
@@ -403,46 +330,6 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
       if (mounted) showMsg(context, proErrMsg(e), error: true);
     } finally {
       if (mounted) setState(() => _couponBusy = false);
-    }
-  }
-
-  Future<void> _applyReferral() async {
-    final code = TextEditingController();
-    final value = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('loyalty_referral_apply')),
-        content: TextField(
-          controller: code,
-          textCapitalization: TextCapitalization.characters,
-          decoration: InputDecoration(labelText: tr('loyalty_referral')),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, code.text.trim()),
-            child: Text(tr('apply')),
-          ),
-        ],
-      ),
-    );
-    code.dispose();
-    if (value == null || value.isEmpty) return;
-    try {
-      final applied = await supabase.rpc('apply_commerce_referral', params: {
-        'p_commerce': widget.commerceId,
-        'p_code': value,
-      }) as bool;
-      if (!mounted) return;
-      if (applied) {
-        showMsg(context, tr('loyalty_referral_success'));
-        _load();
-      } else {
-        showMsg(context, tr('loyalty_referral_invalid'), error: true);
-      }
-    } catch (e) {
-      if (mounted) showMsg(context, proErrMsg(e), error: true);
     }
   }
 
@@ -486,6 +373,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
               params: {'p_order': orderId, 'p_method': 'online'});
         } catch (_) {}
       }
+      Cart.i.clearCommerce(widget.commerceId);
       if (!mounted) return;
       if (_payOnline) showMsg(context, tr('pay_online_after_accept'));
       Navigator.pushReplacement(
@@ -517,7 +405,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                   },
                   child: Text(tr('retry')))));
     }
-    final canDeliver = _store['delivery_enabled'] == true && _zones.isNotEmpty;
+    final canDeliver = _store['delivery_enabled'] == true;
     return Scaffold(
       appBar: AppBar(title: Text(tr('checkout_title'))),
       body: Form(
@@ -542,22 +430,8 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                     label: Text(
                         '${tr('loyalty_tier')}: ${tr('loyalty_${_loyaltyProfile['tier']}')}'),
                   ),
-                  Chip(
-                    avatar: Icon(Icons.card_giftcard_outlined,
-                        color: AppColors.primary),
-                    label: Text(
-                        '${tr('loyalty_referral')}: ${_loyaltyProfile['referral_code']}'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _applyReferral,
-                    icon: const Icon(Icons.add_link),
-                    label: Text(tr('loyalty_referral_apply')),
-                  ),
                 ],
               ),
-              Text(tr('loyalty_referral_hint'),
-                  style: TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12)),
             ],
             if (_points > 0) ...[
               const SizedBox(height: 8),
@@ -611,26 +485,30 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 20),
                   child: Text(tr('no_products_public')))
             else
-              for (final product in _products)
+            ...[
+              for (final product in _products.where((p) => (_quantities[p['id'] as String] ?? 0) > 0))
                 _CartProductRow(
                   product: product,
                   quantities: _quantities,
                   onChanged: _setQuantity,
                 ),
-            if (_products.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 4, children: [
-                OutlinedButton.icon(
-                  onPressed: _saving ? null : _saveShoppingList,
-                  icon: const Icon(Icons.bookmark_add_outlined),
-                  label: Text(tr('save_shopping_list')),
+              if (_products.any((p) => (_quantities[p['id'] as String] ?? 0) == 0))
+                Card(
+                  child: ExpansionTile(
+                    initiallyExpanded: _quantities.isEmpty,
+                    leading: const Icon(Icons.add_shopping_cart_rounded),
+                    title: Text(tr('cart_add_more'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    childrenPadding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+                    children: [
+                      for (final product in _products.where((p) => (_quantities[p['id'] as String] ?? 0) == 0))
+                        _CartProductRow(
+                          product: product,
+                          quantities: _quantities,
+                          onChanged: _setQuantity,
+                        ),
+                    ],
+                  ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: _saving ? null : _loadShoppingList,
-                  icon: const Icon(Icons.playlist_add_check_outlined),
-                  label: Text(tr('load_shopping_list')),
-                ),
-              ]),
             ],
             const SizedBox(height: 16),
             TextFormField(
@@ -703,6 +581,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
             ]),
             const SizedBox(height: 12),
             if (_fulfillment == 'delivery') ...[
+              if (_zones.isNotEmpty)
               DropdownButtonFormField<String>(
                 initialValue: _zone,
                 decoration: InputDecoration(labelText: tr('delivery_zone')),
@@ -713,7 +592,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                 onChanged: (value) => setState(() => _zone = value),
                 validator: (value) => value == null ? tr('required') : null,
               ),
-              const SizedBox(height: 8),
+              if (_zones.isNotEmpty) const SizedBox(height: 8),
               TextFormField(
                 controller: _address,
                 maxLength: 500,
@@ -828,10 +707,23 @@ class _CartProductRow extends StatelessWidget {
           for (final option in options)
             Row(children: [
               Expanded(
-                  child: Text(
-                      '${option['name'] == null ? '' : '${option['name']} · '}${_orderMoney(option['price'] as num)}',
-                      style: TextStyle(
-                          color: AppColors.textSecondary, fontSize: 13))),
+                  child: Text.rich(TextSpan(children: [
+                    TextSpan(
+                        text: '${option['name'] == null ? '' : '${option['name']} · '}${_orderMoney(option['price'] as num)}',
+                        style: TextStyle(
+                            color: product['normal_price'] != null ? AppColors.green : AppColors.textSecondary,
+                            fontWeight: product['normal_price'] != null ? FontWeight.w900 : FontWeight.w500,
+                            fontSize: 13)),
+                    if (product['normal_price'] != null && option['name'] == null)
+                      TextSpan(
+                          text: '  ${_orderMoney(product['normal_price'] as num)}',
+                          style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                              decoration: TextDecoration.lineThrough)),
+                    if (product['normal_price'] != null && option['name'] == null)
+                      const TextSpan(text: '  ⚡', style: TextStyle(fontSize: 12)),
+                  ]))),
               IconButton(
                   onPressed: (quantities[option['id'] as String] ?? 0) > 0
                       ? () => onChanged(option['id'] as String,
@@ -2525,33 +2417,64 @@ class _CommerceDeliverySettingsScreenState
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(tr('delivery_enable')),
-              value: _enabled,
-              onChanged: (value) => setState(() => _enabled = value)),
-          TextField(
-              controller: _zones,
-              minLines: 2,
-              maxLines: 6,
-              decoration: InputDecoration(
-                  labelText: tr('delivery_zones'),
-                  helperText: tr('delivery_zones_hint'))),
-          const SizedBox(height: 8),
-          TextField(
-              controller: _fee,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: tr('delivery_fee'))),
-          const SizedBox(height: 8),
-          TextField(
-              controller: _minimum,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: tr('delivery_minimum'))),
+          // Statut bien visible
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: _enabled ? AppColors.green.withValues(alpha: 0.12) : AppColors.soft,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _enabled ? AppColors.green : AppColors.border),
+            ),
+            child: Row(children: [
+              Text(_enabled ? '🛵' : '⏸️', style: const TextStyle(fontSize: 30)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_enabled ? tr('delivery_on_title') : tr('delivery_off_title'),
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  const SizedBox(height: 2),
+                  Text(tr('delivery_simple_hint'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+                ]),
+              ),
+              Switch(value: _enabled, onChanged: (value) => setState(() => _enabled = value)),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                  controller: _fee,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: tr('delivery_fee'), suffixText: tr('tnd'))),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                  controller: _minimum,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: tr('delivery_minimum'), suffixText: tr('tnd'))),
+            ),
+          ]),
+          const SizedBox(height: 4),
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              initiallyExpanded: _zones.text.trim().isNotEmpty,
+              title: Text(tr('delivery_zones_optional'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              children: [
+                TextField(
+                    controller: _zones,
+                    minLines: 2,
+                    maxLines: 6,
+                    decoration: InputDecoration(
+                        labelText: tr('delivery_zones'), helperText: tr('delivery_zones_hint'))),
+              ],
+            ),
+          ),
           const SizedBox(height: 12),
           AppButton(
-              label: tr('save'),
+              label: _enabled ? tr('delivery_save_on') : tr('save'),
               icon: Icons.save_outlined,
               loading: _saving,
               onPressed: _saveDelivery),

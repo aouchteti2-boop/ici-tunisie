@@ -19,6 +19,7 @@ import 'chat_screens.dart';
 import '../promos/promos.dart' show MyPromosTab, PromosTab;
 import '../search/pro_profile_screen.dart' show ProProfileScreen;
 import '../plus/reminders.dart' show RemindersScreen;
+import '../commerce/cart_screen.dart' show openFlashOfferById;
 
 Stream<List<Map<String, dynamic>>> _notifStream() => supabase
     .from('notifications')
@@ -398,12 +399,16 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
       page = const CommerceOrdersScreen(merchant: true);
       break;
     case 'flash_offer':
-      if (data['owner_id'] is String) page = ProProfileScreen(proId: data['owner_id'] as String);
-      break;
+      openFlashOfferById(context, data['offer_id'] as String?, data['owner_id'] as String?);
+      return;
     case 'care_reminder':
       page = const RemindersScreen();
       break;
     case 'offer_nearby':
+      if (data['offer_kind'] == 'flash') {
+        openFlashOfferById(context, data['offer_id'] as String?, data['owner_id'] as String?);
+        return;
+      }
       if (data['owner_id'] is String) page = ProProfileScreen(proId: data['owner_id'] as String);
       break;
     case 'daily_digest':
