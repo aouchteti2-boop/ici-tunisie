@@ -5,7 +5,6 @@ import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
-import '../geo/geo_repo.dart';
 import '../pro/price.dart';
 import '../requests/requests_common.dart';
 

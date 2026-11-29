@@ -1,5 +1,4 @@
 import '../../core/config.dart';
-import '../geo/geo_repo.dart';
 import '../geo/location_controller.dart';
 
 /// Critères de recherche (C13 / C16).

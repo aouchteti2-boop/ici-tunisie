@@ -21,7 +21,6 @@ import '../catalog/catalog_repo.dart';
 import '../catalog/categories_screens.dart';
 import '../geo/geo_picker.dart';
 import '../geo/location_controller.dart';
-import '../geo/geo_repo.dart';
 import '../map/map_screen.dart';
 import '../search/search_repo.dart';
 import '../bookings/booking_screens.dart';

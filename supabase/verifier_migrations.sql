@@ -29,5 +29,6 @@ from (values
   ('043_tawa_reminders', to_regclass('public.care_reminders') is not null),
   ('044_more_categories', exists (select 1 from categories where slug = 'opticiens')),
   ('045_history_delete_budget', to_regclass('public.client_budgets') is not null),
-  ('046_zone_offers_notify', to_regclass('public.client_zones') is not null)
+  ('046_zone_offers_notify', to_regclass('public.client_zones') is not null),
+  ('047_revoke_anon', not exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and has_function_privilege('anon', p.oid, 'EXECUTE')))
 ) as m(migration, ok);

@@ -6,7 +6,6 @@ import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
-import '../geo/geo_repo.dart';
 import '../geo/location_controller.dart';
 import '../map/user_location.dart';
 import '../pro/pro_errors.dart';

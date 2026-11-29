@@ -3,7 +3,6 @@ import '../../core/config.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
-import '../geo/geo_repo.dart';
 import '../requests/requests_common.dart';
 import 'reviews_common.dart';
 

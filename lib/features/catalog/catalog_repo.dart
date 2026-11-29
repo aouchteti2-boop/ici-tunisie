@@ -1,5 +1,4 @@
 import '../../core/config.dart';
-import '../geo/geo_repo.dart';
 
 class CatalogRepo {
   static List<DbRow>? _cats;

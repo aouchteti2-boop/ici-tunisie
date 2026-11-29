@@ -5,7 +5,6 @@ import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../catalog/catalog_repo.dart';
-import '../geo/geo_repo.dart';
 import '../reviews/review_screens.dart';
 import '../subscription/payments_screens.dart';
 import '../subscription/subscription_screens.dart';

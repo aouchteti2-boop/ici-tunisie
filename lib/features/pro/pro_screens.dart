@@ -11,7 +11,6 @@ import '../../core/validators.dart';
 import '../../core/widgets.dart';
 import '../catalog/catalog_repo.dart';
 import '../geo/geo_picker.dart';
-import '../geo/geo_repo.dart';
 import '../subscription/subscription_screens.dart';
 import '../commerce/commerce_bookings.dart'
     show BookingSettingsScreen;

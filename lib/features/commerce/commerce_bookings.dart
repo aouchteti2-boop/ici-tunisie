@@ -6,7 +6,6 @@ import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
-import '../geo/geo_repo.dart';
 import '../pro/price.dart';
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../requests/requests_common.dart';

@@ -6,7 +6,6 @@ import '../../core/theme.dart';
 import '../../core/validators.dart';
 import '../../core/widgets.dart';
 import '../geo/geo_picker.dart';
-import '../geo/geo_repo.dart';
 
 // C09 — Mes adresses
 class AddressesScreen extends StatefulWidget {

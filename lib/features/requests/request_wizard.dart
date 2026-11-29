@@ -10,7 +10,6 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../addresses/addresses_screens.dart';
 import '../catalog/catalog_repo.dart';
-import '../geo/geo_repo.dart';
 import 'requests_common.dart';
 
 class _Photo {

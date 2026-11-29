@@ -9,7 +9,6 @@ import '../../core/motion.dart';
 import '../../core/notifier.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
-import '../geo/geo_repo.dart';
 import '../requests/requests_common.dart';
 import '../reviews/reviews_common.dart';
 import 'chat_repo.dart';

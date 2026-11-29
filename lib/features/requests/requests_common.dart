@@ -4,7 +4,6 @@ import '../../core/config.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
-import '../geo/geo_repo.dart';
 import '../search/search_repo.dart';
 
 /// Les erreurs « métier » du serveur (code P0001) sont déjà rédigées pour l'utilisateur.
