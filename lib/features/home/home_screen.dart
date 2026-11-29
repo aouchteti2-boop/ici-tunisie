@@ -349,17 +349,7 @@ class _ClientLanding extends StatelessWidget {
           // 1) Bonjour animé + présentation
           _AnimatedHello(firstName: firstName),
           const SizedBox(height: 16),
-          // 2) Offres du jour dans la 7ouma (flash + promos), tout de suite à l'ouverture
-          FadeSlideIn(
-            delayMs: 60,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              HomeSectionHeader(title: tr('today_offers_title'), subtitle: tr('today_offers_sub')),
-              const SizedBox(height: 10),
-              HomeOfferBanner(onOpenPromos: onOpenPromos),
-            ]),
-          ),
-          const SizedBox(height: 18),
-          // 3) Recherche (avec le bouton Carte)
+          // 2) Recherche (avec le bouton Carte)
           FadeSlideIn(delayMs: 100, child: _HomeHero(firstName: firstName, showGreeting: false)),
           const SizedBox(height: 12),
           // 3) Choisir la zone
@@ -416,7 +406,17 @@ class _ClientLanding extends StatelessWidget {
               ]),
             ),
           ),
-          // 5) Explication de l'application
+          const SizedBox(height: 22),
+          // 5) Offres du jour dans la 7ouma (flash + promos), sous Commerces / Services
+          FadeSlideIn(
+            delayMs: 380,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HomeSectionHeader(title: tr('today_offers_title'), subtitle: tr('today_offers_sub')),
+              const SizedBox(height: 10),
+              HomeOfferBanner(onOpenPromos: onOpenPromos),
+            ]),
+          ),
+          // 6) Explication de l'application
           const FadeSlideIn(delayMs: 420, child: _HowItWorks(dismissible: false)),
         ],
       );
