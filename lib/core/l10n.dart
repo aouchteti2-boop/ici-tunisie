@@ -1288,11 +1288,11 @@ const Map<String, List<String>> _s = {
   'brand': ['Houmti', 'حومتي'],
   'delete_account': ['Supprimer mon compte', 'حذف حسابي'],
   'delete_account_text': [
-    'Vos informations personnelles seront effacées et vous ne pourrez plus vous connecter. Cette action est définitive.',
-    'سيتم حذف معلوماتك الشخصية ولن تتمكن من الدخول مجددا. هذا الإجراء نهائي.'
+    'Votre compte sera fermé : vous ne pourrez plus vous connecter et vous ne serez plus visible. L\'historique de vos commandes, réservations et paiements est gardé pour le suivi. Pour effacer aussi vos données personnelles, écrivez à aouchteti2@gmail.com.',
+    'حسابك باش يتسكّر: ما عادش تنجم تدخل وما عادش تبان. تاريخ الطلبات والحجوزات والخلاص يبقى محفوظ للمتابعة. باش تفسخ معطياتك الشخصية زادة، ابعث لـ aouchteti2@gmail.com.'
   ],
-  'delete_forever': ['Supprimer définitivement', 'حذف نهائي'],
-  'account_deleted': ['Votre compte a été supprimé.', 'تم حذف حسابك.'],
+  'delete_forever': ['Fermer mon compte', 'سكّر حسابي'],
+  'account_deleted': ['Votre compte a été fermé.', 'تسكّر حسابك.'],
   'mini_map': ['Sur la carte', 'على الخريطة'],
   'book_title': ['Réserver', 'احجز'],
   'cb_service': ['Prestation (facultatif)', 'الخدمة (اختياري)'],

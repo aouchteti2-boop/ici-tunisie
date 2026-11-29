@@ -1,11 +1,21 @@
 // Fonction Supabase « delete-account » : l'utilisateur supprime son compte depuis l'application.
-// 1) efface / rend anonymes ses données (fonction SQL delete_my_account, avec SA connexion)
-// 2) supprime définitivement son compte Auth avec la clé de service.
+// 1) ferme le compte (fonction SQL delete_my_account, avec SA connexion) : plus visible, plus de notifications,
+//    mais l'historique (commandes, réservations, factures, avis, paiements) reste pour le tableau de bord admin.
+// 2) bloque la connexion du compte Auth avec la clé de service (il n'est pas effacé).
 // « Verify JWT » peut rester désactivé : la fonction vérifie elle-même la connexion (auth/v1/user).
 
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+function serverKey(): string {
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (legacy) return legacy;
+  try {
+    const all = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    const v = Object.values(all)[0];
+    return typeof v === "string" ? v : "";
+  } catch { return ""; }
+}
+const SB_SERVICE = serverKey();
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -35,15 +45,15 @@ Deno.serve(async (req) => {
       return json({ error: e?.message ?? "Suppression impossible." }, 400);
     }
 
-    // 2) Compte Auth : suppression définitive, après suppression du profil et de ses données.
+    // 2) Compte Auth : connexion bloquée (environ 100 ans). Le compte et son historique restent.
     const d = await fetch(`${SB_URL}/auth/v1/admin/users/${user.id}`, {
-      method: "DELETE",
+      method: "PUT",
       headers: { apikey: SB_SERVICE, Authorization: `Bearer ${SB_SERVICE}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ should_soft_delete: false }),
+      body: JSON.stringify({ ban_duration: "876000h" }),
     });
     if (!d.ok) {
-      console.error("admin delete", d.status, await d.text());
-      return json({ error: "Données effacées, mais l'accès n'a pas pu être fermé. Contactez le support." }, 500);
+      console.error("admin ban", d.status, await d.text());
+      return json({ error: "Compte fermé, mais l'accès n'a pas pu être bloqué. Contactez le support." }, 500);
     }
     return json({ ok: true }, 200);
   } catch (e) {
