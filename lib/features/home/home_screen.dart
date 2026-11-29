@@ -87,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (data['role'] != 'professional') {
         FavoritesController.i.ensureLoaded().catchError((_) {});
         ClientActivity.refresh();
+        LocationController.i.syncToServer();
       }
       if (mounted) setState(() => _profile = data);
     } catch (_) {
@@ -273,7 +274,7 @@ class _HomeTab extends StatelessWidget {
     }
 
     // Page d'accueil : bonjour animé, zone, puis le choix Commerces / Services et l'explication de Houmti
-    return _ClientLanding(firstName: first, onOpenHub: openHub);
+    return _ClientLanding(firstName: first, onOpenHub: openHub, onOpenPromos: onOpenPromos);
   }
 }
 
@@ -281,7 +282,8 @@ class _HomeTab extends StatelessWidget {
 class _ClientLanding extends StatelessWidget {
   final String firstName;
   final void Function(String kind) onOpenHub;
-  const _ClientLanding({required this.firstName, required this.onOpenHub});
+  final VoidCallback onOpenPromos;
+  const _ClientLanding({required this.firstName, required this.onOpenHub, required this.onOpenPromos});
 
   Widget _choice(
           {required String emoji,
@@ -347,7 +349,17 @@ class _ClientLanding extends StatelessWidget {
           // 1) Bonjour animé + présentation
           _AnimatedHello(firstName: firstName),
           const SizedBox(height: 16),
-          // 2) Recherche (avec le bouton Carte)
+          // 2) Offres du jour dans la 7ouma (flash + promos), tout de suite à l'ouverture
+          FadeSlideIn(
+            delayMs: 60,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HomeSectionHeader(title: tr('today_offers_title'), subtitle: tr('today_offers_sub')),
+              const SizedBox(height: 10),
+              HomeOfferBanner(onOpenPromos: onOpenPromos),
+            ]),
+          ),
+          const SizedBox(height: 18),
+          // 3) Recherche (avec le bouton Carte)
           FadeSlideIn(delayMs: 100, child: _HomeHero(firstName: firstName, showGreeting: false)),
           const SizedBox(height: 12),
           // 3) Choisir la zone
@@ -511,9 +523,6 @@ class ClientHubScreen extends StatelessWidget {
             const OneRequestCard(),
             // 2) Catégories juste en dessous (avec photos + « Plus »)
             _CategoriesBlock(onTap: explore, onSeeAll: onOpenCategories, kind: kind),
-            // 3) Offres du moment
-            const SizedBox(height: 22),
-            HomeOfferBanner(onOpenPromos: onOpenPromos),
             // 4) Mon espace : tout ce qui me concerne, regroupé
             _MySpacePanel(kind: kind, onOpenRequests: onOpenRequests),
             const SizedBox(height: 8),
@@ -1426,6 +1435,7 @@ class _ProfileTabState extends State<_ProfileTab> {
             onTap: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const WalletScreen())),
           ),
+        if (widget.profile['role'] != 'professional') const _OffersNearbySwitch(),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.notifications_active_outlined, color: AppColors.primary),
@@ -1666,4 +1676,48 @@ class _NotifTileState extends State<_NotifTile> {
       onTap: _busy ? null : _enable,
     );
   }
+}
+
+
+/// « Offres de ma 7ouma » : recevoir (ou non) une notification quand un commerce de la zone publie une offre.
+class _OffersNearbySwitch extends StatefulWidget {
+  const _OffersNearbySwitch();
+  @override
+  State<_OffersNearbySwitch> createState() => _OffersNearbySwitchState();
+}
+
+class _OffersNearbySwitchState extends State<_OffersNearbySwitch> {
+  bool? _on;
+
+  @override
+  void initState() {
+    super.initState();
+    supabase.rpc('my_offers_nearby').then((v) {
+      if (mounted) setState(() => _on = v != false);
+    }).catchError((_) {
+      if (mounted) setState(() => _on = true);
+    });
+  }
+
+  Future<void> _set(bool v) async {
+    setState(() => _on = v);
+    try {
+      await supabase.rpc('set_offers_nearby', params: {'p_on': v});
+    } catch (_) {
+      if (mounted) {
+        setState(() => _on = !v);
+        showMsg(context, tr('error_generic'), error: true);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        secondary: Icon(Icons.local_offer_outlined, color: AppColors.primary),
+        title: Text(tr('offers_nearby_switch')),
+        subtitle: Text(tr('offers_nearby_switch_sub')),
+        value: _on ?? true,
+        onChanged: _on == null ? null : _set,
+      );
 }

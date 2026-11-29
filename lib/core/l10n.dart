@@ -61,6 +61,12 @@ const Map<String, List<String>> _s = {
   'see_invoice': ['Voir la facture', 'شوف الفاتورة'],
   'n_commerce_order_paid': ['Paiement reçu pour votre commande', 'تم استلام خلاص طلبيتك'],
   // Houmti Now / Flash / confiance / Find
+  'today_offers_title': ['🔥 Offres du jour dans votre 7ouma', '🔥 عروض اليوم في حومتك'],
+  'today_offers_sub': ['Promos et ventes flash des commerces près de chez vous', 'عروض وبيع فلاش متاع المحلات القريبة منك'],
+  'n_offer_nearby': ['Nouvelle offre près de chez vous', 'عرض جديد قريب منك'],
+  'n_daily_digest': ['nouvelles offres dans votre 7ouma aujourd\'hui', 'عروض جديدة في حومتك اليوم'],
+  'offers_nearby_switch': ['Offres de ma 7ouma', 'عروض حومتي'],
+  'offers_nearby_switch_sub': ['Notification quand un commerce près de chez moi publie une offre', 'إشعار كي محل قريب مني ينشر عرض'],
   'hist_title': ['Historique', 'التاريخ'],
   'hist_delete': ['Effacer', 'امسح'],
   'hist_clear': ['Tout effacer', 'امسح الكل'],

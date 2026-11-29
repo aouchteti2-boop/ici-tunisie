@@ -16,7 +16,7 @@ import '../commerce/commerce_bookings.dart' show CommerceBookingsScreen;
 import '../commerce/commerce_orders.dart'
     show CommerceOrdersScreen, CommerceReviewsScreen;
 import 'chat_screens.dart';
-import '../promos/promos.dart' show MyPromosTab;
+import '../promos/promos.dart' show MyPromosTab, PromosTab;
 import '../search/pro_profile_screen.dart' show ProProfileScreen;
 import '../plus/reminders.dart' show RemindersScreen;
 
@@ -130,6 +130,10 @@ IconData notificationIcon(String kind) {
       return Icons.bolt_rounded;
     case 'care_reminder':
       return Icons.notifications_active_outlined;
+    case 'offer_nearby':
+      return Icons.local_offer_rounded;
+    case 'daily_digest':
+      return Icons.local_fire_department_rounded;
     case 'commerce_support_new':
     case 'commerce_support_updated':
       return Icons.support_agent_outlined;
@@ -157,6 +161,13 @@ String notificationText(Map<String, dynamic> n) {
   if (kind == 'commerce_order_new') return tr('n_commerce_order_new');
   if (kind == 'commerce_order_paid') return tr('n_commerce_order_paid');
   if (kind == 'commerce_order_paid_online') return tr('n_commerce_order_paid_online');
+  if (kind == 'offer_nearby') {
+    final flash = data['offer_kind'] == 'flash';
+    return '${flash ? '⚡' : '🔥'} ${data['business'] ?? ''} : ${data['title'] ?? tr('n_offer_nearby')}';
+  }
+  if (kind == 'daily_digest') {
+    return '🔥 ${data['count'] ?? ''} ${tr('n_daily_digest')}';
+  }
   if (kind == 'care_reminder') {
     final days = (data['days'] as num?)?.toInt() ?? 0;
     return '⏰ ${data['title'] ?? ''} : ${days <= 0 ? tr('rem_today') : '${tr('rem_in')} $days ${tr('rem_days')}'}';
@@ -391,6 +402,12 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
       break;
     case 'care_reminder':
       page = const RemindersScreen();
+      break;
+    case 'offer_nearby':
+      if (data['owner_id'] is String) page = ProProfileScreen(proId: data['owner_id'] as String);
+      break;
+    case 'daily_digest':
+      page = Scaffold(appBar: AppBar(title: Text(tr('promos_tab'))), body: const PromosTab());
       break;
     case 'commerce_support_new':
       page = const CommerceOrdersScreen(merchant: true);
