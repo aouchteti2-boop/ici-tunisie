@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/history.dart';
 import '../../core/l10n.dart';
 import '../../core/online_pay.dart';
 import '../../core/theme.dart';
@@ -951,6 +952,8 @@ class CommerceOrdersScreen extends StatefulWidget {
   State<CommerceOrdersScreen> createState() => _CommerceOrdersScreenState();
 }
 
+bool _finishedOrder(String? s) => s == 'completed' || s == 'cancelled' || s == 'rejected';
+
 class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
   List<Map<String, dynamic>>? _orders;
   bool _failed = false;
@@ -965,9 +968,13 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
     try {
       final data = await supabase.rpc('my_commerce_orders',
           params: {'p_as': widget.merchant ? 'merchant' : 'client'});
+      // Client : sans les commandes qu'il a effacées de son historique
+      final hidden = widget.merchant ? <String>{} : await ClientHistory.hidden('order');
       if (mounted) {
         setState(() {
-          _orders = List<Map<String, dynamic>>.from(data as List);
+          _orders = List<Map<String, dynamic>>.from(data as List)
+              .where((o) => !hidden.contains(o['id']))
+              .toList();
           _failed = false;
         });
       }
@@ -1010,10 +1017,19 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
                       onRefresh: _load,
                       child: ListView.separated(
                         padding: const EdgeInsets.all(16),
-                        itemCount: orders.length,
+                        itemCount: orders.length + 1,
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
-                        itemBuilder: (_, i) {
-                          final order = orders[i];
+                        itemBuilder: (_, index) {
+                          // En haut : « Tout effacer » (client, s'il y a des commandes terminées)
+                          if (index == 0) {
+                            final anyDone = orders.any((o) => _finishedOrder(o['status'] as String?));
+                            if (widget.merchant || !anyDone) return const SizedBox.shrink();
+                            return ClearHistoryBar(onClear: () async {
+                              if (await ClientHistory.clear(context, 'order')) _load();
+                            });
+                          }
+                          final order = orders[index - 1];
+                          final canDelete = !widget.merchant && _finishedOrder(order['status'] as String?);
                           return Card(
                             child: ListTile(
                               leading: Icon(
@@ -1045,9 +1061,14 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
                                               fontWeight: FontWeight.w800,
                                               fontSize: 12)),
                                   ]),
-                              trailing: Text(_orderMoney(order['total'] as num),
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w800)),
+                              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                                Text(_orderMoney(order['total'] as num),
+                                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                                if (canDelete)
+                                  HistoryDeleteButton(onPressed: () async {
+                                    if (await ClientHistory.hide(context, 'order', order['id'] as String)) _load();
+                                  }),
+                              ]),
                               onTap: () => _open(order),
                             ),
                           );

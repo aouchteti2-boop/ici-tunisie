@@ -268,13 +268,21 @@ class _SearchScreenState extends State<SearchScreen> {
                 onPressed: _clearHistory, child: Text(tr('clear_history')))),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final h in _history)
-            ActionChip(
+            InputChip(
               avatar: const Icon(Icons.history_rounded, size: 16),
               label: Text(h),
               onPressed: () {
                 _ctrl.text = h;
                 _ctrl.selection = TextSelection.collapsed(offset: h.length);
                 _changed(h);
+              },
+              // Effacer une seule recherche
+              deleteIcon: const Icon(Icons.close_rounded, size: 16),
+              onDeleted: () async {
+                final prefs = await SharedPreferences.getInstance();
+                final rest = _history.where((e) => e != h).toList();
+                await prefs.setStringList('search_history', rest);
+                if (mounted) setState(() => _history = rest);
               },
             ),
         ]),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/history.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -199,6 +200,39 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   void _open(Map<String, dynamic> n) => openNotification(context, n);
 
+  Future<void> _delete(String id) async {
+    try {
+      await supabase.from('notifications').delete().eq('id', id);
+    } catch (_) {
+      if (mounted) showMsg(context, tr('error_generic'), error: true);
+    }
+  }
+
+  Future<void> _clearAll() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('hist_clear_notif_title')),
+        content: Text(tr('hist_clear_notif_body')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('cancel'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('hist_clear')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await supabase.from('notifications').delete().eq('user_id', supabase.auth.currentUser!.id);
+      if (mounted) showMsg(context, tr('hist_cleared'));
+    } catch (_) {
+      if (mounted) showMsg(context, tr('error_generic'), error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) =>
       StreamBuilder<List<Map<String, dynamic>>>(
@@ -216,7 +250,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 if (unreadIds.isNotEmpty)
                   TextButton(
                       onPressed: () => _markRead(unreadIds),
-                      child: Text(tr('mark_all_read')))
+                      child: Text(tr('mark_all_read'))),
+                if ((items ?? const []).isNotEmpty)
+                  IconButton(
+                    tooltip: tr('hist_clear'),
+                    onPressed: _clearAll,
+                    icon: const Icon(Icons.delete_sweep_outlined),
+                  ),
               ],
             ),
             body: snap.hasError
@@ -235,7 +275,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             itemBuilder: (_, i) {
                               final n = items[i];
                               final unread = n['is_read'] == false;
-                              return Container(
+                              // Glisser vers le côté = supprimer
+                              return Dismissible(
+                                key: ValueKey(n['id']),
+                                direction: DismissDirection.endToStart,
+                                background: Container(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  padding: const EdgeInsetsDirectional.only(end: 20),
+                                  decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(14)),
+                                  child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+                                ),
+                                onDismissed: (_) => _delete(n['id'] as String),
+                                child: Container(
                                 decoration: cardBox(),
                                 child: ListTile(
                                   leading: Icon(
@@ -250,12 +301,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                               : FontWeight.w400)),
                                   subtitle: Text(
                                       fmtDateTime(n['created_at'] as String?)),
-                                  trailing: unread
-                                      ? Icon(Icons.circle,
-                                          size: 10, color: AppColors.primary)
-                                      : null,
+                                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    if (unread)
+                                      Icon(Icons.circle, size: 10, color: AppColors.primary),
+                                    HistoryDeleteButton(onPressed: () => _delete(n['id'] as String)),
+                                  ]),
                                   onTap: () => _open(n),
                                 ),
+                              ),
                               );
                             },
                           ),

@@ -3,6 +3,7 @@ import '../../core/commerce_caps.dart';
 import '../../core/config.dart';
 import '../commerce/commerce_bookings.dart';
 import '../commerce/commerce_orders.dart' show CommerceOrdersScreen;
+import '../../core/history.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
@@ -209,7 +210,8 @@ class _BookingsListState extends State<BookingsList> {
           .select('*, requests(number, categories(name_fr, name_ar))')
           .eq(widget.pro ? 'professional_id' : 'client_id', supabase.auth.currentUser!.id)
           .order('starts_at');
-      final list = List<DbRow>.from(data);
+      final hidden = widget.pro ? <String>{} : await ClientHistory.hidden('booking');
+      final list = List<DbRow>.from(data).where((b) => !hidden.contains(b['id'])).toList();
       final names = widget.pro ? <String, String>{} : await proNames([for (final b in list) b['professional_id'] as String]);
       if (mounted) setState(() { _items = list; _names = names; _failed = false; });
     } catch (_) {
@@ -252,10 +254,16 @@ class _BookingsListState extends State<BookingsList> {
               ? ListView(children: [SizedBox(height: 320, child: EmptyState(icon: Icons.event_available_outlined, message: tr('no_bookings')))])
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
-                  itemCount: list.length,
+                  itemCount: list.length + 1,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (_, i) {
-                    final b = list[i];
+                  itemBuilder: (_, index) {
+                    if (index == 0) {
+                      if (widget.pro || !list.any((b) => _bkFinished(b['status'] as String?))) return const SizedBox.shrink();
+                      return ClearHistoryBar(onClear: () async {
+                        if (await ClientHistory.clear(context, 'booking')) _load();
+                      });
+                    }
+                    final b = list[index - 1];
                     final req = Map<String, dynamic>.from(b['requests'] as Map);
                     final who = widget.pro ? '' : ' · ${(_names[b['professional_id']] ?? '').isEmpty ? tr('professional') : _names[b['professional_id']]!}';
                     return Container(
@@ -266,6 +274,11 @@ class _BookingsListState extends State<BookingsList> {
                           bookingChip(b['status'] as String),
                         ]),
                         subtitle: Text('${fmtDateTime(b['starts_at'] as String?)}$who · ${fmtNum(b['price'] as num)} ${tr('tnd')}'),
+                        trailing: !widget.pro && _bkFinished(b['status'] as String?)
+                            ? HistoryDeleteButton(onPressed: () async {
+                                if (await ClientHistory.hide(context, 'booking', b['id'] as String)) _load();
+                              })
+                            : null,
                         onTap: () async {
                           await Navigator.push(context, MaterialPageRoute(builder: (_) => BookingDetailScreen(bookingId: b['id'] as String)));
                           _load();
@@ -279,6 +292,8 @@ class _BookingsListState extends State<BookingsList> {
     ]);
   }
 }
+
+bool _bkFinished(String? s) => s == 'completed' || s == 'paid' || s == 'cancelled' || s == 'refunded';
 
 // C29 / C30 / C31 — Détail d'une réservation, suivi et actions selon le rôle
 class BookingDetailScreen extends StatefulWidget {

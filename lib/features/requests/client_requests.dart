@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/category_visual.dart';
 import '../../core/config.dart';
 import '../../core/motion.dart';
+import '../../core/history.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
@@ -47,7 +48,14 @@ class _RequestsTabState extends State<RequestsTab> {
           counts[o['request_id'] as String] = (counts[o['request_id']] ?? 0) + 1;
         }
       }
-      if (mounted) setState(() { _items = List<DbRow>.from(data); _offerCount = counts; _failed = false; });
+      final hidden = await ClientHistory.hidden('request');
+      if (mounted) {
+        setState(() {
+          _items = List<DbRow>.from(data).where((r) => !hidden.contains(r['id'])).toList();
+          _offerCount = counts;
+          _failed = false;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -90,9 +98,16 @@ class _RequestsTabState extends State<RequestsTab> {
               ? ListView(children: [SizedBox(height: 320, child: EmptyState(icon: Icons.request_quote_outlined, message: tr('no_requests')))])
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
-                  itemCount: list.length,
+                  itemCount: list.length + 1,
                   separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) {
+                  itemBuilder: (_, index) {
+                    if (index == 0) {
+                      if (!list.any((r) => _rqFinished(r['status'] as String?))) return const SizedBox.shrink();
+                      return ClearHistoryBar(onClear: () async {
+                        if (await ClientHistory.clear(context, 'request')) _load();
+                      });
+                    }
+                    final i = index - 1;
                     final r = list[i];
                     final n = _offerCount[r['id']] ?? 0;
                     final status = r['status'] as String;
@@ -137,6 +152,10 @@ class _RequestsTabState extends State<RequestsTab> {
                                     ]),
                                   ),
                                   statusChip('rs', status),
+                                  if (_rqFinished(status))
+                                    HistoryDeleteButton(onPressed: () async {
+                                      if (await ClientHistory.hide(context, 'request', r['id'] as String)) _load();
+                                    }),
                                 ]),
                                 const SizedBox(height: 14),
                                 RequestProgress(steps: [tr('step_sent'), tr('step_quotes'), tr('step_accepted')], current: step),
@@ -155,6 +174,8 @@ class _RequestsTabState extends State<RequestsTab> {
     ]);
   }
 }
+
+bool _rqFinished(String? s) => s == 'accepted' || s == 'declined' || s == 'cancelled' || s == 'expired';
 
 // C25 / C29 — Détail d'une demande : destinataires et devis reçus
 class RequestDetailScreen extends StatefulWidget {

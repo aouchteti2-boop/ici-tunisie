@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/contact.dart';
+import '../../core/history.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
@@ -248,6 +249,8 @@ class CommerceBookingsList extends StatefulWidget {
   State<CommerceBookingsList> createState() => _CommerceBookingsListState();
 }
 
+bool _cbFinished(String? s) => s == 'done' || s == 'cancelled' || s == 'declined' || s == 'no_show';
+
 class _CommerceBookingsListState extends State<CommerceBookingsList> {
   List<DbRow>? _items;
   bool _failed = false;
@@ -261,7 +264,13 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
   Future<void> _load() async {
     try {
       final data = await supabase.rpc('my_commerce_bookings', params: {'p_as': widget.asCommerce ? 'commerce' : 'client'});
-      if (mounted) setState(() { _items = List<DbRow>.from(data as List); _failed = false; });
+      final hidden = widget.asCommerce ? <String>{} : await ClientHistory.hidden('cbooking');
+      if (mounted) {
+        setState(() {
+          _items = List<DbRow>.from(data as List).where((b) => !hidden.contains(b['id'])).toList();
+          _failed = false;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -289,9 +298,17 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
           ? ListView(children: [SizedBox(height: 320, child: EmptyState(icon: Icons.event_available_outlined, message: tr('cb_none')))])
           : ListView.separated(
               padding: const EdgeInsets.all(16),
-              itemCount: items.length,
+              itemCount: items.length + 1,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (_, i) {
+              itemBuilder: (_, index) {
+                if (index == 0) {
+                  final anyDone = items.any((b) => _cbFinished(b['status'] as String?));
+                  if (widget.asCommerce || !anyDone) return const SizedBox.shrink();
+                  return ClearHistoryBar(onClear: () async {
+                    if (await ClientHistory.clear(context, 'cbooking')) _load();
+                  });
+                }
+                final i = index - 1;
                 final b = items[i];
                 final status = b['status'] as String;
                 final at = _dt(b['starts_at']) ?? DateTime.now();
@@ -357,6 +374,15 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
                         ],
                         if (!widget.asCommerce && (status == 'pending' || status == 'confirmed') && future)
                           OutlinedButton(onPressed: () => _act(b['id'] as String, 'cancel'), child: Text(tr('cancel'))),
+                        if (!widget.asCommerce && _cbFinished(status))
+                          TextButton.icon(
+                            onPressed: () async {
+                              if (await ClientHistory.hide(context, 'cbooking', b['id'] as String)) _load();
+                            },
+                            style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                            label: Text(tr('hist_delete')),
+                          ),
                       ]),
                     ]),
                   ),
