@@ -450,6 +450,13 @@ class _ProHomeTabState extends State<ProHomeTab> {
                         label: tr('products_title'),
                         hot: false,
                         onTap: () => _push(const CommerceProductsScreen()))
+                    : commerce && _caps.bookings
+                    ? _tile(
+                        emoji: '✂️',
+                        value: '',
+                        label: tr('my_prestations'),
+                        hot: false,
+                        onTap: () => _push(const ServicesScreen()))
                     : commerce
                     ? _tile(
                         emoji: '🕘',
@@ -478,6 +485,24 @@ class _ProHomeTabState extends State<ProHomeTab> {
                         hot: false,
                         onTap: () => _push(const AvailabilityScreen())),
               ]),
+              if (commerce && _caps.orders && _caps.bookings) ...[
+                const SizedBox(height: 12),
+                Row(children: [
+                  _tile(
+                      emoji: '✂️',
+                      value: '',
+                      label: tr('my_prestations'),
+                      hot: false,
+                      onTap: () => _push(const ServicesScreen())),
+                  const SizedBox(width: 12),
+                  _tile(
+                      emoji: '📅',
+                      value: '',
+                      label: tr('cb_settings'),
+                      hot: false,
+                      onTap: () => _push(const BookingSettingsScreen())),
+                ]),
+              ],
               const SizedBox(height: 12),
               Row(children: [
                 commerce
@@ -1451,6 +1476,9 @@ class _ProSettingsSectionState extends State<ProSettingsSection> {
       ]),
       if (approved && commerce)
         _group(tr('settings_shop'), [
+          if (_caps.bookings)
+            _item(Icons.content_cut_outlined, tr('my_prestations'),
+                const ServicesScreen()),
           if (_caps.bookings)
             _item(Icons.event_available_outlined, tr('cb_settings'),
                 const BookingSettingsScreen()),

@@ -1292,6 +1292,7 @@ const Map<String, List<String>> _s = {
     'حسابك باش يتسكّر: ما عادش تنجم تدخل وما عادش تبان. تاريخ الطلبات والحجوزات والخلاص يبقى محفوظ للمتابعة. باش تفسخ معطياتك الشخصية زادة، ابعث لـ aouchteti2@gmail.com.'
   ],
   'delete_forever': ['Fermer mon compte', 'سكّر حسابي'],
+  'my_prestations': ['Mes prestations', 'خدماتي'],
   'account_deleted': ['Votre compte a été fermé.', 'تسكّر حسابك.'],
   'mini_map': ['Sur la carte', 'على الخريطة'],
   'book_title': ['Réserver', 'احجز'],
