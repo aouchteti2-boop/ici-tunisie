@@ -24,6 +24,16 @@ import '../../core/search_words.dart';
 // Tout est « silencieux » : si le serveur ne répond pas, la section se cache.
 // =====================================================================
 
+/// Petit texte quand une rubrique du panneau est vide.
+Widget panelEmpty(String text, IconData icon) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, color: AppColors.textSecondary, size: 20),
+        const SizedBox(width: 8),
+        Flexible(child: Text(text, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary))),
+      ]),
+    );
+
 /// « encore 2 h » / « encore 35 min »
 String timeLeft(String? iso) {
   if (iso == null) return '';
@@ -296,7 +306,9 @@ class _WelcomeOffer extends StatelessWidget {
 class AvailableNowStrip extends StatefulWidget {
   /// 'commerce' / 'service' / null (tous)
   final String? kind;
-  const AvailableNowStrip({super.key, this.kind});
+  /// true : affiché dans le panneau « Mon espace » (sans titre, message si vide)
+  final bool inPanel;
+  const AvailableNowStrip({super.key, this.kind, this.inPanel = false});
   @override
   State<AvailableNowStrip> createState() => _AvailableNowStripState();
 }
@@ -329,6 +341,18 @@ class _AvailableNowStripState extends State<AvailableNowStrip> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.inPanel) {
+      if (_items.isEmpty) return panelEmpty(tr('panel_empty_now'), Icons.bolt_rounded);
+      return SizedBox(
+        height: 112,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: _items.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 10),
+          itemBuilder: (_, i) => _AvailableCard(pro: _items[i]),
+        ),
+      );
+    }
     if (_items.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 22),
@@ -487,7 +511,8 @@ class HomeSectionHeader extends StatelessWidget {
 // Mes pros de confiance (Rebook en 1 clic)
 // ---------------------------------------------------------------------
 class TrustedProsSection extends StatefulWidget {
-  const TrustedProsSection({super.key});
+  final bool inPanel;
+  const TrustedProsSection({super.key, this.inPanel = false});
   @override
   State<TrustedProsSection> createState() => _TrustedProsSectionState();
 }
@@ -505,6 +530,18 @@ class _TrustedProsSectionState extends State<TrustedProsSection> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.inPanel) {
+      if (_items.isEmpty) return panelEmpty(tr('panel_empty_trusted'), Icons.verified_outlined);
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final p in _items.take(5))
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: TrustedProTile(pro: p)),
+        if (_items.length > 5)
+          TextButton(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrustedProsScreen(items: _items))),
+            child: Text(tr('see_all')),
+          ),
+      ]);
+    }
     if (_items.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 22),
@@ -1043,7 +1080,8 @@ class _OneRequestCardState extends State<OneRequestCard> {
 class DailyNeedsRow extends StatelessWidget {
   /// 'commerce' : besoins du jour ; 'service' : besoins fréquents (dépannages)
   final String kind;
-  const DailyNeedsRow({super.key, this.kind = 'commerce'});
+  final bool inPanel;
+  const DailyNeedsRow({super.key, this.kind = 'commerce', this.inPanel = false});
   @override
   Widget build(BuildContext context) {
     final shops = kind != 'service';
@@ -1065,12 +1103,14 @@ class DailyNeedsRow extends StatelessWidget {
             ('🚗', tr('need_mechanic')),
           ];
     return Padding(
-      padding: const EdgeInsets.only(top: 22),
+      padding: EdgeInsets.only(top: inPanel ? 0 : 22),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        HomeSectionHeader(
-            title: shops ? tr('needs_title') : tr('needs_services_title'),
-            subtitle: shops ? tr('needs_sub') : tr('needs_services_sub')),
-        const SizedBox(height: 10),
+        if (!inPanel) ...[
+          HomeSectionHeader(
+              title: shops ? tr('needs_title') : tr('needs_services_title'),
+              subtitle: shops ? tr('needs_sub') : tr('needs_services_sub')),
+          const SizedBox(height: 10),
+        ],
         SizedBox(
           height: 84,
           child: ListView.separated(

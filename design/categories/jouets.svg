@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#FFF8E6"/>
+<circle cx="256" cy="246" r="178" fill="#F1FCD2"/>
+<ellipse cx="256" cy="440" rx="160" ry="18" fill="#0B1B2B" opacity=".09"/>
+
+<rect x="110" y="238" width="140" height="140" rx="20" fill="#3B9BF0"/><rect x="210" y="238" width="40" height="140" rx="16" fill="#2F7FD0"/>
+<text x="168" y="340" font-family="Arial, sans-serif" font-weight="900" font-size="90" fill="#FFFFFF" text-anchor="middle">A</text>
+<rect x="262" y="238" width="140" height="140" rx="20" fill="#B4F505"/><rect x="362" y="238" width="40" height="140" rx="16" fill="#6FA300"/>
+<text x="320" y="340" font-family="Arial, sans-serif" font-weight="900" font-size="90" fill="#2E3742" text-anchor="middle">B</text>
+<rect x="186" y="96" width="140" height="140" rx="20" fill="#F59E0B"/><rect x="286" y="96" width="40" height="140" rx="16" fill="#C97F06"/>
+<text x="244" y="198" font-family="Arial, sans-serif" font-weight="900" font-size="90" fill="#FFFFFF" text-anchor="middle">C</text>
+</svg>

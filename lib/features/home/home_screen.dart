@@ -277,67 +277,64 @@ class _HomeTab extends StatelessWidget {
   }
 }
 
-/// Accueil du client (1re page) : bonjour animé, choix de la zone, Commerces ou Services, et « Comment ça marche ».
+/// Accueil du client (1re page) : bonjour animé, recherche, zone, Commerces / Services côte à côte, et « Comment ça marche ».
 class _ClientLanding extends StatelessWidget {
   final String firstName;
   final void Function(String kind) onOpenHub;
   const _ClientLanding({required this.firstName, required this.onOpenHub});
 
-  Widget _choice(BuildContext context,
-          {required String emoji, required String title, required String sub, required List<String> examples, required bool lime, required VoidCallback onTap}) =>
-      Pressable(
-        scale: 0.98,
-        child: Material(
-          color: lime ? AppColors.accent : AppColors.ink,
-          borderRadius: BorderRadius.circular(24),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Row(children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: lime ? AppColors.ink : AppColors.accent,
-                    borderRadius: BorderRadius.circular(20),
+  Widget _choice(
+          {required String emoji,
+          required String title,
+          required String sub,
+          required bool lime,
+          required VoidCallback onTap}) =>
+      Expanded(
+        child: Pressable(
+          scale: 0.97,
+          child: Material(
+            color: lime ? AppColors.accent : AppColors.ink,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: lime ? AppColors.ink : AppColors.accent,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Text(emoji, style: const TextStyle(fontSize: 28)),
                   ),
-                  child: Text(emoji, style: const TextStyle(fontSize: 32)),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title,
+                  const SizedBox(height: 14),
+                  Text(title,
+                      style: TextStyle(
+                          fontSize: 19, fontWeight: FontWeight.w900, color: lime ? AppColors.onAccent : Colors.white)),
+                  const SizedBox(height: 4),
+                  Text(sub,
+                      maxLines: 3,
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.25,
+                          fontWeight: FontWeight.w600,
+                          color: lime ? AppColors.onAccent : Colors.white70)),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Text(tr('landing_enter'),
                         style: TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.w900, color: lime ? AppColors.onAccent : Colors.white)),
-                    const SizedBox(height: 2),
-                    Text(sub,
-                        style: TextStyle(
+                            fontWeight: FontWeight.w900,
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: lime ? AppColors.onAccent : Colors.white70)),
-                    const SizedBox(height: 8),
-                    Wrap(spacing: 6, runSpacing: 6, children: [
-                      for (final x in examples)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: lime ? const Color(0x22000000) : const Color(0x22FFFFFF),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(x,
-                              style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: lime ? AppColors.onAccent : Colors.white)),
-                        ),
-                    ]),
+                            color: lime ? AppColors.onAccent : AppColors.accent)),
+                    const SizedBox(width: 4),
+                    Icon(Icons.arrow_forward_rounded, size: 18, color: lime ? AppColors.onAccent : AppColors.accent),
                   ]),
-                ),
-                Icon(Icons.arrow_forward_rounded, color: lime ? AppColors.onAccent : AppColors.accent),
-              ]),
+                ]),
+              ),
             ),
           ),
         ),
@@ -349,8 +346,11 @@ class _ClientLanding extends StatelessWidget {
         children: [
           // 1) Bonjour animé + présentation
           _AnimatedHello(firstName: firstName),
-          const SizedBox(height: 18),
-          // 2) Choisir la zone
+          const SizedBox(height: 16),
+          // 2) Recherche (avec le bouton Carte)
+          FadeSlideIn(delayMs: 100, child: _HomeHero(firstName: firstName, showGreeting: false)),
+          const SizedBox(height: 12),
+          // 3) Choisir la zone
           FadeSlideIn(
             delayMs: 150,
             child: Container(
@@ -378,7 +378,7 @@ class _ClientLanding extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
-          // 3) Commerces ou Services
+          // 4) Commerces ou Services, côte à côte
           FadeSlideIn(
             delayMs: 250,
             child: Text(tr('landing_question'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
@@ -386,28 +386,26 @@ class _ClientLanding extends StatelessWidget {
           const SizedBox(height: 12),
           FadeSlideIn(
             delayMs: 320,
-            child: _choice(context,
-                emoji: '🏪',
-                title: tr('commerces_word'),
-                sub: tr('landing_shops_sub'),
-                examples: [tr('need_bread'), tr('idea_coffee'), tr('need_pharmacy'), tr('landing_ex_grocery')],
-                lime: true,
-                onTap: () => onOpenHub('commerce')),
+            child: IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _choice(
+                    emoji: '🏪',
+                    title: tr('commerces_word'),
+                    sub: tr('landing_shops_sub'),
+                    lime: true,
+                    onTap: () => onOpenHub('commerce')),
+                const SizedBox(width: 12),
+                _choice(
+                    emoji: '🛠️',
+                    title: tr('services_word'),
+                    sub: tr('landing_services_sub'),
+                    lime: false,
+                    onTap: () => onOpenHub('service')),
+              ]),
+            ),
           ),
-          const SizedBox(height: 12),
-          FadeSlideIn(
-            delayMs: 400,
-            child: _choice(context,
-                emoji: '🛠️',
-                title: tr('services_word'),
-                sub: tr('landing_services_sub'),
-                examples: [tr('idea_plumber'), tr('landing_ex_electric'), tr('idea_wash'), tr('landing_ex_cleaning')],
-                lime: false,
-                onTap: () => onOpenHub('service')),
-          ),
-          const SizedBox(height: 8),
-          // 4) Explication de l'application
-          const FadeSlideIn(delayMs: 480, child: _HowItWorks(dismissible: false)),
+          // 5) Explication de l'application
+          const FadeSlideIn(delayMs: 420, child: _HowItWorks(dismissible: false)),
         ],
       );
 }
@@ -466,7 +464,8 @@ class _AnimatedHelloState extends State<_AnimatedHello> with SingleTickerProvide
   }
 }
 
-/// Page « Commerces » ou « Services » : recherche, demande, suivi, besoins, catégories, offres…
+/// Page « Commerces » ou « Services » : demande, catégories (avec photos), offres,
+/// puis « Mon espace » qui regroupe le suivi, les besoins, les disponibles, les pros de confiance et les recommandés.
 class ClientHubScreen extends StatelessWidget {
   final String kind;
   final String firstName;
@@ -489,38 +488,139 @@ class ClientHubScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(shops ? '🏪 ${tr('commerces_word')}' : '🛠️ ${tr('services_word')}'),
-        actions: const [MessagesButton(), NotificationsBell(), SizedBox(width: 6)],
+        actions: [
+          IconButton(
+            tooltip: tr('map_button'),
+            icon: const Icon(Icons.map_rounded),
+            onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => ExploreScreen(
+                        filters: SearchFilters.withLocation()..kind = kind, title: tr('map_around_me_short')))),
+          ),
+          const NotificationsBell(),
+          const SizedBox(width: 6),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: _NearbySection.refresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
           children: [
-            // 1) Haut : bonjour + zone, recherche et bouton Carte
-            FadeSlideIn(child: _HomeHero(firstName: firstName)),
-            // 2) « Chnowa t7tej lyoum ? »
+            // 1) « Chnowa t7tej lyoum ? » → Trouver la solution
             const OneRequestCard(),
-            // 3) Mon suivi (commandes, réservations, devis)
-            _ClientTracker(onOpen: (section) {
-              tapFeedback();
-              RequestsHub.openSection.value = section;
-              onOpenRequests();
-            }),
-            // 4) Besoins du jour (commerces) / Besoins fréquents (services)
-            DailyNeedsRow(kind: kind),
-            // 5) Catégories de ce côté (avec « Plus »)
+            // 2) Catégories juste en dessous (avec photos + « Plus »)
             _CategoriesBlock(onTap: explore, onSeeAll: onOpenCategories, kind: kind),
-            const SizedBox(height: 18),
-            // 6) Offres du moment
+            // 3) Offres du moment
+            const SizedBox(height: 22),
             HomeOfferBanner(onOpenPromos: onOpenPromos),
-            // 7) Disponibles maintenant, pros de confiance, recommandés
-            AvailableNowStrip(kind: kind),
-            const TrustedProsSection(),
-            _NearbySection(kind: kind),
+            // 4) Mon espace : tout ce qui me concerne, regroupé
+            _MySpacePanel(kind: kind, onOpenRequests: onOpenRequests),
             const SizedBox(height: 8),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// « Mon espace » : un seul bloc avec des onglets (Suivi · Besoins · Dispo · Confiance · Recommandés).
+class _MySpacePanel extends StatefulWidget {
+  final String kind;
+  final VoidCallback onOpenRequests;
+  const _MySpacePanel({required this.kind, required this.onOpenRequests});
+  @override
+  State<_MySpacePanel> createState() => _MySpacePanelState();
+}
+
+class _MySpacePanelState extends State<_MySpacePanel> {
+  // Ouvre sur « Suivi » s'il y a quelque chose en cours, sinon sur « Besoins »
+  late int _tab = ClientActivity.total > 0 ? 0 : 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final shops = widget.kind == 'commerce';
+    final tabs = <(IconData, String)>[
+      (Icons.track_changes_rounded, tr('panel_tracking')),
+      (shops ? Icons.shopping_basket_outlined : Icons.build_outlined, shops ? tr('needs_title') : tr('needs_services_title')),
+      (Icons.bolt_rounded, tr('available_now_chip')),
+      (Icons.verified_outlined, tr('panel_trusted')),
+      (Icons.thumb_up_alt_outlined, tr('panel_reco')),
+    ];
+    final subtitles = [
+      tr('tracking_sub'),
+      shops ? tr('needs_sub') : tr('needs_services_sub'),
+      tr('available_now_sub'),
+      tr('trusted_sub'),
+      tr('recommended_sub'),
+    ];
+    Widget body() => switch (_tab) {
+          0 => _ClientTracker(
+              inPanel: true,
+              onOpen: (section) {
+                tapFeedback();
+                RequestsHub.openSection.value = section;
+                widget.onOpenRequests();
+              }),
+          1 => DailyNeedsRow(kind: widget.kind, inPanel: true),
+          2 => AvailableNowStrip(kind: widget.kind, inPanel: true),
+          3 => const TrustedProsSection(inPanel: true),
+          _ => _NearbySection(kind: widget.kind, inPanel: true),
+        };
+    return Container(
+      margin: const EdgeInsets.only(top: 22),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr('panel_title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 40,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: tabs.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final on = i == _tab;
+              return Material(
+                color: on ? AppColors.accent : AppColors.surface,
+                shape: const StadiumBorder(),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: () {
+                    tapFeedback();
+                    setState(() => _tab = i);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(tabs[i].$1, size: 18, color: on ? AppColors.onAccent : AppColors.textSecondary),
+                      const SizedBox(width: 6),
+                      Text(tabs[i].$2,
+                          style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                              color: on ? AppColors.onAccent : AppColors.text)),
+                    ]),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(subtitles[_tab], style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+        const SizedBox(height: 10),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: KeyedSubtree(key: ValueKey(_tab), child: body()),
+        ),
+        const SizedBox(height: 6),
+      ]),
     );
   }
 }
@@ -763,7 +863,8 @@ class ClientActivity {
 /// « Mon suivi » : 3 cartes claires (commandes, réservations, devis). Un appui ouvre « Mes demandes ».
 class _ClientTracker extends StatefulWidget {
   final void Function(int section) onOpen;
-  const _ClientTracker({required this.onOpen});
+  final bool inPanel;
+  const _ClientTracker({required this.onOpen, this.inPanel = false});
   @override
   State<_ClientTracker> createState() => _ClientTrackerState();
 }
@@ -826,12 +927,14 @@ class _ClientTrackerState extends State<_ClientTracker> {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 20),
+        padding: EdgeInsets.only(top: widget.inPanel ? 0 : 20),
         child: ValueListenableBuilder<(int, int, int)>(
           valueListenable: ClientActivity.counts,
           builder: (_, c, __) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _SectionTitle(title: tr('my_tracking'), subtitle: tr('tracking_sub')),
-            const SizedBox(height: 10),
+            if (!widget.inPanel) ...[
+              _SectionTitle(title: tr('my_tracking'), subtitle: tr('tracking_sub')),
+              const SizedBox(height: 10),
+            ],
             Row(children: [
               _card(Icons.shopping_bag_outlined, c.$1, tr('track_orders'), 0),
               const SizedBox(width: 10),
@@ -936,7 +1039,8 @@ class _CategoryGrid extends StatelessWidget {
 /// « Près de toi » : quelques commerces et pros de la zone choisie (rechargés quand la zone change).
 class _NearbySection extends StatefulWidget {
   final String? kind;
-  const _NearbySection({this.kind});
+  final bool inPanel;
+  const _NearbySection({this.kind, this.inPanel = false});
   static final _reload = ValueNotifier<int>(0);
   static Future<void> refresh() async {
     _reload.value++;
@@ -974,6 +1078,25 @@ class _NearbySectionState extends State<_NearbySection> {
         future: _future,
         builder: (context, snap) {
           final items = snap.data;
+          if (widget.inPanel) {
+            if (items == null && !snap.hasError) {
+              return const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()));
+            }
+            if (items == null || items.isEmpty) return panelEmpty(tr('panel_empty_reco'), Icons.storefront_outlined);
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final p in items.take(5))
+                Padding(padding: const EdgeInsets.only(bottom: 10), child: _RecoTile(pro: p)),
+              TextButton(
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => ResultsScreen(
+                            filters: SearchFilters.withLocation()..kind = widget.kind,
+                            title: tr('recommended_for_you')))),
+                child: Text(tr('see_all')),
+              ),
+            ]);
+          }
           if (snap.hasError || items == null || items.isEmpty) {
             return const SizedBox.shrink();
           }
@@ -1002,7 +1125,9 @@ class _NearbySectionState extends State<_NearbySection> {
 /// En-tête de l'accueil client : bonjour + quartier, puis la recherche et la carte.
 class _HomeHero extends StatelessWidget {
   final String firstName;
-  const _HomeHero({required this.firstName});
+  /// false : seulement la recherche + le bouton Carte (le bonjour est affiché ailleurs)
+  final bool showGreeting;
+  const _HomeHero({required this.firstName, this.showGreeting = true});
 
   void _search(BuildContext context, [String q = '']) {
     tapFeedback();
@@ -1014,6 +1139,7 @@ class _HomeHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final initial = firstName.isEmpty ? 'H' : firstName.characters.first.toUpperCase();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (showGreeting) ...[
       Row(children: [
         Container(
           width: 48,
@@ -1035,6 +1161,7 @@ class _HomeHero extends StatelessWidget {
         ),
       ]),
       const SizedBox(height: 14),
+      ],
       Row(children: [
         Expanded(
           child: Pressable(
