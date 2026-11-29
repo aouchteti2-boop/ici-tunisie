@@ -292,22 +292,6 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                 },
       ];
 
-  Map<String, int> get _availableStockByOption {
-    final stock = <String, int>{};
-    for (final product in _products) {
-      final variants =
-          List<Map<String, dynamic>>.from(product['variants'] as List);
-      if (variants.isEmpty) {
-        stock[product['id'] as String] = (product['stock'] as num).toInt();
-      } else {
-        for (final variant in variants) {
-          stock[variant['id'] as String] = (variant['stock'] as num).toInt();
-        }
-      }
-    }
-    return stock;
-  }
-
   Future<void> _applyCoupon() async {
     if (_coupon.text.trim().isEmpty || _subtotal <= 0) {
       showMsg(context, tr('coupon_enter_code'), error: true);
