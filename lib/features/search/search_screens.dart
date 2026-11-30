@@ -898,8 +898,19 @@ class ProCard extends StatelessWidget {
                             style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                       ),
                       const SizedBox(height: 6),
+                      // Appeler / itinéraire : seulement sur la page de la boutique
                       if (commerce)
-                        CommerceActions(pro: pro, compact: true)
+                        Row(children: [
+                          Expanded(
+                            child: Text(minPrice != null ? formatPrice('from', minPrice) : tr('see_products'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w800, fontSize: 13)),
+                          ),
+                          Text(tr('see_shop'),
+                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppColors.green)),
+                          const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.green),
+                        ])
                       else
                       Row(children: [
                         Expanded(

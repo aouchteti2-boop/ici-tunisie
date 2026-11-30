@@ -208,3 +208,78 @@ class AppointmentAlarm {
     );
   }
 }
+
+/// Petit calendrier sous le logo Houmti : prochain rendez-vous + chrono (rien s'il n'y en a pas).
+class NextAppointmentChip extends StatefulWidget {
+  final VoidCallback? onTap;
+  const NextAppointmentChip({super.key, this.onTap});
+  @override
+  State<NextAppointmentChip> createState() => _NextAppointmentChipState();
+}
+
+class _NextAppointmentChipState extends State<NextAppointmentChip> {
+  NextAppointment? _next;
+  Timer? _tick;
+  Timer? _reload;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _next != null) setState(() {});
+    });
+    _reload = Timer.periodic(const Duration(minutes: 2), (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    _reload?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final n = await NextAppointment.load();
+    if (mounted) setState(() => _next = n);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = _next;
+    if (n == null) return const SizedBox.shrink();
+    final mins = n.at.difference(DateTime.now()).inMinutes;
+    final soon = mins <= 30;
+    final bg = soon ? AppColors.error : (n.confirmed ? AppColors.accent : AppColors.soft);
+    final fg = soon ? Colors.white : (n.confirmed ? AppColors.onAccent : AppColors.text);
+    final hm = '${_two(n.at.hour)}:${_two(n.at.minute)}';
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(soon ? Icons.alarm_rounded : Icons.event_rounded, size: 13, color: fg),
+            const SizedBox(width: 4),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 110),
+              child: Text('${n.service ?? n.name} · $hm',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
+            ),
+            const SizedBox(width: 6),
+            Text(chronoText(n.at),
+                style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w900,
+                    color: fg,
+                    fontFeatures: const [FontFeature.tabularFigures()])),
+          ]),
+        ),
+      ),
+    );
+  }
+}

@@ -30,6 +30,13 @@ class InAppNotifier {
   IconData Function(String kind)? iconOf;
   void Function(BuildContext context, Map<String, dynamic> n)? onOpen;
 
+  /// Ouvre la liste des notifications (quand plusieurs sont arrivées d'un coup).
+  void Function(BuildContext context)? onOpenAll;
+
+  // Plusieurs notifications rapprochées = une seule bannière « 3 nouvelles notifications »
+  int _burst = 0;
+  DateTime _lastRing = DateTime(2000);
+
   void start() {
     final uid = supabase.auth.currentUser?.id;
     if (uid == null || _channel != null) return;
@@ -59,9 +66,17 @@ class InAppNotifier {
   void _onNew(Map<String, dynamic> n) {
     final raw = n['data'];
     final data = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
-    final inThisChat = n['kind'] == 'message' && activeConversation != null && data['conversation_id'] == activeConversation;
-    ring(soft: inThisChat);
-    if (!inThisChat) _show(n);
+    final inThisChat = (n['kind'] == 'message' || n['kind'] == 'commerce_message') &&
+        activeConversation != null &&
+        data['conversation_id'] == activeConversation;
+    // Un seul son pour une rafale de notifications
+    if (DateTime.now().difference(_lastRing).inSeconds >= 4) {
+      _lastRing = DateTime.now();
+      ring(soft: inThisChat);
+    }
+    if (inThisChat) return;
+    _burst = _entry == null ? 1 : _burst + 1;
+    _show(n);
   }
 
   /// Son de notification + vibration.
@@ -83,10 +98,12 @@ class InAppNotifier {
   void _show(Map<String, dynamic> n) {
     final overlay = appNavigatorKey.currentState?.overlay;
     if (overlay == null) return;
+    final count = _burst;
     _hide(animate: false);
+    _burst = count;
     final key = GlobalKey<_BannerState>();
     _bannerKey = key;
-    final text = textOf?.call(n) ?? '';
+    final text = count > 1 ? '$count ${tr('notif_new_many')} · ${textOf?.call(n) ?? ''}' : (textOf?.call(n) ?? '');
     final icon = iconOf?.call((n['kind'] as String?) ?? '') ?? Icons.notifications_active_outlined;
     final entry = OverlayEntry(
       builder: (_) => _Banner(
@@ -96,7 +113,12 @@ class InAppNotifier {
         onTap: () {
           _hide();
           final ctx = appNavigatorKey.currentContext;
-          if (ctx != null) onOpen?.call(ctx, n);
+          if (ctx == null) return;
+          if (count > 1 && onOpenAll != null) {
+            onOpenAll!(ctx);
+          } else {
+            onOpen?.call(ctx, n);
+          }
         },
         onDismiss: _hide,
       ),
@@ -113,6 +135,7 @@ class InAppNotifier {
     final key = _bannerKey;
     _entry = null;
     _bannerKey = null;
+    _burst = 0;
     if (entry == null) return;
     if (animate) {
       try {

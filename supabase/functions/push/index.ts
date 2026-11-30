@@ -231,7 +231,14 @@ Deno.serve(async (req) => {
     step = "google";
     const at = await accessToken(sa as { client_email: string; private_key: string });
     step = "envoi";
-    const body = richText(n.kind, (n.data ?? {}) as Record<string, unknown>, lang) ?? textFor(n.kind, lang);
+    let body = richText(n.kind, (n.data ?? {}) as Record<string, unknown>, lang) ?? textFor(n.kind, lang);
+    // Une seule notification sur le téléphone : la nouvelle remplace l'ancienne et dit combien il y en a d'autres
+    let others = 0;
+    try {
+      const unread: unknown[] = (await rest(`notifications?user_id=eq.${n.user_id}&is_read=eq.false&id=neq.${n.id}&select=id&limit=99`)) ?? [];
+      others = unread.length;
+    } catch { /* pas grave */ }
+    if (others > 0) body += lang === "ar" ? ` · +${others} أخرى` : ` · +${others} autre${others > 1 ? "s" : ""}`;
     let sent = 0;
     let lastErr = "";
     for (const { token } of tokens) {
@@ -245,10 +252,10 @@ Deno.serve(async (req) => {
             data: { id: String(n.id), kind: String(n.kind), data: JSON.stringify(n.data ?? {}) },
             android: {
               priority: "HIGH",
-              notification: { channel_id: "houmti_alerts", sound: "default", default_vibrate_timings: true, color: "#7CB800", notification_priority: "PRIORITY_HIGH", visibility: "PUBLIC" },
+              notification: { channel_id: "houmti_alerts", sound: "default", default_vibrate_timings: true, color: "#7CB800", notification_priority: "PRIORITY_HIGH", visibility: "PUBLIC", tag: "houmti", notification_count: others + 1 },
             },
-            apns: { payload: { aps: { sound: "default" } } },
-            webpush: { fcm_options: { link: SITE_URL }, notification: { icon: `${SITE_URL}/icons/Icon-192.png` } },
+            apns: { headers: { "apns-collapse-id": "houmti" }, payload: { aps: { sound: "default", "thread-id": "houmti", badge: others + 1 } } },
+            webpush: { fcm_options: { link: SITE_URL }, notification: { icon: `${SITE_URL}/icons/Icon-192.png`, tag: "houmti", renotify: true } },
           },
         }),
       });

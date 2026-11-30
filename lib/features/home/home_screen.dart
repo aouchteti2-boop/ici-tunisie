@@ -62,6 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ..textOf = notificationText
       ..iconOf = notificationIcon
       ..onOpen = openNotification
+      ..onOpenAll = (ctx) => Navigator.push(ctx, MaterialPageRoute(builder: (_) => const NotificationsScreen()))
       ..start();
     // Notifications push (téléphone qui sonne même application fermée)
     PushService.i.start();
@@ -193,8 +194,17 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const LogoMark(),
-        toolbarHeight: 64,
+        // Logo Houmti + (client) le petit calendrier du prochain rendez-vous juste dessous
+        title: isPro
+            ? const LogoMark()
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                const LogoMark(),
+                NextAppointmentChip(onTap: () {
+                  RequestsHub.openSection.value = 1;
+                  setState(() => _tab = 2);
+                }),
+              ]),
+        toolbarHeight: isPro ? 64 : 70,
         actions: [
           if (!isPro) const CartButton(),
           const MessagesButton(),
@@ -294,8 +304,7 @@ class _HomeTab extends StatelessWidget {
     }
 
     // Page d'accueil : bonjour animé, zone, puis le choix Commerces / Services et l'explication de Houmti
-    return _ClientLanding(
-        firstName: first, onOpenHub: openHub, onOpenPromos: onOpenPromos, onOpenRequestsTab: onOpenRequests);
+    return _ClientLanding(firstName: first, onOpenHub: openHub, onOpenPromos: onOpenPromos);
   }
 }
 
@@ -304,9 +313,7 @@ class _ClientLanding extends StatelessWidget {
   final String firstName;
   final void Function(String kind) onOpenHub;
   final VoidCallback onOpenPromos;
-  final VoidCallback? onOpenRequestsTab;
-  const _ClientLanding(
-      {required this.firstName, required this.onOpenHub, required this.onOpenPromos, this.onOpenRequestsTab});
+  const _ClientLanding({required this.firstName, required this.onOpenHub, required this.onOpenPromos});
 
   Widget _choice(
           {required String emoji,
@@ -378,11 +385,7 @@ class _ClientLanding extends StatelessWidget {
           // 1) Bonjour animé + présentation
           _AnimatedHello(firstName: firstName),
           const SizedBox(height: 16),
-          // Rendez-vous qui approche : en tête, avec le chrono
-          NextAppointmentCard(onTap: () {
-            RequestsHub.openSection.value = 1;
-            onOpenRequestsTab?.call();
-          }),
+
           // 2) Recherche (avec le bouton Carte)
           FadeSlideIn(delayMs: 100, child: _HomeHero(firstName: firstName, showGreeting: false)),
           const SizedBox(height: 12),

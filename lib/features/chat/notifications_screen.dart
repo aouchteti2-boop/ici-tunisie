@@ -238,6 +238,33 @@ Color _groupColor(String g) => switch (g) {
       _ => AppColors.textSecondary,
     };
 
+/// Clé de regroupement : les notifications d'une même conversation / commande / réservation n'en font qu'une.
+String _groupKey(Map<String, dynamic> n) {
+  final raw = n['data'];
+  final d = raw is Map ? raw : const {};
+  final ref = d['conversation_id'] ?? d['order_id'] ?? d['booking_id'] ?? d['request_id'] ?? d['offer_id'] ?? n['id'];
+  final kind = '${n['kind']}';
+  final family = kind.startsWith('commerce_order') ? 'order' : (kind.contains('message') ? 'msg' : kind);
+  return '$family:$ref:${_dayLabel(n['created_at'] as String?)}';
+}
+
+/// Regroupe (la plus récente d'abord) : chaque groupe = la dernière notification + les autres ids.
+List<List<Map<String, dynamic>>> groupNotifications(List<Map<String, dynamic>> items) {
+  final out = <List<Map<String, dynamic>>>[];
+  final index = <String, int>{};
+  for (final n in items) {
+    final k = _groupKey(n);
+    final i = index[k];
+    if (i == null) {
+      index[k] = out.length;
+      out.add([n]);
+    } else {
+      out[i].add(n);
+    }
+  }
+  return out;
+}
+
 String _ago(String? iso) {
   final d = DateTime.tryParse(iso ?? '')?.toLocal();
   if (d == null) return '';
@@ -309,11 +336,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (ok == true) await _deleteIds(ids);
   }
 
-  void _toggle(String id) => setState(() {
-        if (!_selected.remove(id)) _selected.add(id);
-        if (_selected.isEmpty) _selecting = false;
-      });
-
   Widget _chip(String key, String label, int count) => Padding(
         padding: const EdgeInsetsDirectional.only(end: 8),
         child: ChoiceChip(
@@ -343,6 +365,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               .where((n) => n['is_read'] == false && notificationGroup(n['kind'] as String) == g)
               .length;
           final visibleIds = [for (final n in items ?? const <Map<String, dynamic>>[]) n['id'] as String];
+          final groups = groupNotifications(items ?? const []);
           return Scaffold(
             appBar: _selecting
                 ? AppBar(
@@ -411,16 +434,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ),
                         ),
                         Expanded(
-                          child: items.isEmpty
+                          child: groups.isEmpty
                               ? EmptyState(icon: Icons.notifications_none, message: tr('no_notifications'))
                               : ListView.builder(
                                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                                  itemCount: items.length,
+                                  itemCount: groups.length,
                                   itemBuilder: (_, i) {
-                                    final n = items[i];
+                                    final group = groups[i];
+                                    final n = group.first;
+                                    final ids = [for (final g in group) g['id'] as String];
+                                    final unreadInGroup = [
+                                      for (final g in group)
+                                        if (g['is_read'] == false) g['id'] as String
+                                    ];
                                     final day = _dayLabel(n['created_at'] as String?);
                                     final showHeader =
-                                        i == 0 || _dayLabel(items[i - 1]['created_at'] as String?) != day;
+                                        i == 0 || _dayLabel(groups[i - 1].first['created_at'] as String?) != day;
                                     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                       if (showHeader)
                                         Padding(
@@ -432,15 +461,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                                   fontSize: 13)),
                                         ),
                                       _NotifCard(
-                                        n: n,
+                                        n: {...n, 'is_read': unreadInGroup.isEmpty},
+                                        count: group.length,
                                         selecting: _selecting,
-                                        selected: _selected.contains(n['id']),
-                                        onTap: () => _selecting ? _toggle(n['id'] as String) : _open(n),
+                                        selected: ids.every(_selected.contains),
+                                        onTap: () {
+                                          if (_selecting) {
+                                            setState(() {
+                                              if (ids.every(_selected.contains)) {
+                                                _selected.removeAll(ids);
+                                              } else {
+                                                _selected.addAll(ids);
+                                              }
+                                              if (_selected.isEmpty) _selecting = false;
+                                            });
+                                          } else {
+                                            if (unreadInGroup.length > 1) _markRead(unreadInGroup);
+                                            _open(n);
+                                          }
+                                        },
                                         onLongPress: () => setState(() {
                                           _selecting = true;
-                                          _selected.add(n['id'] as String);
+                                          _selected.addAll(ids);
                                         }),
-                                        onDelete: () => _deleteIds([n['id'] as String]),
+                                        onDelete: () => _deleteIds(ids),
                                       ),
                                     ]);
                                   },
@@ -454,6 +498,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
 class _NotifCard extends StatelessWidget {
   final Map<String, dynamic> n;
+  final int count;
   final bool selecting;
   final bool selected;
   final VoidCallback onTap;
@@ -461,6 +506,7 @@ class _NotifCard extends StatelessWidget {
   final VoidCallback onDelete;
   const _NotifCard(
       {required this.n,
+      this.count = 1,
       required this.selecting,
       required this.selected,
       required this.onTap,
@@ -496,7 +542,12 @@ class _NotifCard extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
-              child: Icon(notificationIcon(kind), color: color, size: 22),
+              child: Badge(
+                isLabelVisible: count > 1,
+                backgroundColor: color,
+                label: Text('$count', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
+                child: Icon(notificationIcon(kind), color: color, size: 22),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -506,7 +557,11 @@ class _NotifCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontWeight: unread ? FontWeight.w800 : FontWeight.w500, height: 1.25)),
                 const SizedBox(height: 4),
-                Text(_ago(n['created_at'] as String?), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                Text(
+                    count > 1
+                        ? '${_ago(n['created_at'] as String?)} · ${tr('notif_and')} ${count - 1} ${tr('notif_more')}'
+                        : _ago(n['created_at'] as String?),
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
               ]),
             ),
             if (unread && !selecting)
