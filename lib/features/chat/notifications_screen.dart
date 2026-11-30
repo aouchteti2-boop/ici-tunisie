@@ -8,7 +8,6 @@ import '../bookings/bookings_common.dart';
 import '../pro/pro_screens.dart' show DossierScreen;
 import '../requests/client_requests.dart';
 import '../requests/pro_requests.dart';
-import '../requests/requests_common.dart';
 import '../reviews/review_screens.dart';
 import '../subscription/subscription_screens.dart';
 import '../commerce/commerce_bookings.dart' show CommerceBookingsScreen;
