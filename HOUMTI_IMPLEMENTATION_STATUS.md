@@ -9,7 +9,7 @@ Audit complet : document « Houmti — Audit avant la grande mise à niveau » (
 | --- | --- |
 | Recherche IA | On garde la recherche actuelle (mots-clés FR / derja). Pas de fournisseur IA payant pour l'instant. |
 | Houmti Live | Seuls les commerçants et les pros publient. Publication directe ; les signalements arrivent à l'admin. |
-| Points | Pas encore décidé : on garde les points par boutique comme aujourd'hui. |
+| Points | **Décidé (30/11)** : points par boutique (chaque commerce a ses propres points, pas de points Houmti globaux). |
 
 ## Phases
 
@@ -19,7 +19,7 @@ Audit complet : document « Houmti — Audit avant la grande mise à niveau » (
 | 1 — Fondations | Expiration automatique des demandes, favoris produits / offres, écran « Mes notifications » + heures calmes | ✅ Fait (à tester) |
 | 2 — Live + Radar | Fil du quartier (commerces / pros), likes, commentaires, suivre, signaler, modération admin ; carte enrichie | ✅ Fait |
 | 3 — Flash, Trust, Deals | Quantité limitée, partage, badges calculés, stock « à confirmer », comparaison de prix, retour en stock | ⏳ À faire |
-| 4 — Daily + Points | Page du jour (contenu réel), portefeuille de points | ⏳ À faire (décision Points) |
+| 4 — Daily + Points | Page du jour (contenu réel), portefeuille de points | ⏳ À faire |
 | 5 — SOS | Parcours urgent dédié + avertissement 190 / 197 / 198 | ⏳ À faire |
 | 6 — Recherche intelligente | Reportée (décision : rester sans IA payante) | ⏸️ Reportée |
 | 7 — Admin + anglais | Statistiques, modération Live, campagnes, traduction EN | ⏳ À faire |
