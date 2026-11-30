@@ -1463,28 +1463,25 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
   Widget build(BuildContext context) {
     final status = _order['status'] as String;
     final actions = widget.merchant
+        // Simple : Accepter → Prête → Terminée (3 gestes, livraison comprise)
         ? switch (status) {
-            'pending' => ['accept', 'reject', 'cancel'],
-            'accepted' => ['preparing', 'cancel'],
-            'preparing' => ['ready', 'cancel'],
-            'ready' when _order['fulfillment'] == 'delivery' =>
-              _order['driver_name'] == null
-                  ? ['assign_driver', 'set_eta', 'cancel']
-                  : ['picked_up', 'assign_driver', 'set_eta', 'cancel'],
+            'pending' => ['accept', 'reject'],
+            'accepted' || 'preparing' => ['ready', 'cancel'],
             'ready' => ['complete', 'cancel'],
-            'picked_up' => ['on_the_way', 'set_eta'],
-            'on_the_way' => ['complete', 'set_eta'],
+            'picked_up' || 'on_the_way' => ['complete'],
             _ => <String>[],
           }
         : status == 'pending'
             ? ['cancel']
             : <String>[];
     final delivery = _order['fulfillment'] == 'delivery';
-    final steps = delivery
-        ? const ['pending', 'accepted', 'preparing', 'ready', 'on_the_way', 'completed']
-        : const ['pending', 'accepted', 'preparing', 'ready', 'completed'];
+    const steps = ['pending', 'accepted', 'ready', 'completed'];
     final closed = status == 'cancelled' || status == 'rejected';
-    final current = steps.indexOf(status == 'picked_up' ? 'on_the_way' : status);
+    final current = steps.indexOf(switch (status) {
+      'preparing' => 'accepted',
+      'picked_up' || 'on_the_way' => 'ready',
+      _ => status,
+    });
     final mainActions = actions.where((a) => a != 'cancel' && a != 'reject').toList();
     final dangerActions = actions.where((a) => a == 'cancel' || a == 'reject').toList();
     Widget card(List<Widget> children, {Color? border}) => Container(

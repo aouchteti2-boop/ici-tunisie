@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -8,6 +11,7 @@ import '../../core/widgets.dart';
 import '../geo/geo_picker.dart' show LocationChip;
 import '../geo/location_controller.dart';
 import '../plus/saves.dart' show SavesRepo;
+import '../promos/promos.dart' show MyPromosTab;
 import '../pro/pro_extras.dart' show publicPhotoUrl, pickAndUploadProPhoto, removeProPhotoQuietly;
 import '../requests/requests_common.dart' show rpcErrMsg;
 import '../reviews/reviews_common.dart' show showReportDialog;
@@ -46,18 +50,106 @@ String _ago(String? iso) {
 
 Map<String, dynamic> _row(dynamic e) => Map<String, dynamic>.from(e as Map);
 
+// ============================================================ Nouveautés (pastille sur l'onglet)
+/// Nombre de publications de ma 7ouma depuis ma dernière visite de Houmti Live.
+class LiveUnread extends ValueNotifier<int> {
+  LiveUnread._() : super(0);
+  static final LiveUnread i = LiveUnread._();
+  Timer? _timer;
+
+  void start() {
+    _timer ??= Timer.periodic(const Duration(minutes: 2), (_) => refresh());
+    LocationController.i.removeListener(refresh);
+    LocationController.i.addListener(refresh);
+    refresh();
+  }
+
+  void stop() {
+    _timer?.cancel();
+    _timer = null;
+    LocationController.i.removeListener(refresh);
+  }
+
+  Future<void> refresh() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final seen = DateTime.tryParse(p.getString('live_seen_at') ?? '') ?? DateTime.now().subtract(const Duration(days: 2));
+      final loc = LocationController.i;
+      final rows = await supabase.rpc('live_feed', params: {
+        'p_scope': 'zone',
+        'p_governorate': loc.governorateId,
+        'p_delegation': loc.delegationId,
+        'p_limit': 20,
+      }) as List;
+      value = rows.where((r) {
+        final d = DateTime.tryParse('${(r as Map)['created_at']}');
+        return r['mine'] != true && d != null && d.isAfter(seen);
+      }).length;
+    } catch (_) {}
+  }
+
+  Future<void> markSeen() async {
+    value = 0;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString('live_seen_at', DateTime.now().toUtc().toIso8601String());
+    } catch (_) {}
+  }
+}
+
+/// Icône de l'onglet « Live » avec la pastille des nouveautés.
+class LiveTabIcon extends StatelessWidget {
+  final bool selected;
+  const LiveTabIcon({super.key, this.selected = false});
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: LiveUnread.i,
+        builder: (_, n, __) => Badge(
+          isLabelVisible: n > 0,
+          label: Text(n > 9 ? '9+' : '$n'),
+          child: Icon(selected ? Icons.dynamic_feed_rounded : Icons.dynamic_feed_outlined),
+        ),
+      );
+}
+
 // ============================================================ Écran principal
 class LiveScreen extends StatefulWidget {
-  /// Compte commerçant / pro : bouton « Publier » et onglet « Mes publications ».
+  /// Compte commerçant / pro : bouton « Publier », onglets « Mes publications » et « Mes promos ».
   final bool isPro;
-  const LiveScreen({super.key, this.isPro = false});
+
+  /// Affiché comme onglet de l'accueil (sans titre ni retour).
+  final bool embedded;
+
+  /// Pro : ouvrir directement « Mes promos ».
+  final bool openPromos;
+  const LiveScreen({super.key, this.isPro = false, this.embedded = false, this.openPromos = false});
   @override
   State<LiveScreen> createState() => _LiveScreenState();
 }
 
-class _LiveScreenState extends State<LiveScreen> {
+class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateMixin {
   String? _kind;
   int _tick = 0;
+  late final TabController _tabs = TabController(
+      length: widget.isPro ? 4 : 2, vsync: this, initialIndex: widget.isPro && widget.openPromos ? 3 : 0);
+
+  bool get _onPromos => widget.isPro && _tabs.index == 3;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs.addListener(() {
+      if (!_tabs.indexIsChanging && mounted) setState(() {});
+    });
+    LiveUnread.i.markSeen();
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    LiveUnread.i.markSeen();
+    super.dispose();
+  }
 
   Future<void> _compose() async {
     final done = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const LiveComposer()));
@@ -70,24 +162,29 @@ class _LiveScreenState extends State<LiveScreen> {
       Tab(text: tr('live_tab_zone')),
       Tab(text: tr('live_tab_following')),
       if (widget.isPro) Tab(text: tr('live_tab_mine')),
+      if (widget.isPro) Tab(text: tr('my_promos')),
     ];
-    return DefaultTabController(
-      length: tabs.length,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(tr('live_title')),
-          bottom: TabBar(tabs: tabs, isScrollable: tabs.length > 2, tabAlignment: tabs.length > 2 ? TabAlignment.start : null),
-        ),
-        floatingActionButton: widget.isPro
-            ? FloatingActionButton.extended(
-                backgroundColor: AppColors.accent,
-                foregroundColor: AppColors.onAccent,
-                onPressed: _compose,
-                icon: const Icon(Icons.edit_rounded),
-                label: Text(tr('live_publish')),
-              )
-            : null,
-        body: Column(children: [
+    final bar = TabBar(
+      controller: _tabs,
+      tabs: tabs,
+      isScrollable: tabs.length > 2,
+      tabAlignment: tabs.length > 2 ? TabAlignment.start : null,
+    );
+    return Scaffold(
+      appBar: widget.embedded
+          ? AppBar(automaticallyImplyLeading: false, toolbarHeight: 0, bottom: bar)
+          : AppBar(title: Text(tr('live_title')), bottom: bar),
+      floatingActionButton: widget.isPro && !_onPromos
+          ? FloatingActionButton.extended(
+              backgroundColor: AppColors.accent,
+              foregroundColor: AppColors.onAccent,
+              onPressed: _compose,
+              icon: const Icon(Icons.edit_rounded),
+              label: Text(tr('live_publish')),
+            )
+          : null,
+      body: Column(children: [
+        if (!_onPromos)
           SizedBox(
             height: 50,
             child: ListView(
@@ -114,15 +211,15 @@ class _LiveScreenState extends State<LiveScreen> {
               ],
             ),
           ),
-          Expanded(
-            child: TabBarView(children: [
-              LiveFeed(key: ValueKey('zone$_kind$_tick'), scope: 'zone', kind: _kind),
-              LiveFeed(key: ValueKey('following$_kind$_tick'), scope: 'following', kind: _kind),
-              if (widget.isPro) LiveFeed(key: ValueKey('mine$_kind$_tick'), scope: 'mine', kind: _kind),
-            ]),
-          ),
-        ]),
-      ),
+        Expanded(
+          child: TabBarView(controller: _tabs, children: [
+            LiveFeed(key: ValueKey('zone$_kind$_tick'), scope: 'zone', kind: _kind),
+            LiveFeed(key: ValueKey('following$_kind$_tick'), scope: 'following', kind: _kind),
+            if (widget.isPro) LiveFeed(key: ValueKey('mine$_kind$_tick'), scope: 'mine', kind: _kind),
+            if (widget.isPro) const MyPromosTab(),
+          ]),
+        ),
+      ]),
     );
   }
 }

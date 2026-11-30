@@ -93,3 +93,8 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - **Carte** : badge « Vérifié » sur les fiches.
 - **Admin** : clients actifs (jour / 7 j / 30 j), vue des points et récompenses, admin en anglais (FR / AR / EN).
 - **Notifications** : push en anglais pour les comptes en anglais (v24) ; nouveaux types `reward_*`, `points_expiring`, `product_ask*`, `document_expiring`.
+
+## Retours du 30/11 (soir)
+- **Houmti Live dans la barre du bas** : client = Accueil · Promos · Live · Mes demandes · Favoris · Profil ; pastille avec le nombre de nouvelles publications de la 7ouma depuis la dernière visite (mise à jour toutes les 2 min).
+- **Pro / commerçant** : l'onglet Promos est remplacé par **Live**, qui contient Ma 7ouma · Suivis · Mes publications · **Mes promos** (mêmes fonctions qu'avant).
+- **Commande en 3 gestes** (migration 057) : Accepter → Prête → Terminée, retrait ou livraison ; plus d'étapes « préparation », « récupérée », « en route ».

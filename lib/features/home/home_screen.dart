@@ -57,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _profile;
   bool _failed = false;
   int _tab = 0;
+  bool _livePromos = false;
 
   @override
   void initState() {
@@ -64,6 +65,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _load();
     // Clients actifs (statistiques admin) : un passage par jour suffit
     supabase.rpc('touch_activity').then((_) {}, onError: (_) {});
+    // Pastille « nouveautés » sur l'onglet Houmti Live
+    LiveUnread.i.start();
     // Son + bannière quand une notification arrive (application ouverte)
     InAppNotifier.i
       ..textOf = notificationText
@@ -88,6 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     AppointmentAlarm.stop();
     InAppNotifier.i.stop();
+    LiveUnread.i.stop();
     super.dispose();
   }
 
@@ -152,18 +156,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (_) => Scaffold(
                     appBar: AppBar(title: Text(tr('categories'))),
                     body: const CategoriesTab()))),
-        onOpenRequests: () => setState(() => _tab = isPro ? 1 : 2),
-        onOpenPromos: () => setState(() => _tab = isPro ? 2 : 1),
+        onOpenRequests: () => setState(() => _tab = isPro ? 1 : 3),
+        onOpenPromos: () => setState(() {
+          _livePromos = isPro;
+          _tab = isPro ? 2 : 1;
+        }),
       ),
       if (!isPro) ...[
-        // Client : 5 onglets (Accueil, Promos, Mes demandes, Favoris, Profil)
+        // Client : 6 onglets (Accueil, Promos, Live, Mes demandes, Favoris, Profil)
         const PromosTab(),
+        const LiveScreen(embedded: true),
         const RequestsHub(pro: false),
         const FavoritesTab(),
       ] else ...[
-        // Pro / commerçant : 4 onglets (Accueil, Demandes, Promos, Profil)
+        // Pro / commerçant : 4 onglets (Accueil, Demandes, Live + promos, Profil)
         const RequestsHub(pro: true),
-        const MyPromosTab(),
+        LiveScreen(key: ValueKey(_livePromos), isPro: true, embedded: true, openPromos: _livePromos),
       ],
       _ProfileTab(profile: p, onSaved: _load),
     ];
@@ -177,6 +185,10 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.local_offer_outlined),
             selectedIcon: const Icon(Icons.local_offer_rounded),
             label: tr('promos_tab')),
+        NavigationDestination(
+            icon: const LiveTabIcon(),
+            selectedIcon: const LiveTabIcon(selected: true),
+            label: tr('live_tab')),
         // « Mes demandes » : le nombre de choses en cours est affiché sur l'icône
         NavigationDestination(
             icon: _CountBadge(child: const Icon(Icons.receipt_long_outlined)),
@@ -192,9 +204,9 @@ class _HomeScreenState extends State<HomeScreen> {
             selectedIcon: const Icon(Icons.inbox_rounded),
             label: tr('requests_tab')),
         NavigationDestination(
-            icon: const Icon(Icons.campaign_outlined),
-            selectedIcon: const Icon(Icons.campaign_rounded),
-            label: tr('promos_tab')),
+            icon: const LiveTabIcon(),
+            selectedIcon: const LiveTabIcon(selected: true),
+            label: tr('live_tab')),
       ],
       NavigationDestination(
           icon: const Icon(Icons.person_outline),
@@ -210,7 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const LogoMark(),
                 NextAppointmentChip(onTap: () {
                   RequestsHub.openSection.value = 1;
-                  setState(() => _tab = 2);
+                  setState(() => _tab = 3);
                 }),
               ]),
         toolbarHeight: isPro ? 64 : 70,
@@ -238,7 +250,11 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: _tab,
         onDestinationSelected: (i) {
           tapFeedback();
-          setState(() => _tab = i);
+          if (i == 2) LiveUnread.i.markSeen();
+          setState(() {
+            if (i != _tab) _livePromos = false;
+            _tab = i;
+          });
         },
         destinations: destinations,
       ),
@@ -462,8 +478,6 @@ class _ClientLanding extends StatelessWidget {
               HomeOfferBanner(onOpenPromos: onOpenPromos),
               const SizedBox(height: 14),
               const DailyEntryCard(),
-              const SizedBox(height: 12),
-              const LiveEntryCard(),
               const SizedBox(height: 12),
               const ProductAskEntry(),
               const SizedBox(height: 12),
@@ -1468,15 +1482,6 @@ class _ProfileTabState extends State<_ProfileTab> {
               MaterialPageRoute(builder: (_) => const AddressesScreen())),
         ),
         const _NotifTile(),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.dynamic_feed_rounded, color: AppColors.primary),
-          title: Text(tr('live_title')),
-          subtitle: Text(tr(widget.profile['role'] == 'professional' ? 'live_pro_hint' : 'live_hint')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => LiveScreen(isPro: widget.profile['role'] == 'professional'))),
-        ),
         if (widget.profile['role'] != 'professional')
           ListTile(
             contentPadding: EdgeInsets.zero,
