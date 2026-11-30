@@ -820,6 +820,11 @@ const Map<String, List<String>> _s = {
   'security_status': ['Sécurité du compte', 'أمان الحساب'],
   'suspicious_account': ['Compte à vérifier', 'الحساب يحتاج مراجعة'],
   'smart_notifications': ['Notifications intelligentes', 'إشعارات ذكية'],
+  // ===== Radar (carte) =====
+  'radar_offers': ['Offres', 'العروض'],
+  'radar_all': ['Tout voir', 'شوف الكل'],
+  'radar_no_offers': ['Pas d\'offre en cours ici pour le moment.', 'ما فماش عروض هوني توا.'],
+  'radar_unconfirmed': ['Disponibilité non confirmée, appelez avant de passer', 'التوفّر موش مؤكّد، كلّم قبل ما تمشي'],
   // ===== Houmti Live =====
   'live_title': ['Houmti Live', 'حومتي لايف'],
   'live_hint': ['Les nouvelles des commerces et pros de votre 7ouma.', 'أخبار المحلات والمهنيين في حومتك.'],

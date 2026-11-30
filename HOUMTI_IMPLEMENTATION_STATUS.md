@@ -17,7 +17,7 @@ Audit complet : document « Houmti — Audit avant la grande mise à niveau » (
 | --- | --- | --- |
 | 0 — Audit | Architecture, existant, problèmes, plan | ✅ Fait |
 | 1 — Fondations | Expiration automatique des demandes, favoris produits / offres, écran « Mes notifications » + heures calmes | ✅ Fait (à tester) |
-| 2 — Live + Radar | Fil du quartier (commerces / pros), likes, commentaires, suivre, signaler, modération admin ; carte enrichie | 🟡 Live fait (053) · Radar à faire |
+| 2 — Live + Radar | Fil du quartier (commerces / pros), likes, commentaires, suivre, signaler, modération admin ; carte enrichie | ✅ Fait |
 | 3 — Flash, Trust, Deals | Quantité limitée, partage, badges calculés, stock « à confirmer », comparaison de prix, retour en stock | ⏳ À faire |
 | 4 — Daily + Points | Page du jour (contenu réel), portefeuille de points | ⏳ À faire (décision Points) |
 | 5 — SOS | Parcours urgent dédié + avertissement 190 / 197 / 198 | ⏳ À faire |
@@ -57,3 +57,6 @@ Audit complet : document « Houmti — Audit avant la grande mise à niveau » (
 - App : `lib/features/community/live_screen.dart` (fil Ma 7ouma / Suivis / Mes publications, filtres par catégorie, détail + commentaires, publier / modifier / supprimer, aimer, enregistrer, suivre, signaler). Accès : carte « Houmti Live » sur l'accueil client et l'accueil pro, ligne dans le profil. L'ancien écran Communauté est supprimé.
 - Notifications `live_post` et `live_comment` (app + push v22).
 - Admin web : onglet « Houmti Live » + posts / commentaires visibles et masquables depuis « Signalements ».
+
+## Phase 2 — Radar (fait)
+- Carte (`map_screen.dart`) : filtre « 🔥 Offres » (boutiques avec promo ou vente flash en cours), badge 🔥/⚡ sur les pins, vente flash affichée dans la fiche du bas (touchée → produit en flash), mention « Disponibilité non confirmée, appelez avant de passer ». Données : `search_professionals.promo_count` + `flash_offers_near`. Pas de nouvelle migration.

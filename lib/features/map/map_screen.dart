@@ -10,6 +10,8 @@ import '../../core/motion.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../catalog/catalog_repo.dart';
+import '../commerce/cart_screen.dart' show openFlashOffer;
+import '../../core/config.dart' show supabase;
 import '../geo/geo_repo.dart';
 import '../pro/pro_extras.dart';
 import '../search/pro_profile_screen.dart';
@@ -60,6 +62,8 @@ class _ExploreViewState extends State<ExploreView> {
   final MapController _map = MapController();
   final PageController _pages = PageController(viewportFraction: 0.88);
   List<DbRow> _pros = [];
+  List<DbRow> _all = [];
+  bool _offersOnly = false;
   List<DbRow> _cats = [];
   List<DbRow> _subs = [];
   LatLng? _me;
@@ -124,13 +128,42 @@ class _ExploreViewState extends State<ExploreView> {
     setState(() { _loading = true; _failed = false; });
     try {
       final data = await SearchRepo.search(_f, limit: 50);
+      // Radar : les ventes flash en cours autour de la position (une par boutique)
+      final flash = <String, DbRow>{};
+      final lat = _f.lat ?? _me?.latitude, lng = _f.lng ?? _me?.longitude;
+      if (lat != null && lng != null) {
+        try {
+          final fl = await supabase.rpc('flash_offers_near', params: {'p_lat': lat, 'p_lng': lng, 'p_limit': 80}) as List;
+          for (final r in fl) {
+            final m = Map<String, dynamic>.from(r as Map);
+            flash.putIfAbsent('${m['owner_id']}', () => m);
+          }
+        } catch (_) {}
+      }
+      final rows = <DbRow>[
+        for (final p in data) <String, dynamic>{...p, if (flash['${p['user_id']}'] != null) '_flash': flash['${p['user_id']}']}
+      ];
       if (!mounted) return;
-      setState(() { _pros = data; _loading = false; _selected = 0; });
+      setState(() { _all = rows; _pros = _filtered(rows); _loading = false; _selected = 0; });
       if (_pages.hasClients) _pages.jumpToPage(0);
       if (recenter) WidgetsBinding.instance.addPostFrameCallback((_) => _recenter());
     } catch (_) {
       if (mounted) setState(() { _failed = true; _loading = false; });
     }
+  }
+
+  static bool hasOffer(DbRow p) => ((p['promo_count'] as num?) ?? 0) > 0 || p['_flash'] != null;
+
+  List<DbRow> _filtered(List<DbRow> rows) => _offersOnly ? rows.where(hasOffer).toList() : rows;
+
+  void _toggleOffers() {
+    tapFeedback();
+    setState(() {
+      _offersOnly = !_offersOnly;
+      _pros = _filtered(_all);
+      _selected = 0;
+    });
+    if (_pages.hasClients) _pages.jumpToPage(0);
   }
 
   LatLng? _pointOf(DbRow p) =>
@@ -315,7 +348,9 @@ class _ExploreViewState extends State<ExploreView> {
 
   Widget _chipsBar() {
     final cid = _f.categoryId;
-    final children = <Widget>[];
+    final children = <Widget>[
+      _chip(leading: const Text('🔥', style: TextStyle(fontSize: 20)), label: tr('radar_offers'), selected: _offersOnly, onTap: _toggleOffers),
+    ];
     if (cid == null) {
       children.add(_chip(leading: const Text('🏪', style: TextStyle(fontSize: 20)), label: tr('commerces_word'), selected: _f.kind == 'commerce', onTap: () => _setKind('commerce')));
       children.add(_chip(leading: const Text('🛠️', style: TextStyle(fontSize: 20)), label: tr('services_word'), selected: _f.kind == 'service', onTap: () => _setKind('service')));
@@ -381,6 +416,9 @@ class _ExploreViewState extends State<ExploreView> {
     if (_loading && _pros.isEmpty) {
       return const _InfoCard(emoji: '📍', text: '', loading: true);
     }
+    if (_pros.isEmpty && _offersOnly && _all.isNotEmpty) {
+      return _InfoCard(emoji: '🔥', text: tr('radar_no_offers'), action: tr('radar_all'), onAction: _toggleOffers);
+    }
     if (_pros.isEmpty) {
       if (_f.maxKm != null && _me != null) {
         return _InfoCard(emoji: '🏘️', text: tr('houma_empty'), action: tr('houma_widen'), onAction: _widen);
@@ -388,7 +426,7 @@ class _ExploreViewState extends State<ExploreView> {
       return _InfoCard(emoji: '🔍', text: tr('no_pros_hint'));
     }
     return SizedBox(
-      height: 132,
+      height: 148,
       child: PageView.builder(
         controller: _pages,
         itemCount: _pros.length,
@@ -458,7 +496,7 @@ class _ExploreViewState extends State<ExploreView> {
             top: 72,
             child: _roundButton(icon: Icons.zoom_out_map_rounded, tooltip: tr('houma_widen'), label: tr('houma_widen'), onTap: _widen),
           ),
-        const Positioned(left: 0, right: 0, bottom: 146, child: MapCredit()),
+        const Positioned(left: 0, right: 0, bottom: 162, child: MapCredit()),
         Positioned(left: 0, right: 0, bottom: 12, child: _bottom()),
       ]);
 }
@@ -499,6 +537,16 @@ class _BizPin extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Stack(clipBehavior: Clip.none, children: [
           head,
+          if (_ExploreViewState.hasOffer(pro))
+            Positioned(
+              left: -4,
+              top: -4,
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                child: Text(pro['_flash'] != null ? '⚡' : '🔥', style: const TextStyle(fontSize: 10, height: 1)),
+              ),
+            ),
           if (commerce)
             Positioned(
               right: -1,
@@ -583,6 +631,8 @@ class _MiniCard extends StatelessWidget {
     final dist = pro['distance_km'] as num?;
     final rated = ((pro['rating_count'] as num?) ?? 0) > 0;
     final promos = (pro['promo_count'] as num?) ?? 0;
+    final flash = pro['_flash'] is Map ? Map<String, dynamic>.from(pro['_flash'] as Map) : null;
+    final flashPrice = flash?['flash_price'] as num?;
     final fallback = mainCat == null
         ? Container(width: 104, height: 112, color: AppColors.soft, alignment: Alignment.center, child: Text(commerce ? '🏪' : '🛠️', style: const TextStyle(fontSize: 34)))
         : CategoryVisual(category: mainCat, size: 104, radius: 0);
@@ -605,7 +655,7 @@ class _MiniCard extends StatelessWidget {
             child: Row(children: [
               SizedBox(
                 width: 104,
-                height: 132,
+                height: 148,
                 child: img == null
                     ? fallback
                     : Image.network(publicPhotoUrl(img), fit: BoxFit.cover, errorBuilder: (context, error, stack) => fallback),
@@ -640,7 +690,21 @@ class _MiniCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                     ),
-                    const SizedBox(height: 6),
+                    if (flash != null)
+                      InkWell(
+                        onTap: () => openFlashOffer(context, flash),
+                        child: Text(
+                          '⚡ ${flash['product_title'] ?? flash['title'] ?? ''}${flashPrice == null ? '' : ' · ${flashPrice.toStringAsFixed(3)} ${tr('tnd')}'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: AppColors.green),
+                        ),
+                      ),
+                    if (flash != null || promos > 0)
+                      Text('⚠️ ${tr('radar_unconfirmed')}',
+                          maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 10.5)),
+                    const SizedBox(height: 4),
                     Row(children: [
                       if (commerce) OpenBadge(open: pro['open_now'] == true),
                       if (commerce && rated) const SizedBox(width: 8),
