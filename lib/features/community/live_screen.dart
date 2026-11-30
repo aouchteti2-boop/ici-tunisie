@@ -184,10 +184,12 @@ class _LiveFeedState extends State<LiveFeed> with AutomaticKeepAliveClientMixin 
         _loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() {
-        _failed = true;
-        _loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -572,6 +574,7 @@ class _LivePostScreenState extends State<LivePostScreen> {
     try {
       await supabase.rpc('live_comment', params: {'p_post': widget.postId, 'p_body': body});
       _text.clear();
+      if (!mounted) return;
       FocusScope.of(context).unfocus();
       await _load();
     } catch (e) {
