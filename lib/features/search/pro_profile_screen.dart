@@ -7,6 +7,7 @@ import '../../core/config.dart';
 import '../../core/contact.dart';
 import '../commerce/commerce_bookings.dart';
 import '../commerce/deals.dart' show TrustBadges;
+import '../commerce/rewards.dart' show ShopRewardsSection;
 import '../commerce/commerce_products.dart' show CommercePublicProducts;
 import '../map/base_map.dart';
 import '../promos/promos.dart' show OwnerPromos;
@@ -94,7 +95,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
           .order('created_at', ascending: false);
       final reviews = await supabase
           .from('reviews')
-          .select('rating, comment, reply, created_at')
+          .select('rating, comment, reply, created_at, photo_path')
           .eq('professional_id', widget.proId)
           .eq('is_hidden', false)
           .order('created_at', ascending: false)
@@ -377,6 +378,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             ]),
           ],
           const SizedBox(height: 16),
+          if (pro['account_kind'] == 'commerce') ShopRewardsSection(commerceId: widget.proId),
           OwnerPromos(ownerId: widget.proId),
           // Produits + panier seulement si la catégorie du commerce permet les commandes
           if (pro['account_kind'] == 'commerce')
@@ -553,6 +555,15 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                       Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(r['comment'] as String)),
+                    if (r['photo_path'] is String)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(publicPhotoUrl(r['photo_path'] as String),
+                              height: 140, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                        ),
+                      ),
                     if (((r['reply'] as String?) ?? '').isNotEmpty)
                       Padding(
                           padding: const EdgeInsets.only(top: 6),

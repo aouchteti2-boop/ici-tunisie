@@ -18,7 +18,7 @@ function serverKey(): string {
 const SB_KEY = serverKey();
 const SECRET = Deno.env.get("PUSH_SECRET") ?? "";
 
-type Lang = "fr" | "ar";
+type Lang = "fr" | "ar" | "en";
 const TEXTS: Record<string, [string, string]> = {
   message: ["Nouveau message", "رسالة جديدة"],
   request_received: ["Nouvelle demande reçue", "طلب جديد"],
@@ -65,6 +65,36 @@ const TEXTS: Record<string, [string, string]> = {
   back_in_stock: ["📦 Un produit est de retour en stock", "📦 منتج رجع متوفر"],
   sos_request: ["🆘 Demande URGENTE près de chez vous", "🆘 طلب مستعجل قريب منك"],
   campaign: ["📢 Houmti", "📢 حومتي"],
+  reward_redeemed: ["🎁 Un client a demandé un code récompense", "🎁 حريف طلب كود هدية"],
+  reward_used: ["✅ Votre récompense a été utilisée", "✅ الهدية متاعك تستعملت"],
+  points_expiring: ["⌛ Vos points vont bientôt expirer", "⌛ نقاطك باش يوفاو قريب"],
+  product_ask: ["🔎 Un client cherche un produit près de chez vous", "🔎 حريف يلوّج على منتج قريب منك"],
+  product_ask_reply: ["✅ Un commerce a votre produit", "✅ حانوت عندو المنتج اللي تلوّج عليه"],
+  document_expiring: ["📄 Un document de votre dossier expire bientôt", "📄 وثيقة في ملفك باش توفى قريب"],
+};
+
+// Anglais : textes simples (les textes détaillés restent en français / arabe)
+const EN: Record<string, string> = {
+  message: "New message", request_received: "New request received", offer_received: "You received a quote",
+  offer_accepted: "Your quote was accepted", offer_declined: "Your quote wasn't chosen", request_cancelled: "A request was cancelled",
+  booking_created: "New booking", booking_status: "Your booking changed", booking_reminder: "Reminder: your appointment is coming up",
+  booking_reschedule_requested: "An appointment change request", booking_reschedule_updated: "The change request was updated",
+  commerce_support_new: "New support request", commerce_support_updated: "Your support request was updated",
+  subscription_activated: "Your subscription is active", subscription_expiring: "Your subscription expires soon",
+  subscription_expired: "Your subscription has expired", review_received: "You received a new review",
+  dispute_resolved: "A dispute was resolved", pro_approved: "Your file is approved 🎉", pro_correction_requested: "Your file needs corrections",
+  pro_rejected: "Your file wasn't accepted", pro_suspended: "Your professional account is suspended",
+  cbooking_new: "New booking at your shop 📅", cbooking_status: "Your booking was updated", promo_approved: "Your promo is live 🎉",
+  promo_rejected: "Your promo wasn't accepted", commerce_order_new: "New order at your shop 🛒", commerce_order_status: "Your order was updated 🛍️",
+  commerce_order_cancelled: "An order was cancelled", commerce_review_received: "You received a new review ⭐",
+  delivery_eta_updated: "The delivery time changed 🛵", loyalty_referral: "You earned points 🎁", commerce_order_paid: "Payment received for your order ✅",
+  commerce_order_paid_online: "An order was paid online 💳", offer_nearby: "🔥 New deal in your 7ouma", daily_digest: "🔥 What's new in your 7ouma today",
+  care_reminder: "⏰ Reminder: a due date is coming", flash_offer: "⚡ Flash deal at one of your favourites", cbooking_reminder: "⏰ Booking reminder",
+  commerce_message: "💬 New message from the shop", live_post: "📣 New post from one of your favourites", live_comment: "💬 New comment on your post",
+  back_in_stock: "📦 A product is back in stock", sos_request: "🆘 URGENT request near you", campaign: "📢 Houmti",
+  reward_redeemed: "🎁 A client requested a reward code", reward_used: "✅ Your reward was used", points_expiring: "⌛ Your points expire soon",
+  product_ask: "🔎 A client is looking for a product near you", product_ask_reply: "✅ A shop has your product",
+  document_expiring: "📄 A document in your file expires soon",
 };
 
 // Texte précis (heure du rendez-vous, nom de la boutique, début du message…)
@@ -121,6 +151,7 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
 const SITE_URL = Deno.env.get("SITE_URL") ?? "https://houmti-d71f3.web.app";
 
 function textFor(kind: string, lang: Lang): string {
+  if (lang === "en") return EN[kind] ?? (TEXTS[kind]?.[0] ?? "New notification");
   const t = TEXTS[kind];
   if (!t) return lang === "ar" ? "إشعار جديد" : "Nouvelle notification";
   return lang === "ar" ? t[1] : t[0];
@@ -244,7 +275,7 @@ Deno.serve(async (req) => {
     const n = rows?.[0];
     if (!n) return new Response("no notification", { status: 200 });
     const prof = (await rest(`profiles?id=eq.${n.user_id}&select=language`))?.[0];
-    const lang: Lang = prof?.language === "ar" ? "ar" : "fr";
+    const lang: Lang = prof?.language === "ar" ? "ar" : prof?.language === "en" ? "en" : "fr";
     const tokens: { token: string }[] = (await rest(`device_tokens?user_id=eq.${n.user_id}&select=token`)) ?? [];
     if (!tokens.length) return new Response("no device", { status: 200 });
 
@@ -262,14 +293,14 @@ Deno.serve(async (req) => {
     step = "google";
     const at = await accessToken(sa as { client_email: string; private_key: string });
     step = "envoi";
-    let body = richText(n.kind, (n.data ?? {}) as Record<string, unknown>, lang) ?? textFor(n.kind, lang);
+    let body = (lang === "en" ? null : richText(n.kind, (n.data ?? {}) as Record<string, unknown>, lang)) ?? textFor(n.kind, lang);
     // Une seule notification sur le téléphone : la nouvelle remplace l'ancienne et dit combien il y en a d'autres
     let others = 0;
     try {
       const unread: unknown[] = (await rest(`notifications?user_id=eq.${n.user_id}&is_read=eq.false&id=neq.${n.id}&select=id&limit=99`)) ?? [];
       others = unread.length;
     } catch { /* pas grave */ }
-    if (others > 0) body += lang === "ar" ? ` · +${others} أخرى` : ` · +${others} autre${others > 1 ? "s" : ""}`;
+    if (others > 0) body += lang === "ar" ? ` · +${others} أخرى` : lang === "en" ? ` · +${others} more` : ` · +${others} autre${others > 1 ? "s" : ""}`;
     let sent = 0;
     let lastErr = "";
     for (const { token } of tokens) {

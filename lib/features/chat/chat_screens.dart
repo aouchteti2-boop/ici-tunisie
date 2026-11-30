@@ -12,6 +12,7 @@ import '../../core/widgets.dart';
 import '../requests/requests_common.dart';
 import '../reviews/reviews_common.dart';
 import 'chat_repo.dart';
+import '../commerce/commerce_orders.dart' show CommerceChatScreen;
 
 /// Ouvre la conversation d'une demande avec un professionnel puis affiche le chat.
 Future<void> openChat(BuildContext context, String requestId, String proId, String title) async {
@@ -261,6 +262,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ]),
         actions: [
           IconButton(tooltip: tr('report'), icon: const Icon(Icons.flag_outlined), onPressed: () => showReportDialog(context, type: 'conversation', targetId: widget.conversationId)),
+          BlockMenuButton(conversationId: widget.conversationId, kind: 'quote'),
         ],
       ),
       body: SafeArea(
@@ -385,7 +387,7 @@ class _Bubble extends StatelessWidget {
         padding: photo != null && body.isEmpty ? const EdgeInsets.all(3) : const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(color: mine ? AppColors.primary : AppColors.surface, borderRadius: radius),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          if (photo != null) _ChatPhoto(path: photo),
+          if (photo != null) ChatPhoto(path: photo),
           if (body.isNotEmpty)
             Padding(
               padding: EdgeInsets.only(top: photo == null ? 0 : 6),
@@ -549,9 +551,9 @@ class _Composer extends StatelessWidget {
       );
 }
 
-class _ChatPhoto extends StatelessWidget {
+class ChatPhoto extends StatelessWidget {
   final String path;
-  const _ChatPhoto({required this.path});
+  const ChatPhoto({required this.path});
   @override
   Widget build(BuildContext context) => FutureBuilder<String>(
         future: supabase.storage.from('chat-files').createSignedUrl(path, 3600),
@@ -616,7 +618,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
 
   Future<void> _load() async {
     try {
-      final data = await ChatRepo.conversations();
+      final data = await ChatRepo.allConversations();
       if (mounted) setState(() { _items = data; _failed = false; });
     } catch (_) {
       if (mounted && _items == null) setState(() => _failed = true);
@@ -642,6 +644,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                 itemBuilder: (_, i) {
                   final c = items[i];
                   final unread = (c['unread'] as num? ?? 0).toInt();
+                  final shop = c['kind'] == 'shop';
                   final rawName = (c['other_name'] as String? ?? '');
                   final name = rawName.isEmpty ? tr('client') : rawName;
                   final lastBody = (c['last_body'] as String?) ?? '';
@@ -653,7 +656,12 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                     child: InkWell(
                       onTap: () async {
                         tapFeedback();
-                        await Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conversationId: c['id'] as String, title: name)));
+                        await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => shop
+                                    ? CommerceChatScreen(conversationId: c['id'] as String, title: name)
+                                    : ChatScreen(conversationId: c['id'] as String, title: name)));
                         _load();
                       },
                       child: Padding(
@@ -667,7 +675,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                               const SizedBox(height: 3),
                               Row(children: [
                                 Flexible(
-                                  child: Text(last.isEmpty ? '${c['request_number'] ?? ''}' : last,
+                                  child: Text('${shop ? '🛍️ ' : '🛠️ '}${last.isEmpty ? '${c['subtitle'] ?? ''}' : last}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(color: bold ? AppColors.text : AppColors.textSecondary, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
@@ -692,4 +700,69 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
       ),
     );
   }
+}
+
+
+/// Menu « ⋮ » d'une discussion : bloquer / débloquer l'autre personne.
+class BlockMenuButton extends StatefulWidget {
+  final String conversationId;
+  final String kind;
+  const BlockMenuButton({super.key, required this.conversationId, required this.kind});
+  @override
+  State<BlockMenuButton> createState() => _BlockMenuButtonState();
+}
+
+class _BlockMenuButtonState extends State<BlockMenuButton> {
+  bool _blocked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ChatRepo.blockState(widget.conversationId, widget.kind).then((s) {
+      if (mounted) setState(() => _blocked = s['blocked_by_me'] == true);
+    }).catchError((_) {});
+  }
+
+  Future<void> _toggle() async {
+    if (!_blocked) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(tr('block_q')),
+          content: Text(tr('block_sub')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('cancel'))),
+            FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(tr('block'))),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    try {
+      final r = await ChatRepo.toggleBlock(widget.conversationId, widget.kind);
+      if (!mounted) return;
+      setState(() => _blocked = r);
+      showMsg(context, tr(r ? 'blocked_msg' : 'unblocked_msg'));
+    } catch (e) {
+      if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+        onSelected: (_) => _toggle(),
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            value: 'block',
+            child: Row(children: [
+              Icon(_blocked ? Icons.lock_open_rounded : Icons.block_rounded, color: _blocked ? null : AppColors.error),
+              const SizedBox(width: 10),
+              Text(tr(_blocked ? 'unblock' : 'block')),
+            ]),
+          ),
+        ],
+      );
 }

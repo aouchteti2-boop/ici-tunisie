@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../requests/requests_common.dart';
 import 'reviews_common.dart';
+import '../pro/pro_extras.dart' show pickAndUploadProPhoto, publicPhotoUrl;
 
 // C32 — Évaluer une prestation terminée
 class ReviewFormScreen extends StatefulWidget {
@@ -19,6 +20,7 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
   final _comment = TextEditingController();
   int _rating = 5;
   bool _busy = false;
+  String? _photo;
 
   @override
   void dispose() {
@@ -29,11 +31,16 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
   Future<void> _submit() async {
     setState(() => _busy = true);
     try {
-      await supabase.rpc('submit_review', params: {
+      final id = await supabase.rpc('submit_review', params: {
         'p_booking': widget.bookingId,
         'p_rating': _rating,
         'p_comment': _comment.text.trim().isEmpty ? null : _comment.text.trim(),
       });
+      if (_photo != null && id is String) {
+        try {
+          await supabase.rpc('set_review_photo', params: {'p_kind': 'pro', 'p_review': id, 'p_path': _photo});
+        } catch (_) {}
+      }
       if (mounted) {
         showMsg(context, tr('review_thanks'));
         Navigator.pop(context, true);
@@ -55,6 +62,21 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
             Center(child: StarPicker(value: _rating, onChanged: (v) => setState(() => _rating = v))),
             const SizedBox(height: 16),
             AppField(controller: _comment, label: tr('comment_opt'), maxLines: 4),
+            if (_photo != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.network(publicPhotoUrl(_photo!), height: 140, fit: BoxFit.cover)),
+              ),
+            TextButton.icon(
+              onPressed: () async {
+                final p = await pickAndUploadProPhoto(context, 'reviews');
+                if (p != null && mounted) setState(() => _photo = p);
+              },
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: Text(tr(_photo == null ? 'review_add_photo' : 'change_photo')),
+            ),
             AppButton(label: tr('send_review'), loading: _busy, onPressed: _submit),
           ]),
         ),

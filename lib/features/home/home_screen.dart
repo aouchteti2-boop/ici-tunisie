@@ -37,6 +37,8 @@ import '../promos/promos.dart';
 import '../community/live_screen.dart';
 import '../plus/daily.dart' show DailyEntryCard, MyPointsScreen;
 import '../requests/sos_screen.dart' show SosEntryCard;
+import '../plus/my_prefs.dart' show InterestsScreen, PrivacyScreen;
+import '../commerce/product_asks.dart' show ProductAskEntry;
 import '../plus/houmti_plus.dart';
 import '../plus/reminders.dart';
 import '../commerce/cart_screen.dart' show CartButton;
@@ -60,6 +62,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _load();
+    // Clients actifs (statistiques admin) : un passage par jour suffit
+    supabase.rpc('touch_activity').then((_) {}, onError: (_) {});
     // Son + bannière quand une notification arrive (application ouverte)
     InAppNotifier.i
       ..textOf = notificationText
@@ -460,6 +464,8 @@ class _ClientLanding extends StatelessWidget {
               const DailyEntryCard(),
               const SizedBox(height: 12),
               const LiveEntryCard(),
+              const SizedBox(height: 12),
+              const ProductAskEntry(),
               const SizedBox(height: 12),
               const SosEntryCard(),
             ]),
@@ -1408,7 +1414,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         'first_name': _first.text.trim(),
         'last_name': _last.text.trim(),
         'phone': normalizeTnPhone(_phone.text),
-        'language': L10n.i.locale.languageCode == 'ar' ? 'ar' : 'fr',
+        'language': L10n.i.locale.languageCode,
       }).eq('id', supabase.auth.currentUser!.id);
       widget.onSaved();
       if (mounted) showMsg(context, tr('saved'));
@@ -1470,6 +1476,23 @@ class _ProfileTabState extends State<_ProfileTab> {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => LiveScreen(isPro: widget.profile['role'] == 'professional'))),
+        ),
+        if (widget.profile['role'] != 'professional')
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.interests_rounded, color: AppColors.primary),
+            title: Text(tr('interests_title')),
+            subtitle: Text(tr('interests_tile_sub')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InterestsScreen())),
+          ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.privacy_tip_outlined, color: AppColors.primary),
+          title: Text(tr('privacy_title')),
+          subtitle: Text(tr('privacy_tile_sub')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyScreen())),
         ),
         if (widget.profile['role'] != 'professional')
           ListTile(

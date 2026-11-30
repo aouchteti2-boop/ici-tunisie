@@ -671,6 +671,8 @@ class _MiniCard extends StatelessWidget {
                         child: Text(commerce ? tr('kind_commerce') : tr('kind_pro'),
                             style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: commerce ? AppColors.onPrimary : AppColors.text)),
                       ),
+                      const SizedBox(width: 6),
+                      Tooltip(message: tr('verified'), child: const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF1D9BF0))),
                       if (promos > 0) ...[
                         const SizedBox(width: 6),
                         Container(

@@ -2,6 +2,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../community/live_screen.dart' show LiveEntryCard;
+import '../commerce/rewards.dart' show MerchantRewardsScreen;
+import '../commerce/product_asks.dart' show ShopProductAsksScreen;
 import '../../core/commerce_caps.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -1214,6 +1216,15 @@ class _DossierScreenState extends State<DossierScreen> {
             if (note.isNotEmpty)
               Text(note,
                   style: const TextStyle(color: AppColors.error, fontSize: 12)),
+            // Date d'expiration : Houmti prévient 30 jours avant
+            TextButton.icon(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+              onPressed: () => _setExpiry(doc),
+              icon: const Icon(Icons.event_outlined, size: 18),
+              label: Text(doc['expires_at'] == null
+                  ? tr('doc_expiry_add')
+                  : '${tr('doc_expires')} ${fmtShortDate(doc['expires_at'] as String)}'),
+            ),
           ],
           if (_editable) ...[
             const SizedBox(height: 8),
@@ -1226,6 +1237,26 @@ class _DossierScreenState extends State<DossierScreen> {
         ]),
       ),
     );
+  }
+
+  Future<void> _setExpiry(DbRow doc) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.tryParse('${doc['expires_at']}') ?? now.add(const Duration(days: 365)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 3650)),
+    );
+    if (picked == null) return;
+    final iso = '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+    try {
+      await supabase.rpc('set_document_expiry', params: {'p_doc': doc['id'], 'p_date': iso});
+      if (!mounted) return;
+      setState(() => doc['expires_at'] = iso);
+      showMsg(context, tr('doc_expiry_saved'));
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
   }
 
   @override
@@ -1516,6 +1547,8 @@ class _ProSettingsSectionState extends State<ProSettingsSection> {
                           fontWeight: FontWeight.w800,
                           color: _deliveryOn ? AppColors.green : AppColors.textSecondary)),
                 )),
+          _item(Icons.card_giftcard_rounded, tr('rw_merchant_title'), const MerchantRewardsScreen()),
+          _item(Icons.help_outline_rounded, tr('pa_shop_title'), const ShopProductAsksScreen()),
           _item(Icons.rule_outlined, tr('merchant_policies'),
               const CommercePoliciesScreen()),
         ]),
@@ -1528,4 +1561,11 @@ class _ProSettingsSectionState extends State<ProSettingsSection> {
         ]),
     ]);
   }
+}
+
+/// « 31/12/2027 » à partir d'une date ISO.
+String fmtShortDate(String iso) {
+  final d = DateTime.tryParse(iso);
+  if (d == null) return iso;
+  return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 }

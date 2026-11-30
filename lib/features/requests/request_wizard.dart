@@ -35,6 +35,7 @@ class NewRequestScreen extends StatefulWidget {
 class _NewRequestScreenState extends State<NewRequestScreen> {
   final String _uid = supabase.auth.currentUser!.id;
   final _type = TextEditingController();
+  final _budget = TextEditingController();
   late final _desc = TextEditingController(text: widget.initialDescription ?? '');
   List<DbRow> _cats = [];
   List<DbRow> _subs = [];
@@ -60,6 +61,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
   @override
   void dispose() {
     _type.dispose();
+    _budget.dispose();
     _desc.dispose();
     super.dispose();
   }
@@ -202,6 +204,8 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
             kv(tr('service_category'), catName),
             kv(tr('need_description'), desc),
             kv(tr('urgency'), tr('urg_$_urgency')),
+            if (double.tryParse(_budget.text.trim().replaceAll(',', '.')) != null)
+              kv(tr('budget_req'), '${_budget.text.trim()} ${tr('tnd')}'),
             kv(tr('intervention_address'), _addrLabel(addr)),
             if (_date != null) kv(tr('preferred_date'), fmtDate(_date!.toIso8601String()) + (_slot == null ? '' : ' · ${tr('slot_$_slot')}')),
             if (_photos.isNotEmpty) kv(tr('photos_section'), '${_photos.length}'),
@@ -228,6 +232,12 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
         proIds: widget.pros.map((p) => p['user_id'] as String).toList(),
         attachments: [for (final p in _photos) {'path': p.path, 'name': p.name, 'mime': p.mime, 'size': p.size}],
       );
+      final budget = double.tryParse(_budget.text.trim().replaceAll(',', '.'));
+      if (budget != null && budget > 0) {
+        try {
+          await supabase.rpc('set_request_budget', params: {'p_request': id, 'p_budget': budget});
+        } catch (_) {}
+      }
       final row = await supabase.from('requests').select('number').eq('id', id).single();
       if (!mounted) return;
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => RequestSentScreen(number: row['number'] as String)));
@@ -289,6 +299,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
           ],
           AppField(controller: _type, label: tr('service_type_opt')),
           AppField(controller: _desc, label: tr('need_description'), maxLines: 5),
+          AppField(controller: _budget, label: tr('budget_req_opt'), keyboard: const TextInputType.numberWithOptions(decimal: true)),
           Text(tr('urgency'), style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           SegmentedButton<String>(

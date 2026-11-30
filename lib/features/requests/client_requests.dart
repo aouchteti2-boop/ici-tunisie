@@ -298,6 +298,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
           if (((r['service_type'] as String?) ?? '').isNotEmpty) kv(tr('service_type_opt'), r['service_type'] as String),
           kv(tr('need_description'), r['description'] as String),
           kv(tr('urgency'), tr('urg_${r['urgency']}')),
+          if (r['budget'] is num) kv(tr('budget_req'), '${(r['budget'] as num).toStringAsFixed(3)} ${tr('tnd')}'),
           kv(tr('intervention_address'), '${_private?['street'] ?? ''}${_place.isEmpty ? '' : ', $_place'}'),
           if (r['preferred_date'] != null) kv(tr('preferred_date'), '${fmtDate(r['preferred_date'] as String)}${r['preferred_slot'] == null ? '' : ' · ${tr('slot_${r['preferred_slot']}')}'}'),
           if (_files.isNotEmpty) ...[

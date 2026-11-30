@@ -361,7 +361,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'last_name': _last.text.trim(),
           'phone': normalizeTnPhone(_phone.text),
           'role': _isPro ? 'professional' : 'client',
-          'language': L10n.i.locale.languageCode == 'ar' ? 'ar' : 'fr',
+          'language': L10n.i.locale.languageCode,
           'terms_accepted': true,
           'terms_version': termsVersion,
         },

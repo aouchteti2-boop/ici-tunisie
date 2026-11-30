@@ -13,6 +13,8 @@ import '../geo/geo_picker.dart' show LocationChip;
 import '../geo/location_controller.dart';
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../search/pro_profile_screen.dart';
+import '../commerce/rewards.dart' show MyRedemptionsScreen;
+import 'houmti_plus.dart' show AllFlashScreen;
 
 /// Phase 4 — Houmti Daily (ce qui se passe aujourd'hui dans ma 7ouma) et Mes points (boutique par boutique).
 
@@ -133,11 +135,13 @@ class _DailyScreenState extends State<DailyScreen> {
     final now = DateTime.now();
     final today = _list('my_today');
     final flash = _list('flash');
+    final daily = _list('daily_products');
+    final ending = _list('ending_today');
     final promos = _list('promos');
     final posts = _list('posts');
     final shops = _list('new_shops');
     final points = d?['points'] is Map ? Map<String, dynamic>.from(d!['points'] as Map) : null;
-    final empty = today.isEmpty && flash.isEmpty && promos.isEmpty && posts.isEmpty && shops.isEmpty;
+    final empty = today.isEmpty && daily.isEmpty && ending.isEmpty && flash.isEmpty && promos.isEmpty && posts.isEmpty && shops.isEmpty;
     return Scaffold(
       appBar: AppBar(title: Text(tr('daily_title'))),
       body: _failed && d == null
@@ -174,8 +178,31 @@ class _DailyScreenState extends State<DailyScreen> {
                               : const CommerceBookingsScreen(asCommerce: false)),
                         ),
                     ],
+                    if (daily.isNotEmpty) ...[
+                      _section('☀️', tr('daily_products')),
+                      for (final p in daily)
+                        _tile(
+                          leading: _thumb(p['image_path'] as String?, '☀️'),
+                          title: '${p['title'] ?? ''}',
+                          sub: '${p['business_name'] ?? ''}',
+                          trailing: Text(_dt(((p['flash_price'] ?? p['price']) as num?) ?? 0),
+                              style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.green)),
+                          onTap: () => _push(ProProfileScreen(proId: p['commerce_id'] as String)),
+                        ),
+                    ],
+                    if (ending.isNotEmpty) ...[
+                      _section('⏳', tr('daily_ending')),
+                      for (final p in ending)
+                        _tile(
+                          leading: _thumb(p['image_path'] as String?, '⏳'),
+                          title: '${p['title'] ?? ''}',
+                          sub: '${p['business_name'] ?? ''} · ${tr('daily_last_day')}',
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _push(ProProfileScreen(proId: p['owner_id'] as String)),
+                        ),
+                    ],
                     if (flash.isNotEmpty) ...[
-                      _section('⚡', tr('daily_flash')),
+                      _section('⚡', tr('daily_flash'), onAll: () => _push(const AllFlashScreen())),
                       for (final f in flash)
                         _tile(
                           leading: _thumb(f['image_path'] as String?, '⚡'),
@@ -312,7 +339,13 @@ class _MyPointsScreenState extends State<MyPointsScreen> {
     final rows = _rows;
     final total = rows?.fold<num>(0, (a, r) => a + ((r['points'] as num?) ?? 0)) ?? 0;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('points_title'))),
+      appBar: AppBar(title: Text(tr('points_title')), actions: [
+        TextButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRedemptionsScreen())),
+          icon: const Icon(Icons.confirmation_number_outlined),
+          label: Text(tr('rw_my_codes')),
+        ),
+      ]),
       body: _failed
           ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
           : rows == null

@@ -19,6 +19,8 @@ import '../search/pro_profile_screen.dart' show ProProfileScreen;
 import '../plus/reminders.dart' show RemindersScreen;
 import '../commerce/cart_screen.dart' show openFlashOfferById;
 import '../community/live_screen.dart' show LivePostScreen;
+import '../commerce/rewards.dart' show MerchantRewardsScreen, MyRedemptionsScreen;
+import '../commerce/product_asks.dart' show ShopProductAsksScreen, ProductAskScreen;
 
 Stream<List<Map<String, dynamic>>> _notifStream() => supabase
     .from('notifications')
@@ -140,6 +142,15 @@ IconData notificationIcon(String kind) {
       return Icons.sos_rounded;
     case 'campaign':
       return Icons.campaign_rounded;
+    case 'reward_redeemed':
+    case 'reward_used':
+    case 'points_expiring':
+      return Icons.card_giftcard_rounded;
+    case 'product_ask':
+    case 'product_ask_reply':
+      return Icons.help_outline_rounded;
+    case 'document_expiring':
+      return Icons.assignment_late_outlined;
     case 'live_comment':
       return Icons.mode_comment_outlined;
     case 'care_reminder':
@@ -207,6 +218,14 @@ String notificationText(Map<String, dynamic> n) {
   if (kind == 'sos_request') {
     return '🆘 ${tr('n_sos_request')}${data['category'] == null ? '' : ' : ${data['category']}'}';
   }
+  if (kind == 'reward_redeemed') return '🎁 ${tr('n_reward_redeemed')} « ${data['title'] ?? ''} » · ${data['code'] ?? ''}';
+  if (kind == 'reward_used') return '✅ ${tr('n_reward_used')} « ${data['title'] ?? ''} »';
+  if (kind == 'points_expiring') return '⌛ ${data['points'] ?? ''} ${tr('n_points_expiring')} ${data['business'] ?? ''}';
+  if (kind == 'product_ask') return '🔎 ${tr('n_product_ask')} « ${data['body'] ?? ''} »';
+  if (kind == 'product_ask_reply') {
+    return '✅ ${data['business'] ?? ''} ${tr('n_product_ask_reply')} « ${data['body'] ?? ''} »';
+  }
+  if (kind == 'document_expiring') return '📄 ${tr('n_document_expiring')}';
   if (kind == 'campaign') {
     return '📢 ${data['title'] ?? ''} : ${data['body'] ?? ''}';
   }
@@ -253,7 +272,8 @@ String notificationGroup(String kind) {
   }
   if (kind.startsWith('request') || kind.startsWith('offer_')) return 'requests';
   if (kind.startsWith('live_') || kind == 'back_in_stock' || kind == 'campaign') return 'offers';
-  if (kind == 'sos_request') return 'requests';
+  if (kind == 'sos_request' || kind.startsWith('product_ask')) return 'requests';
+  if (kind.startsWith('reward_') || kind == 'points_expiring') return 'orders';
   return 'other';
 }
 
@@ -718,6 +738,22 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
         return;
       }
       if (data['owner_id'] is String) page = ProProfileScreen(proId: data['owner_id'] as String);
+      break;
+    case 'reward_redeemed':
+      page = const MerchantRewardsScreen();
+      break;
+    case 'reward_used':
+    case 'points_expiring':
+      page = const MyRedemptionsScreen();
+      break;
+    case 'product_ask':
+      page = const ShopProductAsksScreen();
+      break;
+    case 'product_ask_reply':
+      page = const ProductAskScreen();
+      break;
+    case 'document_expiring':
+      page = const DossierScreen();
       break;
     case 'back_in_stock':
       if (data['owner_id'] is String) page = ProProfileScreen(proId: data['owner_id'] as String);

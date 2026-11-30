@@ -49,12 +49,28 @@ class ChatRepo {
     return id as String;
   }
 
-  static Future<void> sendCommerce(String conversationId, String body) async {
+  static Future<void> sendCommerce(String conversationId, String body, {String? attachment}) async {
     await supabase.rpc('send_commerce_message', params: {
       'p_conversation': conversationId,
       'p_body': body,
+      'p_attachment': attachment,
     });
   }
+
+  /// Toutes mes discussions : devis (pros) et boutiques, la plus récente d'abord.
+  static Future<List<DbRow>> allConversations() async {
+    final data = await supabase.rpc('my_all_conversations');
+    return List<DbRow>.from(data as List);
+  }
+
+  /// kind : 'quote' (discussion de devis) ou 'shop' (discussion boutique)
+  static Future<Map<String, dynamic>> blockState(String conversationId, String kind) async {
+    final r = await supabase.rpc('conversation_block_state', params: {'p_conversation': conversationId, 'p_kind': kind});
+    return Map<String, dynamic>.from(r as Map);
+  }
+
+  static Future<bool> toggleBlock(String conversationId, String kind) async =>
+      await supabase.rpc('toggle_block_conversation', params: {'p_conversation': conversationId, 'p_kind': kind}) == true;
 
   static Future<List<Map<String, dynamic>>> commerceMessages(
       String conversationId) async {

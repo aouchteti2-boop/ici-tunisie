@@ -239,6 +239,27 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
     }
   }
 
+  bool _isDaily(DbRow p) {
+    final d = DateTime.tryParse('${p['daily_until']}');
+    if (d == null) return false;
+    final now = DateTime.now();
+    return !d.isBefore(DateTime(now.year, now.month, now.day));
+  }
+
+  Future<void> _toggleDaily(DbRow product) async {
+    final on = !_isDaily(product);
+    try {
+      await supabase.rpc('set_product_of_day', params: {'p_product': product['id'], 'p_on': on});
+      if (!mounted) return;
+      final now = DateTime.now();
+      setState(() => product['daily_until'] =
+          on ? '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}' : null);
+      showMsg(context, tr(on ? 'pod_on' : 'pod_off'));
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
+  }
+
   Future<void> _delete(DbRow product) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -314,14 +335,19 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                             title: Text(item['title'] as String,
                                 maxLines: 1, overflow: TextOverflow.ellipsis),
                             subtitle: Text(
-                                '${_money(item['price'] as num)} · ${tr('product_stock')}: ${item['stock']}${active ? '' : ' · ${tr('product_archived')}'}'),
+                                '${_isDaily(item) ? '☀️ ${tr('pod_badge')} · ' : ''}${_money(item['price'] as num)} · ${tr('product_stock')}: ${item['stock']}${active ? '' : ' · ${tr('product_archived')}'}'),
                             trailing: PopupMenuButton<String>(
                               onSelected: (action) {
                                 if (action == 'edit') _edit(item);
                                 if (action == 'delete') _delete(item);
                                 if (action == 'reactivate') _reactivate(item);
+                                if (action == 'daily') _toggleDaily(item);
                               },
                               itemBuilder: (_) => [
+                                if (active)
+                                  PopupMenuItem(
+                                      value: 'daily',
+                                      child: Text(_isDaily(item) ? tr('pod_remove') : tr('pod_set'))),
                                 PopupMenuItem(
                                     value: 'edit',
                                     child: Text(tr('product_edit'))),
@@ -341,7 +367,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                             Padding(
                               padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                               child: Row(children: [
-                                for (final s in const ['available', 'limited', 'out'])
+                                for (final s in const ['available', 'limited', 'unknown', 'out'])
                                   Expanded(
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -1102,6 +1128,7 @@ class _AvailabilityButton extends StatelessWidget {
 /// Couleur de l'état d'un produit (Houmti Tawa).
 Color availabilityColor(String? state) => switch (state) {
       'limited' => const Color(0xFFF59E0B),
+      'unknown' => const Color(0xFF6B7280),
       'out' => const Color(0xFFE5484D),
       _ => const Color(0xFF22B455),
     };

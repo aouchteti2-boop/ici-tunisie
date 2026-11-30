@@ -277,6 +277,7 @@ class _ProRequestDetailScreenState extends State<ProRequestDetailScreen> {
           if (((r['service_type'] as String?) ?? '').isNotEmpty) kv(tr('service_type_opt'), r['service_type'] as String),
           kv(tr('need_description'), r['description'] as String),
           kv(tr('urgency'), tr('urg_${r['urgency']}')),
+          if (r['budget'] is num) kv(tr('budget_req'), '${(r['budget'] as num).toStringAsFixed(3)} ${tr('tnd')}'),
           kv(tr('location'), _place),
           if (r['preferred_date'] != null) kv(tr('preferred_date'), '${fmtDate(r['preferred_date'] as String)}${r['preferred_slot'] == null ? '' : ' · ${tr('slot_${r['preferred_slot']}')}'}'),
           if (_files.isNotEmpty) Wrap(spacing: 8, runSpacing: 8, children: [for (final f in _files) SignedImage(path: f['storage_path'] as String)]),

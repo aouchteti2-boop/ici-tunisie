@@ -11,7 +11,7 @@ import '../../core/widgets.dart';
 import '../commerce/commerce_orders.dart' show CommerceCheckoutScreen;
 import '../commerce/commerce_products.dart' show availabilityColor;
 import '../commerce/cart_screen.dart' show openFlashOffer;
-import '../pro/pro_extras.dart' show publicPhotoUrl;
+import '../pro/pro_extras.dart' show publicPhotoUrl, pickAndUploadProPhoto;
 import '../promos/promos.dart' show PromoRepo, quietLocation;
 import '../geo/location_controller.dart';
 import '../search/pro_profile_screen.dart';
@@ -867,6 +867,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
     final details = TextEditingController();
     final price = TextEditingController();
     final qty = TextEditingController();
+    String? image;
     String? productId = products.isEmpty ? null : products.first['id'] as String;
     var hours = 3;
     String? error;
@@ -935,6 +936,37 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
                       maxLength: 80,
                       decoration: InputDecoration(labelText: tr('flash_title_label'), hintText: tr('flash_title_hint'))),
                 TextField(controller: details, maxLength: 200, decoration: InputDecoration(labelText: tr('flash_details_label'))),
+                if (image != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Stack(children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.network(publicPhotoUrl(image!), height: 120, width: double.infinity, fit: BoxFit.cover),
+                      ),
+                      PositionedDirectional(
+                        top: 4,
+                        end: 4,
+                        child: IconButton.filled(
+                          style: IconButton.styleFrom(backgroundColor: Colors.black54),
+                          onPressed: () => set(() => image = null),
+                          icon: const Icon(Icons.close, color: Colors.white, size: 18),
+                        ),
+                      ),
+                    ]),
+                  )
+                else
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        final path = await pickAndUploadProPhoto(ctx, 'flash');
+                        if (path != null) set(() => image = path);
+                      },
+                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                      label: Text(tr('flash_photo')),
+                    ),
+                  ),
                 Text(tr('flash_duration'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, children: [
@@ -972,6 +1004,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
         if (productId != null) 'p_product': productId,
         if (productId != null) 'p_price': double.tryParse(price.text.trim().replaceAll(',', '.')),
         if (productId != null && int.tryParse(qty.text.trim()) != null) 'p_quantity': int.tryParse(qty.text.trim()),
+        if (image != null) 'p_image': image,
       });
       await _load();
       if (mounted) showMsg(context, tr('flash_published'));
@@ -1239,6 +1272,105 @@ class DailyNeedsRow extends StatelessWidget {
           ),
         ),
       ]),
+    );
+  }
+}
+
+
+// ---------------------------------------------------------------------
+// Toutes les ventes flash autour de moi, avec un filtre par catégorie
+// ---------------------------------------------------------------------
+class AllFlashScreen extends StatefulWidget {
+  const AllFlashScreen({super.key});
+  @override
+  State<AllFlashScreen> createState() => _AllFlashScreenState();
+}
+
+class _AllFlashScreenState extends State<AllFlashScreen> {
+  List<DbRow>? _items;
+  List<DbRow> _cats = const [];
+  String? _cat;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final at = await quietLocation();
+      final data = await supabase.rpc('flash_offers_near',
+          params: {'p_lat': at?.latitude, 'p_lng': at?.longitude, 'p_limit': 50});
+      final items = List<DbRow>.from((data as List?) ?? const []);
+      final ids = items.map((e) => e['category_id']).whereType<String>().toSet();
+      final cats = (await CatalogRepo.categories()).where((c) => ids.contains(c['id'])).toList();
+      if (mounted) setState(() { _items = items; _cats = cats; });
+    } catch (_) {
+      if (mounted) setState(() => _items = const []);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final all = _items;
+    final items = all == null ? null : (_cat == null ? all : all.where((e) => e['category_id'] == _cat).toList());
+    return Scaffold(
+      appBar: AppBar(title: Text('⚡ ${tr('daily_flash')}')),
+      body: items == null
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+                if (_cats.length > 1)
+                  SizedBox(
+                    height: 46,
+                    child: ListView(scrollDirection: Axis.horizontal, children: [
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 6),
+                        child: ChoiceChip(label: Text(tr('live_all')), selected: _cat == null, onSelected: (_) => setState(() => _cat = null)),
+                      ),
+                      for (final c in _cats)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 6),
+                          child: ChoiceChip(
+                              label: Text(nameOf(c)),
+                              selected: _cat == c['id'],
+                              onSelected: (_) => setState(() => _cat = _cat == c['id'] ? null : c['id'] as String)),
+                        ),
+                    ]),
+                  ),
+                if (items.isEmpty) Padding(padding: const EdgeInsets.only(top: 40), child: EmptyState(icon: Icons.bolt_rounded, message: tr('flash_none'))),
+                for (final f in items)
+                  Card(
+                    child: ListTile(
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: SizedBox(
+                          width: 52,
+                          height: 52,
+                          child: f['image_path'] == null
+                              ? ColoredBox(color: AppColors.accent, child: const Center(child: Text('⚡', style: TextStyle(fontSize: 24))))
+                              : Image.network(publicPhotoUrl(f['image_path'] as String), fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => ColoredBox(color: AppColors.accent)),
+                        ),
+                      ),
+                      title: Text('${f['product_title'] ?? f['title'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text([
+                        '${f['business_name'] ?? ''}',
+                        timeLeft(f['ends_at'] as String?),
+                        if (f['left_count'] is num) '${tr('flash_only_left')} ${f['left_count']}',
+                      ].join(' · ')),
+                      trailing: f['flash_price'] is num
+                          ? Text('${(f['flash_price'] as num).toStringAsFixed(3)} ${tr('tnd')}',
+                              style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.green))
+                          : null,
+                      onTap: () => openFlashOffer(context, f),
+                    ),
+                  ),
+              ]),
+            ),
     );
   }
 }

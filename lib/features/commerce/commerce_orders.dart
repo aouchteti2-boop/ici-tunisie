@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 import '../../core/cart.dart';
 import '../../core/config.dart';
 import '../../core/contact.dart' show callPhone;
@@ -9,7 +11,9 @@ import '../../core/online_pay.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../pro/pro_errors.dart';
+import '../pro/pro_extras.dart' show pickAndUploadProPhoto;
 import '../chat/chat_repo.dart';
+import '../chat/chat_screens.dart' show ChatPhoto, BlockMenuButton;
 import 'commerce_products.dart' show InvoiceDocumentScreen, availabilityColor;
 
 String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
@@ -1374,6 +1378,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
   Future<void> _rateOrderTarget(String? productId, String label) async {
     final comment = TextEditingController();
     var rating = 5;
+    String? photo;
     final data = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -1396,6 +1401,14 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                 minLines: 2,
                 maxLines: 4,
                 decoration: InputDecoration(labelText: tr('comment_opt'))),
+            TextButton.icon(
+              onPressed: () async {
+                final p = await pickAndUploadProPhoto(ctx, 'reviews');
+                if (p != null) setDialogState(() => photo = p);
+              },
+              icon: Icon(photo == null ? Icons.add_a_photo_outlined : Icons.check_circle_rounded),
+              label: Text(tr(photo == null ? 'review_add_photo' : 'review_photo_ok')),
+            ),
           ]),
           actions: [
             TextButton(
@@ -1414,12 +1427,17 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
     if (data == null) return;
     setState(() => _busy = true);
     try {
-      await supabase.rpc('submit_commerce_review', params: {
+      final rid = await supabase.rpc('submit_commerce_review', params: {
         'p_order': _order['id'],
         'p_product': productId,
         'p_rating': data['rating'],
         'p_comment': data['comment'],
       });
+      if (photo != null && rid is String) {
+        try {
+          await supabase.rpc('set_review_photo', params: {'p_kind': 'shop', 'p_review': rid, 'p_path': photo});
+        } catch (_) {}
+      }
       if (!mounted) return;
       final reviewed = List<String>.from(
           _order['reviewed_product_ids'] as List? ?? const []);
@@ -1927,6 +1945,34 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
     }
   }
 
+  Future<void> _sendPhoto() async {
+    try {
+      final res = await FilePicker.platform.pickFiles(type: FileType.image, allowMultiple: false, withData: true);
+      if (!mounted || res == null || res.files.isEmpty) return;
+      final f = res.files.first;
+      final bytes = f.bytes;
+      final ext = (f.extension ?? (f.name.contains('.') ? f.name.split('.').last : '')).toLowerCase();
+      if (bytes == null || !['jpg', 'jpeg', 'png', 'webp'].contains(ext)) {
+        showMsg(context, tr('photo_formats'), error: true);
+        return;
+      }
+      if (bytes.length > 5 * 1024 * 1024) {
+        showMsg(context, tr('photo_too_big'), error: true);
+        return;
+      }
+      setState(() => _sending = true);
+      final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
+      final path = '${widget.conversationId}/${DateTime.now().millisecondsSinceEpoch}.$ext';
+      await supabase.storage.from('chat-files').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
+      await ChatRepo.sendCommerce(widget.conversationId, '', attachment: path);
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
   Future<void> _send() async {
     final body = _controller.text.trim();
     if (body.isEmpty) return;
@@ -1953,7 +1999,9 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
     final uid = supabase.auth.currentUser?.id;
     final list = _messages.reversed.toList();
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(title: Text(widget.title), actions: [
+        BlockMenuButton(conversationId: widget.conversationId, kind: 'shop'),
+      ]),
       body: Column(children: [
         // Discussion privée : seulement le client et la boutique
         Container(
@@ -2005,9 +2053,15 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.end,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(message['body'] as String? ?? '',
-                                          style: TextStyle(
-                                              color: mine ? AppColors.onAccent : AppColors.text, fontSize: 15)),
+                                      if (message['attachment_path'] is String)
+                                        Padding(
+                                          padding: const EdgeInsets.only(bottom: 4),
+                                          child: ChatPhoto(path: message['attachment_path'] as String),
+                                        ),
+                                      if (((message['body'] as String?) ?? '').isNotEmpty)
+                                        Text(message['body'] as String,
+                                            style: TextStyle(
+                                                color: mine ? AppColors.onAccent : AppColors.text, fontSize: 15)),
                                       const SizedBox(height: 2),
                                       Text(_time(message['created_at']),
                                           style: TextStyle(
@@ -2025,6 +2079,11 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
             child: Row(children: [
+              IconButton(
+                tooltip: tr('photo'),
+                onPressed: _sending ? null : _sendPhoto,
+                icon: const Icon(Icons.photo_camera_outlined),
+              ),
               Expanded(
                 child: TextField(
                   controller: _controller,
