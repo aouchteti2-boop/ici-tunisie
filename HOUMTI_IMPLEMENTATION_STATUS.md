@@ -80,3 +80,16 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - Une commande flash annulée ne rend pas la pièce au stock flash.
 - Comparaison de prix par mots du titre (pas d'IA) : peut rater des produits écrits autrement.
 - Admin web : pas encore en anglais.
+
+## Finitions (055 + 056, 30/11)
+- **Chat** : photos dans le chat boutique, bouton « Bloquer » (les deux sens, pour les devis et les boutiques), une seule liste « Messages » (devis 🛠️ + boutiques 🛍️).
+- **Récompenses des boutiques** (points par boutique) : le commerçant crée ses récompenses (Réglages boutique → Récompenses fidélité) et saisit le code du client ; le client échange ses points depuis la fiche de la boutique et retrouve ses codes dans Mes points → Mes codes. Code valable 30 jours (sinon points rendus). Points perdus après 12 mois sans activité, avec préavis 30 jours (tâche `houmti-loyalty`).
+- **Stock « À confirmer »** (état `unknown`).
+- **Flash** : photo propre à l'offre ; écran « toutes les ventes flash » avec filtre par catégorie (depuis Daily).
+- **Daily** : produits du jour (le commerçant en choisit 3 max, menu ⋮ d'un produit), « dernier jour aujourd'hui », centres d'intérêt mis en avant.
+- **Express** : budget facultatif dans la demande de devis ; « Qui a ce produit ? » (le client demande, les commerces de sa zone répondent pendant 24 h).
+- **Trust** : date d'expiration des documents du dossier + rappel 30 jours avant (tâche `houmti-document-expiry`) ; photo dans les avis.
+- **Profil** : centres d'intérêt, confidentialité (cacher mon nom dans les commentaires, pas de campagnes).
+- **Carte** : badge « Vérifié » sur les fiches.
+- **Admin** : clients actifs (jour / 7 j / 30 j), vue des points et récompenses, admin en anglais (FR / AR / EN).
+- **Notifications** : push en anglais pour les comptes en anglais (v24) ; nouveaux types `reward_*`, `points_expiring`, `product_ask*`, `document_expiring`.
