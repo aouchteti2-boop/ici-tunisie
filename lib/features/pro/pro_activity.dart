@@ -12,6 +12,7 @@ import 'price.dart';
 import 'pro_errors.dart';
 import 'pro_extras.dart';
 import 'pro_screens.dart';
+import '../../core/art.dart';
 
 // Onglet « Mon activité » : disponible seulement après l'approbation du dossier
 class ActivityTab extends StatefulWidget {
@@ -71,7 +72,7 @@ class _ActivityTabState extends State<ActivityTab> {
         color: AppColors.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: AppColors.border)),
         child: ListTile(
-          leading: Icon(icon, color: AppColors.primary),
+          leading: ArtIcon(icon),
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
@@ -478,7 +479,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              leading: const Icon(Icons.event_busy_outlined),
+              leading: const ArtIcon(Icons.event_busy_outlined),
               title: Text(b['block_date'] as String),
               trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => _removeBlock(b['id'] as String)),
             ),

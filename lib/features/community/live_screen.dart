@@ -6,7 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart' show tapFeedback;
+import '../../core/art.dart';
 import '../../core/theme.dart';
+import '../commerce/product_asks.dart' show ProductAskScreen;
+import '../plus/daily.dart' show DailyScreen;
+import '../plus/my_prefs.dart' show InterestsScreen;
+import '../requests/sos_screen.dart' show SosScreen;
 import '../../core/widgets.dart';
 import '../geo/geo_picker.dart' show LocationChip;
 import '../geo/location_controller.dart';
@@ -213,7 +218,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           ),
         Expanded(
           child: TabBarView(controller: _tabs, children: [
-            LiveFeed(key: ValueKey('zone$_kind$_tick'), scope: 'zone', kind: _kind),
+            LiveFeed(
+                key: ValueKey('zone$_kind$_tick'),
+                scope: 'zone',
+                kind: _kind,
+                top: widget.isPro ? null : const LiveShortcuts()),
             LiveFeed(key: ValueKey('following$_kind$_tick'), scope: 'following', kind: _kind),
             if (widget.isPro) LiveFeed(key: ValueKey('mine$_kind$_tick'), scope: 'mine', kind: _kind),
             if (widget.isPro) const MyPromosTab(),
@@ -224,11 +233,62 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 }
 
+// ============================================================ Raccourcis (client)
+/// En haut de « Ma 7ouma » : Daily, « Qui a ce produit ? », SOS et Mes centres d'intérêt.
+class LiveShortcuts extends StatelessWidget {
+  const LiveShortcuts({super.key});
+
+  void _open(BuildContext context, Widget page) {
+    tapFeedback();
+    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      ArtTile(
+          icon: Icons.wb_sunny_rounded,
+          title: tr('daily_title'),
+          subtitle: tr('daily_sub'),
+          onTap: () => _open(context, const DailyScreen())),
+      ArtTile(
+          icon: Icons.manage_search_rounded,
+          title: tr('pa_title'),
+          subtitle: tr('pa_entry_sub'),
+          onTap: () => _open(context, const ProductAskScreen())),
+      ArtTile(
+          icon: Icons.sos_rounded,
+          title: tr('sos_title'),
+          subtitle: tr('sos_entry_sub'),
+          onTap: () => _open(context, const SosScreen())),
+      ArtTile(
+          icon: Icons.interests_rounded,
+          title: tr('interests_title'),
+          subtitle: tr('interests_tile_sub'),
+          onTap: () => _open(context, const InterestsScreen())),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(tr('live_shortcuts'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+      const SizedBox(height: 8),
+      LayoutBuilder(builder: (_, c) {
+        final two = c.maxWidth >= 340;
+        final w = two ? (c.maxWidth - 10) / 2 : c.maxWidth;
+        return Wrap(spacing: 10, runSpacing: 10, children: [
+          for (final t in items) SizedBox(width: w, height: 92, child: t),
+        ]);
+      }),
+    ]);
+  }
+}
+
 // ============================================================ Fil (une portée)
 class LiveFeed extends StatefulWidget {
   final String scope;
   final String? kind;
-  const LiveFeed({super.key, required this.scope, this.kind});
+
+  /// Bloc affiché tout en haut du fil (client : raccourcis du jour, SOS, centres d'intérêt…).
+  final Widget? top;
+  const LiveFeed({super.key, required this.scope, this.kind, this.top});
   @override
   State<LiveFeed> createState() => _LiveFeedState();
 }
@@ -300,6 +360,7 @@ class _LiveFeedState extends State<LiveFeed> with AutomaticKeepAliveClientMixin 
         ? Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (widget.top != null) ...[widget.top!, const SizedBox(height: 12)],
               const LocationChip(),
               Text(tr('live_zone_hint'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
             ]),

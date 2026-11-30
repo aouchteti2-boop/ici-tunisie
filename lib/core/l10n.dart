@@ -871,6 +871,7 @@ const Map<String, List<String>> _s = {
   'n_back_in_stock': ['est de retour chez', 'رجع متوفر عند'],
   // ===== Phase 4 : Daily + points =====
   'daily_title': ['Houmti Daily', 'حومتي اليوم'],
+  'live_shortcuts': ['Raccourcis de ma 7ouma', 'اختصارات حومتي'],
   'daily_sub': ['Les bons plans et nouvelles de votre 7ouma aujourd\'hui', 'الفرص والأخبار متاع حومتك اليوم'],
   'daily_hello': ['Aujourd\'hui dans votre 7ouma', 'اليوم في حومتك'],
   'daily_my_today': ['Mes rendez-vous aujourd\'hui', 'مواعيدي اليوم'],

@@ -15,6 +15,7 @@ import '../../core/cart.dart';
 import 'cart_screen.dart' show AddToCartControl;
 import '../plus/saves.dart' show SaveButton;
 import 'deals.dart' show StockAlertButton, openCompareSheet;
+import '../../core/art.dart';
 
 class CommerceProductsScreen extends StatefulWidget {
   const CommerceProductsScreen({super.key});
@@ -856,8 +857,7 @@ class _CommerceInvoiceScreenState extends State<CommerceInvoiceScreen> {
                   for (final invoice in _invoices)
                     Card(
                       child: ListTile(
-                        leading: Icon(Icons.receipt_long_outlined,
-                            color: AppColors.primary),
+                        leading: const ArtIcon(Icons.receipt_long_outlined),
                         title: Text(
                             '${invoice['number']} · ${invoice['customer_name']}'),
                         subtitle: Text(
@@ -1130,5 +1130,5 @@ Color availabilityColor(String? state) => switch (state) {
       'limited' => const Color(0xFFF59E0B),
       'unknown' => const Color(0xFF6B7280),
       'out' => const Color(0xFFE5484D),
-      _ => const Color(0xFF22B455),
+      _ => AppColors.green,
     };

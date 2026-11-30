@@ -5,6 +5,7 @@ import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../search/search_screens.dart' show SearchScreen;
+import '../../core/art.dart';
 
 /// Les types de rappels (voiture et maison) : icône + mot à chercher pour trouver le bon pro.
 const reminderKinds = <String, (IconData, String)>{
@@ -278,7 +279,7 @@ class _ReminderFormState extends State<_ReminderForm> {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_rounded),
+              leading: const ArtIcon(Icons.event_rounded),
               title: Text(tr('rem_date')),
               subtitle: Text('${_due.day.toString().padLeft(2, '0')}/${_due.month.toString().padLeft(2, '0')}/${_due.year}'),
               trailing: const Icon(Icons.edit_calendar_rounded),

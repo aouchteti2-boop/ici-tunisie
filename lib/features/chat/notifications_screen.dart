@@ -281,7 +281,7 @@ Color _groupColor(String g) => switch (g) {
       'messages' => const Color(0xFF3B82F6),
       'orders' => AppColors.green,
       'bookings' => const Color(0xFFF59E0B),
-      'offers' => const Color(0xFF8BC400),
+      'offers' => AppColors.accent,
       'requests' => const Color(0xFF8B5CF6),
       _ => AppColors.textSecondary,
     };

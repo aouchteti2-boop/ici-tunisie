@@ -15,6 +15,7 @@ import '../pro/pro_extras.dart' show pickAndUploadProPhoto;
 import '../chat/chat_repo.dart';
 import '../chat/chat_screens.dart' show ChatPhoto, BlockMenuButton;
 import 'commerce_products.dart' show InvoiceDocumentScreen, availabilityColor;
+import '../../core/art.dart';
 
 String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
 
@@ -486,7 +487,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                 Card(
                   child: ExpansionTile(
                     initiallyExpanded: _quantities.isEmpty,
-                    leading: const Icon(Icons.add_shopping_cart_rounded),
+                    leading: const ArtIcon(Icons.add_shopping_cart_rounded),
                     title: Text(tr('cart_add_more'), style: const TextStyle(fontWeight: FontWeight.w800)),
                     childrenPadding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
                     children: [
@@ -2297,8 +2298,7 @@ class _CommerceInsightsScreenState extends State<CommerceInsightsScreen> {
                           data['low_stock'] as List))
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.warning_amber_rounded,
-                              color: AppColors.error),
+                          leading: const ArtIcon(Icons.warning_amber_rounded),
                           title: Text(
                               '${item['title']}${item['variant_name'] == null ? '' : ' · ${item['variant_name']}'}'),
                           subtitle:
@@ -2677,8 +2677,7 @@ class _CommerceDeliverySettingsScreenState
           for (final coupon in _coupons)
             Card(
               child: ListTile(
-                leading: Icon(Icons.local_offer_outlined,
-                    color: AppColors.primary),
+                leading: const ArtIcon(Icons.local_offer_outlined),
                 title: Text(coupon['code'] as String),
                 subtitle: Text(
                     '${coupon['discount_type'] == 'percent' ? '${coupon['discount_value']}%' : _orderMoney(coupon['discount_value'] as num)} · ${coupon['uses']}/${coupon['max_uses'] ?? '∞'} ${tr('coupon_uses')}'),

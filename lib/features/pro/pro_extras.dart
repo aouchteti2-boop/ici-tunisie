@@ -10,6 +10,7 @@ import '../geo/geo_picker.dart';
 import '../map/position_picker.dart';
 import 'pro_errors.dart';
 import 'pro_screens.dart';
+import '../../core/art.dart';
 
 const _bucket = 'pro-portfolio';
 
@@ -257,7 +258,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
               : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
                   for (final a in areas)
                     ListTile(
-                      leading: const Icon(Icons.place_outlined),
+                      leading: const ArtIcon(Icons.place_outlined),
                       title: Text(_label(a)),
                       trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => _remove(a['id'] as String)),
                     ),
@@ -364,7 +365,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           const SizedBox(height: 16),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.location_on_outlined, color: AppColors.primary),
+            leading: const ArtIcon(Icons.location_on_outlined),
             title: Text(tr('set_position')),
             subtitle: Text(pro['latitude'] == null ? tr('position_none') : tr('position_set')),
             trailing: const Icon(Icons.chevron_right),

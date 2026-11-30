@@ -13,6 +13,7 @@ import '../bookings/schedule_screen.dart';
 import '../chat/chat_screens.dart';
 import '../pro/price.dart';
 import 'requests_common.dart';
+import '../../core/art.dart';
 
 // C33 — Mes demandes
 class RequestsTab extends StatefulWidget {
@@ -310,7 +311,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              leading: const Icon(Icons.person_outline),
+              leading: const ArtIcon(Icons.person_outline),
               title: Text(_name(a['professional_id'] as String)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (const ['pending', 'offered', 'accepted'].contains(a['status']))

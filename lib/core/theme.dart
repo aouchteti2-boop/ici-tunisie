@@ -24,8 +24,8 @@ class AppTheme {
   }
 }
 
-/// Identité Houmti : noir et vert citron (couleurs du logo H).
-/// Les couleurs « de surface » changent avec l'apparence (noir / blanc) ; le vert citron reste le même.
+/// Identité Houmti : noir et rouge clair.
+/// Les couleurs « de surface » changent avec l'apparence (noir / blanc) ; le rouge clair reste le même.
 class AppColors {
   static bool get _d => AppTheme.dark;
   /// Encre principale (texte fort, icônes actives) : noir sur blanc, blanc sur noir
@@ -34,16 +34,16 @@ class AppColors {
   static Color get onPrimary => _d ? const Color(0xFF111111) : Colors.white;
   /// Titres très contrastés
   static Color get dark => _d ? Colors.white : Colors.black;
-  /// Fonds d'icônes (vert citron très clair / vert très sombre)
-  static Color get soft => _d ? const Color(0xFF223004) : const Color(0xFFF1FCD2);
+  /// Fonds d'icônes (rouge très clair / rouge très sombre)
+  static Color get soft => _d ? const Color(0xFF3A1517) : const Color(0xFFFFE8E8);
   /// Noir Houmti fixe (blocs sombres avec texte blanc, dans les deux apparences)
   static const ink = Color(0xFF141414);
-  static const accent = Color(0xFFB4F505); // vert citron Houmti (boutons, mise en valeur)
-  /// Texte / icône posé SUR le vert citron (toujours noir)
-  static const onAccent = Color(0xFF141414);
-  /// Vert lisible sur le fond (liens, icônes)
-  static Color get accentDark => _d ? const Color(0xFFB4F505) : const Color(0xFF5E8F00);
-  static const green = Color(0xFF22B455); // succès / disponible
+  static const accent = Color(0xFFFF5A5F); // rouge clair Houmti (boutons, mise en valeur)
+  /// Texte / icône posé SUR le rouge clair (toujours blanc)
+  static const onAccent = Colors.white;
+  /// Rouge lisible sur le fond (liens, icônes)
+  static Color get accentDark => _d ? const Color(0xFFFF7A7E) : const Color(0xFFD9363C);
+  static const green = Color(0xFFFF5A5F); // succès / disponible (rouge clair Houmti, ancien vert)
   static const gold = Color(0xFFF5A623); // étoiles
   static const goldDark = Color(0xFFB45309);
   static Color get bg => _d ? const Color(0xFF0B0B0B) : const Color(0xFFF7F8F5);
@@ -53,7 +53,7 @@ class AppColors {
   static Color get text => _d ? const Color(0xFFF2F2F2) : const Color(0xFF1A1A1A);
   static Color get textSecondary => _d ? const Color(0xFFA3A3A3) : const Color(0xFF6B6B6B);
   static Color get border => _d ? const Color(0xFF2C2C2C) : const Color(0xFFECECEC);
-  static const error = Color(0xFFE5484D);
+  static const error = Color(0xFFB4232A); // rouge foncé, distinct du rouge clair
   static const warning = Color(0xFFF59E0B);
 }
 

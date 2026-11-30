@@ -19,6 +19,7 @@ import '../search/search_repo.dart';
 import '../search/search_screens.dart' show ResultsScreen, SearchScreen;
 import '../catalog/catalog_repo.dart';
 import '../../core/search_words.dart';
+import '../../core/art.dart';
 
 // =====================================================================
 // Houmti Now · Houmti Flash · Mes pros de confiance · Houmti Find
@@ -550,7 +551,7 @@ class _TrustedProsSectionState extends State<TrustedProsSection> {
         HomeSectionHeader(
           title: tr('trusted_title'),
           subtitle: tr('trusted_sub'),
-          leading: Icon(Icons.verified_rounded, color: AppColors.accentDark, size: 22),
+          leading: const ArtIcon(Icons.verified_rounded),
           onSeeAll: _items.length > 3
               ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrustedProsScreen(items: _items)))
               : null,

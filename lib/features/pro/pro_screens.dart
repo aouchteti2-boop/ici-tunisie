@@ -36,6 +36,7 @@ import 'pro_extras.dart'
         removeProPhotoQuietly;
 import 'pro_errors.dart' show proErrMsg;
 import '../plus/houmti_plus.dart' show ProNowFlashCard;
+import '../../core/art.dart';
 
 Color proStatusColor(String s) {
   switch (s) {
@@ -1368,7 +1369,7 @@ class _DossierScreenState extends State<DossierScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              leading: const Icon(Icons.place_outlined),
+              leading: const ArtIcon(Icons.place_outlined),
               title: Text(a['delegations'] == null
                   ? '${nameOf(Map<String, dynamic>.from(a['governorates'] as Map))} (${tr('whole_governorate')})'
                   : '${nameOf(Map<String, dynamic>.from(a['delegations'] as Map))}, ${nameOf(Map<String, dynamic>.from(a['governorates'] as Map))}'),
@@ -1481,13 +1482,7 @@ class _ProSettingsSectionState extends State<ProSettingsSection> {
       );
 
   Widget _item(IconData icon, String label, Widget page, {Widget? status}) => ListTile(
-        leading: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-              color: AppColors.soft, borderRadius: BorderRadius.circular(10)),
-          child: Icon(icon, color: AppColors.primary, size: 20),
-        ),
+        leading: ArtIcon(icon, size: 40),
         title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           if (status != null) status,

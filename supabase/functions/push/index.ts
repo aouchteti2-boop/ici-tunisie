@@ -314,7 +314,7 @@ Deno.serve(async (req) => {
             data: { id: String(n.id), kind: String(n.kind), data: JSON.stringify(n.data ?? {}) },
             android: {
               priority: "HIGH",
-              notification: { channel_id: "houmti_alerts", sound: "default", default_vibrate_timings: true, color: "#7CB800", notification_priority: "PRIORITY_HIGH", visibility: "PUBLIC", tag: "houmti", notification_count: others + 1 },
+              notification: { channel_id: "houmti_alerts", sound: "default", default_vibrate_timings: true, color: "#FF5A5F", notification_priority: "PRIORITY_HIGH", visibility: "PUBLIC", tag: "houmti", notification_count: others + 1 },
             },
             apns: { headers: { "apns-collapse-id": "houmti" }, payload: { aps: { sound: "default", "thread-id": "houmti", badge: others + 1 } } },
             webpush: { fcm_options: { link: SITE_URL }, notification: { icon: `${SITE_URL}/icons/Icon-192.png`, tag: "houmti", renotify: true } },

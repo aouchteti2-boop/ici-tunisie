@@ -35,15 +35,14 @@ import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../pro/pro_screens.dart';
 import '../promos/promos.dart';
 import '../community/live_screen.dart';
-import '../plus/daily.dart' show DailyEntryCard, MyPointsScreen;
-import '../requests/sos_screen.dart' show SosEntryCard;
-import '../plus/my_prefs.dart' show InterestsScreen, PrivacyScreen;
-import '../commerce/product_asks.dart' show ProductAskEntry;
+import '../plus/daily.dart' show MyPointsScreen;
+import '../plus/my_prefs.dart' show PrivacyScreen;
 import '../plus/houmti_plus.dart';
 import '../plus/reminders.dart';
 import '../commerce/cart_screen.dart' show CartButton;
 import '../../core/cart.dart';
 import '../bookings/next_appointment.dart';
+import '../../core/art.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
 /// Le rôle vient du serveur (table profiles).
@@ -358,15 +357,9 @@ class _ClientLanding extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: lime ? AppColors.ink : AppColors.accent,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Text(emoji, style: const TextStyle(fontSize: 28)),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.asset('assets/categories/$emoji.png', width: 64, height: 64, fit: BoxFit.cover),
                   ),
                   const SizedBox(height: 14),
                   FittedBox(
@@ -425,12 +418,7 @@ class _ClientLanding extends StatelessWidget {
                 border: Border.all(color: AppColors.border),
               ),
               child: Row(children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(14)),
-                  child: Icon(Icons.location_on_rounded, color: AppColors.primary),
-                ),
+                const ArtIcon(Icons.location_on_rounded),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -453,14 +441,14 @@ class _ClientLanding extends StatelessWidget {
             child: IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 _choice(
-                    emoji: '🏪',
+                    emoji: 'autres-commerces',
                     title: tr('commerces_word'),
                     sub: tr('landing_shops_sub'),
                     lime: true,
                     onTap: () => onOpenHub('commerce')),
                 const SizedBox(width: 12),
                 _choice(
-                    emoji: '🛠️',
+                    emoji: 'reparation-bricolage',
                     title: tr('services_word'),
                     sub: tr('landing_services_sub'),
                     lime: false,
@@ -476,12 +464,6 @@ class _ClientLanding extends StatelessWidget {
               HomeSectionHeader(title: tr('today_offers_title'), subtitle: tr('today_offers_sub')),
               const SizedBox(height: 10),
               HomeOfferBanner(onOpenPromos: onOpenPromos),
-              const SizedBox(height: 14),
-              const DailyEntryCard(),
-              const SizedBox(height: 12),
-              const ProductAskEntry(),
-              const SizedBox(height: 12),
-              const SosEntryCard(),
             ]),
           ),
           // 6) Explication de l'application
@@ -978,7 +960,7 @@ class _ClientTrackerState extends State<_ClientTracker> {
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Icon(icon, size: 22, color: on ? AppColors.onAccent : AppColors.primary),
+                  ArtIcon(icon, size: 34),
                   const Spacer(),
                   Icon(Icons.arrow_forward_ios_rounded, size: 12, color: on ? AppColors.onAccent : AppColors.textSecondary),
                 ]),
@@ -1474,26 +1456,16 @@ class _ProfileTabState extends State<_ProfileTab> {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading:
-              Icon(Icons.location_on_outlined, color: AppColors.primary),
+          leading: const ArtIcon(Icons.location_on_outlined),
           title: Text(tr('my_addresses')),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const AddressesScreen())),
         ),
         const _NotifTile(),
-        if (widget.profile['role'] != 'professional')
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.interests_rounded, color: AppColors.primary),
-            title: Text(tr('interests_title')),
-            subtitle: Text(tr('interests_tile_sub')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InterestsScreen())),
-          ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.privacy_tip_outlined, color: AppColors.primary),
+          leading: const ArtIcon(Icons.privacy_tip_outlined),
           title: Text(tr('privacy_title')),
           subtitle: Text(tr('privacy_tile_sub')),
           trailing: const Icon(Icons.chevron_right),
@@ -1502,7 +1474,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         if (widget.profile['role'] != 'professional')
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.card_giftcard_rounded, color: AppColors.primary),
+            leading: const ArtIcon(Icons.card_giftcard_rounded),
             title: Text(tr('points_title')),
             subtitle: Text(tr('points_rule')),
             trailing: const Icon(Icons.chevron_right),
@@ -1511,8 +1483,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         if (widget.profile['role'] != 'professional')
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.account_balance_wallet_outlined,
-                color: AppColors.primary),
+            leading: const ArtIcon(Icons.account_balance_wallet_outlined),
             title: Text(tr('my_wallet')),
             subtitle: Text(tr('my_wallet_sub')),
             trailing: const Icon(Icons.chevron_right),
@@ -1521,7 +1492,7 @@ class _ProfileTabState extends State<_ProfileTab> {
           ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.notifications_active_outlined, color: AppColors.primary),
+          leading: const ArtIcon(Icons.notifications_active_outlined),
           title: Text(tr('notif_prefs_title')),
           subtitle: Text(tr('notif_prefs_sub')),
           trailing: const Icon(Icons.chevron_right),
@@ -1532,7 +1503,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.notifications_active_outlined, color: AppColors.primary),
+          leading: const ArtIcon(Icons.notifications_active_outlined),
           title: Text(tr('rem_title')),
           subtitle: Text(tr('rem_tile_sub')),
           trailing: const Icon(Icons.chevron_right),
@@ -1762,7 +1733,7 @@ class _NotifTileState extends State<_NotifTile> {
     if (!_checked || _ok || (!kIsWeb && _status == null) || !PushService.i.enabled) return const SizedBox.shrink();
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(Icons.notifications_active_outlined, color: AppColors.accentDark),
+      leading: const ArtIcon(Icons.notifications_active_outlined),
       title: Text(tr('notif_enable'), style: const TextStyle(fontWeight: FontWeight.w800)),
       subtitle: Text(_status == null ? tr('notif_ios_install') : tr('notif_enable_sub')),
       trailing: _busy

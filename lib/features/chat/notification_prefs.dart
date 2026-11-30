@@ -3,6 +3,7 @@ import '../../core/config.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../../core/art.dart';
 
 /// « Mes notifications » : ce que je veux recevoir, et des heures calmes sans son sur le téléphone.
 class NotificationPrefsScreen extends StatefulWidget {
@@ -131,7 +132,7 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
                 _switch('loyalty_reminders', Icons.stars_outlined, tr('pref_loyalty'), tr('pref_loyalty_sub')),
               const Divider(height: 24),
               ListTile(
-                leading: Icon(Icons.bedtime_outlined, color: AppColors.primary),
+                leading: const ArtIcon(Icons.bedtime_outlined),
                 title: Text(tr('quiet_title'), style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(qs == null || qe == null ? tr('quiet_off') : '${hh(qs)} → ${hh(qe)}'),
                 trailing: qs == null

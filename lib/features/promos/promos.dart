@@ -12,6 +12,7 @@ import '../map/user_location.dart';
 import '../pro/pro_errors.dart';
 import '../pro/pro_extras.dart' show publicPhotoUrl, pickAndUploadProPhoto, removeProPhotoQuietly;
 import '../search/pro_profile_screen.dart';
+import '../../core/art.dart';
 
 /// Promotions (publicités) des commerces et des pros, visibles par les clients après validation de l'admin.
 class PromoRepo {
@@ -573,7 +574,7 @@ class _PromoEditScreenState extends State<PromoEditScreen> {
               const SizedBox(height: 8),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.event_rounded, color: AppColors.primary),
+                leading: const ArtIcon(Icons.event_rounded),
                 title: Text(tr('promo_ends')),
                 subtitle: Text('${_ends.day.toString().padLeft(2, '0')}/${_ends.month.toString().padLeft(2, '0')}/${_ends.year}'),
                 trailing: const Icon(Icons.chevron_right_rounded),

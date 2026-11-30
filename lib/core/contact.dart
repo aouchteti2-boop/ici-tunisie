@@ -5,6 +5,7 @@ import 'l10n.dart';
 import 'motion.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'art.dart';
 
 /// Appeler un commerce (ouvre le téléphone).
 Future<void> callPhone(BuildContext context, String? phone) async {
@@ -46,7 +47,7 @@ Future<void> shareText(BuildContext context, String text) async {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
-            leading: const Icon(Icons.chat_rounded, color: Color(0xFF25D366)),
+            leading: const ArtIcon(Icons.chat_rounded),
             title: Text(tr('share_whatsapp')),
             onTap: () async {
               Navigator.pop(ctx);
@@ -55,7 +56,7 @@ Future<void> shareText(BuildContext context, String text) async {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.copy_rounded),
+            leading: const ArtIcon(Icons.copy_rounded),
             title: Text(tr('share_copy')),
             onTap: () async {
               await Clipboard.setData(ClipboardData(text: full));

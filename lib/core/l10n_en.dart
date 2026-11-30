@@ -647,6 +647,7 @@ const Map<String, String> enStrings = {
   'stock_alert_off': 'Alert removed',
   'n_back_in_stock': 'is back at',
   'daily_title': 'Houmti Daily',
+  'live_shortcuts': 'My 7ouma shortcuts',
   'daily_sub': 'Today\'s deals and news in your 7ouma',
   'daily_hello': 'Today in your 7ouma',
   'daily_my_today': 'My appointments today',

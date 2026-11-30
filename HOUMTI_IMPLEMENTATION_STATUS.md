@@ -98,3 +98,19 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - **Houmti Live dans la barre du bas** : client = Accueil · Promos · Live · Mes demandes · Favoris · Profil ; pastille avec le nombre de nouvelles publications de la 7ouma depuis la dernière visite (mise à jour toutes les 2 min).
 - **Pro / commerçant** : l'onglet Promos est remplacé par **Live**, qui contient Ma 7ouma · Suivis · Mes publications · **Mes promos** (mêmes fonctions qu'avant).
 - **Commande en 3 gestes** (migration 057) : Accepter → Prête → Terminée, retrait ou livraison ; plus d'étapes « préparation », « récupérée », « en route ».
+
+## 1er décembre 2026
+- **Nettoyage (058)** : 34 anciennes tables jamais utilisées par l'app et 37 fonctions mortes supprimées,
+  après copie dans le schéma privé `backup_20261201` (on peut tout remettre). Tâche planifiée des réservations retirée.
+  Gardées : commerce_branches, commerce_drivers, commerce_pickup_slots, offline_sync_queue.
+- **Photos orphelines** : 87 fichiers (133 Mo) qu'aucune fiche ne référence plus, déplacés vers le bucket privé
+  `orphans-backup-20261201` (liste dans `backup_20261201.storage_orphans`). Les fichiers de moins de 2 jours sont ignorés.
+  Après vérification (30 jours conseillés), on peut vider ce bucket dans Supabase → Storage.
+  La fonction temporaire `storage-cleanup` (protégée par PUSH_SECRET) peut être supprimée.
+- **Thème rouge clair** : tout le vert / vert citron devient rouge clair (#FF5A5F), texte blanc sur les boutons ;
+  erreurs en rouge foncé (#B4232A) pour rester différentes. Logo, icônes, illustrations des catégories, splash web
+  et couleur des notifications Android recolorés.
+- **Boutons illustrés** : `lib/core/art.dart` (ArtIcon / ArtTile) : chaque bouton de liste (profil, réglages pro,
+  activité pro, suivi, partage…) a une image (illustration Houmti ou image couleur sur tuile pastel).
+- **Live (client)** : « Houmti Daily », « Qui a ce produit ? », « SOS » et « Mes centres d'intérêt » sont en haut
+  de l'onglet Live (Ma 7ouma) ; retirés de l'accueil (sous les promos) et du profil.
