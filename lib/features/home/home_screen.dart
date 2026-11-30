@@ -35,6 +35,8 @@ import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../pro/pro_screens.dart';
 import '../promos/promos.dart';
 import '../community/live_screen.dart';
+import '../plus/daily.dart' show DailyEntryCard, MyPointsScreen;
+import '../requests/sos_screen.dart' show SosEntryCard;
 import '../plus/houmti_plus.dart';
 import '../plus/reminders.dart';
 import '../commerce/cart_screen.dart' show CartButton;
@@ -455,7 +457,11 @@ class _ClientLanding extends StatelessWidget {
               const SizedBox(height: 10),
               HomeOfferBanner(onOpenPromos: onOpenPromos),
               const SizedBox(height: 14),
+              const DailyEntryCard(),
+              const SizedBox(height: 12),
               const LiveEntryCard(),
+              const SizedBox(height: 12),
+              const SosEntryCard(),
             ]),
           ),
           // 6) Explication de l'application
@@ -1402,7 +1408,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         'first_name': _first.text.trim(),
         'last_name': _last.text.trim(),
         'phone': normalizeTnPhone(_phone.text),
-        'language': L10n.i.locale.languageCode,
+        'language': L10n.i.locale.languageCode == 'ar' ? 'ar' : 'fr',
       }).eq('id', supabase.auth.currentUser!.id);
       widget.onSaved();
       if (mounted) showMsg(context, tr('saved'));
@@ -1468,6 +1474,15 @@ class _ProfileTabState extends State<_ProfileTab> {
         if (widget.profile['role'] != 'professional')
           ListTile(
             contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.card_giftcard_rounded, color: AppColors.primary),
+            title: Text(tr('points_title')),
+            subtitle: Text(tr('points_rule')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPointsScreen())),
+          ),
+        if (widget.profile['role'] != 'professional')
+          ListTile(
+            contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.account_balance_wallet_outlined,
                 color: AppColors.primary),
             title: Text(tr('my_wallet')),
@@ -1504,7 +1519,8 @@ class _ProfileTabState extends State<_ProfileTab> {
         SegmentedButton<String>(
           segments: const [
             ButtonSegment(value: 'fr', label: Text('Français')),
-            ButtonSegment(value: 'ar', label: Text('العربية'))
+            ButtonSegment(value: 'ar', label: Text('العربية')),
+            ButtonSegment(value: 'en', label: Text('English'))
           ],
           selected: {L10n.i.locale.languageCode},
           onSelectionChanged: (s) => L10n.i.set(s.first),

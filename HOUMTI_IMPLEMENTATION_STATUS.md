@@ -18,12 +18,12 @@ Audit complet : document « Houmti — Audit avant la grande mise à niveau » (
 | 0 — Audit | Architecture, existant, problèmes, plan | ✅ Fait |
 | 1 — Fondations | Expiration automatique des demandes, favoris produits / offres, écran « Mes notifications » + heures calmes | ✅ Fait (à tester) |
 | 2 — Live + Radar | Fil du quartier (commerces / pros), likes, commentaires, suivre, signaler, modération admin ; carte enrichie | ✅ Fait |
-| 3 — Flash, Trust, Deals | Quantité limitée, partage, badges calculés, stock « à confirmer », comparaison de prix, retour en stock | ⏳ À faire |
-| 4 — Daily + Points | Page du jour (contenu réel), portefeuille de points | ⏳ À faire |
-| 5 — SOS | Parcours urgent dédié + avertissement 190 / 197 / 198 | ⏳ À faire |
+| 3 — Flash, Trust, Deals | Quantité limitée, partage, badges calculés, stock « à confirmer », comparaison de prix, retour en stock | ✅ Fait (054) |
+| 4 — Daily + Points | Page du jour (contenu réel), portefeuille de points | ✅ Fait (054) |
+| 5 — SOS | Parcours urgent dédié + avertissement 190 / 197 / 198 | ✅ Fait (054) |
 | 6 — Recherche intelligente | Reportée (décision : rester sans IA payante) | ⏸️ Reportée |
-| 7 — Admin + anglais | Statistiques, modération Live, campagnes, traduction EN | ⏳ À faire |
-| 8 — Tests complets | Nouveau plan de test 4 rôles, tests SQL, revue sécurité | ⏳ À faire |
+| 7 — Admin + anglais | Statistiques, modération Live, campagnes, traduction EN | ✅ Fait (054 + app en anglais ; admin web reste FR / AR) |
+| 8 — Tests complets | Nouveau plan de test 4 rôles, tests SQL, revue sécurité | ✅ Tests SQL + tests Flutter + revue sécurité ; tests sur téléphone à faire par Yassine |
 
 ## Phase 1 — détail
 
@@ -60,3 +60,23 @@ Audit complet : document « Houmti — Audit avant la grande mise à niveau » (
 
 ## Phase 2 — Radar (fait)
 - Carte (`map_screen.dart`) : filtre « 🔥 Offres » (boutiques avec promo ou vente flash en cours), badge 🔥/⚡ sur les pins, vente flash affichée dans la fiche du bas (touchée → produit en flash), mention « Disponibilité non confirmée, appelez avant de passer ». Données : `search_professionals.promo_count` + `flash_offers_near`. Pas de nouvelle migration.
+
+## Phases 3, 4, 5, 7, 8 (fait le 30/11)
+Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/tests/054_phases_3_4_5_7_test.sql`).
+
+- **Flash** : `flash_offers.quantity / sold`, `create_flash_offer(…, p_quantity)`, la commande compte les pièces vendues et refuse au-delà, « Plus que N pièces » sur la fiche flash, Daily et carte. Partage WhatsApp / copier (`shareText`).
+- **Confiance** : `pro_trust()` calcule les badges (vérifié, très bien noté, fiable, répond vite, actif, nouveau, +1 an). Affichés sur la fiche (`TrustBadges`), avec l'explication de chaque badge.
+- **Deals** : `compare_prices()` (même produit dans le gouvernorat, moins cher d'abord) → bouton « Comparer » sur chaque produit + encadré dans la vente flash.
+- **Retour en stock** : `stock_alerts`, `toggle_stock_alert`, déclencheur `back_in_stock` → notification. Bouton « Prévenez-moi » quand le produit est épuisé.
+- **Daily** : `my_daily()` (mes RDV du jour, flash, promos, Live 24 h, nouveaux commerces, points) → écran « Houmti Daily » + carte sur l'accueil.
+- **Points** (par boutique) : `my_points()` → écran « Mes points » (profil + Daily).
+- **SOS** : `sos_candidates`, `create_sos_request` (5 pros max de la catégorie dans le gouvernorat, « en ligne » d'abord, urgence = urgent, notification `sos_request`). Écran SOS avec 190 / 197 / 198 en haut. Bouton rouge sur l'accueil.
+- **Admin** : `admin_stats` (onglet Statistiques, graphiques par jour), `admin_campaigns` + `admin_send_campaign` (onglet Campagnes, admin principal seulement, 1 campagne / 10 min).
+- **Anglais** : `lib/core/l10n_en.dart` (1354 textes), choix « English » à l'accueil et dans le profil. Le serveur garde fr / ar (les notifications push d'un utilisateur anglais arrivent en français).
+- Notifications : `back_in_stock`, `sos_request`, `campaign` (app + push v23).
+- Tests : `test/l10n_test.dart` ; revue sécurité Supabase : aucune nouvelle alerte.
+
+### Limites connues
+- Une commande flash annulée ne rend pas la pièce au stock flash.
+- Comparaison de prix par mots du titre (pas d'IA) : peut rater des produits écrits autrement.
+- Admin web : pas encore en anglais.

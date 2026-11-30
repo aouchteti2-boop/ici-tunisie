@@ -36,5 +36,6 @@ from (values
   ('050_chat_fix_booking_reminders', exists (select 1 from pg_proc where proname='delete_notifications')),
   ('051_zone_from_addresses', exists (select 1 from pg_trigger where tgname='address_zone')),
   ('052_phase1_saves_expiry', to_regclass('public.client_saves') is not null),
-  ('053_houmti_live', to_regclass('public.post_comments') is not null)
+  ('053_houmti_live', to_regclass('public.post_comments') is not null),
+  ('054_phases_3_4_5_7', to_regclass('public.stock_alerts') is not null and to_regclass('public.admin_campaigns') is not null)
 ) as m(migration, ok);

@@ -230,6 +230,8 @@ const ICONS = {
   commerce: '<path d="M3 10h18l-1.5-6h-15z"/><path d="M5 10v10h14V10M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>',
   users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  chart: '<path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6"/><rect x="12" y="7" width="3" height="10"/><rect x="17" y="13" width="3" height="4"/>',
+  megaphone: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 8a5 5 0 0 1 0 8M18 5a9 9 0 0 1 0 14"/>',
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
@@ -332,6 +334,10 @@ const T = {
     rr_abusive: 'Propos abusifs', rr_spam: 'Spam', rr_fraud: 'Fraude', rr_inappropriate: 'Contenu inapproprié', rr_other: 'Autre',
     rp_open: 'Nouveau', rp_reviewed: 'Traité', rp_closed: 'Classé', mark_reviewed: 'Marquer traité', mark_closed: 'Classer', reopen: 'Rouvrir',
     t_review: 'Avis', t_conversation: 'Conversation', t_professional: 'Professionnel', t_post: 'Publication Live', t_comment: 'Commentaire Live',
+    total: 'Total', nav_stats: 'Statistiques', d_stats: 'Évolution de l\'activité jour par jour.', nav_campaigns: 'Campagnes', d_campaigns: 'Envoyer une notification à tous les clients, tous les pros ou un gouvernorat.',
+    st_clients: 'Nouveaux clients', st_pros: 'Nouveaux pros', st_orders: 'Commandes', st_bookings: 'Rendez-vous', st_requests: 'Demandes', st_posts: 'Publications Live', st_revenue: 'Ventes terminées (DT)', st_sos: 'Demandes SOS', st_flash: 'Ventes flash', st_completed: 'Commandes terminées',
+    st_top_shops: 'Boutiques les plus actives', st_zones: 'Clients par gouvernorat', st_days: 'jours',
+    cp_new: 'Nouvelle campagne', cp_title: 'Titre (3 à 80 caractères)', cp_body: 'Message (3 à 300 caractères)', cp_audience: 'Public', cp_all: 'Tout le monde', cp_clients: 'Clients', cp_pros: 'Commerçants et pros', cp_gov: 'Gouvernorat', cp_gov_all: 'Toute la Tunisie', cp_send: 'Envoyer', cp_confirm: 'Envoyer cette notification maintenant ? Elle ne peut pas être annulée.', cp_sent: 'Campagne envoyée à', cp_people: 'personnes', cp_history: 'Campagnes envoyées', cp_rule: 'Une campagne toutes les 10 minutes au maximum. Utilisez-les avec modération : trop de notifications font désinstaller l\'application.',
     nav_live: 'Houmti Live', d_live: 'Publications des commerçants et pros. Masquez ce qui ne respecte pas les règles.', lv_hide: 'Masquer', lv_show: 'Réafficher', lv_close_c: 'Fermer les commentaires', lv_open_c: 'Rouvrir les commentaires', lv_approved: 'En ligne', lv_hidden: 'Masquée', lv_likes: 'j\'aime', lv_comments: 'commentaires', lv_open_reports: 'signalement(s) ouvert(s)', lv_hide_comment: 'Masquer le commentaire', lv_show_comment: 'Réafficher le commentaire', reported_by: 'Signalé par',
     hide_review: 'Masquer l’avis', show_review: 'Afficher l’avis', see_messages: 'Voir les messages', open_pro: 'Ouvrir le dossier',
     review_hidden: 'Masqué', review_visible: 'Visible', reply: 'Réponse du pro', reports_count: 'signalement(s)',
@@ -425,6 +431,10 @@ const T = {
     rr_abusive: 'كلام مسيء', rr_spam: 'رسائل مزعجة', rr_fraud: 'احتيال', rr_inappropriate: 'محتوى غير لائق', rr_other: 'أخرى',
     rp_open: 'جديد', rp_reviewed: 'تمت المعالجة', rp_closed: 'مُغلق', mark_reviewed: 'تمت المعالجة', mark_closed: 'إغلاق', reopen: 'إعادة فتح',
     t_review: 'تقييم', t_conversation: 'محادثة', t_professional: 'مهني', t_post: 'منشور لايف', t_comment: 'تعليق لايف',
+    total: 'المجموع', nav_stats: 'الإحصائيات', d_stats: 'تطوّر النشاط يوم بيوم.', nav_campaigns: 'الحملات', d_campaigns: 'ابعث إشعار لكل الحرفاء ولا كل المهنيين ولا ولاية.',
+    st_clients: 'حرفاء جداد', st_pros: 'مهنيين جداد', st_orders: 'طلبيات', st_bookings: 'مواعيد', st_requests: 'طلبات', st_posts: 'منشورات لايف', st_revenue: 'مبيعات مكملة (د.ت)', st_sos: 'طلبات SOS', st_flash: 'عروض فلاش', st_completed: 'طلبيات مكملة',
+    st_top_shops: 'أنشط الحوانت', st_zones: 'الحرفاء حسب الولاية', st_days: 'يوم',
+    cp_new: 'حملة جديدة', cp_title: 'العنوان (3 إلى 80 حرف)', cp_body: 'الميساج (3 إلى 300 حرف)', cp_audience: 'الجمهور', cp_all: 'الكل', cp_clients: 'الحرفاء', cp_pros: 'التجار والمهنيين', cp_gov: 'الولاية', cp_gov_all: 'كل تونس', cp_send: 'ابعث', cp_confirm: 'تبعث الإشعار هذا توا؟ ما ينجمش يتلغى.', cp_sent: 'الحملة تبعثت لـ', cp_people: 'شخص', cp_history: 'الحملات اللي تبعثت', cp_rule: 'حملة كل 10 دقايق أقصى حد. استعملهم بالقدر: برشا إشعارات تخلي الناس تنحّي التطبيقة.',
     nav_live: 'حومتي لايف', d_live: 'منشورات التجار والمهنيين. خبّي اللي ما يحترمش القواعد.', lv_hide: 'خبّي', lv_show: 'رجّعو يبان', lv_close_c: 'سكّر التعليقات', lv_open_c: 'حلّ التعليقات', lv_approved: 'منشور', lv_hidden: 'مخبّي', lv_likes: 'إعجاب', lv_comments: 'تعليق', lv_open_reports: 'بلاغ مفتوح', lv_hide_comment: 'خبّي التعليق', lv_show_comment: 'رجّع التعليق', reported_by: 'أبلغ عنه',
     hide_review: 'إخفاء التقييم', show_review: 'إظهار التقييم', see_messages: 'عرض الرسائل', open_pro: 'فتح الملف',
     review_hidden: 'مخفي', review_visible: 'ظاهر', reply: 'ردّ المهني', reports_count: 'بلاغ',
@@ -742,15 +752,15 @@ function startIdleTimer() {
 
 /* ----------------------------------- Menu ----------------------------------- */
 const AREAS = {
-  admin_main: ['dashboard', 'pros', 'subs', 'plans', 'disputes', 'reports', 'live', 'reviews', 'promos', 'catalog', 'users', 'settings', 'audit', 'commerce'],
-  admin_validation: ['dashboard', 'pros', 'reviews', 'promos', 'catalog', 'audit'],
-  admin_finance: ['dashboard', 'pros', 'subs', 'plans', 'audit'],
-  admin_ops: ['dashboard', 'pros', 'disputes', 'reports', 'live', 'reviews', 'promos', 'users', 'audit', 'commerce'],
-  support: ['dashboard', 'pros', 'disputes', 'reports', 'live', 'audit'],
+  admin_main: ['dashboard', 'stats', 'campaigns', 'pros', 'subs', 'plans', 'disputes', 'reports', 'live', 'reviews', 'promos', 'catalog', 'users', 'settings', 'audit', 'commerce'],
+  admin_validation: ['dashboard', 'stats', 'pros', 'reviews', 'promos', 'catalog', 'audit'],
+  admin_finance: ['dashboard', 'stats', 'pros', 'subs', 'plans', 'audit'],
+  admin_ops: ['dashboard', 'stats', 'pros', 'disputes', 'reports', 'live', 'reviews', 'promos', 'users', 'audit', 'commerce'],
+  support: ['dashboard', 'stats', 'pros', 'disputes', 'reports', 'live', 'audit'],
 };
 const NAV = [
-  ['dashboard', 'dashboard'], ['pros', 'pros'], ['subs', 'card'], ['plans', 'tag'], ['disputes', 'gavel'], ['reports', 'flag'], ['live', 'chat'],
-  ['reviews', 'star'], ['commerce', 'commerce'], ['promos', 'tag'], ['catalog', 'grid'], ['users', 'users'], ['settings', 'settings'], ['audit', 'history'],
+  ['dashboard', 'dashboard'], ['stats', 'chart'], ['pros', 'pros'], ['subs', 'card'], ['plans', 'tag'], ['disputes', 'gavel'], ['reports', 'flag'], ['live', 'chat'],
+  ['reviews', 'star'], ['commerce', 'commerce'], ['promos', 'tag'], ['catalog', 'grid'], ['users', 'users'], ['campaigns', 'megaphone'], ['settings', 'settings'], ['audit', 'history'],
 ];
 const can = (area) => (AREAS[ME.role] || []).includes(area);
 const canWritePros = () => ['admin_main', 'admin_validation'].includes(ME.role);
@@ -793,7 +803,7 @@ function renderView() {
   main.innerHTML = '<div class="spinner"></div>';
   window.scrollTo(0, 0);
   const views = { dashboard: viewDashboard, pros: viewPros, subs: viewSubs, plans: viewPlans, disputes: viewDisputes,
-                  reports: viewReports, live: viewLive, reviews: viewReviews, commerce: viewCommerce, promos: viewPromos, catalog: viewCatalog, users: viewUsers, settings: viewSettings, audit: viewAudit };
+                  reports: viewReports, live: viewLive, stats: viewStats, campaigns: viewCampaigns, reviews: viewReviews, commerce: viewCommerce, promos: viewPromos, catalog: viewCatalog, users: viewUsers, settings: viewSettings, audit: viewAudit };
   (views[VIEW] || viewDashboard)(main).catch((e) => { main.innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; });
 }
 async function refreshBadges() { try { updateBadges(await rpc('admin_dashboard')); } catch (e) {} }
@@ -1353,6 +1363,66 @@ async function viewReports(main) {
         <div style="white-space:pre-wrap">${esc(x.body || '')}${x.has_photo ? ` <span class="chip">${t('photo')}</span>` : ''}</div></div>`).join('') : emptyBox();
     } catch (e) { m.el.querySelector('.modal-body').innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; }
   });
+}
+
+/* ----------------------------------- Statistiques ----------------------------------- */
+let stDays = 30;
+async function viewStats(main) {
+  const d = await rpc('admin_stats', { p_days: stDays });
+  const series = d.series || [];
+  const tt = d.totals || {};
+  const keys = [['clients', 'blue'], ['orders', 'green'], ['bookings', 'orange'], ['requests', 'gold'], ['posts', 'red'], ['revenue', 'green']];
+  const chart = (k) => {
+    const max = Math.max(1, ...series.map((x) => Number(x[k]) || 0));
+    const w = Math.max(4, Math.floor(600 / Math.max(series.length, 1)) - 2);
+    return `<div class="card"><b>${esc(t('st_' + k))}</b> <span class="cell-sub">${t('total')} : ${k === 'revenue' ? fmtMoney(series.reduce((a, x) => a + Number(x[k] || 0), 0)) : series.reduce((a, x) => a + Number(x[k] || 0), 0)}</span>
+      <div style="display:flex;align-items:flex-end;gap:2px;height:110px;margin-top:10px;overflow-x:auto">
+        ${series.map((x) => { const v = Number(x[k]) || 0; return `<div title="${esc(fmtDate(x.day))} : ${v}" style="flex:0 0 ${w}px;height:${Math.max(2, Math.round(v / max * 100))}%;background:${v ? 'var(--primary, #5E8F00)' : '#e5e7eb'};border-radius:3px 3px 0 0"></div>`; }).join('')}
+      </div></div>`;
+  };
+  const stat = (k, n) => `<div class="stat"><div><div class="num">${n}</div><div class="lbl">${esc(t(k))}</div></div></div>`;
+  main.innerHTML = head('stats', 'chart', `<select id="st-days" class="btn btn-outline btn-sm">${[7, 30, 90, 180].map((n) => `<option value="${n}" ${n === stDays ? 'selected' : ''}>${n} ${t('st_days')}</option>`).join('')}</select>`) + `
+    <div class="stats">
+      ${stat('s_clients', tt.clients)}${stat('s_visible', tt.pros)}${stat('st_orders', tt.orders)}${stat('st_completed', tt.orders_completed)}
+      ${stat('st_bookings', tt.bookings)}${stat('st_requests', tt.requests)}${stat('st_sos', tt.sos)}${stat('st_posts', tt.posts)}${stat('st_flash', tt.flash)}${stat('st_revenue', fmtMoney(tt.revenue))}
+    </div>
+    ${keys.map(([k]) => chart(k)).join('')}
+    <div class="card"><b>${t('st_top_shops')}</b>${(d.top_shops || []).length ? `<table class="table" style="width:100%;margin-top:8px">${d.top_shops.map((r) => `<tr><td>${esc(r.business_name)}</td><td>${r.orders}</td><td>${fmtMoney(r.revenue)}</td></tr>`).join('')}</table>` : emptyBox()}</div>
+    <div class="card"><b>${t('st_zones')}</b>${(d.zones || []).length ? `<table class="table" style="width:100%;margin-top:8px">${d.zones.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.clients}</td></tr>`).join('')}</table>` : emptyBox()}</div>`;
+  main.querySelector('#st-days').onchange = (e) => { stDays = Number(e.target.value); renderView(); };
+}
+
+/* ----------------------------------- Campagnes ----------------------------------- */
+let GOVS = null;
+async function viewCampaigns(main) {
+  const list = await rpc('admin_list_campaigns');
+  if (!GOVS) { try { const r = await sb.from('governorates').select('id, name_fr').order('sort_order'); GOVS = r.data || []; } catch (e) { GOVS = []; } }
+  main.innerHTML = head('campaigns', 'megaphone') + `
+    <div class="card"><b>${t('cp_new')}</b>
+      <div class="info-box" style="margin:8px 0">${esc(t('cp_rule'))}</div>
+      <label class="field"><span>${t('cp_title')}</span><input type="text" id="cp-title" maxlength="80"></label>
+      <label class="field"><span>${t('cp_body')}</span><textarea id="cp-body" maxlength="300"></textarea></label>
+      <label class="field"><span>${t('cp_audience')}</span><select id="cp-aud"><option value="client">${t('cp_clients')}</option><option value="professional">${t('cp_pros')}</option><option value="all">${t('cp_all')}</option></select></label>
+      <label class="field"><span>${t('cp_gov')}</span><select id="cp-gov"><option value="">${t('cp_gov_all')}</option>${GOVS.map((g) => `<option value="${g.id}">${esc(g.name_fr)}</option>`).join('')}</select></label>
+      <button class="btn btn-primary" id="cp-send">${icon('megaphone')} ${t('cp_send')}</button>
+    </div>
+    <div class="card"><b>${t('cp_history')}</b>
+      ${list.length ? list.map((c) => `<div class="item-card"><div class="top"><div class="title">${esc(c.title)}</div><span class="cell-sub">${fmtDate(c.created_at, true)}</span></div>
+        <div class="quote">${esc(c.body)}</div>
+        <div class="cell-sub">${esc(t(c.audience === 'client' ? 'cp_clients' : c.audience === 'professional' ? 'cp_pros' : 'cp_all'))} · ${esc(c.governorate || t('cp_gov_all'))} · ${c.sent_count} ${t('cp_people')}</div></div>`).join('') : emptyBox()}
+    </div>`;
+  main.querySelector('#cp-send').onclick = async () => {
+    const title = main.querySelector('#cp-title').value.trim(), body = main.querySelector('#cp-body').value.trim();
+    if (title.length < 3 || body.length < 3) { toast(t('reason_req'), 'err'); return; }
+    const v = await ask({ title: t('cp_send'), text: esc(t('cp_confirm')), confirmLabel: t('cp_send') });
+    if (!v) return;
+    const gov = main.querySelector('#cp-gov').value;
+    try {
+      const n = await rpc('admin_send_campaign', { p_title: title, p_body: body, p_audience: main.querySelector('#cp-aud').value, p_governorate: gov ? Number(gov) : null });
+      toast(`${t('cp_sent')} ${n} ${t('cp_people')}`, 'ok');
+      renderView();
+    } catch (e) { toast(errMsg(e), 'err'); }
+  };
 }
 
 /* ----------------------------------- Houmti Live ----------------------------------- */

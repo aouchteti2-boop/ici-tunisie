@@ -10,6 +10,8 @@ import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../search/pro_profile_screen.dart';
 import 'commerce_orders.dart' show CommerceCheckoutScreen;
 import '../plus/saves.dart' show SaveButton;
+import '../../core/contact.dart' show shareText;
+import 'deals.dart' show ComparePricesBox;
 
 String _dt(num v) => '${v.toStringAsFixed(3)} ${tr('tnd')}';
 
@@ -377,6 +379,11 @@ class _FlashProductSheetState extends State<FlashProductSheet> {
             const SizedBox(height: 6),
             Text(details),
           ],
+          if (o['left_count'] is num) ...[
+            const SizedBox(height: 8),
+            Text('🔥 ${tr('flash_only_left')} ${o['left_count']} ${tr('flash_pieces')}',
+                style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.error)),
+          ],
           const SizedBox(height: 12),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(_dt(price), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AppColors.green)),
@@ -410,15 +417,28 @@ class _FlashProductSheetState extends State<FlashProductSheet> {
             },
           ),
           const SizedBox(height: 8),
-          TextButton.icon(
-            onPressed: () {
-              final nav = Navigator.of(context);
-              nav.pop();
-              nav.push(MaterialPageRoute(builder: (_) => ProProfileScreen(proId: item.commerceId)));
-            },
-            icon: const Icon(Icons.storefront_rounded),
-            label: Text(tr('flash_see_shop')),
-          ),
+          Row(children: [
+            Expanded(
+              child: TextButton.icon(
+                onPressed: () {
+                  final nav = Navigator.of(context);
+                  nav.pop();
+                  nav.push(MaterialPageRoute(builder: (_) => ProProfileScreen(proId: item.commerceId)));
+                },
+                icon: const Icon(Icons.storefront_rounded),
+                label: Text(tr('flash_see_shop')),
+              ),
+            ),
+            Expanded(
+              child: TextButton.icon(
+                onPressed: () => shareText(context,
+                    '⚡ ${item.title} : ${_dt(price)}${normal == null ? '' : ' (${tr('flash_instead_of')} ${_dt(normal)})'} — ${item.commerceName}'),
+                icon: const Icon(Icons.share_rounded),
+                label: Text(tr('share')),
+              ),
+            ),
+          ]),
+          ComparePricesBox(productId: item.productId, refPrice: price),
         ]),
       ),
     );

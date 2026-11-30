@@ -14,6 +14,7 @@ import '../pro/pro_extras.dart';
 import '../../core/cart.dart';
 import 'cart_screen.dart' show AddToCartControl;
 import '../plus/saves.dart' show SaveButton;
+import 'deals.dart' show StockAlertButton, openCompareSheet;
 
 class CommerceProductsScreen extends StatefulWidget {
   const CommerceProductsScreen({super.key});
@@ -569,10 +570,19 @@ class _PublicProductTile extends StatelessWidget {
                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: availabilityColor(state))),
             ]),
             const SizedBox(height: 6),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: state == 'out' ? const SizedBox.shrink() : AddToCartControl(item: item, stock: (product['stock'] as num).toInt()),
-            ),
+            Row(children: [
+              TextButton.icon(
+                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), visualDensity: VisualDensity.compact),
+                onPressed: () => openCompareSheet(context, product['id'] as String, product['title'] as String,
+                    product['price'] as num),
+                icon: const Icon(Icons.compare_arrows_rounded, size: 18),
+                label: Text(tr('compare_btn'), style: const TextStyle(fontSize: 12.5)),
+              ),
+              const Spacer(),
+              state == 'out' || (product['stock'] as num) <= 0
+                  ? StockAlertButton(productId: product['id'] as String)
+                  : AddToCartControl(item: item, stock: (product['stock'] as num).toInt()),
+            ]),
           ]),
         ),
       ]),

@@ -134,6 +134,12 @@ IconData notificationIcon(String kind) {
       return Icons.chat_bubble_rounded;
     case 'live_post':
       return Icons.dynamic_feed_rounded;
+    case 'back_in_stock':
+      return Icons.inventory_2_rounded;
+    case 'sos_request':
+      return Icons.sos_rounded;
+    case 'campaign':
+      return Icons.campaign_rounded;
     case 'live_comment':
       return Icons.mode_comment_outlined;
     case 'care_reminder':
@@ -195,6 +201,15 @@ String notificationText(Map<String, dynamic> n) {
     final where = [data['service'], data['business']].where((e) => e != null && '$e'.isNotEmpty).join(' · ');
     return '⏰ ${tr('rem_your_booking')}${where.isEmpty ? '' : ' $where'} $when · $hm';
   }
+  if (kind == 'back_in_stock') {
+    return '📦 ${data['title'] ?? ''} ${tr('n_back_in_stock')} ${data['business'] ?? ''}';
+  }
+  if (kind == 'sos_request') {
+    return '🆘 ${tr('n_sos_request')}${data['category'] == null ? '' : ' : ${data['category']}'}';
+  }
+  if (kind == 'campaign') {
+    return '📢 ${data['title'] ?? ''} : ${data['body'] ?? ''}';
+  }
   if (kind == 'live_post') {
     return '📣 ${data['business'] ?? ''} : ${data['title'] ?? tr('n_live_post')}';
   }
@@ -237,7 +252,8 @@ String notificationGroup(String kind) {
     return 'offers';
   }
   if (kind.startsWith('request') || kind.startsWith('offer_')) return 'requests';
-  if (kind.startsWith('live_')) return 'offers';
+  if (kind.startsWith('live_') || kind == 'back_in_stock' || kind == 'campaign') return 'offers';
+  if (kind == 'sos_request') return 'requests';
   return 'other';
 }
 
@@ -702,6 +718,12 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
         return;
       }
       if (data['owner_id'] is String) page = ProProfileScreen(proId: data['owner_id'] as String);
+      break;
+    case 'back_in_stock':
+      if (data['owner_id'] is String) page = ProProfileScreen(proId: data['owner_id'] as String);
+      break;
+    case 'sos_request':
+      if (data['request_id'] is String) page = ProRequestDetailScreen(requestId: data['request_id'] as String);
       break;
     case 'live_post':
     case 'live_comment':

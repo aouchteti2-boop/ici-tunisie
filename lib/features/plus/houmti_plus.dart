@@ -797,7 +797,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
       final u = await supabase.rpc('my_available_until');
       final rows = await supabase
           .from('flash_offers')
-          .select('id, title, details, ends_at')
+          .select('id, title, details, ends_at, quantity, sold')
           .eq('owner_id', supabase.auth.currentUser!.id)
           .gt('ends_at', DateTime.now().toUtc().toIso8601String())
           .order('ends_at');
@@ -866,6 +866,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
     final title = TextEditingController();
     final details = TextEditingController();
     final price = TextEditingController();
+    final qty = TextEditingController();
     String? productId = products.isEmpty ? null : products.first['id'] as String;
     var hours = 3;
     String? error;
@@ -922,6 +923,12 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
                     ),
                   ),
                   const SizedBox(height: 6),
+                  TextField(
+                    controller: qty,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: tr('flash_qty'), helperText: tr('flash_qty_hint')),
+                  ),
+                  const SizedBox(height: 6),
                 ] else
                   TextField(
                       controller: title,
@@ -964,6 +971,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
         'p_hours': hours,
         if (productId != null) 'p_product': productId,
         if (productId != null) 'p_price': double.tryParse(price.text.trim().replaceAll(',', '.')),
+        if (productId != null && int.tryParse(qty.text.trim()) != null) 'p_quantity': int.tryParse(qty.text.trim()),
       });
       await _load();
       if (mounted) showMsg(context, tr('flash_published'));
@@ -1052,7 +1060,8 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
               contentPadding: EdgeInsets.zero,
               dense: true,
               title: Text((f['title'] as String?) ?? '', style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(timeLeft(f['ends_at'] as String?)),
+              subtitle: Text('${timeLeft(f['ends_at'] as String?)}'
+                  '${f['quantity'] == null ? '' : ' · ${f['sold']}/${f['quantity']} ${tr('flash_sold')}'}'),
               trailing: TextButton(
                 onPressed: _busy ? null : () => _endFlash(f['id'] as String),
                 child: Text(tr('flash_stop')),

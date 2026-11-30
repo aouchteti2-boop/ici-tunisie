@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:url_launcher/url_launcher.dart';
 import 'l10n.dart';
 import 'motion.dart';
@@ -29,6 +30,43 @@ Future<void> openWhatsApp(BuildContext context, String? phone) async {
   final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
   final ok = await launchUrl(Uri.parse('https://wa.me/$digits'), mode: LaunchMode.externalApplication);
   if (!ok && context.mounted) showMsg(context, tr('error_generic'), error: true);
+}
+
+const houmtiSiteUrl = 'https://houmti-d71f3.web.app';
+
+/// Partager un texte (offre, boutique) : WhatsApp ou copier le texte. Sans paquet supplémentaire.
+Future<void> shareText(BuildContext context, String text) async {
+  tapFeedback();
+  final full = '$text\n$houmtiSiteUrl';
+  await showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.chat_rounded, color: Color(0xFF25D366)),
+            title: Text(tr('share_whatsapp')),
+            onTap: () async {
+              Navigator.pop(ctx);
+              await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(full)}'),
+                  mode: LaunchMode.externalApplication);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.copy_rounded),
+            title: Text(tr('share_copy')),
+            onTap: () async {
+              await Clipboard.setData(ClipboardData(text: full));
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (context.mounted) showMsg(context, tr('share_copied'));
+            },
+          ),
+        ]),
+      ),
+    ),
+  );
 }
 
 /// Pastille « Ouvert » / « Fermé ».

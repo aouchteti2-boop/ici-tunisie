@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'l10n_en.dart';
 
 /// Langue de l'application : arabe (RTL), français ou anglais (LTR). Le choix est mémorisé.
 class L10n extends ChangeNotifier {
@@ -12,9 +13,8 @@ class L10n extends ChangeNotifier {
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     final code = p.getString('lang');
-    // L'anglais n'est pas encore traduit : on affiche le français
     if (code == 'ar' || code == 'fr' || code == 'en') {
-      locale = Locale(code == 'en' ? 'fr' : code!);
+      locale = Locale(code!);
       hasChosen = true;
     }
   }
@@ -30,7 +30,14 @@ class L10n extends ChangeNotifier {
   String t(String key) {
     final v = _s[key];
     if (v == null) return key;
-    return locale.languageCode == 'ar' ? v[1] : v[0];
+    switch (locale.languageCode) {
+      case 'ar':
+        return v[1];
+      case 'en':
+        return enStrings[key] ?? v[0];
+      default:
+        return v[0];
+    }
   }
 }
 
@@ -820,6 +827,90 @@ const Map<String, List<String>> _s = {
   'security_status': ['Sécurité du compte', 'أمان الحساب'],
   'suspicious_account': ['Compte à vérifier', 'الحساب يحتاج مراجعة'],
   'smart_notifications': ['Notifications intelligentes', 'إشعارات ذكية'],
+  // ===== Phase 3 : flash, confiance, comparaison, stock =====
+  'flash_qty': ['Quantité au prix flash (facultatif)', 'الكمية بسوم الفلاش (اختياري)'],
+  'flash_qty_hint': ['Vide = sans limite. L\'offre s\'arrête quand tout est vendu.', 'فارغ = بلا حد. العرض يوفى كي يتباع الكل.'],
+  'flash_sold': ['vendus', 'تباعو'],
+  'flash_only_left': ['Plus que', 'مازال كان'],
+  'flash_pieces': ['pièce(s) à ce prix !', 'حبة بالسوم هذا!'],
+  'flash_instead_of': ['au lieu de', 'عوض'],
+  'share': ['Partager', 'بارتاجي'],
+  'share_whatsapp': ['Envoyer sur WhatsApp', 'ابعث على واتساب'],
+  'share_copy': ['Copier le texte', 'انسخ النص'],
+  'share_copied': ['Texte copié', 'النص تنسخ'],
+  'share_on_houmti': ['sur Houmti', 'على حومتي'],
+  'trust_title': ['Badges de confiance', 'شارات الثقة'],
+  'trust_how': ['Calculés automatiquement par Houmti à partir de l\'activité réelle. Le commerçant ne peut pas les choisir.', 'حومتي تحسبهم وحدها من النشاط الحقيقي. التاجر ما ينجمش يختارهم.'],
+  'trust_done': ['commandes / rendez-vous réussis', 'طلبيات / مواعيد ناجحة'],
+  'trust_resp': ['Répond en', 'يجاوب في'],
+  'tb_verified': ['Vérifié', 'مُتحقق منه'],
+  'tb_verified_how': ['Dossier validé par l\'équipe Houmti.', 'الملف تصادق عليه فريق حومتي.'],
+  'tb_top_rated': ['Très bien noté', 'تقييم ممتاز'],
+  'tb_top_rated_how': ['Note moyenne de 4,5 ou plus sur au moins 5 avis.', 'معدل 4.5 ولا أكثر على 5 تقييمات على الأقل.'],
+  'tb_reliable': ['Fiable', 'موثوق'],
+  'tb_reliable_how': ['Au moins 10 commandes ou rendez-vous réussis et moins de 10 % refusés ou annulés par lui.', '10 طلبيات ولا مواعيد ناجحة على الأقل وأقل من 10% مرفوضة ولا ملغاة منو.'],
+  'tb_fast': ['Répond vite', 'يجاوب بسرعة'],
+  'tb_fast_how': ['Répond aux commandes en 30 minutes en moyenne (90 derniers jours).', 'يجاوب على الطلبيات في 30 دقيقة في المعدل (آخر 90 يوم).'],
+  'tb_active': ['Actif cette semaine', 'نشيط هالجمعة'],
+  'tb_active_how': ['A publié, mis à jour ses produits ou lancé une offre ces 7 derniers jours.', 'نشر ولا بدّل منتجاتو ولا عمل عرض في آخر 7 أيام.'],
+  'tb_new': ['Nouveau sur Houmti', 'جديد في حومتي'],
+  'tb_new_how': ['Inscrit depuis moins de 30 jours.', 'مسجّل من أقل من 30 يوم.'],
+  'tb_veteran': ['Plus d\'un an sur Houmti', 'أكثر من عام في حومتي'],
+  'tb_veteran_how': ['Inscrit depuis plus d\'un an.', 'مسجّل من أكثر من عام.'],
+  'compare_btn': ['Comparer', 'قارن'],
+  'compare_title': ['Ailleurs dans votre gouvernorat', 'في بلايص أخرى في ولايتك'],
+  'compare_best': ['Ici, c\'est le meilleur prix trouvé 👍', 'هوني أحسن سوم لقيناه 👍'],
+  'compare_cheaper': ['boutique(s) moins chère(s)', 'حانوت أرخص'],
+  'compare_near': ['votre délégation', 'معتمديتك'],
+  'compare_here': ['Prix ici :', 'السوم هوني:'],
+  'compare_none': ['Pas encore ce produit dans d\'autres boutiques de votre gouvernorat.', 'المنتج هذا مازال ما ثماش في حوانت أخرى في ولايتك.'],
+  'stock_alert_ask': ['Prévenez-moi', 'نبّهني'],
+  'stock_alert_set': ['Alerte activée', 'التنبيه مفعّل'],
+  'stock_alert_on': ['On vous prévient dès qu\'il revient en stock.', 'باش نعلموك كي يرجع متوفر.'],
+  'stock_alert_off': ['Alerte retirée', 'التنبيه تنحّى'],
+  'n_back_in_stock': ['est de retour chez', 'رجع متوفر عند'],
+  // ===== Phase 4 : Daily + points =====
+  'daily_title': ['Houmti Daily', 'حومتي اليوم'],
+  'daily_sub': ['Les bons plans et nouvelles de votre 7ouma aujourd\'hui', 'الفرص والأخبار متاع حومتك اليوم'],
+  'daily_hello': ['Aujourd\'hui dans votre 7ouma', 'اليوم في حومتك'],
+  'daily_my_today': ['Mes rendez-vous aujourd\'hui', 'مواعيدي اليوم'],
+  'daily_flash': ['Ventes flash en cours', 'عروض فلاش توا'],
+  'daily_until': ['jusqu\'à', 'حتى'],
+  'daily_promos': ['Promos du moment', 'البروموات توا'],
+  'daily_live': ['Nouvelles du quartier', 'أخبار الحومة'],
+  'daily_new_shops': ['Nouveaux dans la 7ouma', 'جداد في الحومة'],
+  'daily_empty': ['Rien de neuf pour l\'instant ici. Changez de quartier ou revenez plus tard.', 'ما فماش جديد توا هوني. بدّل الحومة ولا ارجع بعد.'],
+  'points_title': ['Mes points', 'نقاطي'],
+  'points_word': ['points', 'نقطة'],
+  'points_shops': ['boutique(s)', 'حانوت'],
+  'points_see': ['Voir mes points par boutique', 'شوف نقاطي في كل حانوت'],
+  'points_rule': ['Chaque boutique a ses propres points. 100 points = 1 DT de réduction chez elle.', 'كل حانوت عندو نقاطو. 100 نقطة = 1 دينار تخفيض عندو.'],
+  'points_worth': ['vaut', 'تسوى'],
+  'points_empty': ['Pas encore de points. Commandez dans une boutique pour en gagner.', 'مازال ما عندكش نقاط. اطلب من حانوت باش تربح.'],
+  // ===== Phase 5 : SOS =====
+  'sos_title': ['SOS Houmti', 'SOS حومتي'],
+  'sos_entry_sub': ['Fuite, panne d\'électricité, porte bloquée ? Un pro tout de suite.', 'تسريب، ضوء مقصوص، باب مسكّر؟ صنايعي طول.'],
+  'sos_danger_title': ['En cas de danger, appelez les secours', 'في حالة خطر، كلّم النجدة'],
+  'sos_danger_body': ['Houmti n\'est pas un service d\'urgence. Blessé, incendie, odeur de gaz, agression : appelez d\'abord ces numéros gratuits.', 'حومتي موش خدمة نجدة. مجروح، حريقة، ريحة غاز، اعتداء: كلّم الأرقام المجانية هاذي قبل.'],
+  'sos_samu': ['SAMU', 'الإسعاف'],
+  'sos_police': ['Police', 'الشرطة'],
+  'sos_civil': ['Protection civile', 'الحماية المدنية'],
+  'sos_what': ['Quel est le problème ?', 'شنوّة المشكل؟'],
+  'sos_pick_cat': ['Choisissez le type de problème.', 'اختار نوع المشكل.'],
+  'sos_pick_zone': ['Choisissez votre gouvernorat et votre délégation.', 'اختار الولاية والمعتمدية.'],
+  'sos_desc': ['Décrivez en deux mots', 'اشرح في كلمتين'],
+  'sos_desc_hint': ['Ex. : fuite d\'eau sous l\'évier, l\'eau coule beaucoup', 'مثلا: ماء يسيل تحت البالوعة برشا'],
+  'sos_desc_short': ['10 caractères minimum.', '10 حروف على الأقل.'],
+  'sos_where': ['Où ?', 'وين؟'],
+  'sos_locality': ['Quartier / cité', 'الحي'],
+  'sos_street': ['Rue et numéro', 'النهج والنومرو'],
+  'sos_how': ['La demande part tout de suite à 5 pros maximum de votre gouvernorat, ceux « en ligne » d\'abord. Ils vous répondent avec un prix.', 'الطلب يمشي طول لـ 5 صنايعية على الأكثر في ولايتك، اللي « أونلاين » قبل. يجاوبوك بسوم.'],
+  'sos_send': ['Envoyer la demande urgente', 'ابعث الطلب المستعجل'],
+  'sos_sent_title': ['Demande envoyée', 'الطلب تبعث'],
+  'sos_sent_body': ['Votre demande urgente a été envoyée à', 'الطلب المستعجل متاعك تبعث لـ'],
+  'sos_sent_pros': ['professionnel(s). Gardez votre téléphone près de vous.', 'صنايعي. خلّي التليفون قريب منك.'],
+  'n_sos_request': ['Demande urgente', 'طلب مستعجل'],
+  'ok': ['OK', 'باهي'],
   // ===== Radar (carte) =====
   'radar_offers': ['Offres', 'العروض'],
   'radar_all': ['Tout voir', 'شوف الكل'],

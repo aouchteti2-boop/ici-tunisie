@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import '../../core/config.dart';
 import '../../core/contact.dart';
 import '../commerce/commerce_bookings.dart';
+import '../commerce/deals.dart' show TrustBadges;
 import '../commerce/commerce_products.dart' show CommercePublicProducts;
 import '../map/base_map.dart';
 import '../promos/promos.dart' show OwnerPromos;
@@ -359,6 +360,16 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                     style: TextStyle(color: AppColors.textSecondary)),
               ]),
             ),
+          TrustBadges(proId: widget.proId),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => shareText(context,
+                  '${pro['business_name'] ?? ''} ${tr('share_on_houmti')}${_place.isEmpty ? '' : ' · $_place'}'),
+              icon: const Icon(Icons.share_rounded, size: 18),
+              label: Text(tr('share')),
+            ),
+          ),
           if (_cats.isNotEmpty) ...[
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [

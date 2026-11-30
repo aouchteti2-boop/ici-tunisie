@@ -30,7 +30,7 @@ class LanguageScreen extends StatelessWidget {
                   const Center(child: Logo()),
                   const SizedBox(height: 40),
                   const Text(
-                      'اختر لغتك · Choisissez votre langue',
+                      'اختر لغتك · Choisissez votre langue · Choose your language',
                       textAlign: TextAlign.center),
                   const SizedBox(height: 24),
                   AppButton(
@@ -40,6 +40,11 @@ class LanguageScreen extends StatelessWidget {
                       label: 'Français',
                       secondary: true,
                       onPressed: () => L10n.i.set('fr')),
+                  const SizedBox(height: 12),
+                  AppButton(
+                      label: 'English',
+                      secondary: true,
+                      onPressed: () => L10n.i.set('en')),
                 ]),
           ),
         ),
@@ -356,7 +361,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'last_name': _last.text.trim(),
           'phone': normalizeTnPhone(_phone.text),
           'role': _isPro ? 'professional' : 'client',
-          'language': L10n.i.locale.languageCode,
+          'language': L10n.i.locale.languageCode == 'ar' ? 'ar' : 'fr',
           'terms_accepted': true,
           'terms_version': termsVersion,
         },

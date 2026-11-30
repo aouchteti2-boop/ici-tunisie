@@ -62,6 +62,9 @@ const TEXTS: Record<string, [string, string]> = {
   commerce_message: ["💬 Nouveau message de la boutique", "💬 ميساج جديد من الحانوت"],
   live_post: ["📣 Nouvelle publication d'un de vos favoris", "📣 منشور جديد من محل في المفضلة متاعك"],
   live_comment: ["💬 Nouveau commentaire sur votre publication", "💬 تعليق جديد على المنشور متاعك"],
+  back_in_stock: ["📦 Un produit est de retour en stock", "📦 منتج رجع متوفر"],
+  sos_request: ["🆘 Demande URGENTE près de chez vous", "🆘 طلب مستعجل قريب منك"],
+  campaign: ["📢 Houmti", "📢 حومتي"],
 };
 
 // Texte précis (heure du rendez-vous, nom de la boutique, début du message…)
@@ -95,6 +98,15 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
   }
   if (kind === "live_post" && d.title) {
     return `📣 ${d.business ?? ""} : ${d.title}`;
+  }
+  if (kind === "back_in_stock" && d.title) {
+    return ar ? `📦 ${d.title} رجع متوفر عند ${d.business ?? ""}` : `📦 ${d.title} est de retour chez ${d.business ?? ""}`;
+  }
+  if (kind === "sos_request") {
+    return ar ? `🆘 طلب مستعجل${d.category ? " : " + d.category : ""} — جاوب بسرعة` : `🆘 Demande URGENTE${d.category ? " : " + d.category : ""} — répondez vite`;
+  }
+  if (kind === "campaign" && d.title) {
+    return `📢 ${d.title} : ${String(d.body ?? "")}`;
   }
   if (kind === "live_comment") {
     return ar ? `💬 تعليق جديد: ${String(d.preview ?? "")}` : `💬 Nouveau commentaire : ${String(d.preview ?? "")}`;
