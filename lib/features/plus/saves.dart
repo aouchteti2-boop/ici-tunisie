@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../search/pro_profile_screen.dart';
+import '../community/live_screen.dart' show LivePostScreen;
 
 /// Favoris étendus : produits, promos et ventes flash (les boutiques / pros restent dans les favoris classiques).
 class SavesRepo extends ChangeNotifier {
@@ -158,6 +159,7 @@ class _SavedItemsListState extends State<SavedItemsList> {
           final badge = switch (kind) {
             'product' => '🛍️ ${tr('fav_product')}',
             'flash' => '⚡ ${tr('flash_word')}',
+            'post' => '📣 ${tr('fav_post')}',
             _ => '🔥 ${tr('promo_word')}',
           };
           return Opacity(
@@ -168,7 +170,11 @@ class _SavedItemsListState extends State<SavedItemsList> {
               child: InkWell(
                 borderRadius: BorderRadius.circular(18),
                 onTap: () => Navigator.push(
-                    context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: s['owner_id'] as String))),
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => kind == 'post'
+                            ? LivePostScreen(postId: s['ref_id'] as String)
+                            : ProProfileScreen(proId: s['owner_id'] as String))),
                 child: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
@@ -209,7 +215,7 @@ class _SavedItemsListState extends State<SavedItemsList> {
                                     color: flash == null ? AppColors.green : AppColors.textSecondary,
                                     decoration: flash == null ? null : TextDecoration.lineThrough)),
                           if (!active)
-                            Text(kind == 'product' ? tr('fav_unavailable') : tr('fav_ended'),
+                            Text(kind == 'product' || kind == 'post' ? tr('fav_unavailable') : tr('fav_ended'),
                                 style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w800, fontSize: 12)),
                           if (active && flash != null && kind == 'product')
                             Text('⚡ ${tr('fav_on_flash')}',
@@ -217,7 +223,11 @@ class _SavedItemsListState extends State<SavedItemsList> {
                         ]),
                       ]),
                     ),
-                    SaveButton(kind: kind, refId: s['ref_id'] as String),
+                    kind == 'post'
+                        ? IconButton(
+                            onPressed: () => SavesRepo.i.toggle('post', s['ref_id'] as String),
+                            icon: Icon(Icons.bookmark_rounded, color: AppColors.accentDark))
+                        : SaveButton(kind: kind, refId: s['ref_id'] as String),
                   ]),
                 ),
               ),

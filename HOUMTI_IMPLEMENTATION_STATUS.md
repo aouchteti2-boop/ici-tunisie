@@ -17,7 +17,7 @@ Audit complet : document « Houmti — Audit avant la grande mise à niveau » (
 | --- | --- | --- |
 | 0 — Audit | Architecture, existant, problèmes, plan | ✅ Fait |
 | 1 — Fondations | Expiration automatique des demandes, favoris produits / offres, écran « Mes notifications » + heures calmes | ✅ Fait (à tester) |
-| 2 — Live + Radar | Fil du quartier (commerces / pros), likes, commentaires, suivre, signaler, modération admin ; carte enrichie | ⏳ À faire |
+| 2 — Live + Radar | Fil du quartier (commerces / pros), likes, commentaires, suivre, signaler, modération admin ; carte enrichie | 🟡 Live fait (053) · Radar à faire |
 | 3 — Flash, Trust, Deals | Quantité limitée, partage, badges calculés, stock « à confirmer », comparaison de prix, retour en stock | ⏳ À faire |
 | 4 — Daily + Points | Page du jour (contenu réel), portefeuille de points | ⏳ À faire (décision Points) |
 | 5 — SOS | Parcours urgent dédié + avertissement 190 / 197 / 198 | ⏳ À faire |
@@ -49,3 +49,11 @@ Audit complet : document « Houmti — Audit avant la grande mise à niveau » (
 - `KONNECT_API_KEY`, `KONNECT_WALLET_ID` : paiement en ligne
 - SMTP (Resend / Brevo) : e-mails de connexion
 - Plan Supabase Pro : sauvegardes + protection des mots de passe divulgués
+
+
+## Phase 2 — Houmti Live (fait)
+- Migration **053_houmti_live** (prod) : `community_posts` étendu, `post_likes`, `post_comments`, RPC `live_publish / live_update / live_delete / live_feed / live_post / live_toggle_like / live_comments / live_comment / live_delete_comment`, signalement des posts et commentaires (3 signalements → masqué), admin `admin_list_live / admin_set_post_status / admin_set_comment_status`, posts enregistrables (`client_saves.kind = 'post'`).
+- Règles : seuls les commerçants / pros validés publient, publication directe, 5 posts / 24 h, 10 commentaires / 10 min, les abonnés (favoris) sont prévenus au plus 1 fois / 20 h par auteur.
+- App : `lib/features/community/live_screen.dart` (fil Ma 7ouma / Suivis / Mes publications, filtres par catégorie, détail + commentaires, publier / modifier / supprimer, aimer, enregistrer, suivre, signaler). Accès : carte « Houmti Live » sur l'accueil client et l'accueil pro, ligne dans le profil. L'ancien écran Communauté est supprimé.
+- Notifications `live_post` et `live_comment` (app + push v22).
+- Admin web : onglet « Houmti Live » + posts / commentaires visibles et masquables depuis « Signalements ».

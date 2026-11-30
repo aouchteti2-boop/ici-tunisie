@@ -1,0 +1,943 @@
+import 'package:flutter/material.dart';
+
+import '../../core/config.dart';
+import '../../core/l10n.dart';
+import '../../core/motion.dart' show tapFeedback;
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../geo/geo_picker.dart' show LocationChip;
+import '../geo/location_controller.dart';
+import '../plus/saves.dart' show SavesRepo;
+import '../pro/pro_extras.dart' show publicPhotoUrl, pickAndUploadProPhoto, removeProPhotoQuietly;
+import '../requests/requests_common.dart' show rpcErrMsg;
+import '../reviews/reviews_common.dart' show showReportDialog;
+import '../search/favorites_controller.dart';
+import '../search/pro_profile_screen.dart';
+
+/// Houmti Live : le fil du quartier. Seuls les commerçants et pros validés publient ;
+/// tout le monde aime, commente, enregistre, suit et signale.
+
+const liveKinds = ['announcement', 'promotion', 'opening', 'availability', 'event', 'sale', 'info', 'alert', 'other'];
+
+String liveKindEmoji(String k) => switch (k) {
+      'announcement' => '📣',
+      'promotion' => '🔥',
+      'opening' => '🎉',
+      'availability' => '🟢',
+      'event' => '📅',
+      'sale' => '🏷️',
+      'info' => 'ℹ️',
+      'alert' => '⚠️',
+      _ => '💬',
+    };
+
+String liveKindLabel(String k) => '${liveKindEmoji(k)} ${tr(liveKinds.contains(k) ? 'lk_$k' : 'lk_other')}';
+
+String _ago(String? iso) {
+  final d = DateTime.tryParse(iso ?? '')?.toLocal();
+  if (d == null) return '';
+  final diff = DateTime.now().difference(d);
+  if (diff.inMinutes < 1) return tr('ago_now');
+  if (diff.inMinutes < 60) return '${tr('ago_prefix')} ${diff.inMinutes} min';
+  if (diff.inHours < 24) return '${tr('ago_prefix')} ${diff.inHours} h';
+  if (diff.inDays < 7) return '${tr('ago_prefix')} ${diff.inDays} ${tr('rem_days')}';
+  return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+}
+
+Map<String, dynamic> _row(dynamic e) => Map<String, dynamic>.from(e as Map);
+
+// ============================================================ Écran principal
+class LiveScreen extends StatefulWidget {
+  /// Compte commerçant / pro : bouton « Publier » et onglet « Mes publications ».
+  final bool isPro;
+  const LiveScreen({super.key, this.isPro = false});
+  @override
+  State<LiveScreen> createState() => _LiveScreenState();
+}
+
+class _LiveScreenState extends State<LiveScreen> {
+  String? _kind;
+  int _tick = 0;
+
+  Future<void> _compose() async {
+    final done = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const LiveComposer()));
+    if (done == true && mounted) setState(() => _tick++);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = [
+      Tab(text: tr('live_tab_zone')),
+      Tab(text: tr('live_tab_following')),
+      if (widget.isPro) Tab(text: tr('live_tab_mine')),
+    ];
+    return DefaultTabController(
+      length: tabs.length,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(tr('live_title')),
+          bottom: TabBar(tabs: tabs, isScrollable: tabs.length > 2, tabAlignment: tabs.length > 2 ? TabAlignment.start : null),
+        ),
+        floatingActionButton: widget.isPro
+            ? FloatingActionButton.extended(
+                backgroundColor: AppColors.accent,
+                foregroundColor: AppColors.onAccent,
+                onPressed: _compose,
+                icon: const Icon(Icons.edit_rounded),
+                label: Text(tr('live_publish')),
+              )
+            : null,
+        body: Column(children: [
+          SizedBox(
+            height: 50,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: ChoiceChip(
+                    label: Text(tr('live_all')),
+                    selected: _kind == null,
+                    onSelected: (_) => setState(() => _kind = null),
+                  ),
+                ),
+                for (final k in liveKinds)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 6),
+                    child: ChoiceChip(
+                      label: Text(liveKindLabel(k)),
+                      selected: _kind == k,
+                      onSelected: (_) => setState(() => _kind = _kind == k ? null : k),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(children: [
+              LiveFeed(key: ValueKey('zone$_kind$_tick'), scope: 'zone', kind: _kind),
+              LiveFeed(key: ValueKey('following$_kind$_tick'), scope: 'following', kind: _kind),
+              if (widget.isPro) LiveFeed(key: ValueKey('mine$_kind$_tick'), scope: 'mine', kind: _kind),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+// ============================================================ Fil (une portée)
+class LiveFeed extends StatefulWidget {
+  final String scope;
+  final String? kind;
+  const LiveFeed({super.key, required this.scope, this.kind});
+  @override
+  State<LiveFeed> createState() => _LiveFeedState();
+}
+
+class _LiveFeedState extends State<LiveFeed> with AutomaticKeepAliveClientMixin {
+  final List<Map<String, dynamic>> _posts = [];
+  bool _loading = true;
+  bool _more = true;
+  bool _failed = false;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.scope == 'zone') LocationController.i.addListener(_reload);
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    if (widget.scope == 'zone') LocationController.i.removeListener(_reload);
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    _posts.clear();
+    _more = true;
+    await _fetch();
+  }
+
+  Future<void> _fetch() async {
+    if (mounted) setState(() => _loading = true);
+    try {
+      final loc = LocationController.i;
+      final rows = await supabase.rpc('live_feed', params: {
+        'p_scope': widget.scope,
+        'p_governorate': widget.scope == 'zone' ? loc.governorateId : null,
+        'p_delegation': widget.scope == 'zone' ? loc.delegationId : null,
+        'p_kind': widget.kind,
+        'p_before': _posts.isEmpty ? null : _posts.last['created_at'],
+        'p_limit': 20,
+      }) as List;
+      if (!mounted) return;
+      setState(() {
+        _posts.addAll(rows.map(_row));
+        _more = rows.length == 20;
+        _failed = false;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() {
+        _failed = true;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    if (_failed && _posts.isEmpty) {
+      return Center(child: FilledButton(onPressed: _reload, child: Text(tr('retry'))));
+    }
+    final header = widget.scope == 'zone'
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const LocationChip(),
+              Text(tr('live_zone_hint'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            ]),
+          )
+        : null;
+    if (_posts.isEmpty) {
+      if (_loading) return const Center(child: CircularProgressIndicator());
+      return RefreshIndicator(
+        onRefresh: _reload,
+        child: ListView(children: [
+          if (header != null) header,
+          const SizedBox(height: 60),
+          EmptyState(
+            icon: Icons.dynamic_feed_outlined,
+            message: tr(switch (widget.scope) {
+              'following' => 'live_empty_following',
+              'mine' => 'live_empty_mine',
+              _ => 'live_empty_zone',
+            }),
+          ),
+        ]),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _reload,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (_more && !_loading && n.metrics.pixels > n.metrics.maxScrollExtent - 400) _fetch();
+          return false;
+        },
+        child: ListView.builder(
+          padding: const EdgeInsets.only(bottom: 90),
+          itemCount: _posts.length + (header == null ? 0 : 1) + 1,
+          itemBuilder: (_, i) {
+            if (header != null) {
+              if (i == 0) return header;
+              i--;
+            }
+            if (i == _posts.length) {
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Center(
+                    child: _loading
+                        ? const CircularProgressIndicator()
+                        : (_more ? const SizedBox.shrink() : Text(tr('live_end'), style: TextStyle(color: AppColors.textSecondary)))),
+              );
+            }
+            final p = _posts[i];
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: LivePostCard(
+                post: p,
+                compact: true,
+                onChanged: (np) => setState(() => _posts[i] = np),
+                onDeleted: () => setState(() => _posts.removeAt(i)),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================ Carte d'une publication
+class LivePostCard extends StatefulWidget {
+  final Map<String, dynamic> post;
+  final bool compact;
+  final ValueChanged<Map<String, dynamic>>? onChanged;
+  final VoidCallback? onDeleted;
+  const LivePostCard({super.key, required this.post, this.compact = false, this.onChanged, this.onDeleted});
+  @override
+  State<LivePostCard> createState() => _LivePostCardState();
+}
+
+class _LivePostCardState extends State<LivePostCard> {
+  late Map<String, dynamic> p = Map.of(widget.post);
+  bool _liking = false;
+
+  @override
+  void didUpdateWidget(covariant LivePostCard old) {
+    super.didUpdateWidget(old);
+    if (old.post != widget.post) p = Map.of(widget.post);
+  }
+
+  void _set(Map<String, dynamic> np) {
+    if (!mounted) return;
+    setState(() => p = np);
+    widget.onChanged?.call(np);
+  }
+
+  Future<void> _like() async {
+    if (_liking || p['mine'] == true) return;
+    _liking = true;
+    tapFeedback();
+    final was = p['liked'] == true;
+    final n = (p['likes_count'] as num? ?? 0).toInt();
+    _set({...p, 'liked': !was, 'likes_count': was ? n - 1 : n + 1});
+    try {
+      final r = _row(await supabase.rpc('live_toggle_like', params: {'p_post': p['id']}));
+      _set({...p, 'liked': r['liked'] == true, 'likes_count': r['count']});
+    } catch (e) {
+      _set({...p, 'liked': was, 'likes_count': n});
+      if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+    } finally {
+      _liking = false;
+    }
+  }
+
+  Future<void> _save() async {
+    tapFeedback();
+    final r = await SavesRepo.i.toggle('post', p['id'] as String);
+    if (!mounted) return;
+    if (r == null) {
+      showMsg(context, tr('error_generic'), error: true);
+    } else {
+      _set({...p, 'saved': r});
+      showMsg(context, r ? tr('live_saved') : tr('removed_fav'));
+    }
+  }
+
+  Future<void> _follow() async {
+    try {
+      await FavoritesController.i.ensureLoaded();
+      await FavoritesController.i.toggle(p['author_id'] as String);
+      final on = FavoritesController.i.isFav(p['author_id'] as String);
+      _set({...p, 'following': on});
+      if (mounted) showMsg(context, on ? tr('live_followed') : tr('live_unfollowed'));
+    } catch (_) {
+      if (mounted) showMsg(context, tr('error_generic'), error: true);
+    }
+  }
+
+  Future<void> _openDetail() async {
+    if (!widget.compact) return;
+    final np = await Navigator.push<Map<String, dynamic>?>(
+        context, MaterialPageRoute(builder: (_) => LivePostScreen(postId: p['id'] as String, initial: p)));
+    if (np == null || !mounted) return;
+    if (np['deleted'] == true) {
+      widget.onDeleted?.call();
+    } else {
+      _set(np);
+    }
+  }
+
+  Future<void> _menu(String v) async {
+    switch (v) {
+      case 'report':
+        await showReportDialog(context, type: 'post', targetId: p['id'] as String);
+      case 'edit':
+        final done = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => LiveComposer(post: p)));
+        if (done == true) {
+          final rows = await supabase.rpc('live_post', params: {'p_id': p['id']}) as List;
+          if (rows.isNotEmpty) _set(_row(rows.first));
+        }
+      case 'delete':
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(tr('live_delete_q')),
+            content: Text(tr('live_delete_sub')),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('cancel'))),
+              FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(tr('delete'))),
+            ],
+          ),
+        );
+        if (ok != true) return;
+        try {
+          await supabase.rpc('live_delete', params: {'p_id': p['id']});
+          removeProPhotoQuietly(p['image_path'] as String?);
+          if (!mounted) return;
+          showMsg(context, tr('live_deleted'));
+          widget.onDeleted?.call();
+        } catch (e) {
+          if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+        }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mine = p['mine'] == true;
+    final hidden = p['status'] == 'hidden';
+    final photo = p['photo_path'] as String?;
+    final img = p['image_path'] as String?;
+    final name = '${p['business_name'] ?? ''}';
+    final likes = (p['likes_count'] as num? ?? 0).toInt();
+    final comments = (p['comments_count'] as num? ?? 0).toInt();
+    final liked = p['liked'] == true;
+    final saved = p['saved'] == true;
+    return Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: widget.compact ? _openDetail : null,
+        child: Container(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.border)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // En-tête : boutique, catégorie, date, menu
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 4, 6),
+              child: Row(children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: p['author_id'] as String))),
+                  child: CircleAvatar(
+                    radius: 21,
+                    backgroundColor: AppColors.soft,
+                    backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
+                    child: photo == null
+                        ? Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                            style: const TextStyle(fontWeight: FontWeight.w900))
+                        : null,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
+                    Text(
+                      '${liveKindLabel('${p['kind']}')} · ${_ago(p['created_at'] as String?)}'
+                      '${p['updated_at'] != null ? ' · ${tr('live_edited')}' : ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                    ),
+                  ]),
+                ),
+                if (!mine && p['following'] != true)
+                  TextButton(onPressed: _follow, child: Text(tr('live_follow'))),
+                PopupMenuButton<String>(
+                  onSelected: _menu,
+                  itemBuilder: (_) => [
+                    if (mine && !hidden) PopupMenuItem(value: 'edit', child: Text(tr('live_edit'))),
+                    if (mine) PopupMenuItem(value: 'delete', child: Text(tr('delete'))),
+                    if (!mine) PopupMenuItem(value: 'report', child: Text(tr('report'))),
+                  ],
+                ),
+              ]),
+            ),
+            if (hidden)
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: AppColors.error.withValues(alpha: .1), borderRadius: BorderRadius.circular(12)),
+                child: Text(tr('live_hidden'), style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${p['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                const SizedBox(height: 4),
+                Text('${p['body'] ?? ''}',
+                    maxLines: widget.compact ? 5 : null,
+                    overflow: widget.compact ? TextOverflow.ellipsis : null,
+                    style: const TextStyle(height: 1.35)),
+              ]),
+            ),
+            if (img != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: widget.compact ? 260 : 460),
+                    child: Image.network(publicPhotoUrl(img),
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox(height: 0)),
+                  ),
+                ),
+              ),
+            // Actions
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
+              child: Row(children: [
+                TextButton.icon(
+                  onPressed: hidden ? null : _like,
+                  icon: Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                      color: liked ? AppColors.error : AppColors.textSecondary),
+                  label: Text('$likes', style: TextStyle(color: AppColors.text)),
+                ),
+                TextButton.icon(
+                  onPressed: hidden ? null : (widget.compact ? _openDetail : null),
+                  icon: Icon(Icons.mode_comment_outlined, color: AppColors.textSecondary),
+                  label: Text(p['comments_disabled'] == true ? tr('live_comments_off') : '$comments',
+                      style: TextStyle(color: AppColors.text)),
+                ),
+                const Spacer(),
+                if (!mine && !hidden)
+                  IconButton(
+                    tooltip: tr('live_save'),
+                    onPressed: _save,
+                    icon: Icon(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                        color: saved ? AppColors.accentDark : AppColors.textSecondary),
+                  ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================ Détail + commentaires
+class LivePostScreen extends StatefulWidget {
+  final String postId;
+  final Map<String, dynamic>? initial;
+  const LivePostScreen({super.key, required this.postId, this.initial});
+  @override
+  State<LivePostScreen> createState() => _LivePostScreenState();
+}
+
+class _LivePostScreenState extends State<LivePostScreen> {
+  Map<String, dynamic>? _post;
+  List<Map<String, dynamic>>? _comments;
+  bool _missing = false;
+  bool _sending = false;
+  bool _deleted = false;
+  final _text = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _post = widget.initial;
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await supabase.rpc('live_post', params: {'p_id': widget.postId}) as List;
+      if (rows.isEmpty) {
+        if (mounted) setState(() => _missing = true);
+        return;
+      }
+      final post = _row(rows.first);
+      List<Map<String, dynamic>> cs = [];
+      if (post['status'] == 'approved') {
+        cs = (await supabase.rpc('live_comments', params: {'p_post': widget.postId}) as List).map(_row).toList();
+      }
+      if (mounted) {
+        setState(() {
+          _post = post;
+          _comments = cs;
+        });
+      }
+    } catch (_) {
+      if (mounted && _post == null) setState(() => _missing = true);
+    }
+  }
+
+  Future<void> _send() async {
+    final body = _text.text.trim();
+    if (body.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await supabase.rpc('live_comment', params: {'p_post': widget.postId, 'p_body': body});
+      _text.clear();
+      FocusScope.of(context).unfocus();
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _deleteComment(Map<String, dynamic> c) async {
+    try {
+      await supabase.rpc('live_delete_comment', params: {'p_id': c['id']});
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final post = _post;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        Navigator.pop(context, _deleted ? {'deleted': true} : _post);
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(tr('live_post'))),
+        body: _missing
+            ? EmptyState(icon: Icons.visibility_off_outlined, message: tr('live_missing'))
+            : post == null
+                ? const Center(child: CircularProgressIndicator())
+                : Column(children: [
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: _load,
+                        child: ListView(padding: const EdgeInsets.all(12), children: [
+                          LivePostCard(
+                            post: post,
+                            onChanged: (np) => _post = np,
+                            onDeleted: () {
+                              _deleted = true;
+                              Navigator.pop(context, {'deleted': true});
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          Text('${tr('live_comments')} (${_comments?.length ?? post['comments_count'] ?? 0})',
+                              style: const TextStyle(fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 8),
+                          if (_comments == null)
+                            const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
+                          else if (_comments!.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              child: Text(
+                                  post['comments_disabled'] == true ? tr('live_comments_closed') : tr('live_no_comments'),
+                                  style: TextStyle(color: AppColors.textSecondary)),
+                            )
+                          else
+                            for (final c in _comments!) _CommentTile(c: c, onDelete: () => _deleteComment(c)),
+                        ]),
+                      ),
+                    ),
+                    if (post['status'] == 'approved' && post['comments_disabled'] != true)
+                      SafeArea(
+                        top: false,
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                          decoration: BoxDecoration(
+                              color: AppColors.card, border: Border(top: BorderSide(color: AppColors.border))),
+                          child: Row(children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _text,
+                                maxLength: 500,
+                                minLines: 1,
+                                maxLines: 4,
+                                textInputAction: TextInputAction.send,
+                                onSubmitted: (_) => _send(),
+                                decoration: InputDecoration(
+                                    hintText: tr('live_comment_hint'), counterText: '', isDense: true),
+                              ),
+                            ),
+                            IconButton.filled(
+                              style: IconButton.styleFrom(
+                                  backgroundColor: AppColors.accent, foregroundColor: AppColors.onAccent),
+                              onPressed: _sending ? null : _send,
+                              icon: _sending
+                                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                  : const Icon(Icons.send_rounded),
+                            ),
+                          ]),
+                        ),
+                      ),
+                  ]),
+      ),
+    );
+  }
+}
+
+class _CommentTile extends StatelessWidget {
+  final Map<String, dynamic> c;
+  final VoidCallback onDelete;
+  const _CommentTile({required this.c, required this.onDelete});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${c['author_name'] ?? ''} · ${_ago(c['created_at'] as String?)}',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppColors.textSecondary)),
+                const SizedBox(height: 2),
+                Text('${c['body'] ?? ''}'),
+              ]),
+            ),
+            PopupMenuButton<String>(
+              iconSize: 18,
+              onSelected: (v) {
+                if (v == 'delete') {
+                  onDelete();
+                } else {
+                  showReportDialog(context, type: 'comment', targetId: c['id'] as String);
+                }
+              },
+              itemBuilder: (_) => [
+                if (c['can_delete'] == true) PopupMenuItem(value: 'delete', child: Text(tr('delete'))),
+                if (c['mine'] != true) PopupMenuItem(value: 'report', child: Text(tr('report'))),
+              ],
+            ),
+          ]),
+        ),
+      );
+}
+
+// ============================================================ Publier / modifier
+class LiveComposer extends StatefulWidget {
+  final Map<String, dynamic>? post;
+  const LiveComposer({super.key, this.post});
+  @override
+  State<LiveComposer> createState() => _LiveComposerState();
+}
+
+class _LiveComposerState extends State<LiveComposer> {
+  late String _kind = liveKinds.contains(widget.post?['kind']) ? widget.post!['kind'] as String : 'announcement';
+  late final _title = TextEditingController(text: widget.post?['title'] as String?);
+  late final _body = TextEditingController(text: widget.post?['body'] as String?);
+  late String? _image = widget.post?['image_path'] as String?;
+  late bool _commentsOff = widget.post?['comments_disabled'] == true;
+  final _form = GlobalKey<FormState>();
+  bool _busy = false;
+
+  bool get _editing => widget.post != null;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _body.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick() async {
+    final path = await pickAndUploadProPhoto(context, 'live');
+    if (path != null && mounted) setState(() => _image = path);
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate() || _busy) return;
+    setState(() => _busy = true);
+    try {
+      if (_editing) {
+        await supabase.rpc('live_update', params: {
+          'p_id': widget.post!['id'],
+          'p_kind': _kind,
+          'p_title': _title.text.trim(),
+          'p_body': _body.text.trim(),
+          'p_image': _image,
+          'p_comments_disabled': _commentsOff,
+        });
+      } else {
+        await supabase.rpc('live_publish', params: {
+          'p_kind': _kind,
+          'p_title': _title.text.trim(),
+          'p_body': _body.text.trim(),
+          'p_image': _image,
+        });
+      }
+      if (!mounted) return;
+      showMsg(context, tr(_editing ? 'live_updated' : 'live_published'));
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) showMsg(context, rpcErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(tr(_editing ? 'live_edit' : 'live_new'))),
+        body: Form(
+          key: _form,
+          child: ListView(padding: const EdgeInsets.all(16), children: [
+            Text(tr('live_category'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final k in liveKinds)
+                ChoiceChip(label: Text(liveKindLabel(k)), selected: _kind == k, onSelected: (_) => setState(() => _kind = k)),
+            ]),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _title,
+              maxLength: 120,
+              decoration: InputDecoration(labelText: tr('live_f_title')),
+              validator: (v) => (v?.trim().length ?? 0) < 2 ? tr('required') : null,
+            ),
+            TextFormField(
+              controller: _body,
+              maxLength: 3000,
+              minLines: 4,
+              maxLines: 10,
+              decoration: InputDecoration(labelText: tr('live_f_body'), alignLabelWithHint: true),
+              validator: (v) => (v?.trim().length ?? 0) < 3 ? tr('required') : null,
+            ),
+            const SizedBox(height: 8),
+            if (_image != null)
+              Stack(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.network(publicPhotoUrl(_image!), height: 200, width: double.infinity, fit: BoxFit.cover),
+                ),
+                PositionedDirectional(
+                  top: 6,
+                  end: 6,
+                  child: IconButton.filled(
+                    style: IconButton.styleFrom(backgroundColor: Colors.black54),
+                    onPressed: () => setState(() => _image = null),
+                    icon: const Icon(Icons.close, color: Colors.white),
+                  ),
+                ),
+              ])
+            else
+              OutlinedButton.icon(
+                onPressed: _pick,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: Text(tr('live_add_photo')),
+              ),
+            if (_editing)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _commentsOff,
+                onChanged: (v) => setState(() => _commentsOff = v),
+                title: Text(tr('live_close_comments')),
+              ),
+            const SizedBox(height: 8),
+            Text(tr('live_rules'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            const SizedBox(height: 16),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.accent,
+                  foregroundColor: AppColors.onAccent,
+                  minimumSize: const Size.fromHeight(52)),
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(tr(_editing ? 'save' : 'live_publish')),
+            ),
+          ]),
+        ),
+      );
+}
+
+// ============================================================ Carte d'accès (accueil)
+/// Bandeau « Houmti Live » pour l'accueil : montre la dernière publication de la 7ouma.
+class LiveEntryCard extends StatefulWidget {
+  final bool isPro;
+  const LiveEntryCard({super.key, this.isPro = false});
+  @override
+  State<LiveEntryCard> createState() => _LiveEntryCardState();
+}
+
+class _LiveEntryCardState extends State<LiveEntryCard> {
+  Map<String, dynamic>? _last;
+
+  @override
+  void initState() {
+    super.initState();
+    LocationController.i.addListener(_load);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    LocationController.i.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final loc = LocationController.i;
+      final rows = await supabase.rpc('live_feed', params: {
+        'p_scope': 'zone',
+        'p_governorate': loc.governorateId,
+        'p_delegation': loc.delegationId,
+        'p_limit': 1,
+      }) as List;
+      if (mounted) setState(() => _last = rows.isEmpty ? null : _row(rows.first));
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final last = _last;
+    return Material(
+      color: AppColors.ink,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () async {
+          tapFeedback();
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => LiveScreen(isPro: widget.isPro)));
+          _load();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(16)),
+              child: const Icon(Icons.dynamic_feed_rounded, color: AppColors.onAccent),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Text(tr('live_title'),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(6)),
+                    child: const Text('LIVE', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
+                  ),
+                ]),
+                const SizedBox(height: 2),
+                Text(
+                  last == null
+                      ? tr(widget.isPro ? 'live_pro_hint' : 'live_hint')
+                      : '${liveKindEmoji('${last['kind']}')} ${last['business_name'] ?? ''} : ${last['title'] ?? ''}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.25),
+                ),
+              ]),
+            ),
+            const Icon(Icons.arrow_forward_rounded, color: AppColors.accent),
+          ]),
+        ),
+      ),
+    );
+  }
+}

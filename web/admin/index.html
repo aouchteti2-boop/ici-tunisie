@@ -331,7 +331,8 @@ const T = {
     r_payment: 'Problème de paiement', r_abuse: 'Comportement abusif', r_other: 'Autre',
     rr_abusive: 'Propos abusifs', rr_spam: 'Spam', rr_fraud: 'Fraude', rr_inappropriate: 'Contenu inapproprié', rr_other: 'Autre',
     rp_open: 'Nouveau', rp_reviewed: 'Traité', rp_closed: 'Classé', mark_reviewed: 'Marquer traité', mark_closed: 'Classer', reopen: 'Rouvrir',
-    t_review: 'Avis', t_conversation: 'Conversation', t_professional: 'Professionnel', reported_by: 'Signalé par',
+    t_review: 'Avis', t_conversation: 'Conversation', t_professional: 'Professionnel', t_post: 'Publication Live', t_comment: 'Commentaire Live',
+    nav_live: 'Houmti Live', d_live: 'Publications des commerçants et pros. Masquez ce qui ne respecte pas les règles.', lv_hide: 'Masquer', lv_show: 'Réafficher', lv_close_c: 'Fermer les commentaires', lv_open_c: 'Rouvrir les commentaires', lv_approved: 'En ligne', lv_hidden: 'Masquée', lv_likes: 'j\'aime', lv_comments: 'commentaires', lv_open_reports: 'signalement(s) ouvert(s)', lv_hide_comment: 'Masquer le commentaire', lv_show_comment: 'Réafficher le commentaire', reported_by: 'Signalé par',
     hide_review: 'Masquer l’avis', show_review: 'Afficher l’avis', see_messages: 'Voir les messages', open_pro: 'Ouvrir le dossier',
     review_hidden: 'Masqué', review_visible: 'Visible', reply: 'Réponse du pro', reports_count: 'signalement(s)',
     cat_modules: 'Ce que les clients peuvent faire', mod_orders: 'Commander', mod_bookings: 'Réserver', mod_delivery: 'Livraison',
@@ -423,7 +424,8 @@ const T = {
     r_payment: 'مشكل في الدفع', r_abuse: 'سلوك مسيء', r_other: 'أخرى',
     rr_abusive: 'كلام مسيء', rr_spam: 'رسائل مزعجة', rr_fraud: 'احتيال', rr_inappropriate: 'محتوى غير لائق', rr_other: 'أخرى',
     rp_open: 'جديد', rp_reviewed: 'تمت المعالجة', rp_closed: 'مُغلق', mark_reviewed: 'تمت المعالجة', mark_closed: 'إغلاق', reopen: 'إعادة فتح',
-    t_review: 'تقييم', t_conversation: 'محادثة', t_professional: 'مهني', reported_by: 'أبلغ عنه',
+    t_review: 'تقييم', t_conversation: 'محادثة', t_professional: 'مهني', t_post: 'منشور لايف', t_comment: 'تعليق لايف',
+    nav_live: 'حومتي لايف', d_live: 'منشورات التجار والمهنيين. خبّي اللي ما يحترمش القواعد.', lv_hide: 'خبّي', lv_show: 'رجّعو يبان', lv_close_c: 'سكّر التعليقات', lv_open_c: 'حلّ التعليقات', lv_approved: 'منشور', lv_hidden: 'مخبّي', lv_likes: 'إعجاب', lv_comments: 'تعليق', lv_open_reports: 'بلاغ مفتوح', lv_hide_comment: 'خبّي التعليق', lv_show_comment: 'رجّع التعليق', reported_by: 'أبلغ عنه',
     hide_review: 'إخفاء التقييم', show_review: 'إظهار التقييم', see_messages: 'عرض الرسائل', open_pro: 'فتح الملف',
     review_hidden: 'مخفي', review_visible: 'ظاهر', reply: 'ردّ المهني', reports_count: 'بلاغ',
     cat_modules: 'شنوة ينجم يعمل الحريف', mod_orders: 'طلبية', mod_bookings: 'حجز', mod_delivery: 'توصيل',
@@ -740,14 +742,14 @@ function startIdleTimer() {
 
 /* ----------------------------------- Menu ----------------------------------- */
 const AREAS = {
-  admin_main: ['dashboard', 'pros', 'subs', 'plans', 'disputes', 'reports', 'reviews', 'promos', 'catalog', 'users', 'settings', 'audit', 'commerce'],
+  admin_main: ['dashboard', 'pros', 'subs', 'plans', 'disputes', 'reports', 'live', 'reviews', 'promos', 'catalog', 'users', 'settings', 'audit', 'commerce'],
   admin_validation: ['dashboard', 'pros', 'reviews', 'promos', 'catalog', 'audit'],
   admin_finance: ['dashboard', 'pros', 'subs', 'plans', 'audit'],
-  admin_ops: ['dashboard', 'pros', 'disputes', 'reports', 'reviews', 'promos', 'users', 'audit', 'commerce'],
-  support: ['dashboard', 'pros', 'disputes', 'reports', 'audit'],
+  admin_ops: ['dashboard', 'pros', 'disputes', 'reports', 'live', 'reviews', 'promos', 'users', 'audit', 'commerce'],
+  support: ['dashboard', 'pros', 'disputes', 'reports', 'live', 'audit'],
 };
 const NAV = [
-  ['dashboard', 'dashboard'], ['pros', 'pros'], ['subs', 'card'], ['plans', 'tag'], ['disputes', 'gavel'], ['reports', 'flag'],
+  ['dashboard', 'dashboard'], ['pros', 'pros'], ['subs', 'card'], ['plans', 'tag'], ['disputes', 'gavel'], ['reports', 'flag'], ['live', 'chat'],
   ['reviews', 'star'], ['commerce', 'commerce'], ['promos', 'tag'], ['catalog', 'grid'], ['users', 'users'], ['settings', 'settings'], ['audit', 'history'],
 ];
 const can = (area) => (AREAS[ME.role] || []).includes(area);
@@ -791,7 +793,7 @@ function renderView() {
   main.innerHTML = '<div class="spinner"></div>';
   window.scrollTo(0, 0);
   const views = { dashboard: viewDashboard, pros: viewPros, subs: viewSubs, plans: viewPlans, disputes: viewDisputes,
-                  reports: viewReports, reviews: viewReviews, commerce: viewCommerce, promos: viewPromos, catalog: viewCatalog, users: viewUsers, settings: viewSettings, audit: viewAudit };
+                  reports: viewReports, live: viewLive, reviews: viewReviews, commerce: viewCommerce, promos: viewPromos, catalog: viewCatalog, users: viewUsers, settings: viewSettings, audit: viewAudit };
   (views[VIEW] || viewDashboard)(main).catch((e) => { main.innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; });
 }
 async function refreshBadges() { try { updateBadges(await rpc('admin_dashboard')); } catch (e) {} }
@@ -1318,10 +1320,14 @@ async function viewReports(main) {
           ${g.is_hidden ? pill(t('review_hidden'), 'grey') : ''}<br>${esc(g.comment || '')}</div>` : ''}
       ${r.target_type === 'conversation' && r.target ? `<div class="quote">${esc(g.client)} ↔ ${esc(g.pro)} · ${g.messages} ${t('messages')}</div>` : ''}
       ${r.target_type === 'professional' && r.target ? `<div class="quote">${esc(g.pro)} ${pill(t('st_' + g.status), PRO_TONE[g.status])}</div>` : ''}
+      ${r.target_type === 'post' && r.target ? `<div class="quote"><b>${esc(g.pro)}</b> · ${pill(t(g.status === 'hidden' ? 'lv_hidden' : 'lv_approved'), g.status === 'hidden' ? 'grey' : 'green')}<br><b>${esc(g.title || '')}</b><br>${esc(g.body || '')}</div>` : ''}
+      ${r.target_type === 'comment' && r.target ? `<div class="quote"><b>${esc(g.client)}</b> · ${pill(t(g.status === 'hidden' ? 'lv_hidden' : 'lv_approved'), g.status === 'hidden' ? 'grey' : 'green')}<br>${esc(g.comment || '')}</div>` : ''}
       <div class="btn-row">
         ${r.target_type === 'review' && r.target && canReviews ? `<button class="btn btn-outline btn-sm" data-hide="${r.target_id}" data-v="${!g.is_hidden}">${icon(g.is_hidden ? 'eye' : 'eyeoff')} ${g.is_hidden ? t('show_review') : t('hide_review')}</button>` : ''}
         ${r.target_type === 'conversation' ? `<button class="btn btn-outline btn-sm" data-msgs="${r.id}">${icon('chat')} ${t('see_messages')}</button>` : ''}
         ${r.target_type === 'professional' ? `<button class="btn btn-outline btn-sm" onclick="openPro('${r.target_id}')">${icon('pros')} ${t('open_pro')}</button>` : ''}
+        ${r.target_type === 'post' && r.target ? `<button class="btn btn-outline btn-sm" data-post="${r.target_id}" data-v="${g.status === 'hidden' ? 'approved' : 'hidden'}">${icon(g.status === 'hidden' ? 'eye' : 'eyeoff')} ${t(g.status === 'hidden' ? 'lv_show' : 'lv_hide')}</button>` : ''}
+        ${r.target_type === 'comment' && r.target ? `<button class="btn btn-outline btn-sm" data-cmt="${r.target_id}" data-v="${g.status === 'hidden' ? 'visible' : 'hidden'}">${icon(g.status === 'hidden' ? 'eye' : 'eyeoff')} ${t(g.status === 'hidden' ? 'lv_show_comment' : 'lv_hide_comment')}</button>` : ''}
         ${r.status !== 'reviewed' ? `<button class="btn btn-primary btn-sm" data-st="reviewed" data-id="${r.id}">${icon('check')} ${t('mark_reviewed')}</button>` : ''}
         ${r.status !== 'closed' ? `<button class="btn btn-outline btn-sm" data-st="closed" data-id="${r.id}">${t('mark_closed')}</button>` : ''}
         ${r.status !== 'open' ? `<button class="btn btn-outline btn-sm" data-st="open" data-id="${r.id}">${t('reopen')}</button>` : ''}
@@ -1333,6 +1339,12 @@ async function viewReports(main) {
   main.querySelectorAll('[data-hide]').forEach((b) => b.onclick = async () => {
     if (await act(() => rpc('admin_set_review_hidden', { p_id: b.dataset.hide, p_hidden: b.dataset.v === 'true', p_note: 'signalement' }))) renderView();
   });
+  main.querySelectorAll('[data-post]').forEach((b) => b.onclick = async () => {
+    if (await act(() => rpc('admin_set_post_status', { p_id: b.dataset.post, p_status: b.dataset.v, p_comments_disabled: null }))) renderView();
+  });
+  main.querySelectorAll('[data-cmt]').forEach((b) => b.onclick = async () => {
+    if (await act(() => rpc('admin_set_comment_status', { p_id: b.dataset.cmt, p_status: b.dataset.v }))) renderView();
+  });
   main.querySelectorAll('[data-msgs]').forEach((b) => b.onclick = async () => {
     const m = openModal({ title: t('see_messages'), body: '<div class="spinner"></div>' });
     try {
@@ -1340,6 +1352,35 @@ async function viewReports(main) {
       m.el.querySelector('.modal-body').innerHTML = msgs.length ? msgs.map((x) => `<div class="msg"><b>${esc(x.sender)}</b> <span class="cell-sub">${fmtDate(x.created_at, true)}</span>
         <div style="white-space:pre-wrap">${esc(x.body || '')}${x.has_photo ? ` <span class="chip">${t('photo')}</span>` : ''}</div></div>`).join('') : emptyBox();
     } catch (e) { m.el.querySelector('.modal-body').innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; }
+  });
+}
+
+/* ----------------------------------- Houmti Live ----------------------------------- */
+let lvFilter = '';
+async function viewLive(main) {
+  const list = await rpc('admin_list_live', { p_status: lvFilter || null });
+  const tabs = [['', t('all')], ['approved', t('lv_approved')], ['hidden', t('lv_hidden')]];
+  main.innerHTML = head('live', 'chat') + `
+    <div class="toolbar"><div class="tabs">${tabs.map(([s, l]) => `<button class="tab ${lvFilter === s ? 'active' : ''}" data-s="${s}">${esc(l)}</button>`).join('')}</div></div>
+    ${list.length ? list.map((p) => `<div class="item-card"><div class="cat-row">
+      <div>${p.image_path ? `<img class="cat-photo" src="${esc(photoUrl(p.image_path))}" alt="" onerror="this.style.visibility='hidden'">` : `<div class="cat-photo">${icon('chat')}</div>`}</div>
+      <div style="flex:1;min-width:240px">
+        <div class="top"><div class="title">${esc(p.title)}</div>
+          <div>${pill(t(p.status === 'hidden' ? 'lv_hidden' : 'lv_approved'), p.status === 'hidden' ? 'grey' : 'green')}
+          ${p.open_reports ? pill(p.open_reports + ' ' + t('lv_open_reports'), 'red') : ''} <span class="cell-sub">${fmtDate(p.created_at, true)}</span></div></div>
+        <div class="cell-sub"><b>${esc(p.business_name)}</b> · ${esc(p.kind)} · ${p.likes_count} ${t('lv_likes')} · ${p.comments_count} ${t('lv_comments')}</div>
+        <div class="quote" style="white-space:pre-wrap">${esc(p.body || '')}</div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn ${p.status === 'hidden' ? 'btn-primary' : 'btn-danger'} btn-sm" data-post="${p.id}" data-v="${p.status === 'hidden' ? 'approved' : 'hidden'}">${icon(p.status === 'hidden' ? 'eye' : 'eyeoff')} ${t(p.status === 'hidden' ? 'lv_show' : 'lv_hide')}</button>
+          <button class="btn btn-outline btn-sm" data-cc="${p.id}" data-st="${p.status}" data-v="${!p.comments_disabled}">${t(p.comments_disabled ? 'lv_open_c' : 'lv_close_c')}</button>
+        </div>
+      </div></div></div>`).join('') : `<div class="card">${emptyBox()}</div>`}`;
+  main.querySelectorAll('.tab').forEach((b) => b.onclick = () => { lvFilter = b.dataset.s; renderView(); });
+  main.querySelectorAll('[data-post]').forEach((b) => b.onclick = async () => {
+    if (await act(() => rpc('admin_set_post_status', { p_id: b.dataset.post, p_status: b.dataset.v, p_comments_disabled: null }))) renderView();
+  });
+  main.querySelectorAll('[data-cc]').forEach((b) => b.onclick = async () => {
+    if (await act(() => rpc('admin_set_post_status', { p_id: b.dataset.cc, p_status: b.dataset.st, p_comments_disabled: b.dataset.v === 'true' }))) renderView();
   });
 }
 

@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../community/live_screen.dart' show LiveEntryCard;
 import '../../core/commerce_caps.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -394,6 +395,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
             FadeSlideIn(child: _hero(pro, s)),
             // Houmti Now + offres flash (visible quand la fiche est approuvée)
             if (s == 'approved') const ProNowFlashCard(),
+            if (s == 'approved') ...[const SizedBox(height: 12), const LiveEntryCard(isPro: true)],
             const SizedBox(height: 20),
             if (s == 'approved') ...[
               // 1) Ce qui attend une réponse : un appui ouvre l'onglet Demandes

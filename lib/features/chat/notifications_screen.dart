@@ -18,6 +18,7 @@ import '../promos/promos.dart' show MyPromosTab, PromosTab;
 import '../search/pro_profile_screen.dart' show ProProfileScreen;
 import '../plus/reminders.dart' show RemindersScreen;
 import '../commerce/cart_screen.dart' show openFlashOfferById;
+import '../community/live_screen.dart' show LivePostScreen;
 
 Stream<List<Map<String, dynamic>>> _notifStream() => supabase
     .from('notifications')
@@ -131,6 +132,10 @@ IconData notificationIcon(String kind) {
       return Icons.alarm_rounded;
     case 'commerce_message':
       return Icons.chat_bubble_rounded;
+    case 'live_post':
+      return Icons.dynamic_feed_rounded;
+    case 'live_comment':
+      return Icons.mode_comment_outlined;
     case 'care_reminder':
       return Icons.notifications_active_outlined;
     case 'offer_nearby':
@@ -190,6 +195,12 @@ String notificationText(Map<String, dynamic> n) {
     final where = [data['service'], data['business']].where((e) => e != null && '$e'.isNotEmpty).join(' · ');
     return '⏰ ${tr('rem_your_booking')}${where.isEmpty ? '' : ' $where'} $when · $hm';
   }
+  if (kind == 'live_post') {
+    return '📣 ${data['business'] ?? ''} : ${data['title'] ?? tr('n_live_post')}';
+  }
+  if (kind == 'live_comment') {
+    return '💬 ${tr('n_live_comment')} « ${data['title'] ?? ''} » : ${data['preview'] ?? ''}';
+  }
   if (kind == 'commerce_message') {
     final who = data['from_shop'] == true ? (data['business'] ?? tr('commerce_chat')) : tr('client_word');
     return '💬 $who : ${data['preview'] ?? ''}';
@@ -226,6 +237,7 @@ String notificationGroup(String kind) {
     return 'offers';
   }
   if (kind.startsWith('request') || kind.startsWith('offer_')) return 'requests';
+  if (kind.startsWith('live_')) return 'offers';
   return 'other';
 }
 
@@ -690,6 +702,10 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
         return;
       }
       if (data['owner_id'] is String) page = ProProfileScreen(proId: data['owner_id'] as String);
+      break;
+    case 'live_post':
+    case 'live_comment':
+      if (data['post_id'] is String) page = LivePostScreen(postId: data['post_id'] as String);
       break;
     case 'daily_digest':
       page = Scaffold(appBar: AppBar(title: Text(tr('promos_tab'))), body: const PromosTab());

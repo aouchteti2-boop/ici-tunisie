@@ -34,7 +34,7 @@ import '../../core/contact.dart' show OpenBadge;
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../pro/pro_screens.dart';
 import '../promos/promos.dart';
-import '../community/community_screen.dart';
+import '../community/live_screen.dart';
 import '../plus/houmti_plus.dart';
 import '../plus/reminders.dart';
 import '../commerce/cart_screen.dart' show CartButton;
@@ -454,6 +454,8 @@ class _ClientLanding extends StatelessWidget {
               HomeSectionHeader(title: tr('today_offers_title'), subtitle: tr('today_offers_sub')),
               const SizedBox(height: 10),
               HomeOfferBanner(onOpenPromos: onOpenPromos),
+              const SizedBox(height: 14),
+              const LiveEntryCard(),
             ]),
           ),
           // 6) Explication de l'application
@@ -1454,16 +1456,15 @@ class _ProfileTabState extends State<_ProfileTab> {
               MaterialPageRoute(builder: (_) => const AddressesScreen())),
         ),
         const _NotifTile(),
-        if (widget.profile['role'] != 'professional')
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.groups_outlined, color: AppColors.primary),
-            title: Text(tr('community')),
-            subtitle: Text(tr('community_hint')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const CommunityScreen())),
-          ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.dynamic_feed_rounded, color: AppColors.primary),
+          title: Text(tr('live_title')),
+          subtitle: Text(tr(widget.profile['role'] == 'professional' ? 'live_pro_hint' : 'live_hint')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => LiveScreen(isPro: widget.profile['role'] == 'professional'))),
+        ),
         if (widget.profile['role'] != 'professional')
           ListTile(
             contentPadding: EdgeInsets.zero,

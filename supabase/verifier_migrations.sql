@@ -35,5 +35,6 @@ from (values
   ('049_flash_product_delivery_simple', exists (select 1 from pg_proc where proname='delete_commerce_product')),
   ('050_chat_fix_booking_reminders', exists (select 1 from pg_proc where proname='delete_notifications')),
   ('051_zone_from_addresses', exists (select 1 from pg_trigger where tgname='address_zone')),
-  ('052_phase1_saves_expiry', to_regclass('public.client_saves') is not null)
+  ('052_phase1_saves_expiry', to_regclass('public.client_saves') is not null),
+  ('053_houmti_live', to_regclass('public.post_comments') is not null)
 ) as m(migration, ok);

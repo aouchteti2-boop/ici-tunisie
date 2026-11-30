@@ -60,6 +60,8 @@ const TEXTS: Record<string, [string, string]> = {
   flash_offer: ["⚡ Offre flash chez un de vos favoris", "⚡ عرض فلاش عند محل من المفضلة متاعك"],
   cbooking_reminder: ["⏰ Rappel de votre réservation", "⏰ تذكير بالحجز متاعك"],
   commerce_message: ["💬 Nouveau message de la boutique", "💬 ميساج جديد من الحانوت"],
+  live_post: ["📣 Nouvelle publication d'un de vos favoris", "📣 منشور جديد من محل في المفضلة متاعك"],
+  live_comment: ["💬 Nouveau commentaire sur votre publication", "💬 تعليق جديد على المنشور متاعك"],
 };
 
 // Texte précis (heure du rendez-vous, nom de la boutique, début du message…)
@@ -90,6 +92,12 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
   if (kind === "commerce_message") {
     const who = d.from_shop ? String(d.business ?? (ar ? "الحانوت" : "La boutique")) : (ar ? "حريف" : "Client");
     return `💬 ${who} : ${String(d.preview ?? "")}`;
+  }
+  if (kind === "live_post" && d.title) {
+    return `📣 ${d.business ?? ""} : ${d.title}`;
+  }
+  if (kind === "live_comment") {
+    return ar ? `💬 تعليق جديد: ${String(d.preview ?? "")}` : `💬 Nouveau commentaire : ${String(d.preview ?? "")}`;
   }
   if ((kind === "offer_nearby" || kind === "flash_offer") && d.title) {
     return `${d.offer_kind === "flash" || kind === "flash_offer" ? "⚡" : "🔥"} ${d.business ?? ""} : ${d.title}`;
