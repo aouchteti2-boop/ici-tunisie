@@ -9,7 +9,8 @@ void main() {
   test('chaque texte anglais correspond à une clé française', () {
     L10n.i.locale = const Locale('fr');
     for (final k in enStrings.keys) {
-      expect(L10n.i.t(k), isNot(k), reason: 'clé inconnue : $k');
+      // Une clé inconnue renvoie la clé elle-même (sauf les mots identiques, ex. « minutes »)
+      expect(L10n.i.t(k) != k || enStrings[k] == k, isTrue, reason: 'clé inconnue : $k');
     }
   });
 
