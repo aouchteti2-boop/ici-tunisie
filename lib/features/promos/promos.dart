@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../plus/saves.dart' show SaveButton;
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/config.dart';
@@ -122,6 +123,12 @@ class PromoCard extends StatelessWidget {
                   child: Text('${tr('promo_until')} ${_date(promo['ends_at'])}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5)),
                 ),
               ),
+              if (promo['id'] is String)
+                PositionedDirectional(
+                  end: 10,
+                  bottom: 10,
+                  child: SaveButton(kind: 'promotion', refId: promo['id'] as String, onImage: true),
+                ),
             ]),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),

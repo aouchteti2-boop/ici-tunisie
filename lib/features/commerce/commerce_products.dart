@@ -13,6 +13,7 @@ import '../pro/pro_errors.dart';
 import '../pro/pro_extras.dart';
 import '../../core/cart.dart';
 import 'cart_screen.dart' show AddToCartControl;
+import '../plus/saves.dart' show SaveButton;
 
 class CommerceProductsScreen extends StatefulWidget {
   const CommerceProductsScreen({super.key});
@@ -545,6 +546,7 @@ class _PublicProductTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               ),
+              SaveButton(kind: 'product', refId: product['id'] as String, size: 20),
             ]),
             if (desc.isNotEmpty)
               Padding(

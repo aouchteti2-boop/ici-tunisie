@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/category_visual.dart';
 import '../../core/contact.dart';
+import '../plus/saves.dart' show SavedItemsList;
 import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/names.dart';
@@ -991,8 +992,9 @@ class _FavoritesTabState extends State<FavoritesTab> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  int _section = 0;
+
+  Widget _pros() {
     if (_failed) return Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))));
     final items = _items;
     if (items == null) return const Center(child: CircularProgressIndicator());
@@ -1004,4 +1006,24 @@ class _FavoritesTabState extends State<FavoritesTab> {
       itemBuilder: (_, i) => ProCard(pro: items[i]),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment(value: 0, label: Text(tr('fav_seg_shops'))),
+                ButtonSegment(value: 1, label: Text(tr('fav_seg_items'))),
+              ],
+              selected: {_section},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) => setState(() => _section = v.first),
+            ),
+          ),
+        ),
+        Expanded(child: _section == 0 ? _pros() : const SavedItemsList()),
+      ]);
 }

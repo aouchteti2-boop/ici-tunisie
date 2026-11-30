@@ -25,6 +25,7 @@ import '../map/map_screen.dart';
 import '../search/search_repo.dart';
 import '../bookings/booking_screens.dart';
 import '../chat/notifications_screen.dart';
+import '../chat/notification_prefs.dart';
 import '../search/favorites_controller.dart';
 import '../subscription/payments_screens.dart';
 import '../search/search_screens.dart';
@@ -1474,7 +1475,17 @@ class _ProfileTabState extends State<_ProfileTab> {
             onTap: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const WalletScreen())),
           ),
-        if (widget.profile['role'] != 'professional') const _OffersNearbySwitch(),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.notifications_active_outlined, color: AppColors.primary),
+          title: Text(tr('notif_prefs_title')),
+          subtitle: Text(tr('notif_prefs_sub')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => NotificationPrefsScreen(isPro: widget.profile['role'] == 'professional'))),
+        ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.notifications_active_outlined, color: AppColors.primary),
@@ -1719,44 +1730,3 @@ class _NotifTileState extends State<_NotifTile> {
 
 
 /// « Offres de ma 7ouma » : recevoir (ou non) une notification quand un commerce de la zone publie une offre.
-class _OffersNearbySwitch extends StatefulWidget {
-  const _OffersNearbySwitch();
-  @override
-  State<_OffersNearbySwitch> createState() => _OffersNearbySwitchState();
-}
-
-class _OffersNearbySwitchState extends State<_OffersNearbySwitch> {
-  bool? _on;
-
-  @override
-  void initState() {
-    super.initState();
-    supabase.rpc('my_offers_nearby').then((v) {
-      if (mounted) setState(() => _on = v != false);
-    }).catchError((_) {
-      if (mounted) setState(() => _on = true);
-    });
-  }
-
-  Future<void> _set(bool v) async {
-    setState(() => _on = v);
-    try {
-      await supabase.rpc('set_offers_nearby', params: {'p_on': v});
-    } catch (_) {
-      if (mounted) {
-        setState(() => _on = !v);
-        showMsg(context, tr('error_generic'), error: true);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        secondary: Icon(Icons.local_offer_outlined, color: AppColors.primary),
-        title: Text(tr('offers_nearby_switch')),
-        subtitle: Text(tr('offers_nearby_switch_sub')),
-        value: _on ?? true,
-        onChanged: _on == null ? null : _set,
-      );
-}

@@ -228,6 +228,17 @@ Deno.serve(async (req) => {
     const tokens: { token: string }[] = (await rest(`device_tokens?user_id=eq.${n.user_id}&select=token`)) ?? [];
     if (!tokens.length) return new Response("no device", { status: 200 });
 
+    // Heures calmes choisies par l'utilisateur : pas de push (la notification reste dans l'app)
+    try {
+      const pref = (await rest(`notification_preferences?user_id=eq.${n.user_id}&select=quiet_hours_start,quiet_hours_end`))?.[0];
+      const qs = pref?.quiet_hours_start, qe = pref?.quiet_hours_end;
+      if (typeof qs === "number" && typeof qe === "number" && qs !== qe) {
+        const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Africa/Tunis" }).format(new Date()));
+        const quiet = qs < qe ? h >= qs && h < qe : h >= qs || h < qe;
+        if (quiet) return new Response("quiet hours", { status: 200 });
+      }
+    } catch { /* on envoie quand même */ }
+
     step = "google";
     const at = await accessToken(sa as { client_email: string; private_key: string });
     step = "envoi";

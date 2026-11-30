@@ -9,6 +9,7 @@ import '../../core/widgets.dart';
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../search/pro_profile_screen.dart';
 import 'commerce_orders.dart' show CommerceCheckoutScreen;
+import '../plus/saves.dart' show SaveButton;
 
 String _dt(num v) => '${v.toStringAsFixed(3)} ${tr('tnd')}';
 
@@ -366,7 +367,10 @@ class _FlashProductSheetState extends State<FlashProductSheet> {
             ),
           ),
           const SizedBox(height: 14),
-          Text(item.title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+          Row(children: [
+            Expanded(child: Text(item.title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900))),
+            if (o['id'] is String) SaveButton(kind: 'flash', refId: o['id'] as String),
+          ]),
           const SizedBox(height: 2),
           Text(item.commerceName, style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
           if (details.isNotEmpty) ...[
