@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'brand.dart';
 import 'l10n.dart';
 import 'motion.dart';
+import 'art.dart';
 import 'theme.dart';
 
 /// Logo animé : le pin tombe et rebondit, « Houmti » apparaît, puis le pin flotte doucement.
@@ -265,7 +266,7 @@ class RoundAction extends StatelessWidget {
                       isLabelVisible: badge > 0,
                       backgroundColor: AppColors.primary,
                       label: Text(badge > 9 ? '9+' : '$badge', style: const TextStyle(fontWeight: FontWeight.w800)),
-                      child: Icon(icon, size: 27, color: AppColors.primary),
+                      child: ArtGlyph(icon, size: 25),
                     ),
                   ),
                 ),

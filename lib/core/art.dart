@@ -22,6 +22,17 @@ class ArtIcon extends StatelessWidget {
 
   /// icône → (illustration, emoji, fond)
   static final Map<IconData, (String?, String?, Color)> _map = {
+    Icons.home_rounded: (null, '🏠', _peach),
+    Icons.home_outlined: (null, '🏠', _peach),
+    Icons.receipt_long_rounded: (null, '🧾', _grey),
+    Icons.inbox_rounded: (null, '📥', _sky),
+    Icons.inbox_outlined: (null, '📥', _sky),
+    Icons.person_rounded: (null, '👤', _sky),
+    Icons.chat_bubble_rounded: (null, '💬', _sky),
+    Icons.shopping_bag_rounded: (null, '🛍️', _rose),
+    Icons.dynamic_feed_outlined: (null, '📣', _rose),
+    Icons.check_circle_outline_rounded: (null, '👌', _sand),
+    Icons.favorite_border: (null, '❤️', _rose),
     // lieux / zone
     Icons.location_on_outlined: (null, '📍', _rose),
     Icons.location_on_rounded: (null, '📍', _rose),
@@ -187,4 +198,38 @@ class ArtTile extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Image seule (sans tuile) pour une icône : emoji / illustration de la table d'ArtIcon, sinon l'icône.
+class ArtGlyph extends StatelessWidget {
+  final IconData icon;
+  final double size;
+  final String? emoji;
+  final bool dim;
+  const ArtGlyph(this.icon, {super.key, this.size = 24, this.emoji, this.dim = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final m = ArtIcon._map[icon];
+    final e = emoji ?? m?.$2;
+    final a = emoji == null ? m?.$1 : null;
+    Widget w;
+    if (e != null) {
+      w = Text(e,
+          style: TextStyle(fontSize: size * 0.92, height: 1.1, shadows: const [
+            Shadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1.5)),
+          ]));
+    } else if (a != null) {
+      w = ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.25),
+          child: Image.asset('assets/categories/$a.png', width: size, height: size, fit: BoxFit.cover));
+    } else {
+      w = Icon(icon, size: size, color: AppColors.accent);
+    }
+    return SizedBox(
+      width: size + 4,
+      height: size + 4,
+      child: Center(child: dim ? Opacity(opacity: 0.55, child: w) : w),
+    );
+  }
 }

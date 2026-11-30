@@ -112,7 +112,7 @@ class LiveTabIcon extends StatelessWidget {
         builder: (_, n, __) => Badge(
           isLabelVisible: n > 0,
           label: Text(n > 9 ? '9+' : '$n'),
-          child: Icon(selected ? Icons.dynamic_feed_rounded : Icons.dynamic_feed_outlined),
+          child: ArtGlyph(Icons.dynamic_feed_rounded, size: selected ? 27 : 24, dim: !selected),
         ),
       );
 }

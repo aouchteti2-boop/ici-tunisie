@@ -24,8 +24,8 @@ class AppTheme {
   }
 }
 
-/// Identité Houmti : noir et rouge clair.
-/// Les couleurs « de surface » changent avec l'apparence (noir / blanc) ; le rouge clair reste le même.
+/// Identité Houmti : noir et rouge.
+/// Les couleurs « de surface » changent avec l'apparence (noir / blanc) ; le rouge reste le même.
 class AppColors {
   static bool get _d => AppTheme.dark;
   /// Encre principale (texte fort, icônes actives) : noir sur blanc, blanc sur noir
@@ -35,15 +35,15 @@ class AppColors {
   /// Titres très contrastés
   static Color get dark => _d ? Colors.white : Colors.black;
   /// Fonds d'icônes (rouge très clair / rouge très sombre)
-  static Color get soft => _d ? const Color(0xFF3A1517) : const Color(0xFFFFE8E8);
+  static Color get soft => _d ? const Color(0xFF3A1214) : const Color(0xFFFDE2E3);
   /// Noir Houmti fixe (blocs sombres avec texte blanc, dans les deux apparences)
   static const ink = Color(0xFF141414);
-  static const accent = Color(0xFFFF5A5F); // rouge clair Houmti (boutons, mise en valeur)
-  /// Texte / icône posé SUR le rouge clair (toujours blanc)
+  static const accent = Color(0xFFE53139); // rouge Houmti (boutons, mise en valeur)
+  /// Texte / icône posé SUR le rouge (toujours blanc)
   static const onAccent = Colors.white;
   /// Rouge lisible sur le fond (liens, icônes)
-  static Color get accentDark => _d ? const Color(0xFFFF7A7E) : const Color(0xFFD9363C);
-  static const green = Color(0xFFFF5A5F); // succès / disponible (rouge clair Houmti, ancien vert)
+  static Color get accentDark => _d ? const Color(0xFFFF6168) : const Color(0xFFC0222A);
+  static const green = Color(0xFFE53139); // succès / disponible (rouge Houmti, ancien vert)
   static const gold = Color(0xFFF5A623); // étoiles
   static const goldDark = Color(0xFFB45309);
   static Color get bg => _d ? const Color(0xFF0B0B0B) : const Color(0xFFF7F8F5);
@@ -53,7 +53,7 @@ class AppColors {
   static Color get text => _d ? const Color(0xFFF2F2F2) : const Color(0xFF1A1A1A);
   static Color get textSecondary => _d ? const Color(0xFFA3A3A3) : const Color(0xFF6B6B6B);
   static Color get border => _d ? const Color(0xFF2C2C2C) : const Color(0xFFECECEC);
-  static const error = Color(0xFFB4232A); // rouge foncé, distinct du rouge clair
+  static const error = Color(0xFF8E1219); // rouge très foncé, distinct du rouge Houmti
   static const warning = Color(0xFFF59E0B);
 }
 

@@ -176,13 +176,13 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     final destinations = <NavigationDestination>[
       NavigationDestination(
-          icon: const Icon(Icons.home_outlined),
-          selectedIcon: const Icon(Icons.home_rounded),
+          icon: const ArtGlyph(Icons.home_outlined, dim: true),
+          selectedIcon: const ArtGlyph(Icons.home_rounded, size: 27),
           label: tr('home')),
       if (!isPro) ...[
         NavigationDestination(
-            icon: const Icon(Icons.local_offer_outlined),
-            selectedIcon: const Icon(Icons.local_offer_rounded),
+            icon: const ArtGlyph(Icons.local_offer_outlined, dim: true),
+            selectedIcon: const ArtGlyph(Icons.local_offer_rounded, size: 27),
             label: tr('promos_tab')),
         NavigationDestination(
             icon: const LiveTabIcon(),
@@ -190,17 +190,17 @@ class _HomeScreenState extends State<HomeScreen> {
             label: tr('live_tab')),
         // « Mes demandes » : le nombre de choses en cours est affiché sur l'icône
         NavigationDestination(
-            icon: _CountBadge(child: const Icon(Icons.receipt_long_outlined)),
-            selectedIcon: _CountBadge(child: const Icon(Icons.receipt_long_rounded)),
+            icon: _CountBadge(child: const ArtGlyph(Icons.receipt_long_outlined, dim: true)),
+            selectedIcon: _CountBadge(child: const ArtGlyph(Icons.receipt_long_rounded, size: 27)),
             label: tr('my_requests_tab')),
         NavigationDestination(
-            icon: const Icon(Icons.favorite_border),
-            selectedIcon: const Icon(Icons.favorite_rounded),
+            icon: const ArtGlyph(Icons.favorite_border, dim: true),
+            selectedIcon: const ArtGlyph(Icons.favorite_rounded, size: 27),
             label: tr('favorites')),
       ] else ...[
         NavigationDestination(
-            icon: const Icon(Icons.inbox_outlined),
-            selectedIcon: const Icon(Icons.inbox_rounded),
+            icon: const ArtGlyph(Icons.inbox_outlined, dim: true),
+            selectedIcon: const ArtGlyph(Icons.inbox_rounded, size: 27),
             label: tr('requests_tab')),
         NavigationDestination(
             icon: const LiveTabIcon(),
@@ -208,8 +208,8 @@ class _HomeScreenState extends State<HomeScreen> {
             label: tr('live_tab')),
       ],
       NavigationDestination(
-          icon: const Icon(Icons.person_outline),
-          selectedIcon: const Icon(Icons.person_rounded),
+          icon: const ArtGlyph(Icons.person_outline, dim: true),
+          selectedIcon: const ArtGlyph(Icons.person_rounded, size: 27),
           label: tr('profile')),
     ];
     return Scaffold(
@@ -657,7 +657,7 @@ class _MySpacePanelState extends State<_MySpacePanel> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(tabs[i].$1, size: 18, color: on ? AppColors.onAccent : AppColors.textSecondary),
+                      ArtGlyph(tabs[i].$1, size: 17),
                       const SizedBox(width: 6),
                       Text(tabs[i].$2,
                           style: TextStyle(
@@ -717,12 +717,7 @@ class _HowItWorksState extends State<_HowItWorks> {
 
   Widget _step(String n, IconData icon, String title, String sub) => Expanded(
         child: Column(children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(14)),
-            child: Icon(icon, color: AppColors.primary),
-          ),
+          ArtIcon(icon, size: 50),
           const SizedBox(height: 6),
           Text('$n. $title',
               textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),

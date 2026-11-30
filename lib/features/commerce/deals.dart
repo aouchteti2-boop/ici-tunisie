@@ -38,11 +38,11 @@ class _TrustBadgesState extends State<TrustBadges> {
   }
 
   static const _look = {
-    'verified': ('✅', Color(0xFFFF5A5F)),
+    'verified': ('✅', Color(0xFFE53139)),
     'top_rated': ('⭐', Color(0xFFF5A623)),
     'reliable': ('🤝', Color(0xFF3B82F6)),
-    'fast': ('⚡', Color(0xFFFF7A7E)),
-    'active': ('🔴', Color(0xFFFF5A5F)),
+    'fast': ('⚡', Color(0xFFFF6168)),
+    'active': ('🔴', Color(0xFFE53139)),
     'new': ('🆕', Color(0xFF8B5CF6)),
     'veteran': ('🏅', Color(0xFFB45309)),
   };

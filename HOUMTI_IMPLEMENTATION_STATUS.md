@@ -107,10 +107,12 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
   `orphans-backup-20261201` (liste dans `backup_20261201.storage_orphans`). Les fichiers de moins de 2 jours sont ignorés.
   Après vérification (30 jours conseillés), on peut vider ce bucket dans Supabase → Storage.
   La fonction temporaire `storage-cleanup` (protégée par PUSH_SECRET) peut être supprimée.
-- **Thème rouge clair** : tout le vert / vert citron devient rouge clair (#FF5A5F), texte blanc sur les boutons ;
-  erreurs en rouge foncé (#B4232A) pour rester différentes. Logo, icônes, illustrations des catégories, splash web
+- **Thème rouge** : tout le vert / vert citron devient rouge (#E53139, un peu plus foncé à la demande), texte blanc sur les boutons ;
+  erreurs en rouge très foncé (#8E1219) pour rester différentes. Logo, icônes, illustrations des catégories, splash web
   et couleur des notifications Android recolorés.
 - **Boutons illustrés** : `lib/core/art.dart` (ArtIcon / ArtTile) : chaque bouton de liste (profil, réglages pro,
   activité pro, suivi, partage…) a une image (illustration Houmti ou image couleur sur tuile pastel).
 - **Live (client)** : « Houmti Daily », « Qui a ce produit ? », « SOS » et « Mes centres d'intérêt » sont en haut
   de l'onglet Live (Ma 7ouma) ; retirés de l'accueil (sous les promos) et du profil.
+- **Encore plus d'images** : barre du bas (🏠 🏷️ 📣 🧾 ❤️ 👤), boutons ronds du haut (panier, messages, notifications),
+  « Comment ça marche », onglets de « Mon espace » : tout est en images (ArtGlyph / ArtIcon).
