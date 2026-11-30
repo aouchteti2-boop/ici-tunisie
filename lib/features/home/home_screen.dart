@@ -38,6 +38,7 @@ import '../plus/houmti_plus.dart';
 import '../plus/reminders.dart';
 import '../commerce/cart_screen.dart' show CartButton;
 import '../../core/cart.dart';
+import '../bookings/next_appointment.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
 /// Le rôle vient du serveur (table profiles).
@@ -75,6 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    AppointmentAlarm.stop();
     InAppNotifier.i.stop();
     super.dispose();
   }
@@ -90,6 +92,21 @@ class _HomeScreenState extends State<HomeScreen> {
         ClientActivity.refresh();
         LocationController.i.syncToServer();
         Cart.i.load();
+        if (mounted) {
+          AppointmentAlarm.start(context);
+          // Sans zone, le client ne reçoit pas les offres de sa 7ouma : on la demande une fois
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            if (!mounted || LocationController.i.governorateId != null) return;
+            try {
+              final z = await supabase.from('client_zones').select().eq('user_id', uid).maybeSingle();
+              if (z != null) {
+                await LocationController.i.set(z['governorate_id'] as int?, z['delegation_id'] as int?);
+                return;
+              }
+            } catch (_) {}
+            if (mounted) askZoneOnce(context);
+          });
+        }
       }
       if (mounted) setState(() => _profile = data);
     } catch (_) {
@@ -277,7 +294,8 @@ class _HomeTab extends StatelessWidget {
     }
 
     // Page d'accueil : bonjour animé, zone, puis le choix Commerces / Services et l'explication de Houmti
-    return _ClientLanding(firstName: first, onOpenHub: openHub, onOpenPromos: onOpenPromos);
+    return _ClientLanding(
+        firstName: first, onOpenHub: openHub, onOpenPromos: onOpenPromos, onOpenRequestsTab: onOpenRequests);
   }
 }
 
@@ -286,7 +304,9 @@ class _ClientLanding extends StatelessWidget {
   final String firstName;
   final void Function(String kind) onOpenHub;
   final VoidCallback onOpenPromos;
-  const _ClientLanding({required this.firstName, required this.onOpenHub, required this.onOpenPromos});
+  final VoidCallback? onOpenRequestsTab;
+  const _ClientLanding(
+      {required this.firstName, required this.onOpenHub, required this.onOpenPromos, this.onOpenRequestsTab});
 
   Widget _choice(
           {required String emoji,
@@ -358,6 +378,11 @@ class _ClientLanding extends StatelessWidget {
           // 1) Bonjour animé + présentation
           _AnimatedHello(firstName: firstName),
           const SizedBox(height: 16),
+          // Rendez-vous qui approche : en tête, avec le chrono
+          NextAppointmentCard(onTap: () {
+            RequestsHub.openSection.value = 1;
+            onOpenRequestsTab?.call();
+          }),
           // 2) Recherche (avec le bouton Carte)
           FadeSlideIn(delayMs: 100, child: _HomeHero(firstName: firstName, showGreeting: false)),
           const SizedBox(height: 12),

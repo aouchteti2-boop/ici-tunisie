@@ -30,6 +30,8 @@ class LocationController extends ChangeNotifier {
   Future<void> syncToServer() async {
     try {
       if (Supabase.instance.client.auth.currentUser == null) return;
+      // Pas de zone choisie sur ce téléphone : on garde celle du serveur (ne pas l'effacer)
+      if (governorateId == null) return;
       await Supabase.instance.client
           .rpc('set_my_zone', params: {'p_governorate': governorateId, 'p_delegation': delegationId});
     } catch (_) {}

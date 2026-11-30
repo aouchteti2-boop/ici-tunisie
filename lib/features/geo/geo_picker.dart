@@ -167,3 +167,44 @@ class _LocationChipState extends State<LocationChip> {
         ),
       );
 }
+
+bool _zoneAsked = false;
+
+/// Demande la 7ouma une fois (au lancement) quand le client ne l'a pas encore choisie :
+/// sans zone, il ne reçoit pas les offres et promos des commerces près de chez lui.
+Future<void> askZoneOnce(BuildContext context) async {
+  if (_zoneAsked || LocationController.i.governorateId != null) return;
+  _zoneAsked = true;
+  int? g;
+  int? d;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.of(ctx).viewInsets.bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('📍', style: TextStyle(fontSize: 40), textAlign: TextAlign.center),
+        const SizedBox(height: 6),
+        Text(tr('zone_ask_title'),
+            textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(tr('zone_ask_hint'), textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+        const SizedBox(height: 16),
+        GeoPicker(governorateId: g, delegationId: d, requireDelegation: false, onChanged: (gg, dd) {
+          g = gg;
+          d = dd;
+        }),
+        AppButton(
+          label: tr('confirm'),
+          onPressed: () async {
+            if (g == null) return;
+            await LocationController.i.set(g, d);
+            if (ctx.mounted) Navigator.pop(ctx);
+          },
+        ),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('later_word'))),
+      ]),
+    ),
+  );
+}

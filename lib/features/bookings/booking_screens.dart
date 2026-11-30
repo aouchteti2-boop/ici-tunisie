@@ -19,6 +19,7 @@ import '../requests/client_requests.dart';
 import '../requests/pro_requests.dart';
 import '../requests/requests_common.dart';
 import 'bookings_common.dart';
+import 'next_appointment.dart';
 import 'schedule_screen.dart';
 
 /// Onglet « Demandes / Réservations » (client ou professionnel).
@@ -176,6 +177,8 @@ class _RequestsHubState extends State<RequestsHub> {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
         child: Column(children: [
+          // Le prochain rendez-vous en grand, avec le chrono
+          NextAppointmentCard(onTap: () => setState(() => _section = 1)),
           for (final row in const [
             [0, 1],
             [2, 3]
