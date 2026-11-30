@@ -32,5 +32,7 @@ from (values
   ('046_zone_offers_notify', to_regclass('public.client_zones') is not null),
   ('047_revoke_anon', not exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and has_function_privilege('anon', p.oid, 'EXECUTE'))),
   ('048_soft_delete_account', exists (select 1 from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='deleted_at')),
-  ('049_flash_product_delivery_simple', exists (select 1 from pg_proc where proname='delete_commerce_product'))
+  ('049_flash_product_delivery_simple', exists (select 1 from pg_proc where proname='delete_commerce_product')),
+  ('050_chat_fix_booking_reminders', exists (select 1 from pg_proc where proname='delete_notifications')),
+  ('051_zone_from_addresses', exists (select 1 from pg_trigger where tgname='address_zone'))
 ) as m(migration, ok);

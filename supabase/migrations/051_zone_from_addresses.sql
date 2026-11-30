@@ -52,3 +52,39 @@ begin
 end $$;
 revoke execute on function public.set_my_zone(smallint, integer) from public, anon;
 grant execute on function public.set_my_zone(smallint, integer) to authenticated;
+
+-- Plus de limite par jour : chaque nouvelle offre de la 7ouma est envoyée (une seule fois par offre)
+create or replace function public.notify_zone_offer(p_owner uuid, p_kind text, p_title text, p_offer uuid) returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  p public.professional_profiles%rowtype;
+  r record;
+  n integer := 0;
+begin
+  select * into p from professional_profiles where user_id = p_owner;
+  if not found or p.governorate_id is null then return 0; end if;
+  for r in
+    select z.user_id
+      from client_zones z
+      join profiles pr on pr.id = z.user_id and pr.role <> 'professional' and pr.is_active
+      left join notification_preferences np on np.user_id = z.user_id
+     where z.user_id <> p_owner
+       and coalesce(np.promotions_nearby, true)
+       and (z.governorate_id = p.governorate_id
+            or exists (select 1 from professional_areas a where a.user_id = p_owner and a.governorate_id = z.governorate_id))
+       and (z.delegation_id is null or p.delegation_id is null or z.delegation_id = p.delegation_id
+            or exists (select 1 from professional_areas a where a.user_id = p_owner
+                        and a.governorate_id = z.governorate_id and (a.delegation_id is null or a.delegation_id = z.delegation_id)))
+       and not exists (select 1 from notifications x
+                        where x.user_id = z.user_id and x.kind in ('offer_nearby', 'flash_offer')
+                          and x.data->>'offer_id' = p_offer::text)
+     limit 2000
+  loop
+    perform public.notify(r.user_id, 'offer_nearby',
+      jsonb_build_object('owner_id', p_owner, 'offer_id', p_offer, 'business', p.business_name,
+                         'title', p_title, 'offer_kind', p_kind));
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.notify_zone_offer(uuid, text, text, uuid) from public, anon, authenticated;
