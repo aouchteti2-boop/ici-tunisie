@@ -62,7 +62,9 @@ class _HomeScreenState extends State<HomeScreen> {
       ..textOf = notificationText
       ..iconOf = notificationIcon
       ..onOpen = openNotification
-      ..onOpenAll = (ctx) => Navigator.push(ctx, MaterialPageRoute(builder: (_) => const NotificationsScreen()))
+      ..onOpenAll = ((ctx) {
+        Navigator.push(ctx, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+      })
       ..start();
     // Notifications push (téléphone qui sonne même application fermée)
     PushService.i.start();
