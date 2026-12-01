@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'l10n.dart';
+import 'art.dart' show appleGlyph;
 import 'theme.dart';
 
 /// Clé du navigateur principal : permet d'afficher une bannière au-dessus de n'importe quel écran.
@@ -206,7 +207,7 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.15), shape: BoxShape.circle),
-                        child: Icon(widget.icon, color: AppColors.onPrimary, size: 22),
+                        child: Icon(appleGlyph(widget.icon), color: AppColors.onPrimary, size: 22),
                       ),
                       const SizedBox(width: 12),
                       Expanded(

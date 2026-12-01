@@ -284,7 +284,7 @@ class _PromosTabState extends State<PromosTab> {
     final items = _items;
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 28), children: [
+      child: ListView(padding: (const EdgeInsets.fromLTRB(20, 4, 20, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
         Text(tr('promos_houma'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
         Text(_at == null ? tr('promos_sub_zone') : tr('promos_sub_near'), style: TextStyle(color: AppColors.textSecondary)),
@@ -418,7 +418,7 @@ class _MyPromosTabState extends State<MyPromosTab> {
     final items = _items;
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 28), children: [
+      child: ListView(padding: (const EdgeInsets.fromLTRB(20, 4, 20, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
         Text(tr('my_promos'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
         Text(tr('my_promos_sub'), style: TextStyle(color: AppColors.textSecondary)),
@@ -559,7 +559,7 @@ class _PromoEditScreenState extends State<PromoEditScreen> {
         body: SafeArea(
           child: Form(
             key: _form,
-            child: ListView(padding: const EdgeInsets.all(20), children: [
+            child: ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
               Pressable(
                 scale: 0.98,
                 child: GestureDetector(

@@ -239,6 +239,8 @@ class _HomeScreenState extends State<HomeScreen> {
           label: tr('profile')),
     ];
     return Scaffold(
+      // Le contenu passe sous la barre du bas en verre (effet transparent) ; les listes gardent une marge en bas
+      extendBody: true,
       appBar: AppBar(
         // Logo Houmti + (client) le petit calendrier du prochain rendez-vous juste dessous
         title: isPro
@@ -441,7 +443,7 @@ class _ClientLanding extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        padding: (const EdgeInsets.fromLTRB(20, 8, 20, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
         children: [
           // 1) Bonjour animé + présentation
           _AnimatedHello(firstName: firstName),
@@ -565,7 +567,7 @@ class _AnimatedHelloState extends State<_AnimatedHello> with SingleTickerProvide
           ]),
         ),
         const SizedBox(width: 10),
-        const IciMark(size: 56),
+        const ShinyLogo(size: 56),
       ]),
     );
   }
@@ -612,7 +614,7 @@ class ClientHubScreen extends StatelessWidget {
       body: RefreshIndicator(
         onRefresh: _NearbySection.refresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          padding: (const EdgeInsets.fromLTRB(20, 0, 20, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
           children: [
             // 1) « Chnowa t7tej lyoum ? » → Trouver la solution
             const OneRequestCard(),
@@ -1055,7 +1057,7 @@ class CategoriesKindScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(kind == 'commerce' ? tr('all_shops_cats') : tr('all_services_cats'))),
-        body: ListView(padding: const EdgeInsets.all(20), children: [
+        body: ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
           _CategoryGrid(categories: categories, onTap: onTap, max: 999),
         ]),
       );
@@ -1593,7 +1595,7 @@ class _ProfileTabState extends State<_ProfileTab> {
   @override
   Widget build(BuildContext context) {
     final isPro = widget.profile['role'] == 'professional';
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 32), children: [
+    return ListView(padding: (const EdgeInsets.fromLTRB(16, 6, 16, 32)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
       _ProfileHeader(profile: widget.profile),
       // Client : 3 raccourcis en verre
       if (!isPro) ...[
@@ -1782,7 +1784,7 @@ class _ProfileHeader extends StatelessWidget {
           // Bulles décoratives
           Positioned(right: -40, top: -50, child: _Bubble(size: 170, alpha: 0.10)),
           Positioned(left: -30, bottom: -60, child: _Bubble(size: 140, alpha: 0.08)),
-          Positioned(right: 18, top: 18, child: const IciMark(size: 30, color: Colors.white, badge: false)),
+          Positioned(right: 18, top: 18, child: const ShinyLogo(size: 30, color: Colors.white)),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

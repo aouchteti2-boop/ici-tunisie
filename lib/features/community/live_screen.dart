@@ -8,6 +8,7 @@ import '../../core/config.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart' show tapFeedback;
 import '../../core/art.dart';
+import '../../core/glass.dart' show brandGradient;
 import '../../core/theme.dart';
 import '../commerce/product_asks.dart' show ProductAskScreen;
 import '../plus/daily.dart' show DailyScreen;
@@ -446,7 +447,7 @@ class _LiveFeedState extends State<LiveFeed> with AutomaticKeepAliveClientMixin 
           return false;
         },
         child: ListView.builder(
-          padding: const EdgeInsets.only(bottom: 90),
+          padding: (const EdgeInsets.only(bottom: 90)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
           itemCount: _posts.length + (header == null ? 0 : 1) + 1,
           itemBuilder: (_, i) {
             if (header != null) {
@@ -464,7 +465,7 @@ class _LiveFeedState extends State<LiveFeed> with AutomaticKeepAliveClientMixin 
             }
             final p = _posts[i];
             return Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
               child: LivePostCard(
                 post: p,
                 compact: true,
@@ -598,6 +599,29 @@ class _LivePostCardState extends State<LivePostCard> {
     }
   }
 
+  /// Bouton en pilule grise façon YouTube (J'aime, Commentaires, Enregistrer…)
+  Widget _pill({required IconData icon, String? label, Color? color, VoidCallback? onTap}) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: Material(
+          color: AppColors.surface,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: label == null ? 10 : 14, vertical: 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 18, color: color ?? AppColors.text),
+                if (label != null) ...[
+                  const SizedBox(width: 6),
+                  Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.text)),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final mine = p['mine'] == true;
@@ -609,25 +633,68 @@ class _LivePostCardState extends State<LivePostCard> {
     final comments = (p['comments_count'] as num? ?? 0).toInt();
     final liked = p['liked'] == true;
     final saved = p['saved'] == true;
-    return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: widget.compact ? _openDetail : null,
-        child: Container(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.border)),
+    final title = '${p['title'] ?? ''}';
+    final kind = liveKindLabel('${p['kind']}');
+    // Grande vignette 16:9 (photo, ou dégradé de la marque avec le titre quand il n'y a pas de photo)
+    final thumb = AspectRatio(
+      aspectRatio: 16 / 9,
+      child: Stack(fit: StackFit.expand, children: [
+        if (img != null)
+          Image.network(publicPhotoUrl(img),
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(gradient: brandGradient)))
+        else
+          DecoratedBox(
+            decoration: const BoxDecoration(gradient: brandGradient),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Center(
+                child: Text(title,
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, height: 1.2)),
+              ),
+            ),
+          ),
+        // Étiquette du type en bas à droite (comme la durée d'une vidéo)
+        PositionedDirectional(
+          end: 8,
+          bottom: 8,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.72), borderRadius: BorderRadius.circular(6)),
+            child: Text(kind, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
+          ),
+        ),
+      ]),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: widget.compact ? _openDetail : null,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            // En-tête : boutique, catégorie, date, menu
+            ClipRRect(borderRadius: BorderRadius.circular(18), child: thumb),
+            if (hidden)
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: AppColors.error.withValues(alpha: .1), borderRadius: BorderRadius.circular(12)),
+                child: Text(tr('live_hidden'), style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
+              ),
+            // Avatar + titre + infos, puis le menu « ⋮ » (comme sous une vidéo YouTube)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 4, 6),
-              child: Row(children: [
+              padding: const EdgeInsets.fromLTRB(2, 10, 0, 0),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 InkWell(
-                  borderRadius: BorderRadius.circular(22),
+                  customBorder: const CircleBorder(),
                   onTap: () => Navigator.push(
                       context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: p['author_id'] as String))),
                   child: CircleAvatar(
-                    radius: 21,
+                    radius: 19,
                     backgroundColor: AppColors.soft,
                     backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
                     child: photo == null
@@ -636,22 +703,34 @@ class _LivePostCardState extends State<LivePostCard> {
                         : null,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
+                    if (img != null)
+                      Text(title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, height: 1.25)),
+                    const SizedBox(height: 2),
                     Text(
-                      '${liveKindLabel('${p['kind']}')} · ${_ago(p['created_at'] as String?)}'
+                      '$name · ${_ago(p['created_at'] as String?)}'
+                      '${likes > 0 ? ' · $likes ♥' : ''}'
                       '${p['updated_at'] != null ? ' · ${tr('live_edited')}' : ''}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                     ),
+                    if ('${p['body'] ?? ''}'.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text('${p['body'] ?? ''}',
+                          maxLines: widget.compact ? 3 : null,
+                          overflow: widget.compact ? TextOverflow.ellipsis : null,
+                          style: TextStyle(height: 1.35, color: AppColors.text.withValues(alpha: 0.9))),
+                    ],
                   ]),
                 ),
-                if (!mine && p['following'] != true)
-                  TextButton(onPressed: _follow, child: Text(tr('live_follow'))),
                 PopupMenuButton<String>(
+                  icon: Icon(CupertinoIcons.ellipsis_vertical, size: 20, color: AppColors.textSecondary),
                   onSelected: _menu,
                   itemBuilder: (_) => [
                     if (mine && !hidden) PopupMenuItem(value: 'edit', child: Text(tr('live_edit'))),
@@ -661,63 +740,34 @@ class _LivePostCardState extends State<LivePostCard> {
                 ),
               ]),
             ),
-            if (hidden)
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 12),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: AppColors.error.withValues(alpha: .1), borderRadius: BorderRadius.circular(12)),
-                child: Text(tr('live_hidden'), style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w700)),
-              ),
+            // Actions en pilules
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${p['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                const SizedBox(height: 4),
-                Text('${p['body'] ?? ''}',
-                    maxLines: widget.compact ? 5 : null,
-                    overflow: widget.compact ? TextOverflow.ellipsis : null,
-                    style: const TextStyle(height: 1.35)),
-              ]),
-            ),
-            if (img != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: widget.compact ? 260 : 460),
-                    child: Image.network(publicPhotoUrl(img),
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const SizedBox(height: 0)),
+              padding: const EdgeInsets.only(top: 10),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  _pill(
+                    icon: liked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+                    color: liked ? IosColors.pink : null,
+                    label: '$likes',
+                    onTap: hidden ? null : _like,
                   ),
-                ),
+                  _pill(
+                    icon: CupertinoIcons.chat_bubble,
+                    label: p['comments_disabled'] == true ? tr('live_comments_off') : '$comments',
+                    onTap: hidden ? null : (widget.compact ? _openDetail : null),
+                  ),
+                  if (!mine && p['following'] != true)
+                    _pill(icon: CupertinoIcons.person_badge_plus, label: tr('live_follow'), onTap: _follow),
+                  if (!mine && !hidden)
+                    _pill(
+                      icon: saved ? CupertinoIcons.bookmark_fill : CupertinoIcons.bookmark,
+                      color: saved ? AppColors.accentDark : null,
+                      label: tr('live_save'),
+                      onTap: _save,
+                    ),
+                ]),
               ),
-            // Actions
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
-              child: Row(children: [
-                TextButton.icon(
-                  onPressed: hidden ? null : _like,
-                  icon: Icon(liked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
-                      color: liked ? AppColors.error : AppColors.textSecondary),
-                  label: Text('$likes', style: TextStyle(color: AppColors.text)),
-                ),
-                TextButton.icon(
-                  onPressed: hidden ? null : (widget.compact ? _openDetail : null),
-                  icon: Icon(CupertinoIcons.chat_bubble, color: AppColors.textSecondary),
-                  label: Text(p['comments_disabled'] == true ? tr('live_comments_off') : '$comments',
-                      style: TextStyle(color: AppColors.text)),
-                ),
-                const Spacer(),
-                if (!mine && !hidden)
-                  IconButton(
-                    tooltip: tr('live_save'),
-                    onPressed: _save,
-                    icon: Icon(saved ? CupertinoIcons.bookmark_fill : Icons.bookmark_border_rounded,
-                        color: saved ? AppColors.accentDark : AppColors.textSecondary),
-                  ),
-              ]),
             ),
           ]),
         ),
@@ -824,7 +874,7 @@ class _LivePostScreenState extends State<LivePostScreen> {
                     Expanded(
                       child: RefreshIndicator(
                         onRefresh: _load,
-                        child: ListView(padding: const EdgeInsets.all(12), children: [
+                        child: ListView(padding: (const EdgeInsets.all(12)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
                           LivePostCard(
                             post: post,
                             onChanged: (np) => _post = np,

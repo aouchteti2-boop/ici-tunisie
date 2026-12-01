@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
+import '../../core/art.dart' show IosTile, appleGlyph;
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../bookings/booking_screens.dart';
@@ -606,19 +607,16 @@ class _NotifCard extends StatelessWidget {
             if (selecting)
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 8, top: 6),
-                child: Icon(selected ? CupertinoIcons.checkmark_circle_fill : Icons.radio_button_unchecked_rounded,
+                child: Icon(selected ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
                     color: selected ? AppColors.green : AppColors.textSecondary),
               ),
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
-              child: Badge(
-                isLabelVisible: count > 1,
-                backgroundColor: color,
-                label: Text('$count', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
-                child: Icon(notificationIcon(kind), color: color, size: 22),
-              ),
+            // Tuile d'icône style Apple, couleur de la famille (commandes, réservations, messages…)
+            Badge(
+              isLabelVisible: count > 1,
+              backgroundColor: AppColors.accent,
+              textColor: Colors.white,
+              label: Text('$count', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
+              child: IosTile(icon: appleGlyph(notificationIcon(kind)), color: color, size: 42),
             ),
             const SizedBox(width: 12),
             Expanded(

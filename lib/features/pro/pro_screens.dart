@@ -346,7 +346,13 @@ class _ProHomeTabState extends State<ProHomeTab> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(emoji, style: const TextStyle(fontSize: 26)),
+                      // Icône style Apple (symbole blanc sur carré coloré)
+                      Builder(builder: (_) {
+                        final m = ArtIcon.lookEmoji(emoji);
+                        return m == null
+                            ? Text(emoji, style: const TextStyle(fontSize: 26))
+                            : IosTile(icon: m.$1, color: m.$2, size: 36);
+                      }),
                       const SizedBox(height: 8),
                       if (value.isNotEmpty) ...[
                         Text(value,
@@ -400,7 +406,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          padding: (const EdgeInsets.fromLTRB(20, 4, 20, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
           children: [
             // En-tête : la photo du local / du pro en grand, son nom et son statut
             FadeSlideIn(child: _hero(pro, s)),
@@ -720,7 +726,7 @@ class _CommercePoliciesScreenState extends State<CommercePoliciesScreen> {
                         child: Text(tr('retry')))
                   )
                 : ListView(
-                    padding: const EdgeInsets.all(20),
+                    padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
                     children: [
                       Text(tr('merchant_policies_hint'),
                           style: TextStyle(
@@ -1307,7 +1313,7 @@ class _DossierScreenState extends State<DossierScreen> {
     return Scaffold(
       appBar: bar,
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(20), children: [
+        child: ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
           Row(children: [
             StatusBadge(label: tr('status_$s'), color: proStatusColor(s)),
             if (_busy) ...[

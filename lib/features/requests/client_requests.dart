@@ -99,7 +99,7 @@ class _RequestsTabState extends State<RequestsTab> {
           child: list.isEmpty
               ? ListView(children: [SizedBox(height: 320, child: EmptyState(icon: Icons.request_quote_outlined, message: tr('no_requests')))])
               : ListView.separated(
-                  padding: const EdgeInsets.all(16),
+                  padding: (const EdgeInsets.all(16)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
                   itemCount: list.length + 1,
                   separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (_, index) {
@@ -279,7 +279,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     return Scaffold(
       appBar: bar,
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(20), children: [
+        child: ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
           Row(children: [
             Expanded(child: Text(nameOf(Map<String, dynamic>.from(r['categories'] as Map)), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark))),
             statusChip('rs', r['status'] as String),
@@ -497,7 +497,7 @@ class _OfferDetailScreenState extends State<OfferDetailScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(tr('quote_detail'))),
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(20), children: [
+        child: ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
           Row(children: [
             Expanded(child: Text(widget.proName, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark))),
             statusChip('os', o['status'] as String),

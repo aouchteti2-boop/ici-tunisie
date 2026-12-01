@@ -329,7 +329,7 @@ class _BookingsListState extends State<BookingsList> {
           child: list.isEmpty
               ? ListView(children: [SizedBox(height: 320, child: EmptyState(icon: Icons.event_available_outlined, message: tr('no_bookings')))])
               : ListView.separated(
-                  padding: const EdgeInsets.all(16),
+                  padding: (const EdgeInsets.all(16)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
                   itemCount: list.length + 1,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (_, index) {
@@ -510,7 +510,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     return Scaffold(
       appBar: bar,
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(20), children: [
+        child: ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
           Row(children: [
             Expanded(child: Text(nameOf(Map<String, dynamic>.from(req['categories'] as Map)), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark))),
             bookingChip(status),

@@ -136,7 +136,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
       appBar: bar,
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
+        child: ListView(padding: (const EdgeInsets.fromLTRB(16, 8, 16, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
           if (s != null) ...[
             // Le chiffre important en grand
             Container(
@@ -531,7 +531,7 @@ class _WalletScreenState extends State<WalletScreen> {
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
                   onRefresh: _load,
-                  child: ListView(padding: const EdgeInsets.all(16), children: [
+                  child: ListView(padding: (const EdgeInsets.all(16)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
                     // 1) Mon budget (capital) : montant fixé, dépensé, reste
                     _budgetCard(),
                     const SizedBox(height: 12),

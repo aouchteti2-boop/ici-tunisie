@@ -304,7 +304,7 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
       child: items.isEmpty
           ? ListView(children: [SizedBox(height: 320, child: EmptyState(icon: Icons.event_available_outlined, message: tr('cb_none')))])
           : ListView.separated(
-              padding: const EdgeInsets.all(16),
+              padding: (const EdgeInsets.all(16)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
               itemCount: items.length + 1,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (_, index) {
@@ -501,7 +501,7 @@ class _BookingSettingsScreenState extends State<BookingSettingsScreen> {
         appBar: AppBar(title: Text(tr('cb_settings'))),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
-            : ListView(padding: const EdgeInsets.all(20), children: [
+            : ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _accepts,

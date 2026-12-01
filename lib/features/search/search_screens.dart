@@ -264,7 +264,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final shops = _cats.where((c) => c['kind'] == 'commerce').take(8).toList();
     final services =
         _cats.where((c) => (c['kind'] ?? 'service') == 'service').take(8).toList();
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
+    return ListView(padding: (const EdgeInsets.fromLTRB(16, 4, 16, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
       if (_history.isNotEmpty) ...[
         _title(tr('search_history'),
             trailing: TextButton(
@@ -583,7 +583,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
               : _items.isEmpty
                   ? EmptyState(icon: Icons.search_off, message: tr('no_pros'))
                   : ListView.separated(
-                      padding: const EdgeInsets.all(16),
+                      padding: (const EdgeInsets.all(16)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
                       itemCount: _items.length + (_hasMore ? 1 : 0),
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (_, i) {
@@ -1002,7 +1002,7 @@ class _FavoritesTabState extends State<FavoritesTab> {
     if (items == null) return const Center(child: CircularProgressIndicator());
     if (items.isEmpty) return EmptyState(icon: Icons.favorite_border, message: tr('no_favorites'));
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: (const EdgeInsets.all(16)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
       itemCount: items.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (_, i) => ProCard(pro: items[i]),

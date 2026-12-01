@@ -404,7 +404,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          padding: (const EdgeInsets.fromLTRB(16, 12, 16, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
           children: [
             Text(_store['business_name'] as String? ?? '',
                 style: Theme.of(context)
@@ -1515,7 +1515,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('${tr('order_details')} ${_order['number'] ?? ''}')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        padding: (const EdgeInsets.fromLTRB(16, 8, 16, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
         children: [
           // 1) Statut + étapes
           card([
@@ -1837,7 +1837,7 @@ class _CommerceReviewsScreenState extends State<CommerceReviewsScreen> {
                     : RefreshIndicator(
                         onRefresh: _load,
                         child: ListView(
-                          padding: const EdgeInsets.all(16),
+                          padding: (const EdgeInsets.all(16)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
                           children: [
                             for (final review in _reviews!)
                               Card(
@@ -2029,7 +2029,7 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
                         ))
                       : ListView.builder(
                           reverse: true,
-                          padding: const EdgeInsets.all(12),
+                          padding: (const EdgeInsets.all(12)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
                           itemCount: list.length,
                           itemBuilder: (_, i) {
                             final message = list[i];
@@ -2161,7 +2161,7 @@ class _CommercePointsHistoryScreenState
                     : RefreshIndicator(
                         onRefresh: _load,
                         child: ListView(
-                          padding: const EdgeInsets.all(16),
+                          padding: (const EdgeInsets.all(16)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
                           children: [
                             for (final entry in _entries!)
                               Card(
@@ -2250,7 +2250,7 @@ class _CommerceInsightsScreenState extends State<CommerceInsightsScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: (const EdgeInsets.all(16)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
                     children: [
                       _metric(tr('insights_sales_today'),
                           _orderMoney(data['today_sales'] as num), Icons.today),
@@ -2595,7 +2595,7 @@ class _CommerceDeliverySettingsScreenState
     return Scaffold(
       appBar: AppBar(title: Text(tr('delivery_settings'))),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
         children: [
           // Statut bien visible
           Container(

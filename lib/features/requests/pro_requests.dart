@@ -95,7 +95,7 @@ class _ProRequestsTabState extends State<ProRequestsTab> {
           child: list.isEmpty
               ? ListView(children: [SizedBox(height: 320, child: EmptyState(icon: Icons.inbox_outlined, message: tr('no_received')))])
               : ListView.separated(
-                  padding: const EdgeInsets.all(16),
+                  padding: (const EdgeInsets.all(16)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
                   itemCount: list.length + 1,
                   separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (_, index) {
@@ -284,7 +284,7 @@ class _ProRequestDetailScreenState extends State<ProRequestDetailScreen> {
     return Scaffold(
       appBar: bar,
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(20), children: [
+        child: ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
           Row(children: [
             Expanded(child: Text(nameOf(Map<String, dynamic>.from(r['categories'] as Map)), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark))),
             statusChip('as', status),
@@ -433,7 +433,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(tr('send_quote'))),
         body: SafeArea(
-          child: ListView(padding: const EdgeInsets.all(20), children: [
+          child: ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
             Text(tr('quote_lines'), style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             for (var i = 0; i < _labels.length; i++)

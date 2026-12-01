@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'art.dart' show appleGlyph;
 import 'brand.dart';
 import 'l10n.dart';
 import 'motion.dart';
@@ -65,7 +66,7 @@ class _LogoState extends State<Logo> with TickerProviderStateMixin {
                 bottom: s * 0.04,
                 child: Transform.translate(
                   offset: Offset(0, -(1 - drop) * s * 1.3 - lift),
-                  child: IciMark(size: s),
+                  child: ShinyLogo(size: s),
                 ),
               ),
             ]),
@@ -96,7 +97,7 @@ class LogoMark extends StatelessWidget {
         duration: const Duration(milliseconds: 900),
         curve: Curves.bounceOut,
         builder: (context, v, child) => Row(mainAxisSize: MainAxisSize.min, children: [
-          Transform.translate(offset: Offset(0, -(1 - v) * 24), child: const IciMark(size: 32)),
+          Transform.translate(offset: Offset(0, -(1 - v) * 24), child: const ShinyLogo(size: 32)),
           const SizedBox(width: 6),
           Opacity(
             opacity: v.clamp(0.0, 1.0),
@@ -220,7 +221,7 @@ class EmptyState extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 56, color: AppColors.textSecondary),
+            Icon(appleGlyph(icon), size: 56, color: AppColors.textSecondary),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
           ]),
@@ -287,4 +288,53 @@ IconData appleIcon(IconData i) {
   if (i == Icons.shopping_bag_rounded || i == Icons.shopping_bag_outlined) return CupertinoIcons.bag;
   if (i == Icons.shopping_cart_rounded || i == Icons.shopping_cart_outlined) return CupertinoIcons.cart;
   return i;
+}
+
+
+/// Logo Houmti animé : il « respire » doucement et un reflet lumineux le traverse toutes les quelques secondes.
+class ShinyLogo extends StatefulWidget {
+  final double size;
+  final Color color;
+  const ShinyLogo({super.key, this.size = 32, this.color = AppColors.accent});
+  @override
+  State<ShinyLogo> createState() => _ShinyLogoState();
+}
+
+class _ShinyLogoState extends State<ShinyLogo> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200))
+    ..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (_, child) {
+          final v = _c.value;
+          // Respiration : 1 → 1.06 → 1 au début du cycle
+          final breathe = v < 0.3 ? 1 + 0.06 * Curves.easeInOut.transform(1 - ((v / 0.15) - 1).abs()) : 1.0;
+          // Reflet : passe de gauche à droite entre 30 % et 60 % du cycle
+          final shine = ((v - 0.3) / 0.3).clamp(0.0, 1.0);
+          return Transform.scale(
+            scale: breathe,
+            child: ShaderMask(
+              blendMode: BlendMode.srcATop,
+              shaderCallback: (r) => LinearGradient(
+                begin: Alignment(-1.5 + 3 * shine, -0.4),
+                end: Alignment(-0.9 + 3 * shine, 0.4),
+                colors: shine <= 0 || shine >= 1
+                    ? const [Colors.transparent, Colors.transparent]
+                    : [Colors.white.withValues(alpha: 0), Colors.white.withValues(alpha: 0.75), Colors.white.withValues(alpha: 0)],
+                stops: shine <= 0 || shine >= 1 ? null : const [0.0, 0.5, 1.0],
+              ).createShader(r),
+              child: child,
+            ),
+          );
+        },
+        child: IciMark(size: widget.size, color: widget.color),
+      );
 }

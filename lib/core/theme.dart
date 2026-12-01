@@ -286,14 +286,20 @@ ThemeData buildTheme(Locale locale) {
             TextStyle(fontWeight: FontWeight.w800)),
       ),
     ),
+    // Puces façon YouTube : grises arrondies, la puce choisie passe en couleur foncée avec texte clair
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.surface,
-      selectedColor: AppColors.soft,
-      checkmarkColor: AppColors.primary,
-      labelStyle:
-          TextStyle(color: AppColors.text, fontWeight: FontWeight.w600),
+      selectedColor: AppColors.text,
+      checkmarkColor: AppColors.bg,
+      showCheckmark: false,
+      labelStyle: TextStyle(
+          color: WidgetStateColor.resolveWith((st) => st.contains(WidgetState.selected) ? AppColors.bg : AppColors.text),
+          fontWeight: FontWeight.w700,
+          fontSize: 13.5),
+      secondaryLabelStyle: TextStyle(color: AppColors.bg, fontWeight: FontWeight.w800, fontSize: 13.5),
       side: BorderSide.none,
-      shape: const StadiumBorder(),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ),
     cardTheme: CardThemeData(
       color: AppColors.card,
