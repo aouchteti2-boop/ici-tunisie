@@ -269,7 +269,7 @@ const T = {
     not_admin: 'Ce compte n’est pas un compte administrateur.', bad_login: 'E-mail ou mot de passe incorrect.',
     setup_title: 'Première configuration', setup_sub: 'Collez les informations de votre projet Supabase (Project Settings > API). Elles restent dans ce navigateur.',
     project_url: 'Project URL', anon_key: 'Clé anon public', save: 'Enregistrer', change_project: 'Changer de projet',
-    nav_dashboard: 'Tableau de bord', nav_pros: 'Professionnels', nav_drivers: 'Livreurs', drv_k_orders: 'Commandes (30 j)', drv_k_deliveries: 'Courses (30 j)', drv_k_delivered: 'Livrées', drv_k_drivers: 'Livreurs validés', drv_by_zone: 'Par gouvernorat', drv_payouts: 'Commissions à encaisser', drv_gross: 'Montant des courses', drv_due: 'Commission due', drv_settle: 'Marquer réglé', drv_settle_q: 'Le livreur a payé sa commission ?', drv_pricing: 'Livraisons : prix et commission', drv_pricing_hint: 'Prix conseillé au client = prix de base + prix au km (à vol d’oiseau). Commission prélevée sur chaque course livrée (0 = gratuit).', drv_p_base: 'Prix de base (TND)', drv_p_km: 'Prix par km (TND)', drv_p_pct: 'Commission Houmti (%)', d_drivers: 'Valider les livreurs (pièces) et gérer leurs comptes.', drv_vehicle: 'Véhicule', drv_cin: 'CIN', drv_license: 'Permis', drv_done: 'Livraisons', drv_rating: 'Note', drv_price: 'Prix de base', drv_online: 'En ligne', nav_subs: 'Abonnements', nav_plans: 'Formules et prix',
+    nav_dashboard: 'Tableau de bord', nav_pros: 'Professionnels', nav_drivers: 'Livreurs', nav_deliveries: 'Courses', d_deliveries: 'Toutes les courses, leurs discussions et les problèmes signalés.', dl_active: 'En cours', dl_issues: 'Problèmes', dl_requester: 'Demandeur', dl_driver: 'Livreur', dl_route: 'Trajet', dl_msgs: 'Discussion', dl_reply: 'Répondre et clore', dl_proof: 'Photo de remise', ds_pending: 'En attente', ds_accepted: 'Acceptée', ds_picked_up: 'Récupérée', ds_delivered: 'Livrée', ds_cancelled: 'Annulée', ds_declined: 'Refusée', ds_expired: 'Expirée', drv_k_orders: 'Commandes (30 j)', drv_k_deliveries: 'Courses (30 j)', drv_k_delivered: 'Livrées', drv_k_drivers: 'Livreurs validés', drv_by_zone: 'Par gouvernorat', drv_payouts: 'Commissions à encaisser', drv_gross: 'Montant des courses', drv_due: 'Commission due', drv_settle: 'Marquer réglé', drv_settle_q: 'Le livreur a payé sa commission ?', drv_pricing: 'Livraisons : prix et commission', drv_pricing_hint: 'Prix conseillé au client = prix de base + prix au km (à vol d’oiseau). Commission prélevée sur chaque course livrée (0 = gratuit).', drv_p_base: 'Prix de base (TND)', drv_p_km: 'Prix par km (TND)', drv_p_pct: 'Commission Houmti (%)', d_drivers: 'Valider les livreurs (pièces) et gérer leurs comptes.', drv_vehicle: 'Véhicule', drv_cin: 'CIN', drv_license: 'Permis', drv_done: 'Livraisons', drv_rating: 'Note', drv_price: 'Prix de base', drv_online: 'En ligne', nav_subs: 'Abonnements', nav_plans: 'Formules et prix',
     nav_disputes: 'Litiges', nav_reports: 'Signalements', nav_reviews: 'Avis', nav_catalog: 'Catégories',
     nav_users: 'Utilisateurs', nav_settings: 'Paramètres', nav_audit: 'Journal',
     nav_promos: 'Promos', d_promos: 'Vérifier les publicités des commerces et des pros avant qu’elles soient visibles.',
@@ -367,7 +367,7 @@ const T = {
     not_admin: 'هذا الحساب ليس حساب مشرف.', bad_login: 'البريد أو كلمة المرور غير صحيحة.',
     setup_title: 'الإعداد الأول', setup_sub: 'الصق معلومات مشروع Supabase (Project Settings > API). تبقى في هذا المتصفّح.',
     project_url: 'Project URL', anon_key: 'مفتاح anon public', save: 'حفظ', change_project: 'تغيير المشروع',
-    nav_dashboard: 'لوحة القيادة', nav_pros: 'المهنيون', nav_drivers: 'الليفرورية', drv_k_orders: 'الطلبيات (30 يوم)', drv_k_deliveries: 'الكورسات (30 يوم)', drv_k_delivered: 'توصلت', drv_k_drivers: 'ليفرورية مصادق عليهم', drv_by_zone: 'حسب الولاية', drv_payouts: 'العمولات اللي لازم تتخلص', drv_gross: 'مبلغ الكورسات', drv_due: 'العمولة', drv_settle: 'تخلصت', drv_settle_q: 'الليفرور خلّص العمولة؟', drv_pricing: 'التوصيل: الأسوام والعمولة', drv_pricing_hint: 'السوم المقترح = السوم الأساسي + السوم للكيلومتر. العمولة على كل كورسة توصلت (0 = بلاش).', drv_p_base: 'السوم الأساسي (د.ت)', drv_p_km: 'السوم للكيلومتر (د.ت)', drv_p_pct: 'عمولة حومتي (%)', d_drivers: 'المصادقة على الليفرورية (الوثائق) وإدارة حساباتهم.', drv_vehicle: 'وسيلة النقل', drv_cin: 'بطاقة التعريف', drv_license: 'البرمي', drv_done: 'التوصيلات', drv_rating: 'التقييم', drv_price: 'السوم الأساسي', drv_online: 'كونيكتي', nav_subs: 'الاشتراكات', nav_plans: 'الباقات والأسعار',
+    nav_dashboard: 'لوحة القيادة', nav_pros: 'المهنيون', nav_drivers: 'الليفرورية', nav_deliveries: 'الكورسات', d_deliveries: 'الكورسات الكل، النقاشات والمشاكل المبلّغ عليها.', dl_active: 'قاعدة تصير', dl_issues: 'مشاكل', dl_requester: 'الطالب', dl_driver: 'الليفرور', dl_route: 'الطريق', dl_msgs: 'النقاش', dl_reply: 'جاوب وسكّر', dl_proof: 'تصويرة التسليم', ds_pending: 'في الانتظار', ds_accepted: 'مقبولة', ds_picked_up: 'تاخذت', ds_delivered: 'توصلت', ds_cancelled: 'تبطلت', ds_declined: 'مرفوضة', ds_expired: 'فاتت', drv_k_orders: 'الطلبيات (30 يوم)', drv_k_deliveries: 'الكورسات (30 يوم)', drv_k_delivered: 'توصلت', drv_k_drivers: 'ليفرورية مصادق عليهم', drv_by_zone: 'حسب الولاية', drv_payouts: 'العمولات اللي لازم تتخلص', drv_gross: 'مبلغ الكورسات', drv_due: 'العمولة', drv_settle: 'تخلصت', drv_settle_q: 'الليفرور خلّص العمولة؟', drv_pricing: 'التوصيل: الأسوام والعمولة', drv_pricing_hint: 'السوم المقترح = السوم الأساسي + السوم للكيلومتر. العمولة على كل كورسة توصلت (0 = بلاش).', drv_p_base: 'السوم الأساسي (د.ت)', drv_p_km: 'السوم للكيلومتر (د.ت)', drv_p_pct: 'عمولة حومتي (%)', d_drivers: 'المصادقة على الليفرورية (الوثائق) وإدارة حساباتهم.', drv_vehicle: 'وسيلة النقل', drv_cin: 'بطاقة التعريف', drv_license: 'البرمي', drv_done: 'التوصيلات', drv_rating: 'التقييم', drv_price: 'السوم الأساسي', drv_online: 'كونيكتي', nav_subs: 'الاشتراكات', nav_plans: 'الباقات والأسعار',
     nav_disputes: 'النزاعات', nav_reports: 'البلاغات', nav_reviews: 'التقييمات', nav_catalog: 'الأصناف',
     nav_users: 'المستخدمون', nav_settings: 'الإعدادات', nav_audit: 'السجلّ',
     nav_promos: 'العروض', d_promos: 'التثبت من إشهارات المحلات والمهنيين قبل ظهورها.',
@@ -476,7 +476,7 @@ const T = {
     save: "Save",
     change_project: "Change project",
     nav_dashboard: "Dashboard",
-    nav_pros: "Professionals", nav_drivers: "Drivers", drv_k_orders: "Orders (30 d)", drv_k_deliveries: "Deliveries (30 d)", drv_k_delivered: "Delivered", drv_k_drivers: "Approved drivers", drv_by_zone: "By governorate", drv_payouts: "Commissions to collect", drv_gross: "Deliveries amount", drv_due: "Commission due", drv_settle: "Mark as paid", drv_settle_q: "Has the driver paid the commission?", drv_pricing: "Deliveries: price and commission", drv_pricing_hint: "Suggested price = base price + price per km (straight line). Commission taken on each delivered job (0 = free).", drv_p_base: "Base price (TND)", drv_p_km: "Price per km (TND)", drv_p_pct: "Houmti commission (%)", d_drivers: "Approve drivers (documents) and manage their accounts.", drv_vehicle: "Vehicle", drv_cin: "ID card", drv_license: "Licence", drv_done: "Deliveries", drv_rating: "Rating", drv_price: "Base price", drv_online: "Online",
+    nav_pros: "Professionals", nav_drivers: "Drivers", nav_deliveries: "Deliveries", d_deliveries: "All deliveries, their chats and reported problems.", dl_active: "In progress", dl_issues: "Problems", dl_requester: "Requester", dl_driver: "Driver", dl_route: "Route", dl_msgs: "Chat", dl_reply: "Reply and close", dl_proof: "Handover photo", ds_pending: "Waiting", ds_accepted: "Accepted", ds_picked_up: "Picked up", ds_delivered: "Delivered", ds_cancelled: "Cancelled", ds_declined: "Declined", ds_expired: "Expired", drv_k_orders: "Orders (30 d)", drv_k_deliveries: "Deliveries (30 d)", drv_k_delivered: "Delivered", drv_k_drivers: "Approved drivers", drv_by_zone: "By governorate", drv_payouts: "Commissions to collect", drv_gross: "Deliveries amount", drv_due: "Commission due", drv_settle: "Mark as paid", drv_settle_q: "Has the driver paid the commission?", drv_pricing: "Deliveries: price and commission", drv_pricing_hint: "Suggested price = base price + price per km (straight line). Commission taken on each delivered job (0 = free).", drv_p_base: "Base price (TND)", drv_p_km: "Price per km (TND)", drv_p_pct: "Houmti commission (%)", d_drivers: "Approve drivers (documents) and manage their accounts.", drv_vehicle: "Vehicle", drv_cin: "ID card", drv_license: "Licence", drv_done: "Deliveries", drv_rating: "Rating", drv_price: "Base price", drv_online: "Online",
     nav_subs: "Subscriptions",
     nav_plans: "Plans and prices",
     nav_disputes: "Disputes",
@@ -1140,14 +1140,14 @@ function startIdleTimer() {
 
 /* ----------------------------------- Menu ----------------------------------- */
 const AREAS = {
-  admin_main: ['dashboard', 'stats', 'campaigns', 'pros', 'drivers', 'subs', 'plans', 'disputes', 'reports', 'live', 'reviews', 'promos', 'catalog', 'users', 'settings', 'audit', 'commerce'],
-  admin_validation: ['dashboard', 'stats', 'pros', 'drivers', 'reviews', 'promos', 'catalog', 'audit'],
-  admin_finance: ['dashboard', 'stats', 'pros', 'drivers', 'subs', 'plans', 'audit'],
-  admin_ops: ['dashboard', 'stats', 'pros', 'drivers', 'disputes', 'reports', 'live', 'reviews', 'promos', 'users', 'audit', 'commerce'],
-  support: ['dashboard', 'stats', 'pros', 'drivers', 'disputes', 'reports', 'live', 'audit'],
+  admin_main: ['dashboard', 'stats', 'campaigns', 'pros', 'drivers', 'deliveries', 'subs', 'plans', 'disputes', 'reports', 'live', 'reviews', 'promos', 'catalog', 'users', 'settings', 'audit', 'commerce'],
+  admin_validation: ['dashboard', 'stats', 'pros', 'drivers', 'deliveries', 'reviews', 'promos', 'catalog', 'audit'],
+  admin_finance: ['dashboard', 'stats', 'pros', 'drivers', 'deliveries', 'subs', 'plans', 'audit'],
+  admin_ops: ['dashboard', 'stats', 'pros', 'drivers', 'deliveries', 'disputes', 'reports', 'live', 'reviews', 'promos', 'users', 'audit', 'commerce'],
+  support: ['dashboard', 'stats', 'pros', 'drivers', 'deliveries', 'disputes', 'reports', 'live', 'audit'],
 };
 const NAV = [
-  ['dashboard', 'dashboard'], ['stats', 'chart'], ['pros', 'pros'], ['drivers', 'pin'], ['subs', 'card'], ['plans', 'tag'], ['disputes', 'gavel'], ['reports', 'flag'], ['live', 'chat'],
+  ['dashboard', 'dashboard'], ['stats', 'chart'], ['pros', 'pros'], ['drivers', 'pin'], ['deliveries', 'flag'], ['subs', 'card'], ['plans', 'tag'], ['disputes', 'gavel'], ['reports', 'flag'], ['live', 'chat'],
   ['reviews', 'star'], ['commerce', 'commerce'], ['promos', 'tag'], ['catalog', 'grid'], ['users', 'users'], ['campaigns', 'megaphone'], ['settings', 'settings'], ['audit', 'history'],
 ];
 const can = (area) => (AREAS[ME.role] || []).includes(area);
@@ -1190,7 +1190,7 @@ function renderView() {
   const main = document.getElementById('main');
   main.innerHTML = '<div class="spinner"></div>';
   window.scrollTo(0, 0);
-  const views = { dashboard: viewDashboard, pros: viewPros, drivers: viewDrivers, subs: viewSubs, plans: viewPlans, disputes: viewDisputes,
+  const views = { dashboard: viewDashboard, pros: viewPros, drivers: viewDrivers, deliveries: viewDeliveries, subs: viewSubs, plans: viewPlans, disputes: viewDisputes,
                   reports: viewReports, live: viewLive, stats: viewStats, campaigns: viewCampaigns, reviews: viewReviews, commerce: viewCommerce, promos: viewPromos, catalog: viewCatalog, users: viewUsers, settings: viewSettings, audit: viewAudit };
   (views[VIEW] || viewDashboard)(main).catch((e) => { main.innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; });
 }
@@ -1547,6 +1547,79 @@ function openDriver(d) {
     const st = b.dataset.act; let note = null;
     if (st !== 'approved') { const v = await ask({ title: b.textContent.trim(), field: t('reason'), fieldRequired: true, danger: true }); if (!v) return; note = v.text; }
     try { await rpc('admin_set_driver_status', { p_user: d.user_id, p_status: st, p_note: note }); toast(t('saved'), 'ok'); m.close(); renderView(); }
+    catch (e) { toast(errMsg(e), 'err'); }
+  });
+}
+
+/* ----------------------------------- Courses (livraisons) ----------------------------------- */
+let dlFilter = { status: 'issues', q: '' };
+const DL_TONE = { pending: 'orange', accepted: 'blue', picked_up: 'blue', delivered: 'green', cancelled: 'red', declined: 'grey', expired: 'grey' };
+async function viewDeliveries(main) {
+  const list = await rpc('admin_list_deliveries', { p_status: dlFilter.status || null, p_q: dlFilter.q || null });
+  const tabs = [['issues', t('dl_issues')], ['active', t('dl_active')], ['pending', t('ds_pending')], ['delivered', t('ds_delivered')],
+                ['cancelled', t('ds_cancelled')], ['expired', t('ds_expired')], ['', t('all')]];
+  main.innerHTML = head('deliveries', 'flag') + `
+    <div class="toolbar">
+      <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${dlFilter.status === k ? 'active' : ''}" data-s="${k}">${esc(l)}</button>`).join('')}</div>
+      <div class="search">${icon('search')}<input type="text" id="dl-q" placeholder="${esc(t('search_ph'))}" value="${esc(dlFilter.q)}"></div>
+    </div>
+    <div class="table-wrap">${list.length ? `<table><thead><tr><th>${t('date')}</th><th>${t('dl_route')}</th><th>${t('dl_requester')}</th>
+      <th>${t('dl_driver')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>
+      ${list.map((d) => `<tr class="clickable" data-id="${esc(d.id)}">
+        <td class="cell-sub">${fmtDate(d.created_at, true)}${d.scheduled_at ? '<br>⏰ ' + fmtDate(d.scheduled_at, true) : ''}</td>
+        <td><div class="cell-main">${esc(d.pickup)}</div><div class="cell-sub">→ ${esc(d.dropoff)}${d.distance_km ? ' · ' + esc(d.distance_km) + ' km' : ''}${d.price != null ? ' · ' + esc(d.price) + ' TND' : ''}</div></td>
+        <td>${esc(d.shop || d.requester)}<div class="cell-sub">${esc(d.requester_phone || '')}</div></td>
+        <td>${esc(d.driver || '—')}<div class="cell-sub">${esc(d.driver_phone || '')}</div></td>
+        <td>${pill(t('ds_' + d.status), DL_TONE[d.status] || 'grey')}${d.issues ? ' ' + pill('⚑ ' + d.issues, 'red') : ''}</td>
+        <td class="cell-sub">${esc(d.governorate || '')}</td></tr>`).join('')}
+      </tbody></table>` : emptyBox()}</div>`;
+  main.querySelectorAll('.tab').forEach((b) => b.onclick = () => { dlFilter.status = b.dataset.s; renderView(); });
+  let tm; const q = main.querySelector('#dl-q');
+  q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { dlFilter.q = q.value.trim(); renderView(); }, 400); };
+  main.querySelectorAll('tr[data-id]').forEach((r) => r.onclick = () => openDelivery(r.dataset.id));
+}
+async function openDelivery(id) {
+  const m = openModal({ title: t('nav_deliveries'), body: '<div class="spinner"></div>', wide: true });
+  let d;
+  try { d = await rpc('admin_delivery_detail', { p_job: id }); }
+  catch (e) { m.el.querySelector('.modal-body').innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; return; }
+  const st = d.status === 'pending' && new Date(d.expires_at) < new Date() ? 'expired' : d.status;
+  const steps = [['created_at', t('ds_pending')], ['accepted_at', t('ds_accepted')], ['picked_at', t('ds_picked_up')], ['delivered_at', t('ds_delivered')], ['cancelled_at', t('ds_cancelled')]];
+  m.el.querySelector('.modal-head h3').innerHTML = `${esc(t('nav_deliveries'))} ${pill(t('ds_' + st), DL_TONE[st] || 'grey')}`;
+  m.el.querySelector('.modal-body').innerHTML = `
+    <div class="grid2">
+      <div><div class="section-title">${t('dl_route')}</div><dl class="kv">
+        <dt>A</dt><dd>${esc(d.pickup_address)}</dd><dt>B</dt><dd>${esc(d.dropoff_address)}</dd>
+        <dt>${t('description')}</dt><dd style="white-space:pre-wrap">${esc(d.details || '—')}</dd>
+        <dt>TND</dt><dd>${d.price_offer != null ? esc(d.price_offer) : '—'}${d.distance_km ? ' · ' + esc(d.distance_km) + ' km' : ''}${d.commission ? ' · com. ' + esc(d.commission) : ''}</dd>
+        ${d.order_number ? `<dt>#</dt><dd>${esc(d.order_number)}</dd>` : ''}
+        ${d.cancel_reason ? `<dt>${t('reason')}</dt><dd>${esc(d.cancel_reason)}</dd>` : ''}
+      </dl></div>
+      <div><div class="section-title">${t('dl_requester')} / ${t('dl_driver')}</div><dl class="kv">
+        <dt>${t('dl_requester')}</dt><dd>${esc(d.shop || (d.requester || {}).name || '—')} · <a href="tel:${esc((d.requester || {}).phone || '')}">${esc((d.requester || {}).phone || '')}</a></dd>
+        <dt>${t('dl_driver')}</dt><dd>${d.driver ? esc(d.driver.name) + ' · <a href="tel:' + esc(d.driver.phone || '') + '">' + esc(d.driver.phone || '') + '</a>' : '—'}</dd>
+        ${steps.filter(([k]) => d[k]).map(([k, l]) => `<dt>${esc(l)}</dt><dd>${fmtDate(d[k], true)}</dd>`).join('')}
+        ${d.driver_review ? `<dt>★ ${t('dl_driver')}</dt><dd>${esc(d.driver_review.rating)} ${esc(d.driver_review.comment || '')}</dd>` : ''}
+        ${d.requester_review ? `<dt>★ ${t('dl_requester')}</dt><dd>${esc(d.requester_review.rating)} ${esc(d.requester_review.comment || '')}</dd>` : ''}
+      </dl>
+      ${d.proof_path ? `<button class="btn btn-outline btn-sm" id="dl-proof">${icon('eye')} ${t('dl_proof')}</button>` : ''}</div>
+    </div>
+    ${(d.issues || []).length ? `<div class="section-title">${t('dl_issues')}</div>${d.issues.map((i) => `
+      <div class="${i.status === 'open' ? 'warn-box' : 'info-box'}"><b>${esc(i.kind)}</b> · ${esc(i.by)} · ${fmtDate(i.at, true)}<br>${esc(i.details || '')}
+      ${i.admin_note ? `<br><i>→ ${esc(i.admin_note)}</i>` : ''}
+      ${i.status === 'open' && can('disputes') ? `<div style="margin-top:8px"><button class="btn btn-primary btn-sm" data-issue="${esc(i.id)}">${icon('check')} ${t('dl_reply')}</button></div>` : ''}</div>`).join('')}` : ''}
+    ${(d.messages || []).length ? `<div class="section-title">${t('dl_msgs')}</div><div class="card">${d.messages.map((x) => `
+      <div style="margin:4px 0"><b>${esc(x.from === 'driver' ? t('dl_driver') : t('dl_requester'))}</b> <span class="cell-sub">${fmtDate(x.at, true)}</span><br>${esc(x.body)}</div>`).join('')}</div>` : ''}`;
+  const pb = m.el.querySelector('#dl-proof');
+  if (pb) pb.onclick = async () => {
+    const { data, error } = await sb.storage.from('delivery-proofs').createSignedUrl(d.proof_path, 300);
+    if (error) return toast(errMsg(error), 'err');
+    window.open(data.signedUrl, '_blank', 'noopener');
+  };
+  m.el.querySelectorAll('[data-issue]').forEach((b) => b.onclick = async () => {
+    const v = await ask({ title: t('dl_reply'), field: t('reason'), fieldRequired: true });
+    if (!v) return;
+    try { await rpc('admin_resolve_delivery_issue', { p_issue: b.dataset.issue, p_note: v.text }); toast(t('saved'), 'ok'); m.close(); openDelivery(id); }
     catch (e) { toast(errMsg(e), 'err'); }
   });
 }

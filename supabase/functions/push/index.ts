@@ -71,6 +71,9 @@ const TEXTS: Record<string, [string, string]> = {
   delivery_cancelled: ["Course annulée", "الكورسة تبطلت"],
   delivery_expired: ["Aucun livreur n'a pris votre course : redemandez-la", "حتى ليفرور ما خذا الكورسة: عاود اطلبها"],
   delivery_reminder: ["⏰ Course planifiée dans 30 minutes", "⏰ كورسة مبرمجة بعد 30 دقيقة"],
+  delivery_message: ["💬 Nouveau message sur votre course", "💬 ميساج جديد على الكورسة"],
+  delivery_issue_resolved: ["Votre signalement de course a reçu une réponse", "البلاغ متاعك على الكورسة جاه رد"],
+  driver_license_expiring: ["Votre permis expire bientôt : mettez-le à jour", "البرمي متاعك باش يوفى قريب: حدّثو"],
   driver_review: ["⭐ Nouvel avis sur vos livraisons", "⭐ رأي جديد على توصيلاتك"],
   driver_approved: ["Votre compte livreur est validé 🎉", "حسابك كليفرور تصادق 🎉"],
   driver_rejected: ["Votre dossier livreur est refusé", "ملفك كليفرور مرفوض"],
@@ -102,7 +105,7 @@ const EN: Record<string, string> = {
   commerce_order_paid_online: "An order was paid online 💳", offer_nearby: "🔥 New deal in your 7ouma", daily_digest: "🔥 What's new in your 7ouma today",
   care_reminder: "⏰ Reminder: a due date is coming", flash_offer: "⚡ Flash deal at one of your favourites", cbooking_reminder: "⏰ Booking reminder",
   commerce_message: "💬 New message from the shop", live_post: "📣 New post from one of your favourites", live_comment: "💬 New comment on your post",
-  back_in_stock: "📦 A product is back in stock", sos_request: "🆘 URGENT request near you", delivery_new: "🛵 New delivery request", delivery_accepted: "🛵 A driver accepted your delivery", delivery_declined: "The driver declined your delivery", delivery_status: "🛵 Your delivery is moving", delivery_cancelled: "Delivery cancelled", delivery_expired: "No driver took your delivery: ask again", delivery_reminder: "⏰ Scheduled delivery in 30 minutes", driver_review: "⭐ New review on your deliveries", driver_approved: "Your driver account is approved 🎉", driver_rejected: "Your driver profile was rejected", driver_suspended: "Your driver account is suspended", campaign: "📢 Houmti",
+  back_in_stock: "📦 A product is back in stock", sos_request: "🆘 URGENT request near you", delivery_new: "🛵 New delivery request", delivery_accepted: "🛵 A driver accepted your delivery", delivery_declined: "The driver declined your delivery", delivery_status: "🛵 Your delivery is moving", delivery_cancelled: "Delivery cancelled", delivery_expired: "No driver took your delivery: ask again", delivery_reminder: "⏰ Scheduled delivery in 30 minutes", delivery_message: "💬 New message about your delivery", delivery_issue_resolved: "Your delivery report got an answer", driver_license_expiring: "Your licence expires soon: update it", driver_review: "⭐ New review on your deliveries", driver_approved: "Your driver account is approved 🎉", driver_rejected: "Your driver profile was rejected", driver_suspended: "Your driver account is suspended", campaign: "📢 Houmti",
   reward_redeemed: "🎁 A client requested a reward code", reward_used: "✅ Your reward was used", points_expiring: "⌛ Your points expire soon",
   product_ask: "🔎 A client is looking for a product near you", product_ask_reply: "✅ A shop has your product",
   document_expiring: "📄 A document in your file expires soon",
@@ -149,6 +152,9 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
   if (kind === "delivery_status") {
     if (d.status === "delivered") return ar ? "✅ الكورسة متاعك توصلت" : "✅ Votre course est livrée";
     if (d.status === "picked_up") return ar ? "🛵 الليفرور خذا الكوليس" : "🛵 Le livreur a récupéré le colis";
+  }
+  if (kind === "delivery_message" && d.preview) {
+    return `💬 ${String(d.preview)}`;
   }
   if (kind === "delivery_cancelled" && d.reason) {
     return ar ? `الكورسة تبطلت: ${d.reason}` : `Course annulée : ${d.reason}`;

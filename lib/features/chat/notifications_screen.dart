@@ -190,6 +190,7 @@ String notificationText(Map<String, dynamic> n) {
     return '${tr('n_booking_status')} ${tr('bs_${data['status']}')}';
   if (kind == 'delivery_status') return tr('n_delivery_status_${data['status']}');
   if (kind == 'delivery_new') return '🛵 ${tr('n_delivery_new')}';
+  if (kind == 'delivery_message' && data['preview'] != null) return '💬 ${data['preview']}';
   if (kind == 'delivery_cancelled' && data['reason'] != null) return '${tr('n_delivery_cancelled')} : ${data['reason']}';
   if (kind == 'driver_review') return '${tr('n_driver_review')} (★ ${data['rating'] ?? ''})';
   if (kind.startsWith('delivery_') || kind.startsWith('driver_')) return tr('n_$kind');

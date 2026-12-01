@@ -628,16 +628,67 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
     setState(() => _later = when);
   }
 
+  /// Mes adresses enregistrées (Profil → Mes adresses) : texte + point sur la carte en un geste
+  Future<void> _fromSaved(bool pickup) async {
+    List<DbRow> list = [];
+    try {
+      final r = await supabase
+          .from('addresses')
+          .select()
+          .eq('user_id', supabase.auth.currentUser!.id)
+          .order('is_default', ascending: false);
+      list = List<DbRow>.from(r);
+    } catch (_) {}
+    if (!mounted) return;
+    if (list.isEmpty) {
+      showMsg(context, tr('dj_no_saved'));
+      return;
+    }
+    final a = await showModalBottomSheet<DbRow>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(12, 0, 12, 20), children: [
+        for (final a in list)
+          ListTile(
+            leading: Icon(a['is_default'] == true ? Icons.home_outlined : Icons.place_outlined),
+            title: Text((a['label'] as String?) ?? ''),
+            subtitle: Text([a['street'], a['locality']].where((x) => x != null && '$x'.isNotEmpty).join(', ')),
+            onTap: () => Navigator.pop(ctx, a),
+          ),
+      ]),
+    );
+    if (a == null || !mounted) return;
+    final text = [a['label'], a['street'], a['locality'], a['complement']]
+        .where((x) => x != null && '$x'.trim().isNotEmpty)
+        .join(', ');
+    final pos = _ll(a['latitude'], a['longitude']);
+    setState(() {
+      if (pickup) {
+        _pickup.text = text;
+        if (pos != null) _pickPos = pos;
+      } else {
+        _dropoff.text = text;
+        if (pos != null) _dropPos = pos;
+      }
+    });
+    final sug = _suggested;
+    if (sug != null && _price.text.trim().isEmpty) _price.text = fmtNum(sug);
+  }
+
   Widget _mapBtn(bool pickup) {
     final set = pickup ? _pickPos != null : _dropPos != null;
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: TextButton.icon(
+    return Row(children: [
+      TextButton.icon(
         onPressed: () => _pick(pickup),
         icon: Icon(set ? Icons.check_circle_rounded : Icons.map_outlined, size: 18),
         label: Text(set ? tr('dj_on_map_set') : tr('dj_on_map')),
       ),
-    );
+      TextButton.icon(
+        onPressed: () => _fromSaved(pickup),
+        icon: const Icon(Icons.bookmark_outline_rounded, size: 18),
+        label: Text(tr('dj_saved')),
+      ),
+    ]);
   }
 
   @override
@@ -1406,6 +1457,31 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
             ),
           const SizedBox(height: 20),
           ...actions,
+          // Discussion dans l'app + signaler un problème
+          if (driver != null && (j['mine_as_driver'] == true || j['mine_as_requester'] == true) &&
+              ['accepted', 'picked_up', 'delivered', 'cancelled'].contains(s)) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.chat_bubble_outline),
+              label: Text(asDriver ? tr('dc_with_client') : tr('dc_with_driver')),
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => DeliveryChatScreen(
+                          jobId: widget.jobId,
+                          title: asDriver
+                              ? ((j['shop_name'] as String?) ?? (j['requester_name'] as String?) ?? '')
+                              : ((driver['name'] as String?) ?? '')))),
+            ),
+          ],
+          if (driver != null) ...[
+            const SizedBox(height: 4),
+            TextButton.icon(
+              icon: const Icon(Icons.flag_outlined, size: 18),
+              label: Text(tr('di_title')),
+              onPressed: () => reportDeliveryIssue(context, widget.jobId),
+            ),
+          ],
         ]),
       ),
     );
@@ -1730,6 +1806,7 @@ class _DriverSetupScreenState extends State<DriverSetupScreen> {
   DbRow? _me;
   bool _loaded = false;
   bool _busy = false;
+  DateTime? _licenseExp;
 
   @override
   void initState() {
@@ -1744,6 +1821,7 @@ class _DriverSetupScreenState extends State<DriverSetupScreen> {
         _deleg = m?['delegation_id'] as int?;
         if (m?['base_price'] != null) _price.text = fmtNum(m!['base_price'] as num);
         _bio.text = (m?['bio'] as String?) ?? '';
+        _licenseExp = DateTime.tryParse('${m?['license_expires'] ?? ''}');
         _loaded = true;
       });
     }).catchError((_) {
@@ -1868,9 +1946,210 @@ class _DriverSetupScreenState extends State<DriverSetupScreen> {
                   Text(tr('drv_docs_sub'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                   _docRow('cin', tr('drv_doc_cin')),
                   _docRow('license', tr('drv_doc_license')),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.event_outlined),
+                    title: Text(tr('drv_license_exp')),
+                    subtitle: Text(_licenseExp == null
+                        ? tr('drv_license_exp_none')
+                        : '${_two(_licenseExp!.day)}/${_two(_licenseExp!.month)}/${_licenseExp!.year}'),
+                    trailing: TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () async {
+                              final now = DateTime.now();
+                              final d = await showDatePicker(
+                                  context: context,
+                                  firstDate: now,
+                                  lastDate: DateTime(now.year + 15),
+                                  initialDate: _licenseExp ?? now.add(const Duration(days: 365)));
+                              if (d == null) return;
+                              try {
+                                await supabase.rpc('driver_set_license_expiry',
+                                    params: {'p_date': '${d.year}-${_two(d.month)}-${_two(d.day)}'});
+                                setState(() => _licenseExp = d);
+                              } catch (e) {
+                                if (mounted) showMsg(context, _errText(e), error: true);
+                              }
+                            },
+                      child: Text(tr('change')),
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   AppButton(label: tr('save'), loading: _busy, onPressed: _save),
                 ]),
               ),
       );
+}
+
+// ------------------------------------------------------------------ Discussion livreur ↔ client
+class DeliveryChatScreen extends StatefulWidget {
+  final String jobId;
+  final String title;
+  const DeliveryChatScreen({super.key, required this.jobId, required this.title});
+  @override
+  State<DeliveryChatScreen> createState() => _DeliveryChatScreenState();
+}
+
+class _DeliveryChatScreenState extends State<DeliveryChatScreen> {
+  final _text = TextEditingController();
+  List<DbRow> _msgs = [];
+  Timer? _timer;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await supabase.rpc('delivery_chat', params: {'p_job': widget.jobId});
+      if (mounted) setState(() => _msgs = [for (final x in r as List) Map<String, dynamic>.from(x as Map)]);
+    } catch (_) {}
+  }
+
+  Future<void> _send([String? quick]) async {
+    final t = (quick ?? _text.text).trim();
+    if (t.isEmpty) return;
+    setState(() => _sending = true);
+    try {
+      await supabase.rpc('delivery_chat_send', params: {'p_job': widget.jobId, 'p_body': t});
+      if (quick == null) _text.clear();
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, _errText(e), error: true);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final quick = [tr('dc_q1'), tr('dc_q2'), tr('dc_q3'), tr('dc_q4')];
+    return Scaffold(
+      appBar: GlassAppBar(title: Text(widget.title)),
+      body: Column(children: [
+        Expanded(
+          child: _msgs.isEmpty
+              ? EmptyState(icon: Icons.chat_bubble_outline, message: tr('dc_empty'))
+              : ListView.builder(
+                  reverse: true,
+                  padding: const EdgeInsets.all(14),
+                  itemCount: _msgs.length,
+                  itemBuilder: (_, i) {
+                    final m = _msgs[i];
+                    final mine = m['mine'] == true;
+                    final at = DateTime.tryParse('${m['created_at']}')?.toLocal();
+                    return Align(
+                      alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.75),
+                        decoration: BoxDecoration(
+                          color: mine ? AppColors.accent : AppColors.surface,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                          Text('${m['body']}', style: TextStyle(color: mine ? AppColors.onAccent : AppColors.text)),
+                          if (at != null)
+                            Text('${_two(at.hour)}:${_two(at.minute)}',
+                                style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: (mine ? AppColors.onAccent : AppColors.textSecondary).withValues(alpha: 0.7))),
+                        ]),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        SizedBox(
+          height: 44,
+          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+            for (final q in quick)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: ActionChip(label: Text(q), onPressed: _sending ? null : () => _send(q)),
+              ),
+          ]),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+            child: Row(children: [
+              Expanded(
+                child: TextField(
+                  controller: _text,
+                  maxLength: 500,
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _send(),
+                  decoration: InputDecoration(hintText: tr('dc_hint'), counterText: ''),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                onPressed: _sending ? null : () => _send(),
+                icon: const Icon(Icons.send_rounded),
+              ),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Signaler un problème sur une course (colis abîmé, manquant, retard, comportement…)
+Future<void> reportDeliveryIssue(BuildContext context, String jobId) async {
+  const kinds = ['damaged', 'missing', 'late', 'behavior', 'payment', 'no_show', 'other'];
+  var kind = 'late';
+  final details = TextEditingController();
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, set) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr('di_title'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(tr('di_sub'), style: TextStyle(color: AppColors.textSecondary)),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final k in kinds)
+              ChoiceChip(label: Text(tr('di_$k')), selected: kind == k, onSelected: (_) => set(() => kind = k)),
+          ]),
+          const SizedBox(height: 12),
+          TextField(
+              controller: details,
+              maxLines: 4,
+              maxLength: 1000,
+              decoration: InputDecoration(labelText: tr('di_details'))),
+          const SizedBox(height: 8),
+          AppButton(label: tr('send'), onPressed: () => Navigator.pop(ctx, true)),
+        ]),
+      ),
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  try {
+    await supabase.rpc('delivery_report_issue', params: {'p_job': jobId, 'p_kind': kind, 'p_details': details.text.trim()});
+    if (context.mounted) showMsg(context, tr('di_sent'));
+  } catch (e) {
+    if (context.mounted) showMsg(context, _errText(e), error: true);
+  }
 }
