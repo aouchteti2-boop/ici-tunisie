@@ -116,3 +116,18 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
   de l'onglet Live (Ma 7ouma) ; retirés de l'accueil (sous les promos) et du profil.
 - **Encore plus d'images** : barre du bas (🏠 🏷️ 📣 🧾 ❤️ 👤), boutons ronds du haut (panier, messages, notifications),
   « Comment ça marche », onglets de « Mon espace » : tout est en images (ArtGlyph / ArtIcon).
+
+## 1er décembre 2026 (nuit) — réorganisation
+- **Icône du téléphone** : fond noir, H blanc, petite touche rouge (web, Android, App Store). Dans l'app : H noir + rouge (blanc + rouge en thème sombre).
+- **Client** : barre du bas = Accueil · Live · Mes demandes · Profil. Promos et Favoris sont des onglets de Live.
+  Daily, « Qui a ce produit ? », SOS et Mes centres d'intérêt sont revenus sur l'accueil (raccourcis illustrés).
+- **Maps** : le bouton « Carte » devient « Maps » avec une image de carte + épingle (assets/brand/maps.png).
+- **Plus de vert** : badges, WhatsApp, fonds de catégories, ✅ → ✔️.
+- **Pro / commerçant** : « Je suis en ligne » + « Mes offres flash » en haut de Live ; l'accueil garde « À faire » et
+  « Mon activité » avec **Questions des clients** (nombre sans réponse) et Récompenses.
+- **Notifications regroupées par endroit** (conversation, commande, réservation, demande, question, boutique) :
+  dans l'app une carte par endroit (la plus récente en haut, les précédentes dessous) ; sur le téléphone une notification
+  par endroit (tag), qui se remplace et liste les précédentes non lues dessous. Fonction push v26.
+- Parcours SQL 1 à 4 rejoués sur la base locale : commande, livraison, réservation, devis, annulations, avis, chat, promos,
+  abonnement, factures, paiement : tout passe.
+- CI : APK gardés 3 jours, AAB 7 jours (stockage GitHub Actions).
