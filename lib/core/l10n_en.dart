@@ -191,6 +191,8 @@ const Map<String, String> enStrings = {
   'pay_back_fail': 'Payment not completed. You can try again.',
   'notif_enable': 'Turn on notifications',
   'notif_enable_sub': 'To be alerted about orders and messages, even when the app is closed.',
+  'notif_failed': 'Could not turn on notifications on this device',
+  'notif_turn_on': 'Turn on',
   'notif_enabled_ok': 'Notifications on ✔️',
   'notif_blocked': 'Notifications blocked: allow them in your browser settings.',
   'notif_ios_install': 'On iPhone: tap Share then "Add to Home Screen", open Houmti from the icon, then turn on notifications.',

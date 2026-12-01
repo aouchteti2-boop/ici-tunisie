@@ -158,43 +158,20 @@ class IosTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Tuile noire en mode sombre : on l'éclaircit un peu pour qu'elle se détache du fond noir.
+    // Style « pro » : tuile claire et sobre, symbole fin de la couleur de la marque (rouge) ou noir / blanc.
     final isBlack = color.computeLuminance() < 0.03;
-    final c = isBlack && AppTheme.dark ? const Color(0xFF3A3A3C) : color;
-    final r = BorderRadius.circular(size * 0.27);
+    final fg = isBlack ? AppColors.text : AppColors.accent;
+    final bg = isBlack ? AppColors.surface : AppColors.soft;
     return Container(
       width: size,
       height: size,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: r,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color.lerp(c, Colors.white, isBlack ? 0.14 : 0.2)!, c],
-        ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 0.8),
-        boxShadow: [BoxShadow(color: c.withValues(alpha: 0.28), blurRadius: size * 0.22, offset: Offset(0, size * 0.08))],
+        color: bg,
+        borderRadius: BorderRadius.circular(size * 0.28),
+        border: Border.all(color: fg.withValues(alpha: 0.10), width: 1),
       ),
-      child: Stack(alignment: Alignment.center, children: [
-        // reflet « verre » en haut de la tuile
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: size * 0.5,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(size * 0.27)),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.white.withValues(alpha: 0.28), Colors.white.withValues(alpha: 0.0)],
-              ),
-            ),
-          ),
-        ),
-        Icon(icon, size: size * 0.56, color: Colors.white),
-      ]),
+      child: Icon(icon, size: size * 0.5, color: fg),
     );
   }
 }
@@ -259,7 +236,7 @@ class _AnimatedMapsIconState extends State<AnimatedMapsIcon> with SingleTickerPr
       child: ClipRRect(
         borderRadius: BorderRadius.circular(s * 0.27),
         child: Stack(alignment: Alignment.center, children: [
-          Image.asset('assets/brand/maps_bg.png', width: s, height: s, fit: BoxFit.cover),
+          Container(width: s, height: s, color: AppColors.soft),
           AnimatedBuilder(
             animation: _c,
             builder: (_, __) {
@@ -280,9 +257,7 @@ class _AnimatedMapsIconState extends State<AnimatedMapsIcon> with SingleTickerPr
                 ),
                 Transform.translate(
                   offset: Offset(0, -s * 0.06 - s * 0.16 * jump),
-                  child: Icon(Icons.location_on_rounded, size: s * 0.6, color: IosColors.brand, shadows: const [
-                    Shadow(color: Color(0x40000000), blurRadius: 4, offset: Offset(0, 2)),
-                  ]),
+                  child: Icon(Icons.location_on_outlined, size: s * 0.52, color: AppColors.accent),
                 ),
               ]);
             },
@@ -355,7 +330,11 @@ class ArtGlyph extends StatelessWidget {
       return SizedBox(width: size + 4, height: size + 4, child: Center(child: AnimatedMapsIcon(size: size)));
     }
     final m = ArtIcon.look(icon);
-    final w = Icon(m?.$1 ?? appleGlyph(icon), size: size, color: dim ? AppColors.textSecondary : (m?.$2 ?? AppColors.accentDark));
+    final c = m?.$2;
+    final col = dim
+        ? AppColors.textSecondary
+        : (c != null && c.computeLuminance() < 0.03 ? AppColors.text : AppColors.accentDark);
+    final w = Icon(m?.$1 ?? appleGlyph(icon), size: size, color: col);
     return SizedBox(width: size + 4, height: size + 4, child: Center(child: w));
   }
 }

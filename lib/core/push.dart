@@ -22,6 +22,12 @@ class PushService {
 
   bool _listening = false;
 
+  /// Ce téléphone est bien enregistré pour ce compte (le serveur peut lui envoyer des notifications).
+  final registered = ValueNotifier<bool>(false);
+
+  /// Dernière erreur (affichée quand l'utilisateur touche « Activer les notifications »).
+  String? lastError;
+
   bool get enabled => kIsWeb
       ? _webApiKey.isNotEmpty && _webAppId.isNotEmpty && _vapidKey.isNotEmpty && _senderId.isNotEmpty && _projectId.isNotEmpty
       : _apiKey.isNotEmpty && _appId.isNotEmpty && _senderId.isNotEmpty && _projectId.isNotEmpty;
@@ -39,10 +45,23 @@ class PushService {
               projectId: _projectId),
         );
       }
+      if (kIsWeb && !await FirebaseMessaging.instance.isSupported()) {
+        lastError = 'unsupported';
+        return;
+      }
       final fm = FirebaseMessaging.instance;
-      await fm.requestPermission(alert: true, badge: true, sound: true);
+      final perm = await fm.requestPermission(alert: true, badge: true, sound: true);
+      if (perm.authorizationStatus != AuthorizationStatus.authorized &&
+          perm.authorizationStatus != AuthorizationStatus.provisional) {
+        lastError = 'denied';
+        return;
+      }
       final token = await fm.getToken(vapidKey: kIsWeb ? _vapidKey : null);
-      if (token != null) await _register(token);
+      if (token == null) {
+        lastError = 'no-token';
+        return;
+      }
+      await _register(token);
       if (!_listening) {
         _listening = true;
         fm.onTokenRefresh.listen(_register);
@@ -51,6 +70,7 @@ class PushService {
         if (initial != null) _open(initial);
       }
     } catch (e) {
+      lastError = '$e';
       debugPrint('Push: $e');
     }
   }
@@ -88,12 +108,18 @@ class PushService {
       final token = await FirebaseMessaging.instance.getToken(vapidKey: kIsWeb ? _vapidKey : null);
       if (token != null) await supabase.rpc('unregister_device', params: {'p_token': token});
     } catch (_) {}
+    registered.value = false;
   }
 
   Future<void> _register(String token) async {
     try {
       await supabase.rpc('register_device', params: {'p_token': token, 'p_platform': kIsWeb ? 'web' : defaultTargetPlatform.name});
-    } catch (_) {}
+      lastError = null;
+      registered.value = true;
+    } catch (e) {
+      lastError = '$e';
+      debugPrint('Push register: $e');
+    }
   }
 
   /// L'utilisateur a touché la notification : on ouvre le bon écran.

@@ -1,6 +1,4 @@
 import 'dart:math' as math;
-import 'package:firebase_messaging/firebase_messaging.dart' show AuthorizationStatus;
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
@@ -42,6 +40,7 @@ import '../../core/cart.dart';
 import '../bookings/next_appointment.dart';
 import '../../core/art.dart';
 import '../../core/glass.dart';
+import '../../core/notif_prompt.dart';
 import '../../core/guided_tour.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
@@ -504,6 +503,7 @@ class _ClientLanding extends StatelessWidget {
           FadeSlideIn(
             delayMs: 380,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const NotifPrompt(card: true),
               HomeSectionHeader(title: tr('today_offers_title'), subtitle: tr('today_offers_sub')),
               const SizedBox(height: 10),
               HomeOfferBanner(onOpenPromos: onOpenPromos),
@@ -1616,7 +1616,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         if (isPro)
           _row(Icons.location_on_outlined, tr('my_addresses'),
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressesScreen()))),
-        const _NotifTile(),
+        const NotifPrompt(),
         _row(Icons.privacy_tip_outlined, tr('privacy_title'),
             sub: tr('privacy_tile_sub'),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyScreen()))),
@@ -1877,63 +1877,6 @@ class _Bubble extends StatelessWidget {
 Future<void> _logout() async {
   await PushService.i.forget();
   await supabase.auth.signOut();
-}
-
-
-/// « Activer les notifications » : visible tant qu'elles ne sont pas autorisées.
-/// Sur le web (surtout iPhone), le navigateur exige que l'utilisateur touche un bouton.
-class _NotifTile extends StatefulWidget {
-  const _NotifTile();
-  @override
-  State<_NotifTile> createState() => _NotifTileState();
-}
-
-class _NotifTileState extends State<_NotifTile> {
-  AuthorizationStatus? _status;
-  bool _checked = false;
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    PushService.i.status().then((s) {
-      if (mounted) setState(() { _status = s; _checked = true; });
-    });
-  }
-
-  bool get _ok => _status == AuthorizationStatus.authorized || _status == AuthorizationStatus.provisional;
-
-  Future<void> _enable() async {
-    if (_status == null) {
-      showMsg(context, tr('notif_ios_install'));
-      return;
-    }
-    if (_status == AuthorizationStatus.denied) {
-      showMsg(context, tr('notif_blocked'), error: true);
-      return;
-    }
-    setState(() => _busy = true);
-    final s = await PushService.i.enableFromTap();
-    if (!mounted) return;
-    setState(() { _status = s; _busy = false; });
-    final ok = s == AuthorizationStatus.authorized || s == AuthorizationStatus.provisional;
-    showMsg(context, ok ? tr('notif_enabled_ok') : tr('notif_blocked'), error: !ok);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_checked || _ok || (!kIsWeb && _status == null) || !PushService.i.enabled) return const SizedBox.shrink();
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-      leading: const ArtIcon(Icons.notifications_active_outlined, size: 38),
-      title: Text(tr('notif_enable'), style: const TextStyle(fontWeight: FontWeight.w800)),
-      subtitle: Text(_status == null ? tr('notif_ios_install') : tr('notif_enable_sub')),
-      trailing: _busy
-          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-          : const Icon(Icons.chevron_right_rounded),
-      onTap: _busy ? null : _enable,
-    );
-  }
 }
 
 

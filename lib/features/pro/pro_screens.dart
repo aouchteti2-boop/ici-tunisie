@@ -39,6 +39,7 @@ import '../../core/art.dart';
 import 'pro_shortcuts.dart';
 import '../../core/image_shrink.dart';
 import '../../core/glass.dart';
+import '../../core/notif_prompt.dart';
 
 Color proStatusColor(String s) {
   switch (s) {
@@ -562,6 +563,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                 ]),
               ],
               const SizedBox(height: 22),
+              const NotifPrompt(card: true),
               // Mes raccourcis (sous Mon activité) : le petit + ajoute ce que le pro veut (Livraison, Horaires…)
               ProShortcuts(commerce: commerce, caps: _caps),
               const SizedBox(height: 16),

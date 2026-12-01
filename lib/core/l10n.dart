@@ -236,6 +236,8 @@ const Map<String, List<String>> _s = {
   'pay_back_fail': ['Paiement non abouti. Vous pouvez réessayer.', 'الخلاص ما تمّش. تنجم تعاود.'],
   'notif_enable': ['Activer les notifications', 'فعّل الإشعارات'],
   'notif_enable_sub': ['Pour être prévenu des commandes et des messages, même appli fermée.', 'باش يوصلك خبر الطلبيات والميساجات حتى كي التطبيق مسكّر.'],
+  'notif_failed': ['Impossible d\'activer les notifications sur cet appareil', 'ما نجمناش نفعّلو الإشعارات في هالجهاز'],
+  'notif_turn_on': ['Activer', 'فعّل'],
   'notif_enabled_ok': ['Notifications activées ✔️', 'الإشعارات تفعّلت ✔️'],
   'notif_blocked': ['Notifications bloquées : autorisez-les dans les réglages du navigateur.', 'الإشعارات مسكّرة: حلّها من إعدادات المتصفح.'],
   'notif_ios_install': ['Sur iPhone : touchez Partager puis « Sur l\'écran d\'accueil », ouvrez Houmti depuis l\'icône, puis activez les notifications.', 'في iPhone: إضغط Partager ومبعد « Sur l\'écran d\'accueil »، حلّ Houmti من الأيقونة ومبعد فعّل الإشعارات.'],
