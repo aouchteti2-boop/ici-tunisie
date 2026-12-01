@@ -342,6 +342,8 @@ Deno.serve(async (req) => {
         body += "\n" + prev.join("\n");
       }
     } catch { /* pas grave */ }
+    // Nouvelle commande / réservation / demande / SOS / course : vibration longue et notification qui reste affichée
+    const urgent = ["commerce_order_new", "cbooking_new", "booking_created", "request_received", "sos_request", "delivery_new"].includes(String(n.kind));
     let sent = 0;
     let lastErr = "";
     for (const { token } of tokens) {
@@ -355,10 +357,12 @@ Deno.serve(async (req) => {
             data: { id: String(n.id), kind: String(n.kind), data: JSON.stringify(n.data ?? {}) },
             android: {
               priority: "HIGH",
-              notification: { channel_id: "houmti_alerts", sound: "default", default_vibrate_timings: true, color: "#0F0F0F", notification_priority: "PRIORITY_HIGH", visibility: "PUBLIC", tag, notification_count: others + 1 },
+              notification: { channel_id: "houmti_alerts", sound: "default", color: "#0F0F0F", notification_priority: urgent ? "PRIORITY_MAX" : "PRIORITY_HIGH", visibility: "PUBLIC", tag, notification_count: others + 1,
+                ...(urgent ? { default_vibrate_timings: false, vibrate_timings: ["0s", "0.6s", "0.3s", "0.6s", "0.3s", "0.6s", "0.3s", "0.6s"] } : { default_vibrate_timings: true }) },
             },
             apns: { headers: { "apns-collapse-id": tag }, payload: { aps: { sound: "default", "thread-id": tag, badge: others + 1 } } },
-            webpush: { fcm_options: { link: SITE_URL }, notification: { icon: `${SITE_URL}/icons/Icon-192.png`, tag, renotify: true } },
+            webpush: { headers: urgent ? { Urgency: "high" } : undefined, fcm_options: { link: SITE_URL }, notification: { icon: `${SITE_URL}/icons/Icon-192.png`, tag, renotify: true,
+              ...(urgent ? { requireInteraction: true, vibrate: [600, 300, 600, 300, 600, 300, 600] } : {}) } },
           },
         }),
       });
