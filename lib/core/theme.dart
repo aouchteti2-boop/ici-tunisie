@@ -3,26 +3,47 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Apparence choisie par l'utilisateur : noir (par défaut) ou blanc. Enregistrée sur le téléphone.
+/// Apparence : suit le téléphone par défaut (clair / sombre), ou forcée par l'utilisateur. Enregistrée sur le téléphone.
 class AppTheme {
   AppTheme._();
-  static final mode = ValueNotifier<bool>(false); // true = noir, false = crème (par défaut)
+  /// Apparence effective : true = noir, false = blanc
+  static final mode = ValueNotifier<bool>(false);
   static bool get dark => mode.value;
+
+  /// Choix de l'utilisateur : 'system' (suit le téléphone, par défaut), 'light' ou 'dark'
+  static final pref = ValueNotifier<String>('system');
+
+  static bool get _phoneDark =>
+      WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+
+  static void _apply() => mode.value = pref.value == 'system' ? _phoneDark : pref.value == 'dark';
 
   static Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
-      mode.value = p.getBool('houmti_dark') ?? false;
+      pref.value = p.getString('houmti_theme') ?? 'system';
+    } catch (_) {}
+    _apply();
+    // Le téléphone passe en sombre / clair (réglage ou automatique le soir) → l'app suit.
+    final d = WidgetsBinding.instance.platformDispatcher;
+    final prev = d.onPlatformBrightnessChanged;
+    d.onPlatformBrightnessChanged = () {
+      prev?.call();
+      if (pref.value == 'system') _apply();
+    };
+  }
+
+  static Future<void> setPref(String v) async {
+    pref.value = v;
+    _apply();
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString('houmti_theme', v);
     } catch (_) {}
   }
 
-  static Future<void> setDark(bool v) async {
-    mode.value = v;
-    try {
-      final p = await SharedPreferences.getInstance();
-      await p.setBool('houmti_dark', v);
-    } catch (_) {}
-  }
+  /// Compatibilité : forcer clair / sombre
+  static Future<void> setDark(bool v) => setPref(v ? 'dark' : 'light');
 }
 
 /// Identité Houmti : rouge #E62117 et blanc (style YouTube), textes presque noirs, gris #606060.

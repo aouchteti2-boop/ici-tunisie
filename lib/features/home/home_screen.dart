@@ -1668,14 +1668,18 @@ class _ProfileTabState extends State<_ProfileTab> {
               Text(tr('appearance'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
             ]),
             const SizedBox(height: 10),
-            SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: false, icon: const Icon(Icons.light_mode_outlined), label: Text(tr('theme_light'))),
-                ButtonSegment(value: true, icon: const Icon(Icons.dark_mode_outlined), label: Text(tr('theme_dark'))),
-              ],
-              selected: {AppTheme.dark},
-              onSelectionChanged: (s) => AppTheme.setDark(s.first),
+            ValueListenableBuilder<String>(
+              valueListenable: AppTheme.pref,
+              builder: (_, v, __) => SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: 'system', icon: const Icon(Icons.phone_iphone_rounded), label: Text(tr('theme_system'))),
+                  ButtonSegment(value: 'light', icon: const Icon(Icons.light_mode_rounded), label: Text(tr('theme_light'))),
+                  ButtonSegment(value: 'dark', icon: const Icon(Icons.dark_mode_rounded), label: Text(tr('theme_dark'))),
+                ],
+                selected: {v},
+                onSelectionChanged: (s) => AppTheme.setPref(s.first),
+              ),
             ),
           ]),
         ),
