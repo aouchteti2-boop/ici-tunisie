@@ -77,7 +77,7 @@ class ResponsiveFrame extends StatelessWidget {
     }
     // Grand écran : colonne centrée, fond neutre de chaque côté
     return ColoredBox(
-      color: AppTheme.dark ? const Color(0xFF000000) : const Color(0xFFE9E7E1),
+      color: AppTheme.dark ? const Color(0xFF000000) : const Color(0xFFF3E7CF),
       child: Center(
         child: Container(
           width: maxWidth,

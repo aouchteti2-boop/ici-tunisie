@@ -17,10 +17,10 @@ class ArtIcon extends StatelessWidget {
   const ArtIcon(this.icon, {super.key, this.size = 42, this.asset, this.emoji});
 
   static const _peach = Color(0xFFFFEEE4);
-  static const _rose = Color(0xFFFFE8EA);
+  static const _rose = Color(0xFFF6E3E8);
   static const _sky = Color(0xFFE8F1FF);
   static const _lilac = Color(0xFFF0EAFF);
-  static const _sand = Color(0xFFFFF5DC);
+  static const _sand = Color(0xFFFFF1D6);
   static const _grey = Color(0xFFF1F1F3);
 
   /// icône → (illustration, emoji, fond)

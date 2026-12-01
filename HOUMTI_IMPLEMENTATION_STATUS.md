@@ -161,3 +161,10 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
   promos, abonnement, factures, paiement, fidélité, flash, questions produit : tout passe.
 - Données de test encore en production : 8 comptes, 10 commandes, 6 réservations, 3 demandes (à effacer avant le lancement
   si le propriétaire le demande).
+
+## Nouvelle charte (1er décembre 2026, midi)
+- Couleurs : **bordeaux #6D1F37**, **crème #FFF8E8**, **gris #898989**, **blanc** (AppColors.accent / cream / grey).
+  Apparence par défaut : crème (le noir reste au choix dans Profil). Erreurs en rouge vif #D92D20 pour rester distinctes.
+- Logo : H noir + bordeaux (fond clair), blanc + vin clair (thème noir) ; icône du téléphone : fond bordeaux, H blanc,
+  trait crème ; écran d'ouverture web bordeaux avec logo blanc / crème.
+- Illustrations des catégories, image Maps, visuels du store, admin web et couleur des notifications Android recolorés.

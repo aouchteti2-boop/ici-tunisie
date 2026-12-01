@@ -5,13 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Apparence choisie par l'utilisateur : noir (par défaut) ou blanc. Enregistrée sur le téléphone.
 class AppTheme {
   AppTheme._();
-  static final mode = ValueNotifier<bool>(true); // true = noir
+  static final mode = ValueNotifier<bool>(false); // true = noir, false = crème (par défaut)
   static bool get dark => mode.value;
 
   static Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
-      mode.value = p.getBool('houmti_dark') ?? true;
+      mode.value = p.getBool('houmti_dark') ?? false;
     } catch (_) {}
   }
 
@@ -24,36 +24,40 @@ class AppTheme {
   }
 }
 
-/// Identité Houmti : noir et rouge.
-/// Les couleurs « de surface » changent avec l'apparence (noir / blanc) ; le rouge reste le même.
+/// Identité Houmti : bordeaux #6D1F37, crème #FFF8E8, gris #898989 et blanc.
+/// Les couleurs « de surface » changent avec l'apparence (crème / noir) ; le bordeaux reste le même.
 class AppColors {
   static bool get _d => AppTheme.dark;
   /// Encre principale (texte fort, icônes actives) : noir sur blanc, blanc sur noir
-  static Color get primary => _d ? const Color(0xFFF2F2F2) : const Color(0xFF141414);
+  static Color get primary => _d ? const Color(0xFFFFF8E8) : const Color(0xFF241A1D);
   /// Texte / icône posé SUR la couleur principale
-  static Color get onPrimary => _d ? const Color(0xFF111111) : Colors.white;
+  static Color get onPrimary => _d ? const Color(0xFF120C0E) : Colors.white;
   /// Titres très contrastés
   static Color get dark => _d ? Colors.white : Colors.black;
-  /// Fonds d'icônes (rouge très clair / rouge très sombre)
-  static Color get soft => _d ? const Color(0xFF3A1214) : const Color(0xFFFDE2E3);
+  /// Fonds d'icônes (bordeaux très clair / bordeaux très sombre)
+  static Color get soft => _d ? const Color(0xFF3B1C26) : const Color(0xFFF6E3E8);
   /// Noir Houmti fixe (blocs sombres avec texte blanc, dans les deux apparences)
-  static const ink = Color(0xFF141414);
-  static const accent = Color(0xFFE53139); // rouge Houmti (boutons, mise en valeur)
-  /// Texte / icône posé SUR le rouge (toujours blanc)
+  static const ink = Color(0xFF241A1D);
+  static const accent = Color(0xFF6D1F37); // bordeaux Houmti (boutons, mise en valeur)
+  /// Texte / icône posé SUR le bordeaux (toujours blanc)
   static const onAccent = Colors.white;
-  /// Rouge lisible sur le fond (liens, icônes)
-  static Color get accentDark => _d ? const Color(0xFFFF6168) : const Color(0xFFC0222A);
-  static const green = Color(0xFFE53139); // succès / disponible (rouge Houmti, ancien vert)
+  /// Crème Houmti (texte clair sur bordeaux, fonds doux)
+  static const cream = Color(0xFFFFF8E8);
+  /// Gris Houmti
+  static const grey = Color(0xFF898989);
+  /// Bordeaux lisible sur le fond (liens, icônes)
+  static Color get accentDark => _d ? const Color(0xFFD5869C) : const Color(0xFF6D1F37);
+  static const green = Color(0xFF6D1F37); // succès / disponible (bordeaux Houmti)
   static const gold = Color(0xFFF5A623); // étoiles
   static const goldDark = Color(0xFFB45309);
-  static Color get bg => _d ? const Color(0xFF0B0B0B) : const Color(0xFFF7F8F5);
+  static Color get bg => _d ? const Color(0xFF120C0E) : const Color(0xFFFFF8E8);
   /// Cartes, listes, barres
-  static Color get card => _d ? const Color(0xFF171717) : Colors.white;
-  static Color get surface => _d ? const Color(0xFF222222) : const Color(0xFFF4F4F5); // champs, puces
-  static Color get text => _d ? const Color(0xFFF2F2F2) : const Color(0xFF1A1A1A);
-  static Color get textSecondary => _d ? const Color(0xFFA3A3A3) : const Color(0xFF6B6B6B);
-  static Color get border => _d ? const Color(0xFF2C2C2C) : const Color(0xFFECECEC);
-  static const error = Color(0xFF8E1219); // rouge très foncé, distinct du rouge Houmti
+  static Color get card => _d ? const Color(0xFF1C1517) : Colors.white;
+  static Color get surface => _d ? const Color(0xFF271E21) : const Color(0xFFF7EEDC); // champs, puces
+  static Color get text => _d ? const Color(0xFFFFF8E8) : const Color(0xFF241A1D);
+  static Color get textSecondary => _d ? const Color(0xFFA9A2A4) : const Color(0xFF6F6F6F);
+  static Color get border => _d ? const Color(0xFF352A2D) : const Color(0xFFEFE4D0);
+  static const error = Color(0xFFD92D20); // rouge vif, distinct du bordeaux
   static const warning = Color(0xFFF59E0B);
 }
 

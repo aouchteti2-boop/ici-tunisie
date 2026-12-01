@@ -211,7 +211,7 @@ class _WelcomeArtState extends State<_WelcomeArt>
 class _MiniMapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
-    canvas.drawRect(Offset.zero & s, Paint()..color = const Color(0xFFF2F2F2));
+    canvas.drawRect(Offset.zero & s, Paint()..color = const Color(0xFFFFF8E8));
     final road = Paint()
       ..color = Colors.white
       ..strokeWidth = s.width * 0.08;
@@ -224,7 +224,7 @@ class _MiniMapPainter extends CustomPainter {
     canvas.drawRect(
         Rect.fromLTWH(
             s.width * 0.62, s.height * 0.08, s.width * 0.3, s.height * 0.16),
-        Paint()..color = const Color(0xFFDDEFD9));
+        Paint()..color = const Color(0xFFF6E3E8));
   }
 
   @override

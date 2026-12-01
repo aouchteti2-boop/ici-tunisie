@@ -188,7 +188,7 @@ const Map<String, List<String>> _s = {
   'home_how_3_sub': ['Notifications + paiement sur place', 'إشعارات + خلاص في البلاصة'],
   'appearance': ['Apparence', 'المظهر'],
   'theme_dark': ['Noir', 'أسود'],
-  'theme_light': ['Blanc', 'أبيض'],
+  'theme_light': ['Crème', 'فاتح'],
   'see': ['Voir', 'شوف'],
   'recommended_for_you': ['Recommandés pour vous', 'مقترحين ليك'],
   'map_around_me_short': ['Autour de moi', 'حولي'],

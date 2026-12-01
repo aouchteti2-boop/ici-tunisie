@@ -8,9 +8,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
   :root {
-    --primary: #141414; --primary-dark: #000000; --primary-soft: #FFF4CC; --accent: #F2B705;
+    --primary: #6D1F37; --primary-dark: #4E1527; --primary-soft: #FFF8E8; --accent: #6D1F37;
     --gold: #C9A227; --gold-soft: #FBF5E1;
-    --bg: #F6F7F9; --card: #FFFFFF; --text: #1F2933; --muted: #6B7280; --line: #E5E7EB;
+    --bg: #FFF8E8; --card: #FFFFFF; --text: #1F2933; --muted: #6F6F6F; --line: #EFE4D0;
     --red: #C62828; --red-soft: #FDECEC; --orange: #B45309; --orange-soft: #FEF3C7;
     --blue: #1D4ED8; --blue-soft: #E0E7FF; --grey-soft: #F1F3F5;
     --radius: 12px; --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
@@ -1000,7 +1000,7 @@ function cleanUrl(u) {
   if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
   try { return new URL(u).origin; } catch (e) { return u.replace(/\/+$/, ''); }
 }
-const ICI_MARK = '<svg viewBox="0 0 100 100" width="30" height="30"><path d="M12 38 50 6 88 38" fill="none" stroke="#F2B705" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="66" y="10" width="10" height="14" fill="#F2B705"/><circle cx="50" cy="56" r="23" fill="#F2B705"/><path d="M36.5 74.6 50 98 63.5 74.6Z" fill="#F2B705"/><circle cx="50" cy="56" r="9.7" fill="#fff"/></svg>';
+const ICI_MARK = '<svg viewBox="0 0 100 100" width="30" height="30"><path d="M12 38 50 6 88 38" fill="none" stroke="#6D1F37" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="66" y="10" width="10" height="14" fill="#6D1F37"/><circle cx="50" cy="56" r="23" fill="#6D1F37"/><path d="M36.5 74.6 50 98 63.5 74.6Z" fill="#6D1F37"/><circle cx="50" cy="56" r="9.7" fill="#fff"/></svg>';
 function brand() {
   return `<div class="brand"><div class="brand-pin" style="background:#141414">${ICI_MARK}</div>
           <div class="brand-name">Houmti<span>حومتي</span></div></div>`;

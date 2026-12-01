@@ -143,7 +143,7 @@ const Map<String, String> enStrings = {
   'home_how_3_sub': 'Notifications + pay on the spot',
   'appearance': 'Appearance',
   'theme_dark': 'Dark',
-  'theme_light': 'Light',
+  'theme_light': 'Cream',
   'see': 'See',
   'recommended_for_you': 'Recommended for you',
   'map_around_me_short': 'Around me',

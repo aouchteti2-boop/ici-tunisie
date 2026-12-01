@@ -1129,6 +1129,6 @@ class _AvailabilityButton extends StatelessWidget {
 Color availabilityColor(String? state) => switch (state) {
       'limited' => const Color(0xFFF59E0B),
       'unknown' => const Color(0xFF6B7280),
-      'out' => const Color(0xFFE5484D),
+      'out' => AppColors.error,
       _ => AppColors.green,
     };
