@@ -1046,8 +1046,21 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
         return;
       }
     }
-    await _run(() => supabase.rpc('delivery_advance',
-        params: {'p_job': widget.jobId, 'p_status': 'delivered', 'p_code': code.text.trim(), 'p_proof': proof}));
+    Object? res;
+    await _run(() async {
+      res = await supabase.rpc('delivery_advance',
+          params: {'p_job': widget.jobId, 'p_status': 'delivered', 'p_code': code.text.trim(), 'p_proof': proof});
+    });
+    if (!mounted) return;
+    // Code faux : 5 essais au maximum, ensuite photo de remise obligatoire
+    if (res == 'bad_code') {
+      showMsg(context, tr('dj_code_bad'), error: true);
+      return;
+    }
+    if (res == 'locked') {
+      showMsg(context, tr('dj_code_locked'), error: true);
+      return;
+    }
     DriverTracker.stop();
   }
 
