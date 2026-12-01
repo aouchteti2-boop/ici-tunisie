@@ -20,6 +20,7 @@ import '../search/search_screens.dart' show ResultsScreen, SearchScreen;
 import '../catalog/catalog_repo.dart';
 import '../../core/search_words.dart';
 import '../../core/art.dart';
+import '../../core/glass.dart';
 
 // =====================================================================
 // Houmti Now · Houmti Flash · Mes pros de confiance · Houmti Find
@@ -583,7 +584,7 @@ class TrustedProsScreen extends StatelessWidget {
   const TrustedProsScreen({super.key, required this.items});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('trusted_title'))),
+        appBar: GlassAppBar(title: Text(tr('trusted_title'))),
         body: ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: items.length,
@@ -1337,7 +1338,7 @@ class _AllFlashScreenState extends State<AllFlashScreen> {
     final all = _items;
     final items = all == null ? null : (_cat == null ? all : all.where((e) => e['category_id'] == _cat).toList());
     return Scaffold(
-      appBar: AppBar(title: Text('⚡ ${tr('daily_flash')}')),
+      appBar: GlassAppBar(title: Text('⚡ ${tr('daily_flash')}')),
       body: items == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(

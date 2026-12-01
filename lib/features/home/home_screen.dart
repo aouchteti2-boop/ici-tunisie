@@ -187,7 +187,7 @@ class _HomeScreenState extends State<HomeScreen> {
             context,
             MaterialPageRoute(
                 builder: (_) => Scaffold(
-                    appBar: AppBar(title: Text(tr('categories'))),
+                    appBar: GlassAppBar(title: Text(tr('categories'))),
                     body: const CategoriesTab()))),
         onOpenRequests: () => setState(() => _tab = isPro ? 1 : 2),
         onOpenPromos: () => setState(() {
@@ -239,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       // Le contenu passe sous la barre du bas en verre (effet transparent) ; les listes gardent une marge en bas
       extendBody: true,
-      appBar: AppBar(
+      appBar: GlassAppBar(
         // Logo Houmti + (client) le petit calendrier du prochain rendez-vous juste dessous
         title: isPro
             ? const LogoMark()
@@ -593,7 +593,7 @@ class ClientHubScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final shops = kind == 'commerce';
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassAppBar(
         title: Text(shops ? '🏪 ${tr('commerces_word')}' : '🛠️ ${tr('services_word')}'),
         actions: [
           IconButton(
@@ -1054,7 +1054,7 @@ class CategoriesKindScreen extends StatelessWidget {
   const CategoriesKindScreen({super.key, required this.kind, required this.categories, required this.onTap});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(kind == 'commerce' ? tr('all_shops_cats') : tr('all_services_cats'))),
+        appBar: GlassAppBar(title: Text(kind == 'commerce' ? tr('all_shops_cats') : tr('all_services_cats'))),
         body: ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
           _CategoryGrid(categories: categories, onTap: onTap, max: 999),
         ]),

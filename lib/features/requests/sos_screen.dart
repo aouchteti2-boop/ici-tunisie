@@ -12,6 +12,7 @@ import '../geo/geo_picker.dart' show GeoPicker;
 import '../geo/location_controller.dart';
 import 'client_requests.dart' show RequestDetailScreen;
 import 'requests_common.dart' show rpcErrMsg;
+import '../../core/glass.dart';
 
 /// Phase 5 — SOS Houmti : une panne urgente à la maison (fuite, électricité, serrure…).
 /// La demande part tout de suite à 5 pros maximum de la catégorie, les « en ligne » d'abord.
@@ -119,7 +120,7 @@ class _SosScreenState extends State<SosScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text('🆘 ${tr('sos_title')}')),
+        appBar: GlassAppBar(title: Text('🆘 ${tr('sos_title')}')),
         body: Form(
           key: _form,
           child: ListView(padding: const EdgeInsets.all(16), children: [

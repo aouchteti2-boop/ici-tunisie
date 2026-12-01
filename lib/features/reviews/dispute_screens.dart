@@ -4,6 +4,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../requests/requests_common.dart';
+import '../../core/glass.dart';
 
 // C31 / A13 (côté utilisateur) — Ouvrir ou suivre un litige sur une réservation
 class DisputeScreen extends StatefulWidget {
@@ -78,7 +79,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(tr('dispute')));
+    final bar = GlassAppBar(title: Text(tr('dispute')));
     if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
     if (_loading) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
     final d = _dispute;

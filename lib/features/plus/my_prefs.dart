@@ -6,6 +6,7 @@ import '../../core/names.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../catalog/catalog_repo.dart';
+import '../../core/glass.dart';
 
 /// Profil client : centres d'intérêt (pour mettre en avant ce qui l'intéresse dans Daily) et confidentialité.
 
@@ -83,7 +84,7 @@ class _InterestsScreenState extends State<InterestsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('interests_title'))),
+        appBar: GlassAppBar(title: Text(tr('interests_title'))),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.all(16), children: [
@@ -142,7 +143,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('privacy_title'))),
+        appBar: GlassAppBar(title: Text(tr('privacy_title'))),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.all(16), children: [

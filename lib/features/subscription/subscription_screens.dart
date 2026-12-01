@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../pro/price.dart';
 import '../requests/requests_common.dart';
+import '../../core/glass.dart';
 
 /// Abonnement actuellement valide (début passé, fin à venir), le plus long en premier.
 DbRow? activeSubscription(List<DbRow> subs) {
@@ -189,7 +190,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(tr('subscription')));
+    final bar = GlassAppBar(title: Text(tr('subscription')));
     if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: () { setState(() { _loading = true; _failed = false; }); _load(); }, child: Text(tr('retry')))));
     if (_loading) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
     final active = activeSubscription(_subs);
@@ -287,7 +288,7 @@ class ReceiptScreen extends StatelessWidget {
   const ReceiptScreen({super.key, required this.invoice});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('receipt'))),
+        appBar: GlassAppBar(title: Text(tr('receipt'))),
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(20), children: [
             Container(

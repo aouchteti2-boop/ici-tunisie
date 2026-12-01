@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../search/search_screens.dart' show SearchScreen;
 import '../../core/art.dart';
+import '../../core/glass.dart';
 
 /// Les types de rappels (voiture et maison) : icône + mot à chercher pour trouver le bon pro.
 const reminderKinds = <String, (IconData, String)>{
@@ -174,7 +175,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
     final car = items?.where((r) => _carKinds.contains(r['kind'])).toList() ?? const <DbRow>[];
     final home = items?.where((r) => !_carKinds.contains(r['kind'])).toList() ?? const <DbRow>[];
     return Scaffold(
-      appBar: AppBar(title: Text(tr('rem_title'))),
+      appBar: GlassAppBar(title: Text(tr('rem_title'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
         icon: const Icon(Icons.add_rounded),

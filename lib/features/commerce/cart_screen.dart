@@ -12,6 +12,7 @@ import 'commerce_orders.dart' show CommerceCheckoutScreen;
 import '../plus/saves.dart' show SaveButton;
 import '../../core/contact.dart' show shareText;
 import 'deals.dart' show ComparePricesBox;
+import '../../core/glass.dart';
 
 String _dt(num v) => '${v.toStringAsFixed(3)} ${tr('tnd')}';
 
@@ -85,7 +86,7 @@ class CartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
+        appBar: GlassAppBar(
           title: Text(tr('cart_title')),
           actions: [
             ListenableBuilder(

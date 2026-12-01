@@ -13,6 +13,7 @@ import 'pro_errors.dart';
 import 'pro_extras.dart';
 import 'pro_screens.dart';
 import '../../core/art.dart';
+import '../../core/glass.dart';
 
 // Onglet « Mon activité » : disponible seulement après l'approbation du dossier
 class ActivityTab extends StatefulWidget {
@@ -129,7 +130,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
   Widget build(BuildContext context) {
     final items = _items;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('services'))),
+      appBar: GlassAppBar(title: Text(tr('services'))),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: Text(tr('add_service'))),
       body: _failed
           ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
@@ -276,7 +277,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(widget.service == null ? tr('add_service') : tr('edit_service')));
+    final bar = GlassAppBar(title: Text(widget.service == null ? tr('add_service') : tr('edit_service')));
     if (_loading) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
     if (_cats.isEmpty) return Scaffold(appBar: bar, body: EmptyState(icon: Icons.category_outlined, message: tr('need_category')));
     return Scaffold(
@@ -439,7 +440,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(tr('calendar')));
+    final bar = GlassAppBar(title: Text(tr('calendar')));
     if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
     if (_loading) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
     return Scaffold(

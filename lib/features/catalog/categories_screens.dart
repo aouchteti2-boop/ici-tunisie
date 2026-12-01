@@ -9,6 +9,7 @@ import '../map/map_screen.dart';
 import '../search/search_repo.dart';
 import '../search/search_screens.dart';
 import 'catalog_repo.dart';
+import '../../core/glass.dart';
 
 // C11 — Catégories (avec recherche)
 class CategoriesTab extends StatefulWidget {
@@ -125,7 +126,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     final c = widget.category;
     final desc = nameOf(c, base: 'description');
     return Scaffold(
-      appBar: AppBar(title: Text(nameOf(c))),
+      appBar: GlassAppBar(title: Text(nameOf(c))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (categoryPhotoUrl(c) != null) ...[
           LayoutBuilder(builder: (_, box) => CategoryVisual(category: c, size: box.maxWidth, radius: 18)),

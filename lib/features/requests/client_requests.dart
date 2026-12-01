@@ -14,6 +14,7 @@ import '../chat/chat_screens.dart';
 import '../pro/price.dart';
 import 'requests_common.dart';
 import '../../core/art.dart';
+import '../../core/glass.dart';
 
 // C33 — Mes demandes
 class RequestsTab extends StatefulWidget {
@@ -270,7 +271,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(_req == null ? tr('my_requests') : _req!['number'] as String));
+    final bar = GlassAppBar(title: Text(_req == null ? tr('my_requests') : _req!['number'] as String));
     if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
     final r = _req;
     if (r == null) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
@@ -392,7 +393,7 @@ class CompareOffersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final best = offers.map((o) => (o['total_price'] as num).toDouble()).reduce((a, b) => a < b ? a : b);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('compare_quotes'))),
+      appBar: GlassAppBar(title: Text(tr('compare_quotes'))),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -494,7 +495,7 @@ class _OfferDetailScreenState extends State<OfferDetailScreen> {
     final items = List<Map<String, dynamic>>.from(o['offer_items'] as List)..sort((a, b) => (a['sort_order'] as int).compareTo(b['sort_order'] as int));
     final canAct = widget.requestActive && o['status'] == 'sent';
     return Scaffold(
-      appBar: AppBar(title: Text(tr('quote_detail'))),
+      appBar: GlassAppBar(title: Text(tr('quote_detail'))),
       body: SafeArea(
         child: ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
           Row(children: [

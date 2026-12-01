@@ -14,6 +14,7 @@ import '../pro/pro_errors.dart';
 import '../pro/pro_extras.dart' show publicPhotoUrl, pickAndUploadProPhoto, removeProPhotoQuietly;
 import '../search/pro_profile_screen.dart';
 import '../../core/art.dart';
+import '../../core/glass.dart';
 
 /// Promotions (publicités) des commerces et des pros, visibles par les clients après validation de l'admin.
 class PromoRepo {
@@ -554,7 +555,7 @@ class _PromoEditScreenState extends State<PromoEditScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.promo == null ? tr('promo_new') : tr('promo_edit'))),
+        appBar: GlassAppBar(title: Text(widget.promo == null ? tr('promo_new') : tr('promo_edit'))),
         body: SafeArea(
           child: Form(
             key: _form,

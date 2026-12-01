@@ -20,6 +20,7 @@ import '../search/search_repo.dart';
 import '../search/search_screens.dart';
 import 'base_map.dart';
 import 'user_location.dart';
+import '../../core/glass.dart';
 
 export 'base_map.dart' show BaseMapLayer, MapCredit, freeMapTiles;
 
@@ -32,7 +33,7 @@ class MapScreen extends StatelessWidget {
   const MapScreen({super.key, required this.filters});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('map'))),
+        appBar: GlassAppBar(title: Text(tr('map'))),
         body: ExploreView(initial: filters),
       );
 }
@@ -44,7 +45,7 @@ class ExploreScreen extends StatelessWidget {
   const ExploreScreen({super.key, required this.filters, this.title = ''});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title.isEmpty ? tr('explore') : title)),
+        appBar: GlassAppBar(title: Text(title.isEmpty ? tr('explore') : title)),
         body: ExploreView(initial: filters),
       );
 }
@@ -626,14 +627,14 @@ class _MePin extends StatelessWidget {
   const _MePin();
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF2563EB).withValues(alpha: 0.18)),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1C1C1E).withValues(alpha: 0.18)),
         alignment: Alignment.center,
         child: Container(
           width: 18,
           height: 18,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: const Color(0xFF2563EB),
+            color: const Color(0xFF1C1C1E),
             border: Border.all(color: Colors.white, width: 3),
             boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
           ),
@@ -696,7 +697,7 @@ class _MiniCard extends StatelessWidget {
                             style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: commerce ? AppColors.onPrimary : AppColors.text)),
                       ),
                       const SizedBox(width: 6),
-                      Tooltip(message: tr('verified'), child: const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF1D9BF0))),
+                      Tooltip(message: tr('verified'), child: const Icon(Icons.verified_rounded, size: 16, color: Color(0xFFE62117))),
                       if (promos > 0) ...[
                         const SizedBox(width: 6),
                         Container(

@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../core/validators.dart';
 import '../../core/widgets.dart';
 import '../geo/geo_picker.dart';
+import '../../core/glass.dart';
 
 // C09 — Mes adresses
 class AddressesScreen extends StatefulWidget {
@@ -68,7 +69,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
   Widget build(BuildContext context) {
     final items = _items;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('my_addresses'))),
+      appBar: GlassAppBar(title: Text(tr('my_addresses'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
         icon: const Icon(Icons.add_rounded),
@@ -171,7 +172,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.address == null ? tr('add_address') : tr('edit_address'))),
+        appBar: GlassAppBar(title: Text(widget.address == null ? tr('add_address') : tr('edit_address'))),
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(24), children: [
             Form(

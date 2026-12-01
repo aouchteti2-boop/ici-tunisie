@@ -9,6 +9,7 @@ import '../../core/widgets.dart';
 import '../pro/price.dart';
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../requests/requests_common.dart';
+import '../../core/glass.dart';
 
 String _two(int v) => v.toString().padLeft(2, '0');
 String _hm(DateTime d) => '${_two(d.hour)}:${_two(d.minute)}';
@@ -129,7 +130,7 @@ class _CommerceBookingScreenState extends State<CommerceBookingScreen> {
     final days = [for (var i = 0; i < 14; i++) DateTime.now().add(Duration(days: i))];
     final slots = _slots;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('book_title'))),
+      appBar: GlassAppBar(title: Text(tr('book_title'))),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
@@ -433,7 +434,7 @@ class CommerceBookingsScreen extends StatelessWidget {
   const CommerceBookingsScreen({super.key, required this.asCommerce});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(asCommerce ? tr('cb_my_shop') : tr('cb_mine'))),
+        appBar: GlassAppBar(title: Text(asCommerce ? tr('cb_my_shop') : tr('cb_mine'))),
         body: CommerceBookingsList(asCommerce: asCommerce),
       );
 }
@@ -497,7 +498,7 @@ class _BookingSettingsScreenState extends State<BookingSettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('cb_settings'))),
+        appBar: GlassAppBar(title: Text(tr('cb_settings'))),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [

@@ -94,3 +94,47 @@ const brandGradient = LinearGradient(
   end: Alignment.bottomRight,
   colors: [Color(0xFFCC0F05), Color(0xFFE62117), Color(0xFFFF5A4E)],
 );
+
+/// Fond « verre » des barres du haut : flou + voile translucide + liseré fin en bas (comme iOS).
+class GlassBarFill extends StatelessWidget {
+  const GlassBarFill({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final dark = AppTheme.dark;
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: dark
+                  ? [const Color(0xF2141414), const Color(0xD90F0F0F)]
+                  : [const Color(0xF7FFFFFF), const Color(0xE6FFFFFF)],
+            ),
+            border: Border(
+                bottom: BorderSide(color: dark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.08), width: 0.6)),
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+}
+
+/// Barre du haut en verre, utilisée partout à la place d'AppBar.
+class GlassAppBar extends AppBar {
+  GlassAppBar({
+    super.key,
+    super.title,
+    super.actions,
+    super.toolbarHeight,
+    super.bottom,
+    super.titleSpacing,
+    super.automaticallyImplyLeading,
+    super.backgroundColor,
+    super.foregroundColor,
+    super.leading,
+  }) : super(flexibleSpace: backgroundColor == null ? const GlassBarFill() : null);
+}

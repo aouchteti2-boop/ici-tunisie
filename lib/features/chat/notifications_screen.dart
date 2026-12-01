@@ -22,6 +22,7 @@ import '../commerce/cart_screen.dart' show openFlashOfferById;
 import '../community/live_screen.dart' show LivePostScreen;
 import '../commerce/rewards.dart' show MerchantRewardsScreen, MyRedemptionsScreen;
 import '../commerce/product_asks.dart' show ShopProductAsksScreen, ProductAskScreen;
+import '../../core/glass.dart';
 
 /// Messages (discussions devis et boutiques) : ils vont dans « Messages », pas dans les notifications.
 bool isChatNotification(String? kind) => kind == 'message' || kind == 'commerce_message';
@@ -282,11 +283,11 @@ String notificationGroup(String kind) {
 }
 
 Color _groupColor(String g) => switch (g) {
-      'messages' => const Color(0xFF3B82F6),
+      'messages' => const Color(0xFF1C1C1E),
       'orders' => AppColors.green,
-      'bookings' => const Color(0xFFF59E0B),
+      'bookings' => const Color(0xFFE62117),
       'offers' => AppColors.accent,
-      'requests' => const Color(0xFF8B5CF6),
+      'requests' => const Color(0xFF1C1C1E),
       _ => AppColors.textSecondary,
     };
 
@@ -435,7 +436,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           final groups = groupNotifications(items ?? const []);
           return Scaffold(
             appBar: _selecting
-                ? AppBar(
+                ? GlassAppBar(
                     leading: IconButton(
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () => setState(() {
@@ -463,7 +464,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       ),
                     ],
                   )
-                : AppBar(
+                : GlassAppBar(
                     title: Text(tr('notifications')),
                     actions: [
                       if (unreadIds.isNotEmpty)
@@ -804,7 +805,7 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
       if (data['post_id'] is String) page = LivePostScreen(postId: data['post_id'] as String);
       break;
     case 'daily_digest':
-      page = Scaffold(appBar: AppBar(title: Text(tr('promos_tab'))), body: const PromosTab());
+      page = Scaffold(appBar: GlassAppBar(title: Text(tr('promos_tab'))), body: const PromosTab());
       break;
     case 'commerce_support_new':
       page = const CommerceOrdersScreen(merchant: true);
@@ -815,7 +816,7 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
     case 'promo_approved':
     case 'promo_rejected':
       page = Scaffold(
-          appBar: AppBar(title: Text(tr('my_promos'))),
+          appBar: GlassAppBar(title: Text(tr('my_promos'))),
           body: const MyPromosTab());
       break;
     case 'message':

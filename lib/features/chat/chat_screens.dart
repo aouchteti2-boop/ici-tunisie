@@ -14,6 +14,7 @@ import '../reviews/reviews_common.dart';
 import 'chat_repo.dart';
 import '../commerce/commerce_orders.dart' show CommerceChatScreen;
 import '../../core/image_shrink.dart';
+import '../../core/glass.dart';
 
 /// Ouvre la conversation d'une demande avec un professionnel puis affiche le chat.
 Future<void> openChat(BuildContext context, String requestId, String proId, String title) async {
@@ -245,7 +246,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final name = widget.title.isEmpty ? tr('messages') : widget.title;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
+      appBar: GlassAppBar(
         titleSpacing: 0,
         title: Row(children: [
           _Avatar(name: name, radius: 19),
@@ -570,7 +571,7 @@ class ChatPhoto extends StatelessWidget {
               MaterialPageRoute(
                 builder: (_) => Scaffold(
                   backgroundColor: Colors.black,
-                  appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+                  appBar: GlassAppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
                   body: Center(child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain))),
                 ),
               ),
@@ -629,7 +630,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(tr('messages')));
+    final bar = GlassAppBar(title: Text(tr('messages')));
     if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
     final items = _items;
     if (items == null) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));

@@ -6,17 +6,19 @@ String artPath(String a) => a.contains('/') ? 'assets/$a.png' : 'assets/categori
 
 /// Couleurs « système » façon iOS pour les tuiles d'icônes (pas de vert : la marque est bordeaux)
 class IosColors {
-  static const blue = Color(0xFF0A84FF);
-  static const indigo = Color(0xFF5E5CE6);
-  static const purple = Color(0xFFAF52DE);
-  static const pink = Color(0xFFFF2D55);
-  static const red = Color(0xFFFF3B30);
-  static const orange = Color(0xFFFF9500);
-  static const yellow = Color(0xFFFFB800);
-  static const teal = Color(0xFF30B0C7);
-  static const gray = Color(0xFF8E8E93);
-  static const brown = Color(0xFFA2845E);
+  // Marque Houmti : seulement rouge, noir et blanc.
+  static const blue = Color(0xFF1C1C1E);
+  static const indigo = Color(0xFF1C1C1E);
+  static const purple = Color(0xFF1C1C1E);
+  static const pink = Color(0xFFE62117);
+  static const red = Color(0xFFE62117);
+  static const orange = Color(0xFFE62117);
+  static const yellow = Color(0xFFE62117);
+  static const teal = Color(0xFF1C1C1E);
+  static const gray = Color(0xFF1C1C1E);
+  static const brown = Color(0xFF1C1C1E);
   static const brand = Color(0xFFE62117);
+  static const black = Color(0xFF1C1C1E);
 }
 
 /// Icône de bouton « style Apple » : symbole blanc fin sur un carré arrondi coloré (comme les Réglages de l'iPhone).
@@ -155,21 +157,46 @@ class IosTile extends StatelessWidget {
   const IosTile({super.key, required this.icon, required this.color, this.size = 42});
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size * 0.27),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color.lerp(color, Colors.white, 0.18)!, color],
-          ),
-          boxShadow: [BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: size * 0.22, offset: Offset(0, size * 0.08))],
+  Widget build(BuildContext context) {
+    // Tuile noire en mode sombre : on l'éclaircit un peu pour qu'elle se détache du fond noir.
+    final isBlack = color.computeLuminance() < 0.03;
+    final c = isBlack && AppTheme.dark ? const Color(0xFF3A3A3C) : color;
+    final r = BorderRadius.circular(size * 0.27);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: r,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(c, Colors.white, isBlack ? 0.14 : 0.2)!, c],
         ),
-        child: Icon(icon, size: size * 0.56, color: Colors.white),
-      );
+        border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 0.8),
+        boxShadow: [BoxShadow(color: c.withValues(alpha: 0.28), blurRadius: size * 0.22, offset: Offset(0, size * 0.08))],
+      ),
+      child: Stack(alignment: Alignment.center, children: [
+        // reflet « verre » en haut de la tuile
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: size * 0.5,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(size * 0.27)),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.white.withValues(alpha: 0.28), Colors.white.withValues(alpha: 0.0)],
+              ),
+            ),
+          ),
+        ),
+        Icon(icon, size: size * 0.56, color: Colors.white),
+      ]),
+    );
+  }
 }
 
 /// Équivalent Apple d'une icône Material courante (sinon l'icône elle-même)

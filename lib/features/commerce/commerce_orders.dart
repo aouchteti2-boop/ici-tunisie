@@ -17,6 +17,7 @@ import '../chat/chat_screens.dart' show ChatPhoto, BlockMenuButton;
 import 'commerce_products.dart' show InvoiceDocumentScreen, availabilityColor;
 import '../../core/art.dart';
 import '../../core/image_shrink.dart';
+import '../../core/glass.dart';
 
 String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
 
@@ -383,12 +384,12 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-          appBar: AppBar(title: Text(tr('checkout_title'))),
+          appBar: GlassAppBar(title: Text(tr('checkout_title'))),
           body: const Center(child: CircularProgressIndicator()));
     }
     if (_failed) {
       return Scaffold(
-          appBar: AppBar(title: Text(tr('checkout_title'))),
+          appBar: GlassAppBar(title: Text(tr('checkout_title'))),
           body: Center(
               child: FilledButton(
                   onPressed: () {
@@ -399,7 +400,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
     }
     final canDeliver = _store['delivery_enabled'] == true;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('checkout_title'))),
+      appBar: GlassAppBar(title: Text(tr('checkout_title'))),
       body: Form(
         key: _form,
         child: ListView(
@@ -961,7 +962,7 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
                     );
     if (widget.embedded) return body;
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassAppBar(
           title: Text(widget.merchant
               ? tr('merchant_orders')
               : tr('my_commerce_orders'))),
@@ -1512,7 +1513,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                 ? AppColors.warning
                 : AppColors.primary;
     return Scaffold(
-      appBar: AppBar(title: Text('${tr('order_details')} ${_order['number'] ?? ''}')),
+      appBar: GlassAppBar(title: Text('${tr('order_details')} ${_order['number'] ?? ''}')),
       body: ListView(
         padding: (const EdgeInsets.fromLTRB(16, 8, 16, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
         children: [
@@ -1825,7 +1826,7 @@ class _CommerceReviewsScreenState extends State<CommerceReviewsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('commerce_reviews'))),
+        appBar: GlassAppBar(title: Text(tr('commerce_reviews'))),
         body: _failed
             ? Center(
                 child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
@@ -1999,7 +2000,7 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
     final uid = supabase.auth.currentUser?.id;
     final list = _messages.reversed.toList();
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title), actions: [
+      appBar: GlassAppBar(title: Text(widget.title), actions: [
         BlockMenuButton(conversationId: widget.conversationId, kind: 'shop'),
       ]),
       body: Column(children: [
@@ -2149,7 +2150,7 @@ class _CommercePointsHistoryScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('loyalty_history'))),
+        appBar: GlassAppBar(title: Text(tr('loyalty_history'))),
         body: _failed
             ? Center(
                 child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
@@ -2229,7 +2230,7 @@ class _CommerceInsightsScreenState extends State<CommerceInsightsScreen> {
   Widget build(BuildContext context) {
     final data = _data;
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassAppBar(
         title: Text(tr('commerce_insights')),
         actions: [
           IconButton(
@@ -2582,17 +2583,17 @@ class _CommerceDeliverySettingsScreenState
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-          appBar: AppBar(title: Text(tr('delivery_settings'))),
+          appBar: GlassAppBar(title: Text(tr('delivery_settings'))),
           body: const Center(child: CircularProgressIndicator()));
     }
     if (_failed) {
       return Scaffold(
-          appBar: AppBar(title: Text(tr('delivery_settings'))),
+          appBar: GlassAppBar(title: Text(tr('delivery_settings'))),
           body: Center(
               child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
     }
     return Scaffold(
-      appBar: AppBar(title: Text(tr('delivery_settings'))),
+      appBar: GlassAppBar(title: Text(tr('delivery_settings'))),
       body: ListView(
         padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
         children: [

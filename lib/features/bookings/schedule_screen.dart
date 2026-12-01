@@ -6,6 +6,7 @@ import '../../core/widgets.dart';
 import '../requests/requests_common.dart';
 import 'booking_screens.dart';
 import 'bookings_common.dart';
+import '../../core/glass.dart';
 
 // C22 / C28 — Choix du rendez-vous parmi les créneaux réellement disponibles
 class ScheduleScreen extends StatefulWidget {
@@ -88,7 +89,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(
+    final bar = GlassAppBar(
         title: Text(tr(widget.bookingId == null
             ? 'schedule_visit'
             : 'reschedule_booking')));

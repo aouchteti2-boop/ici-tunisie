@@ -24,6 +24,7 @@ import 'favorites_controller.dart';
 import 'pro_profile_screen.dart';
 import 'search_repo.dart';
 import '../plus/houmti_plus.dart' show FoundProductsSection, PlusRepo;
+import '../../core/glass.dart';
 
 // C13 — Recherche : mot-clé, suggestions de catégories, historique
 class SearchScreen extends StatefulWidget {
@@ -407,7 +408,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassAppBar(
         titleSpacing: 0,
         title: Container(
           height: 46,
@@ -544,7 +545,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
   Widget build(BuildContext context) {
     final n = _f.activeCount;
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassAppBar(
         title: Text(widget.title ?? (_f.q.isEmpty ? tr('professionals') : _f.q)),
         actions: [
           IconButton(
@@ -866,7 +867,7 @@ class ProCard extends StatelessWidget {
                               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF1D9BF0)),
+                        const Icon(Icons.verified_rounded, size: 16, color: Color(0xFFE62117)),
                       ]),
                       if (mainCat != null || commerce) ...[
                         const SizedBox(height: 3),

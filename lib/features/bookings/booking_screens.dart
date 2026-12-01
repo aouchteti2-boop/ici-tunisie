@@ -21,6 +21,7 @@ import '../requests/requests_common.dart';
 import 'bookings_common.dart';
 import 'next_appointment.dart';
 import 'schedule_screen.dart';
+import '../../core/glass.dart';
 
 /// Onglet « Demandes / Réservations » (client ou professionnel).
 class RequestsHub extends StatefulWidget {
@@ -494,7 +495,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final b = _b;
-    final bar = AppBar(title: Text(b == null ? tr('seg_bookings') : b['number'] as String));
+    final bar = GlassAppBar(title: Text(b == null ? tr('seg_bookings') : b['number'] as String));
     if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
     if (b == null) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
     final req = Map<String, dynamic>.from(b['requests'] as Map);

@@ -25,6 +25,7 @@ import '../requests/request_wizard.dart';
 import '../reviews/reviews_common.dart';
 import 'favorites_controller.dart';
 import 'search_repo.dart';
+import '../../core/glass.dart';
 
 // C17 — Profil d'un professionnel : présentation, services et tarifs, zones, horaires, galerie, avis
 class ProProfileScreen extends StatefulWidget {
@@ -172,7 +173,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar();
+    final bar = GlassAppBar();
     if (_loading)
       return Scaffold(
           appBar: bar, body: const Center(child: CircularProgressIndicator()));
@@ -194,7 +195,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
     final photo = pro['photo_path'] as String?;
     final desc = (pro['description'] as String?) ?? '';
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassAppBar(
         actions: [
           IconButton(
               tooltip: tr('report'),
@@ -324,7 +325,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             Tooltip(
                 message: tr('verified'),
                 child: const Icon(Icons.verified_rounded,
-                    color: Color(0xFF1D9BF0), size: 24)),
+                    color: Color(0xFFE62117), size: 24)),
             if (pro['account_kind'] == 'commerce') ...[
               const SizedBox(width: 8),
               OpenBadge(open: pro['open_now'] == true)
@@ -455,7 +456,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                     Wrap(spacing: 8, runSpacing: 4, children: [
                       Chip(
                         avatar: const Icon(Icons.verified_rounded,
-                            color: Color(0xFF1D9BF0), size: 18),
+                            color: Color(0xFFE62117), size: 18),
                         label: Text(tr('merchant_verified')),
                       ),
                       if (_trust!['response_hours'] != null)

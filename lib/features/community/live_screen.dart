@@ -7,7 +7,7 @@ import '../../core/config.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart' show tapFeedback;
 import '../../core/art.dart';
-import '../../core/glass.dart' show brandGradient;
+import '../../core/glass.dart' show brandGradient, GlassAppBar;
 import '../../core/theme.dart';
 import '../commerce/product_asks.dart' show ProductAskScreen;
 import '../plus/daily.dart' show DailyScreen;
@@ -185,8 +185,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     );
     return Scaffold(
       appBar: widget.embedded
-          ? AppBar(automaticallyImplyLeading: false, toolbarHeight: 0, bottom: bar)
-          : AppBar(title: Text(tr('live_title')), bottom: bar),
+          ? GlassAppBar(automaticallyImplyLeading: false, toolbarHeight: 0, bottom: bar)
+          : GlassAppBar(title: Text(tr('live_title')), bottom: bar),
       floatingActionButton: widget.isPro && !_onPromos
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.accent,
@@ -864,7 +864,7 @@ class _LivePostScreenState extends State<LivePostScreen> {
         Navigator.pop(context, _deleted ? {'deleted': true} : _post);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(tr('live_post'))),
+        appBar: GlassAppBar(title: Text(tr('live_post'))),
         body: _missing
             ? EmptyState(icon: Icons.visibility_off_outlined, message: tr('live_missing'))
             : post == null
@@ -1040,7 +1040,7 @@ class _LiveComposerState extends State<LiveComposer> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr(_editing ? 'live_edit' : 'live_new'))),
+        appBar: GlassAppBar(title: Text(tr(_editing ? 'live_edit' : 'live_new'))),
         body: Form(
           key: _form,
           child: ListView(padding: const EdgeInsets.all(16), children: [

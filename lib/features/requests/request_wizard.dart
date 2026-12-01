@@ -12,6 +12,7 @@ import '../addresses/addresses_screens.dart';
 import '../catalog/catalog_repo.dart';
 import 'requests_common.dart';
 import '../../core/image_shrink.dart';
+import '../../core/glass.dart';
 
 class _Photo {
   final String path;
@@ -252,7 +253,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(tr('new_request')));
+    final bar = GlassAppBar(title: Text(tr('new_request')));
     if (_loading) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
     if (_failed) {
       return Scaffold(

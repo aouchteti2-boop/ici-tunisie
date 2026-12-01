@@ -6,6 +6,7 @@ import '../../core/widgets.dart';
 import '../requests/requests_common.dart';
 import 'reviews_common.dart';
 import '../pro/pro_extras.dart' show pickAndUploadProPhoto, publicPhotoUrl;
+import '../../core/glass.dart';
 
 // C32 — Évaluer une prestation terminée
 class ReviewFormScreen extends StatefulWidget {
@@ -54,7 +55,7 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('rate_service'))),
+        appBar: GlassAppBar(title: Text(tr('rate_service'))),
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(24), children: [
             Text(widget.proName, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
@@ -135,7 +136,7 @@ class _ProReviewsScreenState extends State<ProReviewsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(tr('reviews')));
+    final bar = GlassAppBar(title: Text(tr('reviews')));
     if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
     final items = _items;
     if (items == null) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));

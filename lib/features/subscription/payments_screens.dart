@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../pro/price.dart';
 import '../requests/requests_common.dart';
+import '../../core/glass.dart';
 
 // C38 (client) et P23 / P24 (professionnel) : paiements en espèces enregistrés et revenus
 class PaymentsScreen extends StatefulWidget {
@@ -78,7 +79,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(widget.asPro ? tr('revenue') : tr('my_payments')));
+    final bar = GlassAppBar(title: Text(widget.asPro ? tr('revenue') : tr('my_payments')));
     if (_failed) {
       return Scaffold(
           appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
@@ -523,7 +524,7 @@ class _WalletScreenState extends State<WalletScreen> {
     final items = (w?['items'] as List?) ?? const [];
     final anyDone = items.any((raw) => (raw as Map)['status'] == 'paid');
     return Scaffold(
-      appBar: AppBar(title: Text(tr('my_wallet'))),
+      appBar: GlassAppBar(title: Text(tr('my_wallet'))),
       body: _failed
           ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
           : w == null

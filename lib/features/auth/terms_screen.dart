@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../../core/glass.dart';
 
 const termsVersion = '2026-11-v1';
 
@@ -64,7 +65,7 @@ class TermsOfUseScreen extends StatelessWidget {
     final isArabic = L10n.i.locale.languageCode == 'ar';
     final sections = isArabic ? _arabic : _french;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('terms_title'))),
+      appBar: GlassAppBar(title: Text(tr('terms_title'))),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

@@ -54,7 +54,7 @@ class BaseMapLayer extends StatelessWidget {
             );
           }
           if (snap.connectionState != ConnectionState.done) {
-            return const ColoredBox(color: Color(0xFFF2EFE9), child: SizedBox.expand());
+            return const ColoredBox(color: Color(0xFFF2F2F2), child: SizedBox.expand());
           }
           return TileLayer(urlTemplate: freeMapTiles, userAgentPackageName: 'tn.houmti.app', maxNativeZoom: 18, maxZoom: 20);
         },

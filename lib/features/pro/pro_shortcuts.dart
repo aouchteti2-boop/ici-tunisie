@@ -18,6 +18,7 @@ import '../subscription/subscription_screens.dart' show SubscriptionScreen;
 import 'pro_activity.dart' show AvailabilityScreen, ServicesScreen;
 import 'pro_extras.dart' show PortfolioScreen, ZonesScreen, PublicProfileScreen;
 import 'pro_screens.dart' show DossierScreen, CommercePoliciesScreen;
+import '../../core/glass.dart';
 
 /// Un raccourci possible : où il mène et pour quels comptes.
 class _Shortcut {
@@ -31,7 +32,7 @@ class _Shortcut {
   const _Shortcut(this.id, this.icon, this.label, this.page, {this.only});
 }
 
-Widget _titled(String title, Widget body) => Scaffold(appBar: AppBar(title: Text(title)), body: body);
+Widget _titled(String title, Widget body) => Scaffold(appBar: GlassAppBar(title: Text(title)), body: body);
 
 List<_Shortcut> _catalog() => [
       _Shortcut('delivery', Icons.local_shipping_outlined, tr('delivery_settings'),

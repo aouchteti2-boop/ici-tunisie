@@ -10,6 +10,7 @@ import '../pro/pro_errors.dart';
 import '../pro/pro_screens.dart';
 import 'base_map.dart';
 import 'user_location.dart';
+import '../../core/glass.dart';
 
 /// Le professionnel place son lieu de travail sur la carte (facultatif, visible par les clients).
 class PositionPickerScreen extends StatefulWidget {
@@ -96,7 +97,7 @@ class _PositionPickerScreenState extends State<PositionPickerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(tr('set_position')));
+    final bar = GlassAppBar(title: Text(tr('set_position')));
     if (_loading) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
     return Scaffold(
       appBar: bar,

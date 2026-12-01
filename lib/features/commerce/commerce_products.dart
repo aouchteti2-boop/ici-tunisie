@@ -16,6 +16,7 @@ import 'cart_screen.dart' show AddToCartControl;
 import '../plus/saves.dart' show SaveButton;
 import 'deals.dart' show StockAlertButton, openCompareSheet;
 import '../../core/art.dart';
+import '../../core/glass.dart';
 
 class CommerceProductsScreen extends StatefulWidget {
   const CommerceProductsScreen({super.key});
@@ -301,7 +302,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
   Widget build(BuildContext context) {
     final products = _products;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('products_title'))),
+      appBar: GlassAppBar(title: Text(tr('products_title'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _busy ? null : () => _edit(),
         icon: const Icon(Icons.add_rounded),
@@ -782,11 +783,11 @@ class _CommerceInvoiceScreenState extends State<CommerceInvoiceScreen> {
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-          appBar: AppBar(title: Text(tr('sales_invoices'))),
+          appBar: GlassAppBar(title: Text(tr('sales_invoices'))),
           body: const Center(child: CircularProgressIndicator()));
     }
     return Scaffold(
-      appBar: AppBar(title: Text(tr('sales_invoices'))),
+      appBar: GlassAppBar(title: Text(tr('sales_invoices'))),
       body: _failed
           ? Center(
               child: FilledButton(
@@ -1033,7 +1034,7 @@ class InvoiceDocumentScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = _items;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('invoice_title'))),
+      appBar: GlassAppBar(title: Text(tr('invoice_title'))),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -1127,7 +1128,7 @@ class _AvailabilityButton extends StatelessWidget {
 
 /// Couleur de l'état d'un produit (Houmti Tawa).
 Color availabilityColor(String? state) => switch (state) {
-      'limited' => const Color(0xFFF59E0B),
+      'limited' => const Color(0xFFB3170E),
       'unknown' => const Color(0xFF6B7280),
       'out' => AppColors.error,
       _ => AppColors.green,

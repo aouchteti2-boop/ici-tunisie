@@ -11,6 +11,7 @@ import '../chat/chat_screens.dart';
 import '../geo/geo_repo.dart';
 import '../pro/price.dart';
 import 'requests_common.dart';
+import '../../core/glass.dart';
 
 // P12 — Demandes reçues
 class ProRequestsTab extends StatefulWidget {
@@ -272,7 +273,7 @@ class _ProRequestDetailScreenState extends State<ProRequestDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(_req == null ? tr('requests_received') : _req!['number'] as String));
+    final bar = GlassAppBar(title: Text(_req == null ? tr('requests_received') : _req!['number'] as String));
     if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
     final r = _req;
     final a = _assign;
@@ -430,7 +431,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('send_quote'))),
+        appBar: GlassAppBar(title: Text(tr('send_quote'))),
         body: SafeArea(
           child: ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
             Text(tr('quote_lines'), style: const TextStyle(fontWeight: FontWeight.w700)),

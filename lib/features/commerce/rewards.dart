@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../requests/requests_common.dart' show rpcErrMsg;
 import '../search/pro_profile_screen.dart';
+import '../../core/glass.dart';
 
 /// Récompenses des boutiques : chaque boutique a ses points ; le client les échange contre un code
 /// (valable 30 jours) qu'il montre en boutique ; le commerçant saisit le code.
@@ -170,7 +171,7 @@ class _MyRedemptionsScreenState extends State<MyRedemptionsScreen> {
   Widget build(BuildContext context) {
     final rows = _rows;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('rw_my_codes'))),
+      appBar: GlassAppBar(title: Text(tr('rw_my_codes'))),
       body: rows == null
           ? const Center(child: CircularProgressIndicator())
           : rows.isEmpty
@@ -332,7 +333,7 @@ class _MerchantRewardsScreenState extends State<MerchantRewardsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('rw_merchant_title'))),
+        appBar: GlassAppBar(title: Text(tr('rw_merchant_title'))),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _edit(),
           icon: const Icon(Icons.add_rounded),

@@ -15,6 +15,7 @@ import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../search/pro_profile_screen.dart';
 import '../commerce/rewards.dart' show MyRedemptionsScreen;
 import 'houmti_plus.dart' show AllFlashScreen;
+import '../../core/glass.dart';
 
 /// Phase 4 — Houmti Daily (ce qui se passe aujourd'hui dans ma 7ouma) et Mes points (boutique par boutique).
 
@@ -143,7 +144,7 @@ class _DailyScreenState extends State<DailyScreen> {
     final points = d?['points'] is Map ? Map<String, dynamic>.from(d!['points'] as Map) : null;
     final empty = today.isEmpty && daily.isEmpty && ending.isEmpty && flash.isEmpty && promos.isEmpty && posts.isEmpty && shops.isEmpty;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('daily_title'))),
+      appBar: GlassAppBar(title: Text(tr('daily_title'))),
       body: _failed && d == null
           ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
           : d == null
@@ -339,7 +340,7 @@ class _MyPointsScreenState extends State<MyPointsScreen> {
     final rows = _rows;
     final total = rows?.fold<num>(0, (a, r) => a + ((r['points'] as num?) ?? 0)) ?? 0;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('points_title')), actions: [
+      appBar: GlassAppBar(title: Text(tr('points_title')), actions: [
         TextButton.icon(
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRedemptionsScreen())),
           icon: const Icon(Icons.confirmation_number_outlined),

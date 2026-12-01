@@ -12,6 +12,7 @@ import 'pro_errors.dart';
 import 'pro_screens.dart';
 import '../../core/art.dart';
 import '../../core/image_shrink.dart';
+import '../../core/glass.dart';
 
 const _bucket = 'pro-portfolio';
 
@@ -154,7 +155,7 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
   Widget build(BuildContext context) {
     final items = _items;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('portfolio'))),
+      appBar: GlassAppBar(title: Text(tr('portfolio'))),
       floatingActionButton: FloatingActionButton.extended(onPressed: _busy ? null : _add, icon: const Icon(Icons.photo_camera_outlined), label: Text(tr('add_photo'))),
       body: _failed
           ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
@@ -251,7 +252,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
   Widget build(BuildContext context) {
     final areas = _areas;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('areas_section'))),
+      appBar: GlassAppBar(title: Text(tr('areas_section'))),
       floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add_location_alt_outlined), label: Text(tr('add_area'))),
       body: _failed
           ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
@@ -340,7 +341,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(tr('public_profile')));
+    final bar = GlassAppBar(title: Text(tr('public_profile')));
     if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
     final pro = _pro;
     if (pro == null) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));

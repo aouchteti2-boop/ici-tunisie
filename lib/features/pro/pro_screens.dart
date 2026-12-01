@@ -38,6 +38,7 @@ import 'pro_errors.dart' show proErrMsg;
 import '../../core/art.dart';
 import 'pro_shortcuts.dart';
 import '../../core/image_shrink.dart';
+import '../../core/glass.dart';
 
 Color proStatusColor(String s) {
   switch (s) {
@@ -709,7 +710,7 @@ class _CommercePoliciesScreenState extends State<CommercePoliciesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('merchant_policies'))),
+        appBar: GlassAppBar(title: Text(tr('merchant_policies'))),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : _failed
@@ -1295,7 +1296,7 @@ class _DossierScreenState extends State<DossierScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bar = AppBar(title: Text(tr('pro_dossier')));
+    final bar = GlassAppBar(title: Text(tr('pro_dossier')));
     if (_failed) {
       return Scaffold(
           appBar: bar,

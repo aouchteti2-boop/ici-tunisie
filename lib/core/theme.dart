@@ -70,8 +70,8 @@ class AppColors {
   /// Rouge lisible sur le fond (liens, icônes)
   static Color get accentDark => _d ? const Color(0xFFFF4E45) : const Color(0xFFCC1A10);
   static const green = Color(0xFFE62117); // succès / disponible (rouge Houmti)
-  static const gold = Color(0xFFF5A623); // étoiles
-  static const goldDark = Color(0xFFB45309);
+  static const gold = Color(0xFFE62117); // étoiles (rouge Houmti)
+  static const goldDark = Color(0xFFB3170E);
   static Color get bg => _d ? const Color(0xFF0F0F0F) : const Color(0xFFFFFFFF);
   /// Cartes, listes, barres
   static Color get card => _d ? const Color(0xFF1C1C1C) : Colors.white;
@@ -80,7 +80,7 @@ class AppColors {
   static Color get textSecondary => _d ? const Color(0xFFAAAAAA) : const Color(0xFF606060);
   static Color get border => _d ? const Color(0xFF303030) : const Color(0xFFE5E5E5);
   static const error = Color(0xFFB3261E); // rouge foncé, distinct du rouge Houmti
-  static const warning = Color(0xFFF59E0B);
+  static const warning = Color(0xFF8E8E93); // en attente (gris)
 }
 
 /// Cairo pour l'arabe, Inter pour le français.

@@ -10,6 +10,7 @@ import '../geo/geo_picker.dart' show LocationChip;
 import '../geo/location_controller.dart';
 import '../requests/requests_common.dart' show rpcErrMsg;
 import '../search/pro_profile_screen.dart';
+import '../../core/glass.dart';
 
 /// « Chkoun 3andou ? » : le client demande un produit, les commerces de sa zone répondent (dispo + prix)
 /// pendant 24 heures.
@@ -87,7 +88,7 @@ class _ProductAskScreenState extends State<ProductAskScreen> {
   Widget build(BuildContext context) {
     final asks = _asks;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('pa_title'))),
+      appBar: GlassAppBar(title: Text(tr('pa_title'))),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -263,7 +264,7 @@ class _ShopProductAsksScreenState extends State<ShopProductAsksScreen> {
   Widget build(BuildContext context) {
     final asks = _asks;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('pa_shop_title'))),
+      appBar: GlassAppBar(title: Text(tr('pa_shop_title'))),
       body: asks == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(

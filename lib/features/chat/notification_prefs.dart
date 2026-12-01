@@ -4,6 +4,7 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../core/art.dart';
+import '../../core/glass.dart';
 
 /// « Mes notifications » : ce que je veux recevoir, et des heures calmes sans son sur le téléphone.
 class NotificationPrefsScreen extends StatefulWidget {
@@ -117,7 +118,7 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
     final qe = (p?['quiet_hours_end'] as num?)?.toInt();
     String hh(int h) => '${h.toString().padLeft(2, '0')}:00';
     return Scaffold(
-      appBar: AppBar(title: Text(tr('notif_prefs_title'))),
+      appBar: GlassAppBar(title: Text(tr('notif_prefs_title'))),
       body: p == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [

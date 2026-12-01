@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../core/validators.dart';
 import '../../core/widgets.dart';
 import 'terms_screen.dart';
+import '../../core/glass.dart';
 
 void _backToRoot(BuildContext c) => Navigator.of(c).popUntil((r) => r.isFirst);
 
@@ -278,7 +279,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('login'))),
+        appBar: GlassAppBar(title: Text(tr('login'))),
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(24), children: [
             Form(
@@ -382,7 +383,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('register'))),
+        appBar: GlassAppBar(title: Text(tr('register'))),
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(24), children: [
             Form(
@@ -520,7 +521,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('verify_title'))),
+        appBar: GlassAppBar(title: Text(tr('verify_title'))),
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(24), children: [
             Text('${tr('verify_sub')} ${widget.email}'),
@@ -600,7 +601,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('reset_title'))),
+        appBar: GlassAppBar(title: Text(tr('reset_title'))),
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(24), children: [
             AppField(
