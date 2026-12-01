@@ -325,6 +325,15 @@ class _HomeScreenState extends State<HomeScreen> {
               ]),
         toolbarHeight: isPro ? 64 : 70,
         actions: [
+          if (!isPro)
+            IconButton(
+              tooltip: tr('search'),
+              icon: Icon(Icons.search_rounded, size: 27, color: AppColors.text),
+              onPressed: () {
+                tapFeedback();
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen(initial: '')));
+              },
+            ),
           if (!isPro) const CartButton(),
           KeyedSubtree(key: _tourMsg, child: const MessagesButton()),
           KeyedSubtree(key: _tourBell, child: const NotificationsBell()),
@@ -522,36 +531,9 @@ class _ClientLanding extends StatelessWidget {
         physics: lock ? const NeverScrollableScrollPhysics() : null,
         padding: (const EdgeInsets.fromLTRB(20, 8, 20, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
         children: [
-          // 1) Bonjour animé + présentation
+          // 1) Bonjour + ma 7ouma (zone), sobre
           _AnimatedHello(firstName: firstName),
           const SizedBox(height: 16),
-
-          // 2) Recherche (avec le bouton Carte)
-          FadeSlideIn(delayMs: 100, child: _HomeHero(firstName: firstName, showGreeting: false, showMapButton: false)),
-          const SizedBox(height: 12),
-          // 3) Choisir la zone
-          FadeSlideIn(
-            delayMs: 150,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(children: [
-                const ArtIcon(Icons.location_on_rounded),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr('choose_zone'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-                    const LocationChip(),
-                  ]),
-                ),
-              ]),
-            ),
-          ),
-          const SizedBox(height: 18),
           // 3 bis) La carte de la 7ouma, grande, directement sur l'accueil
           const FadeSlideIn(delayMs: 200, child: HomeMap()),
           const SizedBox(height: 22),
@@ -621,35 +603,17 @@ class _AnimatedHelloState extends State<_AnimatedHello> with SingleTickerProvide
   @override
   Widget build(BuildContext context) {
     final name = widget.firstName;
+    final h = DateTime.now().hour;
+    // Bonjour / Bonsoir selon l'heure
+    final hello = h >= 18 || h < 4 ? tr('good_evening') : tr('hello');
     return FadeSlideIn(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Flexible(
-                child: Text('${tr('hello')}${name.isEmpty ? '' : ' $name'}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.dark)),
-              ),
-              const SizedBox(width: 6),
-              AnimatedBuilder(
-                animation: _wave,
-                builder: (_, child) => Transform.rotate(
-                  angle: 0.45 * math.sin(_wave.value * math.pi * 4) * (1 - _wave.value),
-                  alignment: const Alignment(0.2, 0.8),
-                  child: child,
-                ),
-                child: const Text('👋', style: TextStyle(fontSize: 28)),
-              ),
-            ]),
-            const SizedBox(height: 4),
-            Text(tr('landing_intro'),
-                style: TextStyle(fontSize: 15, color: AppColors.textSecondary, height: 1.35)),
-          ]),
-        ),
-        const SizedBox(width: 10),
-        const ShinyLogo(size: 56),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('$hello${name.isEmpty ? '' : ', $name'}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -0.6, color: AppColors.text)),
+        const SizedBox(height: 12),
+        const LocationChip(big: true),
       ]),
     );
   }

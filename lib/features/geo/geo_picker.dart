@@ -87,7 +87,9 @@ class _GeoPickerState extends State<GeoPicker> {
 
 /// Bouton « 📍 zone » + fenêtre de choix. Le choix est mémorisé (utile pour la recherche, module M04).
 class LocationChip extends StatefulWidget {
-  const LocationChip({super.key});
+  /// big : grande pastille « Ma 7ouma » (accueil), sinon petite puce
+  final bool big;
+  const LocationChip({super.key, this.big = false});
   @override
   State<LocationChip> createState() => _LocationChipState();
 }
@@ -158,7 +160,7 @@ class _LocationChipState extends State<LocationChip> {
   }
 
   @override
-  Widget build(BuildContext context) => Align(
+  Widget build(BuildContext context) => widget.big ? _bigPill() : Align(
         alignment: AlignmentDirectional.centerStart,
         child: ActionChip(
           avatar: Icon(Icons.location_on_outlined, size: 18, color: AppColors.primary),
@@ -207,4 +209,54 @@ Future<void> askZoneOnce(BuildContext context) async {
       ]),
     ),
   );
+
+  /// Pastille de zone soignée : pin rouge dans un rond, « Ma 7ouma » en petit, la zone en gras, flèche
+  Widget _bigPill() {
+    final none = _text == null;
+    return Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: _open,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 4))],
+          ),
+          child: Row(children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(color: AppColors.softRed, shape: BoxShape.circle),
+              child: const Icon(Icons.location_on_rounded, color: AppColors.red, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(tr('my_7ouma'),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                const SizedBox(height: 1),
+                Text(none ? tr('location_none') : _text!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.text)),
+              ]),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(none ? tr('choose') : tr('change'),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.text)),
+                Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppColors.text),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
 }
