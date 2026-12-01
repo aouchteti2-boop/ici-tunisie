@@ -269,7 +269,7 @@ const T = {
     not_admin: 'Ce compte n’est pas un compte administrateur.', bad_login: 'E-mail ou mot de passe incorrect.',
     setup_title: 'Première configuration', setup_sub: 'Collez les informations de votre projet Supabase (Project Settings > API). Elles restent dans ce navigateur.',
     project_url: 'Project URL', anon_key: 'Clé anon public', save: 'Enregistrer', change_project: 'Changer de projet',
-    nav_dashboard: 'Tableau de bord', nav_pros: 'Professionnels', nav_subs: 'Abonnements', nav_plans: 'Formules et prix',
+    nav_dashboard: 'Tableau de bord', nav_pros: 'Professionnels', nav_drivers: 'Livreurs', d_drivers: 'Valider les livreurs (pièces) et gérer leurs comptes.', drv_vehicle: 'Véhicule', drv_cin: 'CIN', drv_license: 'Permis', drv_done: 'Livraisons', drv_rating: 'Note', drv_price: 'Prix de base', drv_online: 'En ligne', nav_subs: 'Abonnements', nav_plans: 'Formules et prix',
     nav_disputes: 'Litiges', nav_reports: 'Signalements', nav_reviews: 'Avis', nav_catalog: 'Catégories',
     nav_users: 'Utilisateurs', nav_settings: 'Paramètres', nav_audit: 'Journal',
     nav_promos: 'Promos', d_promos: 'Vérifier les publicités des commerces et des pros avant qu’elles soient visibles.',
@@ -367,7 +367,7 @@ const T = {
     not_admin: 'هذا الحساب ليس حساب مشرف.', bad_login: 'البريد أو كلمة المرور غير صحيحة.',
     setup_title: 'الإعداد الأول', setup_sub: 'الصق معلومات مشروع Supabase (Project Settings > API). تبقى في هذا المتصفّح.',
     project_url: 'Project URL', anon_key: 'مفتاح anon public', save: 'حفظ', change_project: 'تغيير المشروع',
-    nav_dashboard: 'لوحة القيادة', nav_pros: 'المهنيون', nav_subs: 'الاشتراكات', nav_plans: 'الباقات والأسعار',
+    nav_dashboard: 'لوحة القيادة', nav_pros: 'المهنيون', nav_drivers: 'الليفرورية', d_drivers: 'المصادقة على الليفرورية (الوثائق) وإدارة حساباتهم.', drv_vehicle: 'وسيلة النقل', drv_cin: 'بطاقة التعريف', drv_license: 'البرمي', drv_done: 'التوصيلات', drv_rating: 'التقييم', drv_price: 'السوم الأساسي', drv_online: 'كونيكتي', nav_subs: 'الاشتراكات', nav_plans: 'الباقات والأسعار',
     nav_disputes: 'النزاعات', nav_reports: 'البلاغات', nav_reviews: 'التقييمات', nav_catalog: 'الأصناف',
     nav_users: 'المستخدمون', nav_settings: 'الإعدادات', nav_audit: 'السجلّ',
     nav_promos: 'العروض', d_promos: 'التثبت من إشهارات المحلات والمهنيين قبل ظهورها.',
@@ -476,7 +476,7 @@ const T = {
     save: "Save",
     change_project: "Change project",
     nav_dashboard: "Dashboard",
-    nav_pros: "Professionals",
+    nav_pros: "Professionals", nav_drivers: "Drivers", d_drivers: "Approve drivers (documents) and manage their accounts.", drv_vehicle: "Vehicle", drv_cin: "ID card", drv_license: "Licence", drv_done: "Deliveries", drv_rating: "Rating", drv_price: "Base price", drv_online: "Online",
     nav_subs: "Subscriptions",
     nav_plans: "Plans and prices",
     nav_disputes: "Disputes",
@@ -1140,14 +1140,14 @@ function startIdleTimer() {
 
 /* ----------------------------------- Menu ----------------------------------- */
 const AREAS = {
-  admin_main: ['dashboard', 'stats', 'campaigns', 'pros', 'subs', 'plans', 'disputes', 'reports', 'live', 'reviews', 'promos', 'catalog', 'users', 'settings', 'audit', 'commerce'],
-  admin_validation: ['dashboard', 'stats', 'pros', 'reviews', 'promos', 'catalog', 'audit'],
+  admin_main: ['dashboard', 'stats', 'campaigns', 'pros', 'drivers', 'subs', 'plans', 'disputes', 'reports', 'live', 'reviews', 'promos', 'catalog', 'users', 'settings', 'audit', 'commerce'],
+  admin_validation: ['dashboard', 'stats', 'pros', 'drivers', 'reviews', 'promos', 'catalog', 'audit'],
   admin_finance: ['dashboard', 'stats', 'pros', 'subs', 'plans', 'audit'],
-  admin_ops: ['dashboard', 'stats', 'pros', 'disputes', 'reports', 'live', 'reviews', 'promos', 'users', 'audit', 'commerce'],
-  support: ['dashboard', 'stats', 'pros', 'disputes', 'reports', 'live', 'audit'],
+  admin_ops: ['dashboard', 'stats', 'pros', 'drivers', 'disputes', 'reports', 'live', 'reviews', 'promos', 'users', 'audit', 'commerce'],
+  support: ['dashboard', 'stats', 'pros', 'drivers', 'disputes', 'reports', 'live', 'audit'],
 };
 const NAV = [
-  ['dashboard', 'dashboard'], ['stats', 'chart'], ['pros', 'pros'], ['subs', 'card'], ['plans', 'tag'], ['disputes', 'gavel'], ['reports', 'flag'], ['live', 'chat'],
+  ['dashboard', 'dashboard'], ['stats', 'chart'], ['pros', 'pros'], ['drivers', 'pin'], ['subs', 'card'], ['plans', 'tag'], ['disputes', 'gavel'], ['reports', 'flag'], ['live', 'chat'],
   ['reviews', 'star'], ['commerce', 'commerce'], ['promos', 'tag'], ['catalog', 'grid'], ['users', 'users'], ['campaigns', 'megaphone'], ['settings', 'settings'], ['audit', 'history'],
 ];
 const can = (area) => (AREAS[ME.role] || []).includes(area);
@@ -1190,7 +1190,7 @@ function renderView() {
   const main = document.getElementById('main');
   main.innerHTML = '<div class="spinner"></div>';
   window.scrollTo(0, 0);
-  const views = { dashboard: viewDashboard, pros: viewPros, subs: viewSubs, plans: viewPlans, disputes: viewDisputes,
+  const views = { dashboard: viewDashboard, pros: viewPros, drivers: viewDrivers, subs: viewSubs, plans: viewPlans, disputes: viewDisputes,
                   reports: viewReports, live: viewLive, stats: viewStats, campaigns: viewCampaigns, reviews: viewReviews, commerce: viewCommerce, promos: viewPromos, catalog: viewCatalog, users: viewUsers, settings: viewSettings, audit: viewAudit };
   (views[VIEW] || viewDashboard)(main).catch((e) => { main.innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; });
 }
@@ -1468,6 +1468,59 @@ async function openCommerceOrder(id) {
   } catch (e) {
     modal.el.querySelector('.modal-body').innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`;
   }
+}
+
+/* ----------------------------------- Livreurs ----------------------------------- */
+let drvFilter = 'pending';
+async function viewDrivers(main) {
+  const list = await rpc('admin_list_drivers', { p_status: drvFilter || null });
+  const tabs = ['pending', 'approved', 'suspended', 'rejected', ''];
+  main.innerHTML = head('drivers', 'pin') + `
+    <div class="toolbar"><div class="tabs">${tabs.map((s) => `<button class="tab ${drvFilter === s ? 'active' : ''}" data-s="${s}">${s ? t('st_' + s) : t('all')}</button>`).join('')}</div></div>
+    <div class="table-wrap">${list.length ? `<table><thead><tr><th>${t('name')}</th><th>${t('contact')}</th><th>${t('governorate')}</th>
+      <th>${t('drv_vehicle')}</th><th>${t('status')}</th><th>${t('date')}</th></tr></thead><tbody>
+      ${list.map((d) => `<tr class="clickable" data-u="${esc(d.user_id)}">
+        <td><div class="cell-main">${esc(d.full_name || d.name || '—')}</div><div class="cell-sub">${d.done_count || 0} ${t('drv_done')}${d.rating ? ' · ★ ' + d.rating : ''}</div></td>
+        <td><div>${esc(d.phone || '—')}</div><div class="cell-sub">${esc(d.email || '')}</div></td>
+        <td>${esc([d.delegation, d.governorate].filter(Boolean).join(', ') || '—')}</td>
+        <td>${esc(d.vehicle || '—')}${d.is_online ? ' ' + pill(t('drv_online'), 'green') : ''}</td>
+        <td>${pill(t('st_' + d.status), PRO_TONE[d.status])}</td>
+        <td class="cell-sub">${fmtDate(d.created_at)}</td></tr>`).join('')}
+      </tbody></table>` : emptyBox()}</div>`;
+  main.querySelectorAll('.tab').forEach((b) => b.onclick = () => { drvFilter = b.dataset.s; renderView(); });
+  main.querySelectorAll('tr[data-u]').forEach((r) => r.onclick = () => openDriver(list.find((x) => x.user_id === r.dataset.u)));
+}
+function openDriver(d) {
+  const w = canWritePros(), s = d.status;
+  const acts = [];
+  if (w && s !== 'approved') acts.push(`<button class="btn btn-primary" data-act="approved">${icon('check')} ${s === 'suspended' ? t('reactivate') : t('approve')}</button>`);
+  if (w && s === 'pending') acts.push(`<button class="btn btn-danger" data-act="rejected">${icon('x')} ${t('reject')}</button>`);
+  if (w && s === 'approved') acts.push(`<button class="btn btn-danger" data-act="suspended">${icon('pause')} ${t('suspend')}</button>`);
+  const doc = (p, label) => p ? `<button class="btn btn-outline btn-sm" data-doc="${esc(p)}">${icon('eye')} ${esc(label)}</button>` : `<span class="cell-sub">${esc(label)} : ${t('none')}</span>`;
+  const m = openModal({ title: `${esc(d.full_name || d.name || '—')} ${pill(t('st_' + s), PRO_TONE[s])}`, wide: true, body: `
+    ${d.review_note ? `<div class="info-box"><b>${t('reason')} :</b> ${esc(d.review_note)}</div>` : ''}
+    <dl class="kv">
+      <dt>${t('phone')}</dt><dd>${d.phone ? `<a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>` : '—'}</dd>
+      <dt>${t('email')}</dt><dd>${esc(d.email || '—')}</dd>
+      <dt>${t('governorate')}</dt><dd>${esc([d.delegation, d.governorate].filter(Boolean).join(', ') || '—')}</dd>
+      <dt>${t('drv_vehicle')}</dt><dd>${esc(d.vehicle || '—')}</dd>
+      <dt>${t('drv_price')}</dt><dd>${d.base_price != null ? esc(d.base_price) + ' TND' : '—'}</dd>
+      <dt>${t('drv_done')}</dt><dd>${d.done_count || 0}${d.rating ? ' · ★ ' + d.rating + ' (' + d.rating_count + ')' : ''}</dd>
+      <dt>${t('description')}</dt><dd style="white-space:pre-wrap">${esc(d.bio || '—')}</dd>
+    </dl>
+    <div class="btn-row">${doc(d.cin_path, t('drv_cin'))} ${doc(d.license_path, t('drv_license'))}</div>`,
+    foot: acts.join('') });
+  m.el.querySelectorAll('[data-doc]').forEach((b) => b.onclick = async () => {
+    const { data, error } = await sb.storage.from('driver-documents').createSignedUrl(b.dataset.doc, 300);
+    if (error) return toast(errMsg(error), 'err');
+    window.open(data.signedUrl, '_blank', 'noopener');
+  });
+  m.el.querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => {
+    const st = b.dataset.act; let note = null;
+    if (st !== 'approved') { const v = await ask({ title: b.textContent.trim(), field: t('reason'), fieldRequired: true, danger: true }); if (!v) return; note = v.text; }
+    try { await rpc('admin_set_driver_status', { p_user: d.user_id, p_status: st, p_note: note }); toast(t('saved'), 'ok'); m.close(); renderView(); }
+    catch (e) { toast(errMsg(e), 'err'); }
+  });
 }
 
 /* ----------------------------------- Professionnels ----------------------------------- */

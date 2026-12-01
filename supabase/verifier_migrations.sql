@@ -48,3 +48,6 @@ from (values
   ('062_prelancement', (select count(*) from pg_indexes where schemaname = 'public' and indexname like 'idx_%') >= 60),
   ('063_nettoyage_auto', exists (select 1 from pg_proc where proname = 'houmti_cleanup'))
 ) as m(migration, ok);
+-- 064 / 065 livreurs
+select 'driver' = any(enum_range(null::user_role)::text[]) as m064,
+       to_regclass('public.delivery_jobs') is not null as m065;

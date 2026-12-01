@@ -25,7 +25,7 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = AppTheme.dark;
-    final base = tint ?? (dark ? const Color(0xFF1C1C1C) : Colors.white);
+    final base = tint ?? (dark ? const Color(0xFF2C2C2E) : Colors.white);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
@@ -92,7 +92,7 @@ class GlassNavBar extends StatelessWidget {
 const brandGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF000000), Color(0xFF1C1C1E), Color(0xFF3A3A3C)],
+  colors: [Color(0xFF2C2C2E), Color(0xFF48484A), Color(0xFF636366)],
 );
 
 /// Fond « verre » des barres du haut : flou + voile translucide + liseré fin en bas (comme iOS).
@@ -110,7 +110,7 @@ class GlassBarFill extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: dark
-                  ? [const Color(0xF2141414), const Color(0xD90F0F0F)]
+                  ? [const Color(0xF22C2C2E), const Color(0xD91C1C1E)]
                   : [const Color(0xF7FFFFFF), const Color(0xE6FFFFFF)],
             ),
             border: Border(

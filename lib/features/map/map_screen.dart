@@ -347,55 +347,106 @@ class _ExploreViewState extends State<ExploreView> {
     return out;
   }
 
+  /// Puce façon Google Maps : pilule blanche avec ombre douce, petite icône colorée + libellé.
   Widget _chip({required Widget leading, required String label, required bool selected, required VoidCallback onTap}) => Padding(
         padding: const EdgeInsetsDirectional.only(end: 8),
-        child: Pressable(
-          child: Material(
-            color: selected ? AppColors.primary : AppColors.card,
-            elevation: 4,
-            shadowColor: Colors.black26,
-            borderRadius: BorderRadius.circular(30),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(30),
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 14, 6),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  leading,
-                  const SizedBox(width: 8),
-                  Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: selected ? AppColors.onPrimary : AppColors.text)),
-                ]),
-              ),
+        child: Material(
+          color: selected ? const Color(0xFFE8F0FE) : AppColors.card,
+          elevation: 2,
+          shadowColor: Colors.black38,
+          shape: StadiumBorder(side: BorderSide(color: selected ? const Color(0xFF1A73E8) : Colors.transparent)),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Container(
+              height: 36,
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 14, 0),
+              alignment: Alignment.center,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconTheme(data: const IconThemeData(size: 18), child: leading),
+                const SizedBox(width: 6),
+                Text(label,
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: selected ? const Color(0xFF1A73E8) : AppColors.text)),
+              ]),
             ),
           ),
         ),
       );
 
+  /// Icône Google Maps pour une catégorie (sinon boutique / outils)
+  static const Map<String, (IconData, Color)> _gIcons = {
+    'restaurants': (Icons.restaurant, Color(0xFFF29900)),
+    'cafes': (Icons.local_cafe, Color(0xFFF29900)),
+    'patisseries': (Icons.cake, Color(0xFFF29900)),
+    'boulangeries': (Icons.bakery_dining, Color(0xFFF29900)),
+    'fruits-legumes': (Icons.eco, Color(0xFF1E8E3E)),
+    'epiceries': (Icons.local_grocery_store, Color(0xFF1A73E8)),
+    'supermarches': (Icons.shopping_cart, Color(0xFF1A73E8)),
+    'boucheries': (Icons.set_meal, Color(0xFFF29900)),
+    'poissonneries': (Icons.set_meal, Color(0xFF1A73E8)),
+    'pharmacies': (Icons.local_pharmacy, Color(0xFFD93025)),
+    'lavage-auto': (Icons.local_car_wash, Color(0xFF1A73E8)),
+    'coiffure': (Icons.content_cut, Color(0xFF9334E6)),
+    'beaute-bien-etre': (Icons.spa, Color(0xFF9334E6)),
+    'vetements': (Icons.checkroom, Color(0xFF1A73E8)),
+    'telephonie': (Icons.smartphone, Color(0xFF1A73E8)),
+    'quincaillerie': (Icons.hardware, Color(0xFF5F6368)),
+    'librairies': (Icons.menu_book, Color(0xFF1A73E8)),
+    'fleuristes': (Icons.local_florist, Color(0xFFD93025)),
+    'plomberie': (Icons.plumbing, Color(0xFF1A73E8)),
+    'electricite': (Icons.electrical_services, Color(0xFFF29900)),
+    'climatisation-chauffage': (Icons.ac_unit, Color(0xFF1A73E8)),
+    'menage-nettoyage': (Icons.cleaning_services, Color(0xFF1E8E3E)),
+    'reparation-bricolage': (Icons.handyman, Color(0xFF5F6368)),
+    'peinture-decoration': (Icons.format_paint, Color(0xFF9334E6)),
+    'menuiserie': (Icons.carpenter, Color(0xFF8D6E63)),
+    'serrurerie': (Icons.key, Color(0xFF5F6368)),
+    'jardinage': (Icons.yard, Color(0xFF1E8E3E)),
+    'demenagement': (Icons.local_shipping, Color(0xFF5F6368)),
+    'transport-livraison': (Icons.delivery_dining, Color(0xFF1A73E8)),
+    'informatique': (Icons.computer, Color(0xFF1A73E8)),
+    'electromenager': (Icons.kitchen, Color(0xFF5F6368)),
+    'photo-evenements': (Icons.photo_camera, Color(0xFF9334E6)),
+    'cours-formation': (Icons.school, Color(0xFF1A73E8)),
+    'services-automobiles': (Icons.car_repair, Color(0xFF5F6368)),
+    'travaux-renovation': (Icons.construction, Color(0xFFF29900)),
+  };
+
+  Widget _catIcon(DbRow c) {
+    final g = _gIcons[c['slug']];
+    if (g != null) return Icon(g.$1, color: g.$2);
+    return Icon((c['kind'] ?? 'service') == 'commerce' ? Icons.storefront : Icons.handyman,
+        color: const Color(0xFF5F6368));
+  }
+
   Widget _chipsBar() {
     final cid = _f.categoryId;
     final children = <Widget>[
-      _chip(leading: const Text('🔥', style: TextStyle(fontSize: 20)), label: tr('radar_offers'), selected: _offersOnly, onTap: _toggleOffers),
+      _chip(leading: const Icon(Icons.local_fire_department, color: Color(0xFFD93025)), label: tr('radar_offers'), selected: _offersOnly, onTap: _toggleOffers),
     ];
     if (cid == null) {
-      children.add(_chip(leading: const Text('🏪', style: TextStyle(fontSize: 20)), label: tr('commerces_word'), selected: _f.kind == 'commerce', onTap: () => _setKind('commerce')));
-      children.add(_chip(leading: const Text('🛠️', style: TextStyle(fontSize: 20)), label: tr('services_word'), selected: _f.kind == 'service', onTap: () => _setKind('service')));
+      children.add(_chip(leading: const Icon(Icons.storefront, color: Color(0xFF1A73E8)), label: tr('commerces_word'), selected: _f.kind == 'commerce', onTap: () => _setKind('commerce')));
+      children.add(_chip(leading: const Icon(Icons.handyman, color: Color(0xFF5F6368)), label: tr('services_word'), selected: _f.kind == 'service', onTap: () => _setKind('service')));
       for (final c in _cats.where((c) => _f.kind == null || (c['kind'] ?? 'service') == _f.kind)) {
-        children.add(_chip(leading: CategoryVisual(category: c, size: 30, radius: 15), label: nameOf(c), selected: false, onTap: () => _pickCategory(c['id'] as String)));
+        children.add(_chip(leading: _catIcon(c), label: nameOf(c), selected: false, onTap: () => _pickCategory(c['id'] as String)));
       }
     } else {
       final cat = _cats.where((c) => c['id'] == cid).toList();
       children.add(_chip(
-        leading: CircleAvatar(radius: 15, backgroundColor: AppColors.surface, child: Icon(Icons.close_rounded, size: 18, color: AppColors.text)),
+        leading: Icon(Icons.close, color: AppColors.text),
         label: tr('all_services'),
         selected: false,
         onTap: () => _pickCategory(null),
       ));
       if (cat.isNotEmpty) {
-        children.add(_chip(leading: CategoryVisual(category: cat.first, size: 30, radius: 15), label: nameOf(cat.first), selected: _f.subcategoryId == null, onTap: () => _pickSub(null)));
+        children.add(_chip(leading: _catIcon(cat.first), label: nameOf(cat.first), selected: _f.subcategoryId == null, onTap: () => _pickSub(null)));
       }
       for (final s in _subs) {
         children.add(_chip(
-          leading: const SizedBox(width: 4),
+          leading: const SizedBox(width: 0),
           label: nameOf(s),
           selected: _f.subcategoryId == s['id'],
           onTap: () => _pickSub(_f.subcategoryId == s['id'] ? null : s['id'] as String),
@@ -403,7 +454,7 @@ class _ExploreViewState extends State<ExploreView> {
       }
     }
     return SizedBox(
-      height: 60,
+      height: 56,
       child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(12, 10, 12, 8), children: children),
     );
   }
@@ -422,7 +473,7 @@ class _ExploreViewState extends State<ExploreView> {
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: label == null ? 12 : 16, vertical: 12),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, size: 22, color: hot ? AppColors.onPrimary : AppColors.primary),
+                  Icon(icon, size: 22, color: hot ? AppColors.onPrimary : (icon == Icons.my_location_rounded ? const Color(0xFF1A73E8) : AppColors.text)),
                   if (label != null) ...[
                     const SizedBox(width: 8),
                     Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: hot ? AppColors.onPrimary : AppColors.text)),

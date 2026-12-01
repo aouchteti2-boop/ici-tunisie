@@ -8,6 +8,7 @@ import '../../core/l10n.dart';
 import '../../core/motion.dart' show tapFeedback;
 import '../../core/art.dart';
 import '../../core/glass.dart' show brandGradient, GlassAppBar;
+import '../drivers/drivers.dart' show DriversScreen;
 import '../../core/theme.dart';
 import '../commerce/product_asks.dart' show ProductAskScreen;
 import '../plus/daily.dart' show DailyScreen;
@@ -295,6 +296,11 @@ class HomeShortcuts extends StatelessWidget {
           title: tr('sos_title'),
           subtitle: tr('sos_entry_sub'),
           onTap: () => _open(context, const SosScreen())),
+      ArtTile(
+          icon: Icons.two_wheeler_rounded,
+          title: tr('drv_title'),
+          subtitle: tr('drivers_tile_sub'),
+          onTap: () => _open(context, const DriversScreen())),
       ArtTile(
           icon: Icons.interests_rounded,
           title: tr('interests_title'),

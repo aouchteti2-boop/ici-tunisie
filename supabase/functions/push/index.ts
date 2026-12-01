@@ -64,6 +64,15 @@ const TEXTS: Record<string, [string, string]> = {
   live_comment: ["💬 Nouveau commentaire sur votre publication", "💬 تعليق جديد على المنشور متاعك"],
   back_in_stock: ["📦 Un produit est de retour en stock", "📦 منتج رجع متوفر"],
   sos_request: ["🆘 Demande URGENTE près de chez vous", "🆘 طلب مستعجل قريب منك"],
+  delivery_new: ["🛵 Nouvelle demande de course", "🛵 طلب كورسة جديد"],
+  delivery_accepted: ["🛵 Un livreur a accepté votre course", "🛵 ليفرور قبل الكورسة متاعك"],
+  delivery_declined: ["Le livreur a refusé votre course", "الليفرور رفض الكورسة"],
+  delivery_status: ["🛵 Votre course avance", "🛵 الكورسة متاعك تتقدم"],
+  delivery_cancelled: ["Course annulée", "الكورسة تبطلت"],
+  driver_review: ["⭐ Nouvel avis sur vos livraisons", "⭐ رأي جديد على توصيلاتك"],
+  driver_approved: ["Votre compte livreur est validé 🎉", "حسابك كليفرور تصادق 🎉"],
+  driver_rejected: ["Votre dossier livreur est refusé", "ملفك كليفرور مرفوض"],
+  driver_suspended: ["Votre compte livreur est suspendu", "حسابك كليفرور موقوف"],
   campaign: ["📢 Houmti", "📢 حومتي"],
   reward_redeemed: ["🎁 Un client a demandé un code récompense", "🎁 حريف طلب كود هدية"],
   reward_used: ["✅ Votre récompense a été utilisée", "✅ الهدية متاعك تستعملت"],
@@ -91,7 +100,7 @@ const EN: Record<string, string> = {
   commerce_order_paid_online: "An order was paid online 💳", offer_nearby: "🔥 New deal in your 7ouma", daily_digest: "🔥 What's new in your 7ouma today",
   care_reminder: "⏰ Reminder: a due date is coming", flash_offer: "⚡ Flash deal at one of your favourites", cbooking_reminder: "⏰ Booking reminder",
   commerce_message: "💬 New message from the shop", live_post: "📣 New post from one of your favourites", live_comment: "💬 New comment on your post",
-  back_in_stock: "📦 A product is back in stock", sos_request: "🆘 URGENT request near you", campaign: "📢 Houmti",
+  back_in_stock: "📦 A product is back in stock", sos_request: "🆘 URGENT request near you", delivery_new: "🛵 New delivery request", delivery_accepted: "🛵 A driver accepted your delivery", delivery_declined: "The driver declined your delivery", delivery_status: "🛵 Your delivery is moving", delivery_cancelled: "Delivery cancelled", driver_review: "⭐ New review on your deliveries", driver_approved: "Your driver account is approved 🎉", driver_rejected: "Your driver profile was rejected", driver_suspended: "Your driver account is suspended", campaign: "📢 Houmti",
   reward_redeemed: "🎁 A client requested a reward code", reward_used: "✅ Your reward was used", points_expiring: "⌛ Your points expire soon",
   product_ask: "🔎 A client is looking for a product near you", product_ask_reply: "✅ A shop has your product",
   document_expiring: "📄 A document in your file expires soon",
@@ -135,6 +144,13 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
   if (kind === "sos_request") {
     return ar ? `🆘 طلب مستعجل${d.category ? " : " + d.category : ""} — جاوب بسرعة` : `🆘 Demande URGENTE${d.category ? " : " + d.category : ""} — répondez vite`;
   }
+  if (kind === "delivery_status") {
+    if (d.status === "delivered") return ar ? "✅ الكورسة متاعك توصلت" : "✅ Votre course est livrée";
+    if (d.status === "picked_up") return ar ? "🛵 الليفرور خذا الكوليس" : "🛵 Le livreur a récupéré le colis";
+  }
+  if (kind === "delivery_cancelled" && d.reason) {
+    return ar ? `الكورسة تبطلت: ${d.reason}` : `Course annulée : ${d.reason}`;
+  }
   if (kind === "campaign" && d.title) {
     return `📢 ${d.title} : ${String(d.body ?? "")}`;
   }
@@ -152,7 +168,7 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
 function sourceKey(n: { id: string; data?: Record<string, unknown> | null }): string {
   const d = (n.data ?? {}) as Record<string, unknown>;
   const keys: [string, string][] = [["conversation_id", "c"], ["order_id", "o"], ["booking_id", "b"], ["request_id", "r"],
-    ["ask_id", "a"], ["post_id", "p"], ["promotion_id", "pr"], ["owner_id", "u"]];
+    ["ask_id", "a"], ["post_id", "p"], ["promotion_id", "pr"], ["owner_id", "u"], ["job_id", "j"]];
   for (const [k, p] of keys) {
     const v = d[k];
     if (v !== undefined && v !== null && String(v) !== "") return `${p}:${v}`;

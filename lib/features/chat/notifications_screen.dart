@@ -23,6 +23,7 @@ import '../community/live_screen.dart' show LivePostScreen;
 import '../commerce/rewards.dart' show MerchantRewardsScreen, MyRedemptionsScreen;
 import '../commerce/product_asks.dart' show ShopProductAsksScreen, ProductAskScreen;
 import '../../core/glass.dart';
+import '../drivers/drivers.dart' show DeliveryDetailScreen, DriverSetupScreen;
 
 /// Messages (discussions devis et boutiques) : ils vont dans « Messages », pas dans les notifications.
 bool isChatNotification(String? kind) => kind == 'message' || kind == 'commerce_message';
@@ -101,6 +102,7 @@ class _MessagesButtonState extends State<MessagesButton> {
 }
 
 IconData notificationIcon(String kind) {
+  if (kind.startsWith('delivery_') || kind.startsWith('driver_')) return Icons.two_wheeler_outlined;
   switch (kind) {
     case 'message':
       return Icons.chat_bubble_outline;
@@ -186,6 +188,11 @@ String notificationText(Map<String, dynamic> n) {
       : <String, dynamic>{};
   if (kind == 'booking_status')
     return '${tr('n_booking_status')} ${tr('bs_${data['status']}')}';
+  if (kind == 'delivery_status') return tr('n_delivery_status_${data['status']}');
+  if (kind == 'delivery_new') return '🛵 ${tr('n_delivery_new')}';
+  if (kind == 'delivery_cancelled' && data['reason'] != null) return '${tr('n_delivery_cancelled')} : ${data['reason']}';
+  if (kind == 'driver_review') return '${tr('n_driver_review')} (★ ${data['rating'] ?? ''})';
+  if (kind.startsWith('delivery_') || kind.startsWith('driver_')) return tr('n_$kind');
   if (kind == 'cbooking_status')
     return '${tr('n_cbooking_status')} ${tr('cbs_${data['status']}')}';
   if (kind == 'commerce_order_new') return tr('n_commerce_order_new');
@@ -306,6 +313,7 @@ String notificationSourceKey(Map<String, dynamic> n) {
     ('post_id', 'p'),
     ('promotion_id', 'pr'),
     ('owner_id', 'u'),
+    ('job_id', 'j'),
   ]) {
     final v = d[k];
     if (v != null && '$v'.isNotEmpty) return '$p:$v';
@@ -702,6 +710,18 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
       ? Map<String, dynamic>.from(n['data'] as Map)
       : <String, dynamic>{};
   Widget? page;
+  final k = n['kind'] as String;
+  if (k.startsWith('delivery_') || k == 'driver_review') {
+    final job = data['job_id'] as String?;
+    if (job != null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => DeliveryDetailScreen(jobId: job)));
+    }
+    return;
+  }
+  if (k.startsWith('driver_')) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverSetupScreen()));
+    return;
+  }
   switch (n['kind'] as String) {
     case 'request_received':
     case 'offer_accepted':

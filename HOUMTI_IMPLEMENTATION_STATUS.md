@@ -228,3 +228,19 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - Connexion / inscription refaites : logo, grand titre, champs avec icônes, œil pour le mot de passe, remplissage auto,
   choix Client / Pro en deux cartes, prénom + nom côte à côte, règles du mot de passe, lien « Lire » les conditions.
 - Bouton « Activer les notifications » sur l'accueil (client + pro) tant que l'appareil n'est pas enregistré, avec l'erreur exacte.
+
+## Livreurs (064 + 065, 1er décembre 2026, soir)
+- Nouveau rôle `driver` (inscription : 3e carte « Livreur »). Fiche : véhicule, zone (gouvernorat + délégation facultative),
+  prix de base, présentation, CIN + permis (bucket privé driver-documents). Validation par l'admin (onglet Livreurs).
+- Client / commerçant : tuile « Livreurs » (raccourcis de l'accueil) → livreurs de la zone (en ligne d'abord, note,
+  nombre de livraisons, prix) : Appeler, WhatsApp, Demander. « Demander à tous les livreurs » = diffusion aux livreurs
+  en ligne de la zone (le premier qui accepte la prend, 45 min de validité). Commerçant : bouton « Appeler un livreur
+  Houmti » dans une commande en livraison (le nom / téléphone du livreur s'ajoutent à la commande quand il accepte).
+- Livreur : interrupteur en ligne, gains (jour / 7 j / 30 j), courses disponibles (accepter / refuser), en cours,
+  Récupéré → Livré, annulation avec motif, historique. Téléphone du demandeur visible seulement après acceptation.
+- Avis 1-5 sur le livreur après livraison. Notifications delivery_* / driver_* (app + push v28).
+- Paiement en direct (espèces), Houmti ne prend pas de commission.
+- Sonnerie « vieux téléphone » qui se répète + vibration (30 s max, jusqu'à ce qu'on touche la bannière) pour :
+  nouvelle commande, réservation, demande, SOS, course (application ouverte).
+- Thème : gris iOS (moins noir) ; puces de la carte façon Google Maps ; bouton Maps retiré de l'accueil client.
+- Tests : supabase/tests/065_livreurs_test.sql (base locale) : tout passe.

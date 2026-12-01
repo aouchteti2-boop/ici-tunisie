@@ -18,6 +18,7 @@ import 'commerce_products.dart' show InvoiceDocumentScreen, availabilityColor;
 import '../../core/art.dart';
 import '../../core/image_shrink.dart';
 import '../../core/glass.dart';
+import '../drivers/drivers.dart' show DriversScreen;
 
 String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
 
@@ -1613,6 +1614,29 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                     style: TextStyle(color: AppColors.textSecondary)),
               if ((_order['driver_name'] as String?) != null)
                 Text('🛵 ${_order['driver_name']} · ${_order['driver_phone']}'),
+              // Pas de livreur : en appeler un sur Houmti (la commande est liée à la course)
+              if (widget.merchant &&
+                  (_order['driver_name'] as String?) == null &&
+                  !['completed', 'cancelled', 'rejected'].contains(_order['status']))
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.two_wheeler_outlined),
+                    label: Text(tr('dj_call_driver')),
+                    onPressed: () async {
+                      await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => DriversScreen(
+                                    orderId: _order['id'] as String,
+                                    pickup: (_order['seller_name'] as String?) ?? '',
+                                    dropoff: (_order['delivery_address'] as String?) ?? '',
+                                    details: '#${_order['number'] ?? ''}',
+                                  )));
+                      _act('__refresh__');
+                    },
+                  ),
+                ),
               if ((_order['estimated_delivery_minutes'] as num?) != null)
                 Text('⏱️ ${tr('delivery_eta')} : ${_order['estimated_delivery_minutes']} ${tr('minutes')}'),
             ],

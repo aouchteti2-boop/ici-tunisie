@@ -340,7 +340,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
   final _pwd = TextEditingController();
-  bool _isPro = false;
+  String _roleValue = 'client';
   bool _accepted = false;
   bool _loading = false;
 
@@ -368,7 +368,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'first_name': _first.text.trim(),
           'last_name': _last.text.trim(),
           'phone': normalizeTnPhone(_phone.text),
-          'role': _isPro ? 'professional' : 'client',
+          'role': _roleValue,
           'language': L10n.i.locale.languageCode,
           'terms_accepted': true,
           'terms_version': termsVersion,
@@ -388,36 +388,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  Widget _role(bool pro, IconData icon, String title, String sub) {
-    final on = _isPro == pro;
-    return Expanded(
+  Widget _role(String value, IconData icon, String title, String sub) {
+    final on = _roleValue == value;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
       child: GestureDetector(
-        onTap: () => setState(() => _isPro = pro),
+        onTap: () => setState(() => _roleValue = value),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: on ? AppColors.accent : AppColors.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: on ? AppColors.accent : AppColors.border, width: 1.2),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Icon(icon, size: 22, color: on ? AppColors.onAccent : AppColors.text),
-              const Spacer(),
-              Icon(on ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                  size: 20, color: on ? AppColors.onAccent : AppColors.textSecondary),
-            ]),
-            const SizedBox(height: 10),
-            Text(title,
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: on ? AppColors.onAccent : AppColors.text)),
-            const SizedBox(height: 2),
-            Text(sub,
-                maxLines: 3,
-                style: TextStyle(
-                    fontSize: 12,
-                    height: 1.25,
-                    color: on ? AppColors.onAccent.withValues(alpha: 0.75) : AppColors.textSecondary)),
+          child: Row(children: [
+            Icon(icon, size: 24, color: on ? AppColors.onAccent : AppColors.text),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title,
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: on ? AppColors.onAccent : AppColors.text)),
+                Text(sub,
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.25,
+                        color: on ? AppColors.onAccent.withValues(alpha: 0.75) : AppColors.textSecondary)),
+              ]),
+            ),
+            Icon(on ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                size: 22, color: on ? AppColors.onAccent : AppColors.textSecondary),
           ]),
         ),
       ),
@@ -429,13 +429,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         title: tr('auth_create_title'),
         subtitle: tr('auth_create_sub'),
         children: [
-          IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _role(false, Icons.shopping_bag_outlined, tr('role_client_title'), tr('role_client_sub')),
-              const SizedBox(width: 10),
-              _role(true, Icons.storefront_outlined, tr('role_pro_title'), tr('role_pro_sub')),
-            ]),
-          ),
+          _role('client', Icons.shopping_bag_outlined, tr('role_client_title'), tr('role_client_sub')),
+          _role('professional', Icons.storefront_outlined, tr('role_pro_title'), tr('role_pro_sub')),
+          _role('driver', Icons.two_wheeler_outlined, tr('role_driver_title'), tr('role_driver_sub')),
           const SizedBox(height: 18),
           Form(
             key: _form,
@@ -675,8 +671,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   controller: _code,
                   label: tr('code'),
                   keyboard: TextInputType.number),
-              AppField(
-                  controller: _pwd, label: tr('new_password'), obscure: true),
+              AuthField(
+                  controller: _pwd,
+                  label: tr('new_password'),
+                  icon: Icons.lock_outline_rounded,
+                  validator: vPassword,
+                  password: true,
+                  helper: tr('pwd_rules'),
+                  autofill: const [AutofillHints.newPassword]),
               AppButton(
                   label: tr('save'), loading: _loading, onPressed: _reset),
             ],
@@ -781,13 +783,20 @@ class _AuthFieldState extends State<AuthField> {
             helperMaxLines: 2,
             prefixText: widget.prefixText,
             prefixIcon: widget.icon == null ? null : Icon(widget.icon, size: 21),
+            // L'œil est toujours visible (couleur du texte), pas seulement quand le champ est actif
             suffixIcon: widget.password
-                ? IconButton(
-                    tooltip: tr(_hide ? 'pwd_show' : 'pwd_hide'),
-                    icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 21),
-                    onPressed: () => setState(() => _hide = !_hide),
+                ? Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 4),
+                    child: IconButton(
+                      tooltip: tr(_hide ? 'pwd_show' : 'pwd_hide'),
+                      color: AppColors.text,
+                      icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          size: 22, color: AppColors.text),
+                      onPressed: () => setState(() => _hide = !_hide),
+                    ),
                   )
                 : null,
+            suffixIconColor: AppColors.text,
           ),
         ),
       );

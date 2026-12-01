@@ -41,6 +41,7 @@ import '../bookings/next_appointment.dart';
 import '../../core/art.dart';
 import '../../core/glass.dart';
 import '../../core/notif_prompt.dart';
+import '../drivers/drivers.dart';
 import '../../core/guided_tour.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
@@ -129,7 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final uid = supabase.auth.currentUser!.id;
       final data =
           await supabase.from('profiles').select().eq('id', uid).single();
-      if (data['role'] != 'professional') {
+      if (data['role'] == 'client') {
         FavoritesController.i.ensureLoaded().catchError((_) {});
         ClientActivity.refresh();
         LocationController.i.syncToServer();
@@ -156,6 +157,52 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Widget _driverScaffold(Map<String, dynamic> p) {
+    final tab = _tab.clamp(0, 2);
+    final pages = <Widget>[
+      const DriverHomeTab(),
+      const DriverCoursesTab(),
+      _ProfileTab(profile: p, onSaved: _load, onTour: () {}),
+    ];
+    return Scaffold(
+      extendBody: true,
+      appBar: GlassAppBar(
+        title: const LogoMark(),
+        toolbarHeight: 64,
+        actions: [
+          KeyedSubtree(key: _tourMsg, child: const MessagesButton()),
+          KeyedSubtree(key: _tourBell, child: const NotificationsBell()),
+          const SizedBox(width: 10),
+        ],
+      ),
+      body: KeyedSubtree(key: ValueKey('drv$tab'), child: pages[tab]),
+      bottomNavigationBar: GlassNavBar(
+        child: NavigationBar(
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          selectedIndex: tab,
+          onDestinationSelected: (i) {
+            tapFeedback();
+            setState(() => _tab = i);
+          },
+          destinations: [
+            NavigationDestination(
+                icon: const Icon(Icons.two_wheeler_outlined),
+                selectedIcon: const Icon(Icons.two_wheeler_rounded),
+                label: tr('nav_courses')),
+            NavigationDestination(
+                icon: const Icon(Icons.receipt_long_outlined),
+                selectedIcon: const Icon(Icons.receipt_long_rounded),
+                label: tr('dj_mine')),
+            NavigationDestination(
+                icon: const Icon(Icons.account_circle_outlined),
+                selectedIcon: const Icon(Icons.account_circle_rounded),
+                label: tr('profile')),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_failed) {
@@ -174,6 +221,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (p == null)
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final isPro = p['role'] == 'professional';
+    // Livreur : son propre espace (courses disponibles, mes courses, profil)
+    if (p['role'] == 'driver') return _driverScaffold(p);
     if (!_tourAsked) {
       _tourAsked = true;
       _startTour();
@@ -453,7 +502,7 @@ class _ClientLanding extends StatelessWidget {
           const SizedBox(height: 16),
 
           // 2) Recherche (avec le bouton Carte)
-          FadeSlideIn(delayMs: 100, child: _HomeHero(firstName: firstName, showGreeting: false)),
+          FadeSlideIn(delayMs: 100, child: _HomeHero(firstName: firstName, showGreeting: false, showMapButton: false)),
           const SizedBox(height: 12),
           // 3) Choisir la zone
           FadeSlideIn(
@@ -1236,7 +1285,9 @@ class _HomeHero extends StatelessWidget {
   final String firstName;
   /// false : seulement la recherche + le bouton Carte (le bonjour est affiché ailleurs)
   final bool showGreeting;
-  const _HomeHero({required this.firstName, this.showGreeting = true});
+  /// Le bouton Maps est retiré quand la grande carte est déjà sur la page (accueil client)
+  final bool showMapButton;
+  const _HomeHero({required this.firstName, this.showGreeting = true, this.showMapButton = true});
 
   void _search(BuildContext context, [String q = '']) {
     tapFeedback();
@@ -1301,6 +1352,7 @@ class _HomeHero extends StatelessWidget {
             ),
           ),
         ),
+        if (showMapButton) ...[
         const SizedBox(width: 10),
         // Bouton « Carte » bien visible (icône + mot)
         Material(
@@ -1332,6 +1384,7 @@ class _HomeHero extends StatelessWidget {
             ),
           ),
         ),
+        ],
       ]),
     ]);
   }
@@ -1603,10 +1656,18 @@ class _ProfileTabState extends State<_ProfileTab> {
   @override
   Widget build(BuildContext context) {
     final isPro = widget.profile['role'] == 'professional';
+    final isDriver = widget.profile['role'] == 'driver';
     return ListView(padding: (const EdgeInsets.fromLTRB(16, 6, 16, 32)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
       _ProfileHeader(profile: widget.profile),
+      // Livreur : sa fiche (véhicule, zone, prix, pièces)
+      if (isDriver)
+        _group(tr('drv_profile'), [
+          _row(Icons.two_wheeler_outlined, tr('drv_setup_open'),
+              sub: tr('drv_setup_sub'),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverSetupScreen()))),
+        ]),
       // Client : 3 raccourcis en verre
-      if (!isPro) ...[
+      if (!isPro && !isDriver) ...[
         const SizedBox(height: 14),
         FadeSlideIn(
           delayMs: 80,
@@ -1630,11 +1691,11 @@ class _ProfileTabState extends State<_ProfileTab> {
         _row(Icons.privacy_tip_outlined, tr('privacy_title'),
             sub: tr('privacy_tile_sub'),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyScreen()))),
-        if (!isPro)
+        if (!isPro && !isDriver)
           _row(Icons.card_giftcard_rounded, tr('points_title'),
               sub: tr('points_rule'),
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPointsScreen()))),
-        if (!isPro)
+        if (!isPro && !isDriver)
           _row(Icons.account_balance_wallet_outlined, tr('my_wallet'),
               sub: tr('my_wallet_sub'),
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen()))),
@@ -1836,8 +1897,11 @@ class _ProfileHeader extends StatelessWidget {
                   style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -0.5)),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 6, children: [
-                _HeaderChip(text: isPro ? tr('role_pro') : tr('role_client'),
-                    icon: isPro ? Icons.work_rounded : Icons.person_rounded),
+                _HeaderChip(
+                    text: profile['role'] == 'driver' ? tr('role_driver_title') : (isPro ? tr('role_pro') : tr('role_client')),
+                    icon: profile['role'] == 'driver'
+                        ? Icons.two_wheeler_rounded
+                        : (isPro ? Icons.work_rounded : Icons.person_rounded)),
                 if ((profile['phone'] as String?)?.isNotEmpty == true)
                   _HeaderChip(text: profile['phone'] as String, icon: Icons.call_rounded),
                 if (since != null)

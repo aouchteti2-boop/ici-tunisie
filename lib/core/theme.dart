@@ -82,11 +82,11 @@ class AppColors {
   /// Titres très contrastés
   static Color get dark => _d ? Colors.white : Colors.black;
   /// Fonds d'icônes (rouge très clair / rouge très sombre)
-  static Color get soft => _d ? const Color(0xFF2A2A2A) : const Color(0xFFF2F2F2);
+  static Color get soft => _d ? const Color(0xFF3A3A3C) : const Color(0xFFF4F4F5);
   /// Noir Houmti fixe (blocs sombres avec texte blanc, dans les deux apparences)
   static const ink = Color(0xFF0F0F0F);
   /// Couleur principale (boutons, mise en valeur) : noir en clair, blanc en sombre
-  static const accent = MonoColor(Color(0xFF0F0F0F), Color(0xFFF5F5F5));
+  static const accent = MonoColor(Color(0xFF1C1C1E), Color(0xFFF5F5F5));
   /// Texte / icône posé SUR la couleur principale
   static const onAccent = MonoColor(Color(0xFFFFFFFF), Color(0xFF0F0F0F));
   /// La petite touche de rouge Houmti (pastilles, SOS, LIVE, logo)
@@ -101,13 +101,13 @@ class AppColors {
   static const green = accent; // succès / disponible (monochrome)
   static const gold = MonoColor(Color(0xFF0F0F0F), Color(0xFFF5F5F5)); // étoiles
   static const goldDark = MonoColor(Color(0xFF3A3A3C), Color(0xFFD1D1D6));
-  static Color get bg => _d ? const Color(0xFF0F0F0F) : const Color(0xFFFFFFFF);
+  static Color get bg => _d ? const Color(0xFF1C1C1E) : const Color(0xFFF7F7F8);
   /// Cartes, listes, barres
-  static Color get card => _d ? const Color(0xFF1C1C1C) : Colors.white;
-  static Color get surface => _d ? const Color(0xFF272727) : const Color(0xFFF2F2F2); // champs, puces
+  static Color get card => _d ? const Color(0xFF2C2C2E) : Colors.white;
+  static Color get surface => _d ? const Color(0xFF3A3A3C) : const Color(0xFFEFEFF1); // champs, puces
   static Color get text => _d ? const Color(0xFFF1F1F1) : const Color(0xFF0F0F0F);
-  static Color get textSecondary => _d ? const Color(0xFFAAAAAA) : const Color(0xFF606060);
-  static Color get border => _d ? const Color(0xFF303030) : const Color(0xFFE5E5E5);
+  static Color get textSecondary => _d ? const Color(0xFFAEAEB2) : const Color(0xFF6B6B70);
+  static Color get border => _d ? const Color(0xFF48484A) : const Color(0xFFE4E4E7);
   static const error = Color(0xFFB3261E); // rouge foncé, distinct du rouge Houmti
   static const warning = Color(0xFF8E8E93); // en attente (gris)
 }
@@ -229,6 +229,7 @@ ThemeData buildTheme(Locale locale) {
           borderSide: const BorderSide(color: AppColors.error, width: 1.5)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       prefixIconColor: AppColors.textSecondary,
+      suffixIconColor: AppColors.text,
       hintStyle: TextStyle(color: AppColors.textSecondary),
     ),
     // Boutons : vert citron Houmti plein + texte noir gras pour l'action principale (bien visible), retour à l'appui

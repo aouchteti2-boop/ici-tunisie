@@ -7,6 +7,7 @@ import 'config.dart';
 import 'l10n.dart';
 import 'art.dart' show appleGlyph;
 import 'theme.dart';
+import 'vibrate.dart';
 
 /// Clé du navigateur principal : permet d'afficher une bannière au-dessus de n'importe quel écran.
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -33,6 +34,47 @@ class InAppNotifier {
 
   /// Ouvre la liste des notifications (quand plusieurs sont arrivées d'un coup).
   void Function(BuildContext context)? onOpenAll;
+
+  /// Nouvelles commandes / réservations / demandes / SOS / courses : sonnerie de vieux téléphone qui
+  /// se répète et vibre jusqu'à ce qu'on touche la bannière (30 s au maximum).
+  static const urgentKinds = {
+    'commerce_order_new', 'cbooking_new', 'booking_created', 'request_received', 'sos_request', 'delivery_new',
+  };
+  AudioPlayer? _ringer;
+  Timer? _vibTimer;
+  Timer? _ringStop;
+  bool get ringing => _vibTimer != null;
+
+  Future<void> ringUrgent() async {
+    stopRinging();
+    _vibrate();
+    _vibTimer = Timer.periodic(const Duration(milliseconds: 3000), (_) => _vibrate());
+    _ringStop = Timer(const Duration(seconds: 30), stopRinging);
+    try {
+      final p = _ringer ??= AudioPlayer();
+      await p.setReleaseMode(ReleaseMode.loop);
+      await p.play(AssetSource('sounds/ring_old.wav'), volume: 1.0);
+    } catch (_) {}
+  }
+
+  void _vibrate() {
+    try {
+      HapticFeedback.vibrate();
+      HapticFeedback.heavyImpact();
+    } catch (_) {}
+    vibratePattern(const [400, 200, 400, 200, 400]);
+  }
+
+  void stopRinging() {
+    _vibTimer?.cancel();
+    _vibTimer = null;
+    _ringStop?.cancel();
+    _ringStop = null;
+    try {
+      _ringer?.stop();
+    } catch (_) {}
+    vibratePattern(const [0]);
+  }
 
   // Plusieurs notifications rapprochées = une seule bannière « 3 nouvelles notifications »
   int _burst = 0;
@@ -70,8 +112,12 @@ class InAppNotifier {
     final inThisChat = (n['kind'] == 'message' || n['kind'] == 'commerce_message') &&
         activeConversation != null &&
         data['conversation_id'] == activeConversation;
-    // Un seul son pour une rafale de notifications
-    if (DateTime.now().difference(_lastRing).inSeconds >= 4) {
+    final urgent = urgentKinds.contains(n['kind']);
+    if (urgent) {
+      _lastRing = DateTime.now();
+      ringUrgent();
+    } else if (DateTime.now().difference(_lastRing).inSeconds >= 4) {
+      // Un seul son pour une rafale de notifications
       _lastRing = DateTime.now();
       ring(soft: inThisChat);
     }
@@ -100,7 +146,7 @@ class InAppNotifier {
     final overlay = appNavigatorKey.currentState?.overlay;
     if (overlay == null) return;
     final count = _burst;
-    _hide(animate: false);
+    _hide(animate: false, keepRing: true);
     _burst = count;
     final key = GlobalKey<_BannerState>();
     _bannerKey = key;
@@ -126,10 +172,12 @@ class InAppNotifier {
     );
     _entry = entry;
     overlay.insert(entry);
-    _timer = Timer(const Duration(seconds: 5), _hide);
+    // Une sonnerie urgente garde la bannière tant que le téléphone sonne
+    _timer = Timer(Duration(seconds: ringing ? 30 : 5), _hide);
   }
 
-  Future<void> _hide({bool animate = true}) async {
+  Future<void> _hide({bool animate = true, bool keepRing = false}) async {
+    if (!keepRing) stopRinging();
     _timer?.cancel();
     _timer = null;
     final entry = _entry;
