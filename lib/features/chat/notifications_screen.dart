@@ -286,15 +286,29 @@ Color _groupColor(String g) => switch (g) {
       _ => AppColors.textSecondary,
     };
 
-/// Clé de regroupement : les notifications d'une même conversation / commande / réservation n'en font qu'une.
-String _groupKey(Map<String, dynamic> n) {
+/// Clé de regroupement : tout ce qui vient d'un même endroit (même conversation, commande, réservation,
+/// demande, question ou boutique) n'en fait qu'une ; la plus récente est en haut.
+/// La même règle est utilisée par la fonction push (sourceKey dans supabase/functions/push/index.ts).
+String notificationSourceKey(Map<String, dynamic> n) {
   final raw = n['data'];
   final d = raw is Map ? raw : const {};
-  final ref = d['conversation_id'] ?? d['order_id'] ?? d['booking_id'] ?? d['request_id'] ?? d['offer_id'] ?? n['id'];
-  final kind = '${n['kind']}';
-  final family = kind.startsWith('commerce_order') ? 'order' : (kind.contains('message') ? 'msg' : kind);
-  return '$family:$ref:${_dayLabel(n['created_at'] as String?)}';
+  for (final (k, p) in const [
+    ('conversation_id', 'c'),
+    ('order_id', 'o'),
+    ('booking_id', 'b'),
+    ('request_id', 'r'),
+    ('ask_id', 'a'),
+    ('post_id', 'p'),
+    ('promotion_id', 'pr'),
+    ('owner_id', 'u'),
+  ]) {
+    final v = d[k];
+    if (v != null && '$v'.isNotEmpty) return '$p:$v';
+  }
+  return 'n:${n['id']}';
 }
+
+String _groupKey(Map<String, dynamic> n) => notificationSourceKey(n);
 
 /// Regroupe (la plus récente d'abord) : chaque groupe = la dernière notification + les autres ids.
 List<List<Map<String, dynamic>>> groupNotifications(List<Map<String, dynamic>> items) {
@@ -511,6 +525,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                       _NotifCard(
                                         n: {...n, 'is_read': unreadInGroup.isEmpty},
                                         count: group.length,
+                                        older: [for (final g in group.skip(1).take(3)) notificationText(g)],
                                         selecting: _selecting,
                                         selected: ids.every(_selected.contains),
                                         onTap: () {
@@ -547,6 +562,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 class _NotifCard extends StatelessWidget {
   final Map<String, dynamic> n;
   final int count;
+
+  /// Textes des notifications précédentes du même endroit (la plus récente d'abord)
+  final List<String> older;
   final bool selecting;
   final bool selected;
   final VoidCallback onTap;
@@ -555,6 +573,7 @@ class _NotifCard extends StatelessWidget {
   const _NotifCard(
       {required this.n,
       this.count = 1,
+      this.older = const [],
       required this.selecting,
       required this.selected,
       required this.onTap,
@@ -604,6 +623,24 @@ class _NotifCard extends StatelessWidget {
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontWeight: unread ? FontWeight.w800 : FontWeight.w500, height: 1.25)),
+                for (final o in older)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Container(
+                          width: 3,
+                          height: 16,
+                          margin: const EdgeInsetsDirectional.only(end: 6, top: 1),
+                          decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(2))),
+                      Expanded(
+                        child: Text(o,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+                      ),
+                    ]),
+                  ),
                 const SizedBox(height: 4),
                 Text(
                     count > 1

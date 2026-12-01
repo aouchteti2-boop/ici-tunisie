@@ -147,6 +147,19 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
   return null;
 }
 
+// Même endroit (conversation, commande, réservation, demande, question, boutique) = même notification sur le téléphone.
+// Même règle que notificationSourceKey dans lib/features/chat/notifications_screen.dart.
+function sourceKey(n: { id: string; data?: Record<string, unknown> | null }): string {
+  const d = (n.data ?? {}) as Record<string, unknown>;
+  const keys: [string, string][] = [["conversation_id", "c"], ["order_id", "o"], ["booking_id", "b"], ["request_id", "r"],
+    ["ask_id", "a"], ["post_id", "p"], ["promotion_id", "pr"], ["owner_id", "u"]];
+  for (const [k, p] of keys) {
+    const v = d[k];
+    if (v !== undefined && v !== null && String(v) !== "") return `${p}:${v}`;
+  }
+  return `n:${n.id}`;
+}
+
 // Adresse de l'application web (pour ouvrir Houmti quand on touche la notification sur ordinateur / PWA)
 const SITE_URL = Deno.env.get("SITE_URL") ?? "https://houmti-d71f3.web.app";
 
@@ -293,14 +306,26 @@ Deno.serve(async (req) => {
     step = "google";
     const at = await accessToken(sa as { client_email: string; private_key: string });
     step = "envoi";
-    let body = (lang === "en" ? null : richText(n.kind, (n.data ?? {}) as Record<string, unknown>, lang)) ?? textFor(n.kind, lang);
-    // Une seule notification sur le téléphone : la nouvelle remplace l'ancienne et dit combien il y en a d'autres
+    const line = (x: { kind: string; data?: unknown }) =>
+      (lang === "en" ? null : richText(x.kind, (x.data ?? {}) as Record<string, unknown>, lang)) ?? textFor(x.kind, lang);
+    let body = line(n);
+    // Une notification par endroit : la nouvelle remplace celle du même endroit (même « tag »),
+    // et les précédentes non lues de cet endroit s'affichent dessous (la plus récente en haut).
+    const key = sourceKey(n);
+    const tag = `houmti-${key}`.slice(0, 60);
     let others = 0;
     try {
-      const unread: unknown[] = (await rest(`notifications?user_id=eq.${n.user_id}&is_read=eq.false&id=neq.${n.id}&select=id&limit=99`)) ?? [];
+      const unread: { id: string; kind: string; data: Record<string, unknown> | null }[] =
+        (await rest(`notifications?user_id=eq.${n.user_id}&is_read=eq.false&id=neq.${n.id}&select=id,kind,data&order=created_at.desc&limit=99`)) ?? [];
       others = unread.length;
+      const same = unread.filter((x) => sourceKey(x) === key);
+      if (same.length) {
+        const prev = same.slice(0, 3).map((x) => `• ${line(x)}`);
+        const more = same.length - prev.length;
+        if (more > 0) prev.push(lang === "ar" ? `+${more} أخرى` : lang === "en" ? `+${more} more` : `+${more} autre${more > 1 ? "s" : ""}`);
+        body += "\n" + prev.join("\n");
+      }
     } catch { /* pas grave */ }
-    if (others > 0) body += lang === "ar" ? ` · +${others} أخرى` : lang === "en" ? ` · +${others} more` : ` · +${others} autre${others > 1 ? "s" : ""}`;
     let sent = 0;
     let lastErr = "";
     for (const { token } of tokens) {
@@ -314,10 +339,10 @@ Deno.serve(async (req) => {
             data: { id: String(n.id), kind: String(n.kind), data: JSON.stringify(n.data ?? {}) },
             android: {
               priority: "HIGH",
-              notification: { channel_id: "houmti_alerts", sound: "default", default_vibrate_timings: true, color: "#E53139", notification_priority: "PRIORITY_HIGH", visibility: "PUBLIC", tag: "houmti", notification_count: others + 1 },
+              notification: { channel_id: "houmti_alerts", sound: "default", default_vibrate_timings: true, color: "#E53139", notification_priority: "PRIORITY_HIGH", visibility: "PUBLIC", tag, notification_count: others + 1 },
             },
-            apns: { headers: { "apns-collapse-id": "houmti" }, payload: { aps: { sound: "default", "thread-id": "houmti", badge: others + 1 } } },
-            webpush: { fcm_options: { link: SITE_URL }, notification: { icon: `${SITE_URL}/icons/Icon-192.png`, tag: "houmti", renotify: true } },
+            apns: { headers: { "apns-collapse-id": tag }, payload: { aps: { sound: "default", "thread-id": tag, badge: others + 1 } } },
+            webpush: { fcm_options: { link: SITE_URL }, notification: { icon: `${SITE_URL}/icons/Icon-192.png`, tag, renotify: true } },
           },
         }),
       });
