@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/commerce_caps.dart';
 import '../../core/brand.dart';
@@ -161,7 +160,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
               fit: BoxFit.contain,
               errorBuilder: (_, __, ___) => const Padding(
                   padding: EdgeInsets.all(32),
-                  child: Icon(CupertinoIcons.photo, size: 64))),
+                  child: Icon(Icons.image_outlined, size: 64))),
           if (((p['caption'] as String?) ?? '').isNotEmpty)
             Padding(
                 padding: const EdgeInsets.all(12),
@@ -199,7 +198,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
         actions: [
           IconButton(
               tooltip: tr('report'),
-              icon: const Icon(CupertinoIcons.flag),
+              icon: const Icon(Icons.flag_outlined),
               onPressed: () => showReportDialog(context,
                   type: 'professional', targetId: widget.proId)),
           AnimatedBuilder(
@@ -207,7 +206,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             builder: (_, __) {
               final fav = FavoritesController.i.isFav(widget.proId);
               return IconButton(
-                icon: Icon(fav ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+                icon: Icon(fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                     color: fav ? AppColors.error : null),
                 onPressed: () async {
                   try {
@@ -303,7 +302,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                           ? null
                           : NetworkImage(publicPhotoUrl(photo)),
                       child: photo == null
-                          ? Icon(CupertinoIcons.person_fill,
+                          ? Icon(Icons.person_rounded,
                               size: 44, color: AppColors.primary)
                           : null,
                     ),
@@ -324,7 +323,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             const SizedBox(width: 6),
             Tooltip(
                 message: tr('verified'),
-                child: const Icon(CupertinoIcons.checkmark_seal_fill,
+                child: const Icon(Icons.verified_rounded,
                     color: Color(0xFF1D9BF0), size: 24)),
             if (pro['account_kind'] == 'commerce') ...[
               const SizedBox(width: 8),
@@ -339,7 +338,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Row(children: [
-                Icon(CupertinoIcons.location,
+                Icon(Icons.location_on_outlined,
                     size: 16, color: AppColors.textSecondary),
                 const SizedBox(width: 4),
                 Expanded(
@@ -352,7 +351,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Row(children: [
-                const Icon(CupertinoIcons.star_fill, color: AppColors.gold, size: 22),
+                const Icon(Icons.star_rounded, color: AppColors.gold, size: 22),
                 const SizedBox(width: 4),
                 Text('${pro['rating_avg']}',
                     style: const TextStyle(
@@ -368,7 +367,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             child: TextButton.icon(
               onPressed: () => shareText(context,
                   '${pro['business_name'] ?? ''} ${tr('share_on_houmti')}${_place.isEmpty ? '' : ' · $_place'}'),
-              icon: const Icon(CupertinoIcons.share, size: 18),
+              icon: const Icon(Icons.share_rounded, size: 18),
               label: Text(tr('share')),
             ),
           ),
@@ -455,13 +454,13 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                   children: [
                     Wrap(spacing: 8, runSpacing: 4, children: [
                       Chip(
-                        avatar: const Icon(CupertinoIcons.checkmark_seal_fill,
+                        avatar: const Icon(Icons.verified_rounded,
                             color: Color(0xFF1D9BF0), size: 18),
                         label: Text(tr('merchant_verified')),
                       ),
                       if (_trust!['response_hours'] != null)
                         Chip(
-                          avatar: const Icon(CupertinoIcons.timer, size: 18),
+                          avatar: const Icon(Icons.timer_outlined, size: 18),
                           label: Text(
                               '${tr('average_response')}: ${_trust!['response_hours']} h'),
                         ),
@@ -493,7 +492,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
               Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Row(children: [
-                    const Icon(CupertinoIcons.location, size: 18),
+                    const Icon(Icons.location_on_outlined, size: 18),
                     const SizedBox(width: 8),
                     Expanded(child: Text(_areaLabel(a)))
                   ])),
@@ -525,7 +524,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => ColoredBox(
                           color: AppColors.border,
-                          child: Icon(CupertinoIcons.photo))),
+                          child: Icon(Icons.image_outlined))),
                 ),
               ),
             ),
@@ -641,7 +640,7 @@ class _MiniMap extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(CupertinoIcons.arrow_turn_up_right,
+                      Icon(Icons.directions_rounded,
                           size: 18, color: AppColors.primary),
                       const SizedBox(width: 6),
                       Text(tr('directions'),

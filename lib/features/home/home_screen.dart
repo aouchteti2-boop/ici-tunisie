@@ -40,7 +40,6 @@ import '../plus/reminders.dart';
 import '../commerce/cart_screen.dart' show CartButton;
 import '../../core/cart.dart';
 import '../bookings/next_appointment.dart';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../../core/art.dart';
 import '../../core/glass.dart';
 import '../../core/guided_tour.dart';
@@ -209,8 +208,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     final destinations = <NavigationDestination>[
       NavigationDestination(
-          icon: const Icon(CupertinoIcons.house),
-          selectedIcon: const Icon(CupertinoIcons.house_fill),
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home_rounded),
           label: tr('home')),
       if (!isPro) ...[
         NavigationDestination(
@@ -219,13 +218,13 @@ class _HomeScreenState extends State<HomeScreen> {
             label: tr('live_tab')),
         // « Mes demandes » : le nombre de choses en cours est affiché sur l'icône
         NavigationDestination(
-            icon: _CountBadge(child: const Icon(CupertinoIcons.doc_text)),
-            selectedIcon: _CountBadge(child: const Icon(CupertinoIcons.doc_text_fill)),
+            icon: _CountBadge(child: const Icon(Icons.receipt_long_outlined)),
+            selectedIcon: _CountBadge(child: const Icon(Icons.receipt_long_rounded)),
             label: tr('my_requests_tab')),
       ] else ...[
         NavigationDestination(
-            icon: const Icon(CupertinoIcons.tray),
-            selectedIcon: const Icon(CupertinoIcons.tray_fill),
+            icon: const Icon(Icons.inbox_outlined),
+            selectedIcon: const Icon(Icons.inbox_rounded),
             label: tr('requests_tab')),
         NavigationDestination(
             icon: const LiveTabIcon(),
@@ -233,8 +232,8 @@ class _HomeScreenState extends State<HomeScreen> {
             label: tr('live_tab')),
       ],
       NavigationDestination(
-          icon: const Icon(CupertinoIcons.person_crop_circle),
-          selectedIcon: const Icon(CupertinoIcons.person_crop_circle_fill),
+          icon: const Icon(Icons.account_circle_outlined),
+          selectedIcon: const Icon(Icons.account_circle_rounded),
           label: tr('profile')),
     ];
     return Scaffold(
@@ -430,7 +429,7 @@ class _ClientLanding extends StatelessWidget {
                             fontSize: 13,
                             color: lime ? AppColors.onAccent : AppColors.cream)),
                     const SizedBox(width: 4),
-                    Icon(CupertinoIcons.arrow_right, size: 18, color: lime ? AppColors.onAccent : AppColors.cream),
+                    Icon(Icons.arrow_forward_rounded, size: 18, color: lime ? AppColors.onAccent : AppColors.cream),
                   ]),
                 ]),
               ),
@@ -788,7 +787,7 @@ class _HowItWorksState extends State<_HowItWorks> {
         Row(children: [
           Expanded(child: Text(tr('home_how_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
           if (widget.dismissible)
-            IconButton(onPressed: _close, icon: const Icon(CupertinoIcons.xmark), tooltip: tr('close')),
+            IconButton(onPressed: _close, icon: const Icon(Icons.close_rounded), tooltip: tr('close')),
         ]),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _step('1', Icons.search_rounded, tr('home_how_1'), tr('home_how_1_sub')),
@@ -1003,7 +1002,7 @@ class _ClientTrackerState extends State<_ClientTracker> {
                 Row(children: [
                   ArtIcon(icon, size: 34),
                   const Spacer(),
-                  Icon(CupertinoIcons.chevron_forward, size: 12, color: on ? AppColors.onAccent : AppColors.textSecondary),
+                  Icon(Icons.chevron_right_rounded, size: 12, color: on ? AppColors.onAccent : AppColors.textSecondary),
                 ]),
                 const SizedBox(height: 10),
                 Text('$n',
@@ -1121,7 +1120,7 @@ class _CategoryGrid extends StatelessWidget {
                       height: tile * 0.52 + 52,
                       alignment: Alignment.center,
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(CupertinoIcons.add_circled, size: tile * 0.3, color: AppColors.primary),
+                        Icon(Icons.add_circle_outline_rounded, size: tile * 0.3, color: AppColors.primary),
                         const SizedBox(height: 6),
                         Text(tr('more_categories'),
                             textAlign: TextAlign.center,
@@ -1279,7 +1278,7 @@ class _HomeHero extends StatelessWidget {
                     border: Border.all(color: AppColors.border),
                   ),
                   child: Row(children: [
-                    Icon(CupertinoIcons.search, size: 24, color: AppColors.primary),
+                    Icon(Icons.search_rounded, size: 24, color: AppColors.primary),
                     const SizedBox(width: 10),
                     Expanded(
                         child: Text(tr('search_hint_smart'),
@@ -1401,7 +1400,7 @@ class _RecoTile extends StatelessWidget {
                   Row(children: [
                     if (commerce) ...[OpenBadge(open: pro['open_now'] == true), const SizedBox(width: 8)],
                     if (rated) ...[
-                      const Icon(CupertinoIcons.star_fill, size: 15, color: AppColors.gold),
+                      const Icon(Icons.star_rounded, size: 15, color: AppColors.gold),
                       Text(' ${pro['rating_avg']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                     ],
                     const Spacer(),
@@ -1526,7 +1525,7 @@ class _ProfileTabState extends State<_ProfileTab> {
                       style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
               ]),
             ),
-            trailing ?? Icon(CupertinoIcons.chevron_forward, size: 18, color: AppColors.textSecondary),
+            trailing ?? Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textSecondary),
           ]),
         ),
       );
@@ -1672,8 +1671,8 @@ class _ProfileTabState extends State<_ProfileTab> {
             SegmentedButton<bool>(
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: false, icon: const Icon(CupertinoIcons.sun_max), label: Text(tr('theme_light'))),
-                ButtonSegment(value: true, icon: const Icon(CupertinoIcons.moon), label: Text(tr('theme_dark'))),
+                ButtonSegment(value: false, icon: const Icon(Icons.light_mode_outlined), label: Text(tr('theme_light'))),
+                ButtonSegment(value: true, icon: const Icon(Icons.dark_mode_outlined), label: Text(tr('theme_dark'))),
               ],
               selected: {AppTheme.dark},
               onSelectionChanged: (s) => AppTheme.setDark(s.first),
@@ -1687,7 +1686,7 @@ class _ProfileTabState extends State<_ProfileTab> {
       const SizedBox(height: 22),
       OutlinedButton.icon(
         onPressed: _logout,
-        icon: const Icon(CupertinoIcons.square_arrow_right),
+        icon: const Icon(Icons.logout_rounded),
         label: Text(tr('logout')),
       ),
       const SizedBox(height: 14),
@@ -1695,7 +1694,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         child: TextButton.icon(
           style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
           onPressed: _deleteAccount,
-          icon: const Icon(CupertinoIcons.trash, size: 18),
+          icon: const Icon(Icons.delete_outline_rounded, size: 18),
           label: Text(tr('delete_account')),
         ),
       ),
@@ -1707,7 +1706,7 @@ class _ProfileTabState extends State<_ProfileTab> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: Icon(CupertinoIcons.exclamationmark_triangle,
+        icon: Icon(Icons.warning_amber_rounded,
             color: AppColors.primary, size: 44),
         title: Text(tr('delete_account')),
         content: Text(tr('delete_account_text')),
@@ -1791,7 +1790,7 @@ class _ProfileHeader extends StatelessWidget {
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: const LinearGradient(colors: [Color(0xFFFFF8E8), Color(0xFFF3D9C4)]),
+                  gradient: const LinearGradient(colors: [Color(0xFFFFFFFF), Color(0xFFF2F2F2)]),
                   boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 16, offset: const Offset(0, 6))],
                 ),
                 child: FutureBuilder<String?>(
@@ -1808,7 +1807,7 @@ class _ProfileHeader extends StatelessWidget {
                     final photo = snap.data;
                     return CircleAvatar(
                       radius: 38,
-                      backgroundColor: const Color(0xFFFFF8E8),
+                      backgroundColor: Colors.white,
                       backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
                       child: photo == null
                           ? Text(initials,
@@ -1824,11 +1823,11 @@ class _ProfileHeader extends StatelessWidget {
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 6, children: [
                 _HeaderChip(text: isPro ? tr('role_pro') : tr('role_client'),
-                    icon: isPro ? CupertinoIcons.briefcase_fill : CupertinoIcons.person_fill),
+                    icon: isPro ? Icons.work_rounded : Icons.person_rounded),
                 if ((profile['phone'] as String?)?.isNotEmpty == true)
-                  _HeaderChip(text: profile['phone'] as String, icon: CupertinoIcons.phone_fill),
+                  _HeaderChip(text: profile['phone'] as String, icon: Icons.call_rounded),
                 if (since != null)
-                  _HeaderChip(text: '${tr('profile_member_since')} ${since.year}', icon: CupertinoIcons.star_fill),
+                  _HeaderChip(text: '${tr('profile_member_since')} ${since.year}', icon: Icons.star_rounded),
               ]),
             ]),
           ),
@@ -1927,7 +1926,7 @@ class _NotifTileState extends State<_NotifTile> {
       subtitle: Text(_status == null ? tr('notif_ios_install') : tr('notif_enable_sub')),
       trailing: _busy
           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-          : const Icon(CupertinoIcons.chevron_forward),
+          : const Icon(Icons.chevron_right_rounded),
       onTap: _busy ? null : _enable,
     );
   }

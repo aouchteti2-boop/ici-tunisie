@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../core/config.dart';
@@ -163,7 +162,7 @@ class _DailyScreenState extends State<DailyScreen> {
                           leading: const Text('🎁', style: TextStyle(fontSize: 30)),
                           title: '${points['total']} ${tr('points_word')} · ${points['shops']} ${tr('points_shops')}',
                           sub: tr('points_see'),
-                          trailing: const Icon(CupertinoIcons.chevron_forward),
+                          trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () => _push(const MyPointsScreen()),
                         ),
                       ),
@@ -173,7 +172,7 @@ class _DailyScreenState extends State<DailyScreen> {
                         _tile(
                           leading: const Text('⏰', style: TextStyle(fontSize: 28)),
                           title: '${_hm(b['starts_at'] as String?)} · ${b['business_name'] ?? ''}',
-                          trailing: const Icon(CupertinoIcons.chevron_forward),
+                          trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () => _push(b['kind'] == 'booking'
                               ? BookingDetailScreen(bookingId: b['id'] as String)
                               : const CommerceBookingsScreen(asCommerce: false)),
@@ -198,7 +197,7 @@ class _DailyScreenState extends State<DailyScreen> {
                           leading: _thumb(p['image_path'] as String?, '⏳'),
                           title: '${p['title'] ?? ''}',
                           sub: '${p['business_name'] ?? ''} · ${tr('daily_last_day')}',
-                          trailing: const Icon(CupertinoIcons.chevron_forward),
+                          trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () => _push(ProProfileScreen(proId: p['owner_id'] as String)),
                         ),
                     ],
@@ -227,7 +226,7 @@ class _DailyScreenState extends State<DailyScreen> {
                           leading: _thumb(p['image_path'] as String?, '🔥'),
                           title: '${p['title'] ?? ''}',
                           sub: '${p['business_name'] ?? ''}',
-                          trailing: const Icon(CupertinoIcons.chevron_forward),
+                          trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () => _push(ProProfileScreen(proId: p['owner_id'] as String)),
                         ),
                     ],
@@ -238,7 +237,7 @@ class _DailyScreenState extends State<DailyScreen> {
                           leading: Text(liveKindEmoji('${p['kind']}'), style: const TextStyle(fontSize: 26)),
                           title: '${p['title'] ?? ''}',
                           sub: '${p['business_name'] ?? ''}',
-                          trailing: const Icon(CupertinoIcons.chevron_forward),
+                          trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () => _push(LivePostScreen(postId: p['id'] as String)),
                         ),
                     ],
@@ -249,7 +248,7 @@ class _DailyScreenState extends State<DailyScreen> {
                           leading: _thumb(s['photo_path'] as String?, s['account_kind'] == 'commerce' ? '🏪' : '🛠️'),
                           title: '${s['business_name'] ?? ''}',
                           sub: tr(s['account_kind'] == 'commerce' ? 'kind_commerce' : 'kind_pro'),
-                          trailing: const Icon(CupertinoIcons.chevron_forward),
+                          trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () => _push(ProProfileScreen(proId: s['user_id'] as String)),
                         ),
                     ],
@@ -297,7 +296,7 @@ class DailyEntryCard extends StatelessWidget {
                       style: const TextStyle(color: AppColors.onAccent, fontSize: 12.5, height: 1.25)),
                 ]),
               ),
-              const Icon(CupertinoIcons.arrow_right, color: AppColors.onAccent),
+              const Icon(Icons.arrow_forward_rounded, color: AppColors.onAccent),
             ]),
           ),
         ),

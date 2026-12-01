@@ -25,7 +25,7 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = AppTheme.dark;
-    final base = tint ?? (dark ? const Color(0xFF1C1517) : Colors.white);
+    final base = tint ?? (dark ? const Color(0xFF1C1C1C) : Colors.white);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
@@ -88,9 +88,9 @@ class GlassNavBar extends StatelessWidget {
       );
 }
 
-/// Dégradé de la marque (bordeaux → vin) pour les en-têtes.
+/// Dégradé de la marque (rouge profond → rouge clair) pour les en-têtes.
 const brandGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF6D1F37), Color(0xFF8E2B4A), Color(0xFFA8425F)],
+  colors: [Color(0xFFCC0F05), Color(0xFFE62117), Color(0xFFFF5A4E)],
 );

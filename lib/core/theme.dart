@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoPageTransitionsBuilder;
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,40 +25,40 @@ class AppTheme {
   }
 }
 
-/// Identité Houmti : bordeaux #6D1F37, crème #FFF8E8, gris #898989 et blanc.
-/// Les couleurs « de surface » changent avec l'apparence (crème / noir) ; le bordeaux reste le même.
+/// Identité Houmti : rouge #E62117 et blanc (style YouTube), textes presque noirs, gris #606060.
+/// Les couleurs « de surface » changent avec l'apparence (blanc / noir) ; le rouge reste le même.
 class AppColors {
   static bool get _d => AppTheme.dark;
   /// Encre principale (texte fort, icônes actives) : noir sur blanc, blanc sur noir
-  static Color get primary => _d ? const Color(0xFFFFF8E8) : const Color(0xFF241A1D);
+  static Color get primary => _d ? const Color(0xFFF1F1F1) : const Color(0xFF0F0F0F);
   /// Texte / icône posé SUR la couleur principale
-  static Color get onPrimary => _d ? const Color(0xFF120C0E) : Colors.white;
+  static Color get onPrimary => _d ? const Color(0xFF0F0F0F) : Colors.white;
   /// Titres très contrastés
   static Color get dark => _d ? Colors.white : Colors.black;
-  /// Fonds d'icônes (bordeaux très clair / bordeaux très sombre)
-  static Color get soft => _d ? const Color(0xFF3B1C26) : const Color(0xFFF6E3E8);
+  /// Fonds d'icônes (rouge très clair / rouge très sombre)
+  static Color get soft => _d ? const Color(0xFF3A1A18) : const Color(0xFFFDECEA);
   /// Noir Houmti fixe (blocs sombres avec texte blanc, dans les deux apparences)
-  static const ink = Color(0xFF241A1D);
-  static const accent = Color(0xFF6D1F37); // bordeaux Houmti (boutons, mise en valeur)
-  /// Texte / icône posé SUR le bordeaux (toujours blanc)
+  static const ink = Color(0xFF0F0F0F);
+  static const accent = Color(0xFFE62117); // rouge Houmti (boutons, mise en valeur)
+  /// Texte / icône posé SUR le rouge (toujours blanc)
   static const onAccent = Colors.white;
-  /// Crème Houmti (texte clair sur bordeaux, fonds doux)
-  static const cream = Color(0xFFFFF8E8);
+  /// Blanc (texte clair sur rouge / sur noir)
+  static const cream = Color(0xFFFFFFFF);
   /// Gris Houmti
-  static const grey = Color(0xFF898989);
-  /// Bordeaux lisible sur le fond (liens, icônes)
-  static Color get accentDark => _d ? const Color(0xFFD5869C) : const Color(0xFF6D1F37);
-  static const green = Color(0xFF6D1F37); // succès / disponible (bordeaux Houmti)
+  static const grey = Color(0xFF606060);
+  /// Rouge lisible sur le fond (liens, icônes)
+  static Color get accentDark => _d ? const Color(0xFFFF4E45) : const Color(0xFFCC1A10);
+  static const green = Color(0xFFE62117); // succès / disponible (rouge Houmti)
   static const gold = Color(0xFFF5A623); // étoiles
   static const goldDark = Color(0xFFB45309);
-  static Color get bg => _d ? const Color(0xFF120C0E) : const Color(0xFFFFF8E8);
+  static Color get bg => _d ? const Color(0xFF0F0F0F) : const Color(0xFFFFFFFF);
   /// Cartes, listes, barres
-  static Color get card => _d ? const Color(0xFF1C1517) : Colors.white;
-  static Color get surface => _d ? const Color(0xFF271E21) : const Color(0xFFF7EEDC); // champs, puces
-  static Color get text => _d ? const Color(0xFFFFF8E8) : const Color(0xFF241A1D);
-  static Color get textSecondary => _d ? const Color(0xFFA9A2A4) : const Color(0xFF6F6F6F);
-  static Color get border => _d ? const Color(0xFF352A2D) : const Color(0xFFEFE4D0);
-  static const error = Color(0xFFD92D20); // rouge vif, distinct du bordeaux
+  static Color get card => _d ? const Color(0xFF1C1C1C) : Colors.white;
+  static Color get surface => _d ? const Color(0xFF272727) : const Color(0xFFF2F2F2); // champs, puces
+  static Color get text => _d ? const Color(0xFFF1F1F1) : const Color(0xFF0F0F0F);
+  static Color get textSecondary => _d ? const Color(0xFFAAAAAA) : const Color(0xFF606060);
+  static Color get border => _d ? const Color(0xFF303030) : const Color(0xFFE5E5E5);
+  static const error = Color(0xFFB3261E); // rouge foncé, distinct du rouge Houmti
   static const warning = Color(0xFFF59E0B);
 }
 
@@ -101,8 +101,8 @@ ThemeData buildTheme(Locale locale) {
     }),
     // Flèche de retour fine, comme sur iPhone
     actionIconTheme: ActionIconThemeData(
-      backButtonIconBuilder: (_) => const Icon(CupertinoIcons.back, size: 26),
-      closeButtonIconBuilder: (_) => const Icon(CupertinoIcons.xmark, size: 22),
+      backButtonIconBuilder: (_) => const Icon(Icons.arrow_back_ios_new_rounded, size: 26),
+      closeButtonIconBuilder: (_) => const Icon(Icons.close_rounded, size: 22),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: AppColors.card,

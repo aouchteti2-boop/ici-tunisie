@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/category_visual.dart';
@@ -272,7 +271,7 @@ class _SearchScreenState extends State<SearchScreen> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final h in _history)
             InputChip(
-              avatar: const Icon(CupertinoIcons.clock, size: 16),
+              avatar: const Icon(Icons.history_rounded, size: 16),
               label: Text(h),
               onPressed: () {
                 _ctrl.text = h;
@@ -280,7 +279,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 _changed(h);
               },
               // Effacer une seule recherche
-              deleteIcon: const Icon(CupertinoIcons.xmark, size: 16),
+              deleteIcon: const Icon(Icons.close_rounded, size: 16),
               onDeleted: () async {
                 final prefs = await SharedPreferences.getInstance();
                 final rest = _history.where((e) => e != h).toList();
@@ -311,7 +310,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                   ]),
                 ),
-                Icon(CupertinoIcons.chevron_forward, color: AppColors.primary),
+                Icon(Icons.chevron_right_rounded, color: AppColors.primary),
               ]),
             ),
           ),
@@ -358,7 +357,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 subtitle: Text(matched[i]['kind'] == 'commerce'
                     ? tr('commerces_word')
                     : tr('services_word')),
-                trailing: const Icon(CupertinoIcons.chevron_forward),
+                trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => _openCategory(matched[i]),
               ),
             ]
@@ -398,7 +397,7 @@ class _SearchScreenState extends State<SearchScreen> {
         const SizedBox(height: 4),
         OutlinedButton.icon(
           onPressed: _openAll,
-          icon: const Icon(CupertinoIcons.list_bullet),
+          icon: const Icon(Icons.list_rounded),
           label: Text(tr('see_all_results')),
         ),
       ],
@@ -420,7 +419,7 @@ class _SearchScreenState extends State<SearchScreen> {
             border: Border.all(color: AppColors.primary, width: 1.5),
           ),
           child: Row(children: [
-            Icon(CupertinoIcons.search, color: AppColors.primary),
+            Icon(Icons.search_rounded, color: AppColors.primary),
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
@@ -448,7 +447,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   _changed('');
                   _focus.requestFocus();
                 },
-                child: Icon(CupertinoIcons.xmark, color: AppColors.textSecondary),
+                child: Icon(Icons.close_rounded, color: AppColors.textSecondary),
               ),
           ]),
         ),
@@ -555,13 +554,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
           ),
           IconButton(
             tooltip: tr('select_pros'),
-            icon: Icon(_select ? CupertinoIcons.xmark : Icons.checklist),
+            icon: Icon(_select ? Icons.close_rounded : Icons.checklist),
             onPressed: () => setState(() { _select = !_select; _picked.clear(); }),
           ),
           IconButton(
             tooltip: tr('filters'),
             onPressed: _openFilters,
-            icon: Badge(isLabelVisible: n > 0, label: Text('$n'), child: const Icon(CupertinoIcons.slider_horizontal_3)),
+            icon: Badge(isLabelVisible: n > 0, label: Text('$n'), child: const Icon(Icons.tune_rounded)),
           ),
         ],
       ),
@@ -853,9 +852,9 @@ class ProCard extends StatelessWidget {
                       width: 84,
                       height: 84,
                       child: photo == null
-                          ? Container(color: AppColors.soft, child: Icon(CupertinoIcons.person_fill, size: 44, color: AppColors.primary))
+                          ? Container(color: AppColors.soft, child: Icon(Icons.person_rounded, size: 44, color: AppColors.primary))
                           : Image.network(publicPhotoUrl(photo), fit: BoxFit.cover,
-                              errorBuilder: (context, error, stack) => Container(color: AppColors.soft, child: Icon(CupertinoIcons.person_fill, size: 44, color: AppColors.primary))),
+                              errorBuilder: (context, error, stack) => Container(color: AppColors.soft, child: Icon(Icons.person_rounded, size: 44, color: AppColors.primary))),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -867,7 +866,7 @@ class ProCard extends StatelessWidget {
                               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(CupertinoIcons.checkmark_seal_fill, size: 16, color: Color(0xFF1D9BF0)),
+                        const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF1D9BF0)),
                       ]),
                       if (mainCat != null || commerce) ...[
                         const SizedBox(height: 3),
@@ -883,13 +882,13 @@ class ProCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       Row(children: [
                         if (rated) ...[
-                          const Icon(CupertinoIcons.star_fill, size: 18, color: AppColors.gold),
+                          const Icon(Icons.star_rounded, size: 18, color: AppColors.gold),
                           Text(' ${pro['rating_avg']} ', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                           Text('(${pro['rating_count']})', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                           const SizedBox(width: 8),
                         ],
                         if (pro['distance_km'] != null) ...[
-                          Icon(CupertinoIcons.location_fill, size: 14, color: AppColors.textSecondary),
+                          Icon(Icons.near_me_rounded, size: 14, color: AppColors.textSecondary),
                           Text(' ${pro['is_exact'] == true ? '' : '≈ '}${pro['distance_km']} ${tr('km')}',
                               style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
                         ],
@@ -912,7 +911,7 @@ class ProCard extends StatelessWidget {
                           ),
                           Text(tr('see_shop'),
                               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppColors.green)),
-                          const Icon(CupertinoIcons.chevron_forward, size: 18, color: AppColors.green),
+                          const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.green),
                         ])
                       else
                       Row(children: [
@@ -940,7 +939,7 @@ class ProCard extends StatelessWidget {
                       ? Checkbox(value: selected, onChanged: (_) => onToggle?.call())
                       : IconButton(
                           visualDensity: VisualDensity.compact,
-                          icon: Icon(fav ? CupertinoIcons.heart_fill : CupertinoIcons.heart, color: fav ? AppColors.primary : AppColors.textSecondary),
+                          icon: Icon(fav ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: fav ? AppColors.primary : AppColors.textSecondary),
                           onPressed: () async {
                             try {
                               await FavoritesController.i.toggle(id);

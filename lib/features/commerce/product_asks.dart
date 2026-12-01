@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../core/config.dart';
@@ -152,7 +151,7 @@ class _AskCard extends StatelessWidget {
                 if ((r['note'] as String?)?.isNotEmpty == true) '${r['note']}',
               ].join(' · ')),
               trailing: r['phone'] is String
-                  ? IconButton(icon: const Icon(CupertinoIcons.phone_fill), onPressed: () => callPhone(context, r['phone'] as String))
+                  ? IconButton(icon: const Icon(Icons.call_rounded), onPressed: () => callPhone(context, r['phone'] as String))
                   : null,
               onTap: () => Navigator.push(
                   context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: r['commerce_id'] as String))),
@@ -188,7 +187,7 @@ class ProductAskEntry extends StatelessWidget {
                   Text(tr('pa_entry_sub'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                 ]),
               ),
-              const Icon(CupertinoIcons.chevron_forward),
+              const Icon(Icons.chevron_right_rounded),
             ]),
           ),
         ),

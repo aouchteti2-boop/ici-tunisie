@@ -1,5 +1,4 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config.dart';
@@ -123,7 +122,7 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.network(publicPhotoUrl(item['storage_path'] as String), height: 200, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(CupertinoIcons.photo, size: 64)),
+            child: Image.network(publicPhotoUrl(item['storage_path'] as String), height: 200, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_outlined, size: 64)),
           ),
           const SizedBox(height: 12),
           TextField(controller: caption, decoration: InputDecoration(labelText: tr('caption'))),
@@ -156,7 +155,7 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
     final items = _items;
     return Scaffold(
       appBar: AppBar(title: Text(tr('portfolio'))),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _busy ? null : _add, icon: const Icon(CupertinoIcons.camera), label: Text(tr('add_photo'))),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _busy ? null : _add, icon: const Icon(Icons.photo_camera_outlined), label: Text(tr('add_photo'))),
       body: _failed
           ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
           : items == null
@@ -171,7 +170,7 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
                         onTap: () => _open(items[i]),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(10),
-                          child: Image.network(publicPhotoUrl(items[i]['storage_path'] as String), fit: BoxFit.cover, errorBuilder: (_, __, ___) => ColoredBox(color: AppColors.border, child: Icon(CupertinoIcons.photo))),
+                          child: Image.network(publicPhotoUrl(items[i]['storage_path'] as String), fit: BoxFit.cover, errorBuilder: (_, __, ___) => ColoredBox(color: AppColors.border, child: Icon(Icons.image_outlined))),
                         ),
                       ),
                     ),
@@ -263,7 +262,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
                     ListTile(
                       leading: const ArtIcon(Icons.place_outlined),
                       title: Text(_label(a)),
-                      trailing: IconButton(icon: const Icon(CupertinoIcons.xmark), onPressed: () => _remove(a['id'] as String)),
+                      trailing: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => _remove(a['id'] as String)),
                     ),
                 ]),
     );
@@ -355,11 +354,11 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
               radius: 52,
               backgroundColor: AppColors.primary.withValues(alpha: 0.1),
               backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
-              child: photo == null ? Icon(CupertinoIcons.person_fill, size: 48, color: AppColors.primary) : null,
+              child: photo == null ? Icon(Icons.person_rounded, size: 48, color: AppColors.primary) : null,
             ),
           ),
           const SizedBox(height: 8),
-          TextButton.icon(onPressed: _busy ? null : _changePhoto, icon: const Icon(CupertinoIcons.camera), label: Text(tr('change_photo'))),
+          TextButton.icon(onPressed: _busy ? null : _changePhoto, icon: const Icon(Icons.photo_camera_outlined), label: Text(tr('change_photo'))),
           const SizedBox(height: 8),
           Text((pro['business_name'] as String?) ?? '', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
           const SizedBox(height: 16),
@@ -371,7 +370,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             leading: const ArtIcon(Icons.location_on_outlined),
             title: Text(tr('set_position')),
             subtitle: Text(pro['latitude'] == null ? tr('position_none') : tr('position_set')),
-            trailing: const Icon(CupertinoIcons.chevron_forward),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => const PositionPickerScreen()));
               _load();

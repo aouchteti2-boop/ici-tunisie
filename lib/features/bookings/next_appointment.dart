@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -262,7 +261,7 @@ class _NextAppointmentChipState extends State<NextAppointmentChip> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(soon ? Icons.alarm_rounded : CupertinoIcons.calendar, size: 13, color: fg),
+            Icon(soon ? Icons.alarm_rounded : Icons.calendar_month_rounded, size: 13, color: fg),
             const SizedBox(width: 4),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 110),

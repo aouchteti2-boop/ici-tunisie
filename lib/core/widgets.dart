@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'art.dart' show appleGlyph;
 import 'brand.dart';
@@ -283,10 +282,10 @@ class RoundAction extends StatelessWidget {
 
 /// Équivalent « Apple » (SF Symbols / Cupertino) des icônes des boutons du haut.
 IconData appleIcon(IconData i) {
-  if (i == Icons.notifications_rounded || i == Icons.notifications_none_rounded) return CupertinoIcons.bell;
-  if (i == Icons.chat_bubble_rounded || i == Icons.chat_bubble_outline_rounded) return CupertinoIcons.chat_bubble_2;
-  if (i == Icons.shopping_bag_rounded || i == Icons.shopping_bag_outlined) return CupertinoIcons.bag;
-  if (i == Icons.shopping_cart_rounded || i == Icons.shopping_cart_outlined) return CupertinoIcons.cart;
+  if (i == Icons.notifications_rounded || i == Icons.notifications_none_rounded) return Icons.notifications_none_rounded;
+  if (i == Icons.chat_bubble_rounded || i == Icons.chat_bubble_outline_rounded) return Icons.forum_outlined;
+  if (i == Icons.shopping_bag_rounded || i == Icons.shopping_bag_outlined) return Icons.shopping_bag_outlined;
+  if (i == Icons.shopping_cart_rounded || i == Icons.shopping_cart_outlined) return Icons.shopping_cart_outlined;
   return i;
 }
 

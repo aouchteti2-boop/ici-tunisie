@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:url_launcher/url_launcher.dart';
@@ -108,7 +107,7 @@ class CommerceActions extends StatelessWidget {
             child: FilledButton.icon(
               style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10), textStyle: style),
               onPressed: () => callPhone(context, phone),
-              icon: Icon(CupertinoIcons.phone_fill, size: compact ? 16 : 20),
+              icon: Icon(Icons.call_rounded, size: compact ? 16 : 20),
               label: Text(tr('call')),
             ),
           ),
@@ -122,7 +121,7 @@ class CommerceActions extends StatelessWidget {
             tooltip: 'WhatsApp',
             style: IconButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
             onPressed: () => openWhatsApp(context, phone),
-            icon: const Icon(CupertinoIcons.chat_bubble_fill),
+            icon: const Icon(Icons.chat_bubble_rounded),
           ),
         ),
       ],
@@ -134,7 +133,7 @@ class CommerceActions extends StatelessWidget {
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10), textStyle: style),
               onPressed: () => openDirections(context, pro['latitude'] as num?, pro['longitude'] as num?),
-              icon: Icon(CupertinoIcons.arrow_turn_up_right, size: compact ? 16 : 20),
+              icon: Icon(Icons.directions_rounded, size: compact ? 16 : 20),
               label: Text(tr('directions')),
             ),
           ),

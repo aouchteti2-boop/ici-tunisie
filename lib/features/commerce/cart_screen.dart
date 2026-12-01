@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/cart.dart';
 import '../../core/config.dart';
@@ -66,13 +65,13 @@ class AddToCartControl extends StatelessWidget {
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: () => Cart.i.setQuantity(item.productId, q - 1),
-                icon: Icon(q == 1 ? CupertinoIcons.trash : CupertinoIcons.minus),
+                icon: Icon(q == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded),
               ),
               Text('$q', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: q >= stock ? null : () => Cart.i.setQuantity(item.productId, q + 1),
-                icon: const Icon(CupertinoIcons.add),
+                icon: const Icon(Icons.add_rounded),
               ),
             ]),
           );
@@ -175,7 +174,7 @@ class _CommerceGroup extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             ),
-            Icon(CupertinoIcons.chevron_forward, color: AppColors.textSecondary),
+            Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
           ]),
         ),
         const Divider(height: 20),
@@ -218,11 +217,11 @@ class _CartLine extends StatelessWidget {
               width: 56,
               height: 56,
               child: item.image == null
-                  ? ColoredBox(color: AppColors.soft, child: Icon(CupertinoIcons.cube_box, color: AppColors.textSecondary))
+                  ? ColoredBox(color: AppColors.soft, child: Icon(Icons.inventory_2_outlined, color: AppColors.textSecondary))
                   : Image.network(publicPhotoUrl(item.image!),
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) =>
-                          ColoredBox(color: AppColors.soft, child: Icon(CupertinoIcons.cube_box, color: AppColors.textSecondary))),
+                          ColoredBox(color: AppColors.soft, child: Icon(Icons.inventory_2_outlined, color: AppColors.textSecondary))),
             ),
           ),
           const SizedBox(width: 10),
@@ -434,7 +433,7 @@ class _FlashProductSheetState extends State<FlashProductSheet> {
               child: TextButton.icon(
                 onPressed: () => shareText(context,
                     '⚡ ${item.title} : ${_dt(price)}${normal == null ? '' : ' (${tr('flash_instead_of')} ${_dt(normal)})'} — ${item.commerceName}'),
-                icon: const Icon(CupertinoIcons.share),
+                icon: const Icon(Icons.share_rounded),
                 label: Text(tr('share')),
               ),
             ),

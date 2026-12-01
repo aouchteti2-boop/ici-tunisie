@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/art.dart';
@@ -124,7 +123,7 @@ class _ProShortcutsState extends State<ProShortcuts> {
                 contentPadding: EdgeInsets.zero,
                 leading: ArtIcon(s.icon),
                 title: Text(s.label, style: const TextStyle(fontWeight: FontWeight.w700)),
-                trailing: Icon(CupertinoIcons.add_circled_solid, color: AppColors.accent),
+                trailing: Icon(Icons.add_circle_rounded, color: AppColors.accent),
                 onTap: () => Navigator.pop(ctx, s.id),
               ),
           ]),
@@ -197,7 +196,7 @@ class _ProShortcutsState extends State<ProShortcuts> {
           width: 26,
           height: 26,
           decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(9)),
-          child: const Icon(CupertinoIcons.add, color: AppColors.onAccent, size: 18),
+          child: const Icon(Icons.add_rounded, color: AppColors.onAccent, size: 18),
         ),
         label: tr('sc_add'),
         onTap: _add,

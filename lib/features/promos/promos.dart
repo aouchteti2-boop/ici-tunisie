@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../plus/saves.dart' show SaveButton;
 import 'package:geolocator/geolocator.dart';
@@ -468,11 +467,11 @@ class _MyPromosTabState extends State<MyPromosTab> {
                     const SizedBox(height: 10),
                     Row(children: [
                       Expanded(
-                        child: OutlinedButton.icon(onPressed: () => _edit(p), icon: const Icon(CupertinoIcons.pencil, size: 18), label: Text(tr('edit'))),
+                        child: OutlinedButton.icon(onPressed: () => _edit(p), icon: const Icon(Icons.edit_rounded, size: 18), label: Text(tr('edit'))),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: OutlinedButton.icon(onPressed: () => _delete(p), icon: const Icon(CupertinoIcons.trash, size: 18), label: Text(tr('delete'))),
+                        child: OutlinedButton.icon(onPressed: () => _delete(p), icon: const Icon(Icons.delete_outline_rounded, size: 18), label: Text(tr('delete'))),
                       ),
                     ]),
                   ]),
@@ -570,7 +569,7 @@ class _PromoEditScreenState extends State<PromoEditScreen> {
                     clipBehavior: Clip.antiAlias,
                     child: _image == null
                         ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Icon(CupertinoIcons.photo_on_rectangle, size: 44, color: AppColors.primary),
+                            Icon(Icons.add_photo_alternate_outlined, size: 44, color: AppColors.primary),
                             const SizedBox(height: 8),
                             Text(tr('promo_photo'), style: const TextStyle(fontWeight: FontWeight.w700)),
                           ])
@@ -583,7 +582,7 @@ class _PromoEditScreenState extends State<PromoEditScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20)),
                                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                  const Icon(CupertinoIcons.camera_fill, size: 16),
+                                  const Icon(Icons.photo_camera_rounded, size: 16),
                                   const SizedBox(width: 6),
                                   Text(tr('change_photo'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                                 ]),
@@ -613,7 +612,7 @@ class _PromoEditScreenState extends State<PromoEditScreen> {
                 leading: const ArtIcon(Icons.event_rounded),
                 title: Text(tr('promo_ends')),
                 subtitle: Text('${_ends.day.toString().padLeft(2, '0')}/${_ends.month.toString().padLeft(2, '0')}/${_ends.year}'),
-                trailing: const Icon(CupertinoIcons.chevron_forward),
+                trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: _pickDate,
               ),
               const SizedBox(height: 8),

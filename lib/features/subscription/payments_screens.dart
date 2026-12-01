@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/history.dart';
@@ -430,7 +429,7 @@ class _WalletScreenState extends State<WalletScreen> {
         decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(22)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(CupertinoIcons.money_dollar_circle, color: AppColors.onAccent, size: 28),
+            const Icon(Icons.payments_outlined, color: AppColors.onAccent, size: 28),
             const SizedBox(width: 10),
             Expanded(
                 child: Text(tr('budget_title'),
@@ -445,7 +444,7 @@ class _WalletScreenState extends State<WalletScreen> {
             child: FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: AppColors.ink, foregroundColor: Colors.white),
               onPressed: _editBudget,
-              icon: const Icon(CupertinoIcons.add),
+              icon: const Icon(Icons.add_rounded),
               label: Text(tr('budget_set')),
             ),
           ),
@@ -466,7 +465,7 @@ class _WalletScreenState extends State<WalletScreen> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(CupertinoIcons.money_dollar_circle, color: color, size: 26),
+          Icon(Icons.payments_outlined, color: color, size: 26),
           const SizedBox(width: 8),
           Expanded(
             child: Text('${tr('budget_title')} · ${tr('budget_p_${b['period']}')}',
@@ -494,7 +493,7 @@ class _WalletScreenState extends State<WalletScreen> {
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _addExpense,
-          icon: const Icon(CupertinoIcons.add),
+          icon: const Icon(Icons.add_rounded),
           label: Text(tr('budget_add_expense')),
         ),
         // Dépenses de la période (Houmti + ajoutées à la main)
@@ -574,7 +573,7 @@ class _WalletScreenState extends State<WalletScreen> {
                             if (await ClientHistory.clear(context, 'wallet')) _load();
                           },
                           style: TextButton.styleFrom(foregroundColor: AppColors.error),
-                          icon: const Icon(CupertinoIcons.trash, size: 20),
+                          icon: const Icon(Icons.delete_outline_rounded, size: 20),
                           label: Text(tr('hist_clear')),
                         ),
                     ]),

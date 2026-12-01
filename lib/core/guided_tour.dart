@@ -181,14 +181,14 @@ class _HolePainter extends CustomPainter {
         ? all
         : Path.combine(PathOperation.difference, all,
             Path()..addRRect(RRect.fromRectAndRadius(h, Radius.circular(h.height / 2 > 28 ? 28 : h.height / 2))));
-    canvas.drawPath(path, Paint()..color = const Color(0xB3120C0E));
+    canvas.drawPath(path, Paint()..color = const Color(0xB30F0F0F));
     if (h != null && h.width > 1) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(h, Radius.circular(h.height / 2 > 28 ? 28 : h.height / 2)),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = const Color(0xFFFFF8E8),
+          ..color = Colors.white,
       );
     }
   }

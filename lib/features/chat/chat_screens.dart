@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -264,7 +263,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ]),
         actions: [
-          IconButton(tooltip: tr('report'), icon: const Icon(CupertinoIcons.flag), onPressed: () => showReportDialog(context, type: 'conversation', targetId: widget.conversationId)),
+          IconButton(tooltip: tr('report'), icon: const Icon(Icons.flag_outlined), onPressed: () => showReportDialog(context, type: 'conversation', targetId: widget.conversationId)),
           BlockMenuButton(conversationId: widget.conversationId, kind: 'quote'),
         ],
       ),
@@ -500,7 +499,7 @@ class _Composer extends StatelessWidget {
           Pressable(
             child: IconButton(
               tooltip: tr('photo'),
-              icon: Icon(CupertinoIcons.camera_fill, size: 26, color: AppColors.primary),
+              icon: Icon(Icons.photo_camera_rounded, size: 26, color: AppColors.primary),
               onPressed: busy ? null : onPhoto,
             ),
           ),
@@ -536,7 +535,7 @@ class _Composer extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 2),
                       child: IconButton.filled(
                         style: IconButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: AppColors.onPrimary),
-                        icon: const Icon(CupertinoIcons.arrow_up),
+                        icon: const Icon(Icons.arrow_upward_rounded),
                         onPressed: busy ? null : onSend,
                       ),
                     ),
@@ -578,7 +577,7 @@ class ChatPhoto extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(17),
-              child: Image.network(url, width: 220, fit: BoxFit.cover, errorBuilder: (context, error, stack) => const Icon(CupertinoIcons.photo)),
+              child: Image.network(url, width: 220, fit: BoxFit.cover, errorBuilder: (context, error, stack) => const Icon(Icons.image_outlined)),
             ),
           );
         },

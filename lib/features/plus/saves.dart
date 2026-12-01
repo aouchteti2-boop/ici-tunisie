@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -70,7 +69,7 @@ class _SaveButtonState extends State<SaveButton> {
         listenable: SavesRepo.i,
         builder: (context, _) {
           final on = SavesRepo.i.isSaved(widget.kind, widget.refId);
-          final icon = Icon(on ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+          final icon = Icon(on ? Icons.favorite_rounded : Icons.favorite_border_rounded,
               size: widget.size, color: on ? AppColors.error : (widget.onImage ? Colors.white : AppColors.textSecondary));
           return InkResponse(
             radius: widget.size,
@@ -227,7 +226,7 @@ class _SavedItemsListState extends State<SavedItemsList> {
                     kind == 'post'
                         ? IconButton(
                             onPressed: () => SavesRepo.i.toggle('post', s['ref_id'] as String),
-                            icon: Icon(CupertinoIcons.bookmark_fill, color: AppColors.accentDark))
+                            icon: Icon(Icons.bookmark_rounded, color: AppColors.accentDark))
                         : SaveButton(kind: kind, refId: s['ref_id'] as String),
                   ]),
                 ),

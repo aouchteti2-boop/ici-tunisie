@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/category_visual.dart';
 import '../../core/l10n.dart';
@@ -59,7 +58,7 @@ class _CategoriesTabState extends State<CategoriesTab> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         child: TextField(
           onChanged: (v) => setState(() => _q = v),
-          decoration: InputDecoration(prefixIcon: const Icon(CupertinoIcons.search), hintText: tr('search_category')),
+          decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: tr('search_category')),
         ),
       ),
       Expanded(
@@ -88,7 +87,7 @@ class CategoryCard extends StatelessWidget {
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           leading: CategoryVisual(category: category, size: 60, radius: 12),
           title: Text(nameOf(category), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-          trailing: const Icon(CupertinoIcons.chevron_forward),
+          trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExploreScreen(filters: SearchFilters.withLocation(categoryId: category['id'] as String), title: nameOf(category)))),
         ),
       );

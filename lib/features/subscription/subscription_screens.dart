@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -268,7 +267,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     if (_invoices[s['id']] != null)
                       IconButton(
                         tooltip: tr('receipt'),
-                        icon: Icon(CupertinoIcons.doc_text, color: AppColors.primary),
+                        icon: Icon(Icons.receipt_long_outlined, color: AppColors.primary),
                         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReceiptScreen(invoice: _invoices[s['id']]!))),
                       ),
                     StatusBadge(label: tr('sub_status_${_displayStatus(s)}'), color: _subColor(_displayStatus(s))),

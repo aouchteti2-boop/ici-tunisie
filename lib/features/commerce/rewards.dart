@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
@@ -336,7 +335,7 @@ class _MerchantRewardsScreenState extends State<MerchantRewardsScreen> {
         appBar: AppBar(title: Text(tr('rw_merchant_title'))),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _edit(),
-          icon: const Icon(CupertinoIcons.add),
+          icon: const Icon(Icons.add_rounded),
           label: Text(tr('rw_new')),
         ),
         body: _loading
@@ -376,7 +375,7 @@ class _MerchantRewardsScreenState extends State<MerchantRewardsScreen> {
                         leading: const Text('🎁', style: TextStyle(fontSize: 24)),
                         title: Text('${r['title']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                         subtitle: Text('${r['points_cost']} ${tr('points_word')}${r['is_active'] == true ? '' : ' · ${tr('inactive')}'}'),
-                        trailing: const Icon(CupertinoIcons.pencil),
+                        trailing: const Icon(Icons.edit_rounded),
                         onTap: () => _edit(r),
                       ),
                     ),

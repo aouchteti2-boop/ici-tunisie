@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -109,7 +108,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                                   setDialogState(() => imageBusy = false);
                                 }
                               },
-                        icon: const Icon(CupertinoIcons.photo_on_rectangle),
+                        icon: const Icon(Icons.add_photo_alternate_outlined),
                         label: Text(
                             imageBusy ? tr('loading') : tr('product_photo')),
                       ),
@@ -305,7 +304,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
       appBar: AppBar(title: Text(tr('products_title'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _busy ? null : () => _edit(),
-        icon: const Icon(CupertinoIcons.add),
+        icon: const Icon(Icons.add_rounded),
         label: Text(tr('product_add')),
       ),
       body: _failed
@@ -330,7 +329,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                           child: Column(children: [ListTile(
                             leading: image == null
                                 ? const CircleAvatar(
-                                    child: Icon(CupertinoIcons.cube_box))
+                                    child: Icon(Icons.inventory_2_outlined))
                                 : CircleAvatar(
                                     backgroundImage:
                                         NetworkImage(publicPhotoUrl(image))),
@@ -482,7 +481,7 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
                       final count = data is Map ? (data['shop_count'] as num? ?? 0) : 0;
                       if (count == 0) return const SizedBox.shrink();
                       return Row(children: [
-                        const Icon(CupertinoIcons.star_fill, color: AppColors.gold, size: 18),
+                        const Icon(Icons.star_rounded, color: AppColors.gold, size: 18),
                         Text(' ${data['shop_rating']} ($count)',
                             style: const TextStyle(fontWeight: FontWeight.w800)),
                       ]);
@@ -549,12 +548,12 @@ class _PublicProductTile extends StatelessWidget {
             child: image == null
                 ? ColoredBox(
                     color: AppColors.soft,
-                    child: Icon(CupertinoIcons.cube_box, color: AppColors.textSecondary))
+                    child: Icon(Icons.inventory_2_outlined, color: AppColors.textSecondary))
                 : Image.network(publicPhotoUrl(image),
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => ColoredBox(
                         color: AppColors.soft,
-                        child: Icon(CupertinoIcons.cube_box, color: AppColors.textSecondary))),
+                        child: Icon(Icons.inventory_2_outlined, color: AppColors.textSecondary))),
           ),
         ),
         const SizedBox(width: 12),
@@ -603,7 +602,7 @@ class _PublicProductTile extends StatelessWidget {
                 style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), visualDensity: VisualDensity.compact),
                 onPressed: () => openCompareSheet(context, product['id'] as String, product['title'] as String,
                     product['price'] as num),
-                icon: const Icon(CupertinoIcons.arrow_right_arrow_left, size: 18),
+                icon: const Icon(Icons.compare_arrows_rounded, size: 18),
                 label: Text(tr('compare_btn'), style: const TextStyle(fontSize: 12.5)),
               ),
               const Spacer(),
@@ -863,7 +862,7 @@ class _CommerceInvoiceScreenState extends State<CommerceInvoiceScreen> {
                             '${invoice['number']} · ${invoice['customer_name']}'),
                         subtitle: Text(
                             '${(invoice['created_at'] as String).substring(0, 10)} · ${_money(invoice['total'] as num)}'),
-                        trailing: const Icon(CupertinoIcons.chevron_forward),
+                        trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -917,7 +916,7 @@ class _InvoiceProductRow extends StatelessWidget {
                       ? () => onChanged(option['id'] as String,
                           (quantities[option['id'] as String] ?? 0) - 1)
                       : null,
-                  icon: const Icon(CupertinoIcons.minus_circle),
+                  icon: const Icon(Icons.remove_circle_outline_rounded),
                   tooltip: tr('decrease')),
               Text('${quantities[option['id'] as String] ?? 0}',
                   style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -927,7 +926,7 @@ class _InvoiceProductRow extends StatelessWidget {
                       ? () => onChanged(option['id'] as String,
                           (quantities[option['id'] as String] ?? 0) + 1)
                       : null,
-                  icon: const Icon(CupertinoIcons.add_circled),
+                  icon: const Icon(Icons.add_circle_outline_rounded),
                   tooltip: tr('increase')),
             ]),
         ]),

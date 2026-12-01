@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../core/config.dart';
@@ -39,11 +38,11 @@ class _TrustBadgesState extends State<TrustBadges> {
   }
 
   static const _look = {
-    'verified': ('✔️', Color(0xFF6D1F37)),
+    'verified': ('✔️', Color(0xFFE62117)),
     'top_rated': ('⭐', Color(0xFFF5A623)),
     'reliable': ('🤝', Color(0xFF3B82F6)),
-    'fast': ('⚡', Color(0xFFA8425F)),
-    'active': ('🔴', Color(0xFF6D1F37)),
+    'fast': ('⚡', Color(0xFFFF5A4E)),
+    'active': ('🔴', Color(0xFFE62117)),
     'new': ('🆕', Color(0xFF8B5CF6)),
     'veteran': ('🏅', Color(0xFFB45309)),
   };
@@ -182,7 +181,7 @@ class _ComparePricesBoxState extends State<ComparePricesBox> {
                   if (r['availability'] != 'available')
                     Text(tr('avail_${r['availability']}'), style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                 ]),
-                const Icon(CupertinoIcons.chevron_forward),
+                const Icon(Icons.chevron_right_rounded),
               ]),
             ),
           ),
