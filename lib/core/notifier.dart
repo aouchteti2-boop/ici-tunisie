@@ -35,7 +35,7 @@ class InAppNotifier {
   /// Ouvre la liste des notifications (quand plusieurs sont arrivées d'un coup).
   void Function(BuildContext context)? onOpenAll;
 
-  /// Nouvelles commandes / réservations / demandes / SOS / courses : sonnerie de vieux téléphone qui
+  /// Nouvelles commandes / réservations / demandes / SOS / courses : sonnette de comptoir (« ding ding » de la réception) qui
   /// se répète et vibre jusqu'à ce qu'on touche la bannière (30 s au maximum).
   static const urgentKinds = {
     'commerce_order_new', 'cbooking_new', 'booking_created', 'request_received', 'sos_request', 'delivery_new',
@@ -53,7 +53,7 @@ class InAppNotifier {
     try {
       final p = _ringer ??= AudioPlayer();
       await p.setReleaseMode(ReleaseMode.loop);
-      await p.play(AssetSource('sounds/ring_old.wav'), volume: 1.0);
+      await p.play(AssetSource('sounds/ring_desk.wav'), volume: 1.0);
     } catch (_) {}
   }
 

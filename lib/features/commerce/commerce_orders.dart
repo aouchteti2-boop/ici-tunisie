@@ -18,7 +18,7 @@ import 'commerce_products.dart' show InvoiceDocumentScreen, availabilityColor;
 import '../../core/art.dart';
 import '../../core/image_shrink.dart';
 import '../../core/glass.dart';
-import '../drivers/drivers.dart' show DriversScreen;
+import '../drivers/drivers.dart' show DriversScreen, DeliveryDetailScreen;
 
 String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
 
@@ -988,11 +988,16 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
   Map<String, dynamic>? _supportCase;
   bool _busy = false;
   bool _onlineOn = false;
+  /// Course Houmti liée à cette commande (suivi du livreur en direct)
+  String? _jobId;
 
   @override
   void initState() {
     super.initState();
     _loadSupportCase();
+    supabase.rpc('order_delivery_job', params: {'p_order': widget.order['id']}).then((r) {
+      if (r is String && mounted) setState(() => _jobId = r);
+    }).catchError((_) {});
     OnlinePay.enabled().then((v) {
       if (mounted) setState(() => _onlineOn = v);
     });
@@ -1614,6 +1619,17 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                     style: TextStyle(color: AppColors.textSecondary)),
               if ((_order['driver_name'] as String?) != null)
                 Text('🛵 ${_order['driver_name']} · ${_order['driver_phone']}'),
+              // Livreur Houmti : suivre la course (carte en direct, code de remise)
+              if (_jobId != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.gps_fixed_rounded),
+                    label: Text(tr('dj_track')),
+                    onPressed: () => Navigator.push(
+                        context, MaterialPageRoute(builder: (_) => DeliveryDetailScreen(jobId: _jobId!))),
+                  ),
+                ),
               // Pas de livreur : en appeler un sur Houmti (la commande est liée à la course)
               if (widget.merchant &&
                   (_order['driver_name'] as String?) == null &&

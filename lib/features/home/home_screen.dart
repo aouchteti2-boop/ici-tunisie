@@ -152,9 +152,34 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       }
       if (mounted) setState(() => _profile = data);
+      _openShortcut(data['role'] as String?);
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
+  }
+
+  bool _shortcutDone = false;
+
+  /// Raccourcis de l'icône (appui long sur l'icône Houmti) : ?go=drivers | orders | deliveries
+  void _openShortcut(String? role) {
+    if (_shortcutDone) return;
+    _shortcutDone = true;
+    final go = Uri.base.queryParameters['go'];
+    if (go == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (go == 'drivers' && role != 'driver') {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => const DriversScreen()));
+      } else if (go == 'deliveries') {
+        if (role == 'driver') {
+          setState(() => _tab = 1);
+        } else {
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const MyDeliveriesScreen()));
+        }
+      } else if (go == 'orders' && role != 'driver') {
+        setState(() => _tab = role == 'professional' ? 1 : 2);
+      }
+    });
   }
 
   Widget _driverScaffold(Map<String, dynamic> p) {

@@ -23,5 +23,40 @@
             "type": "image/png",
             "purpose": "any"
         }
+    ],
+    "shortcuts": [
+        {
+            "name": "Appeler un livreur",
+            "short_name": "Livreur",
+            "url": "/?go=drivers",
+            "icons": [
+                {
+                    "src": "icons/houmti-v5-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        },
+        {
+            "name": "Mes commandes",
+            "short_name": "Commandes",
+            "url": "/?go=orders",
+            "icons": [
+                {
+                    "src": "icons/houmti-v5-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        },
+        {
+            "name": "Mes courses",
+            "short_name": "Courses",
+            "url": "/?go=deliveries",
+            "icons": [
+                {
+                    "src": "icons/houmti-v5-192.png",
+                    "sizes": "192x192"
+                }
+            ]
+        }
     ]
 }

@@ -269,7 +269,7 @@ const T = {
     not_admin: 'Ce compte n’est pas un compte administrateur.', bad_login: 'E-mail ou mot de passe incorrect.',
     setup_title: 'Première configuration', setup_sub: 'Collez les informations de votre projet Supabase (Project Settings > API). Elles restent dans ce navigateur.',
     project_url: 'Project URL', anon_key: 'Clé anon public', save: 'Enregistrer', change_project: 'Changer de projet',
-    nav_dashboard: 'Tableau de bord', nav_pros: 'Professionnels', nav_drivers: 'Livreurs', d_drivers: 'Valider les livreurs (pièces) et gérer leurs comptes.', drv_vehicle: 'Véhicule', drv_cin: 'CIN', drv_license: 'Permis', drv_done: 'Livraisons', drv_rating: 'Note', drv_price: 'Prix de base', drv_online: 'En ligne', nav_subs: 'Abonnements', nav_plans: 'Formules et prix',
+    nav_dashboard: 'Tableau de bord', nav_pros: 'Professionnels', nav_drivers: 'Livreurs', drv_k_orders: 'Commandes (30 j)', drv_k_deliveries: 'Courses (30 j)', drv_k_delivered: 'Livrées', drv_k_drivers: 'Livreurs validés', drv_by_zone: 'Par gouvernorat', drv_payouts: 'Commissions à encaisser', drv_gross: 'Montant des courses', drv_due: 'Commission due', drv_settle: 'Marquer réglé', drv_settle_q: 'Le livreur a payé sa commission ?', drv_pricing: 'Livraisons : prix et commission', drv_pricing_hint: 'Prix conseillé au client = prix de base + prix au km (à vol d’oiseau). Commission prélevée sur chaque course livrée (0 = gratuit).', drv_p_base: 'Prix de base (TND)', drv_p_km: 'Prix par km (TND)', drv_p_pct: 'Commission Houmti (%)', d_drivers: 'Valider les livreurs (pièces) et gérer leurs comptes.', drv_vehicle: 'Véhicule', drv_cin: 'CIN', drv_license: 'Permis', drv_done: 'Livraisons', drv_rating: 'Note', drv_price: 'Prix de base', drv_online: 'En ligne', nav_subs: 'Abonnements', nav_plans: 'Formules et prix',
     nav_disputes: 'Litiges', nav_reports: 'Signalements', nav_reviews: 'Avis', nav_catalog: 'Catégories',
     nav_users: 'Utilisateurs', nav_settings: 'Paramètres', nav_audit: 'Journal',
     nav_promos: 'Promos', d_promos: 'Vérifier les publicités des commerces et des pros avant qu’elles soient visibles.',
@@ -367,7 +367,7 @@ const T = {
     not_admin: 'هذا الحساب ليس حساب مشرف.', bad_login: 'البريد أو كلمة المرور غير صحيحة.',
     setup_title: 'الإعداد الأول', setup_sub: 'الصق معلومات مشروع Supabase (Project Settings > API). تبقى في هذا المتصفّح.',
     project_url: 'Project URL', anon_key: 'مفتاح anon public', save: 'حفظ', change_project: 'تغيير المشروع',
-    nav_dashboard: 'لوحة القيادة', nav_pros: 'المهنيون', nav_drivers: 'الليفرورية', d_drivers: 'المصادقة على الليفرورية (الوثائق) وإدارة حساباتهم.', drv_vehicle: 'وسيلة النقل', drv_cin: 'بطاقة التعريف', drv_license: 'البرمي', drv_done: 'التوصيلات', drv_rating: 'التقييم', drv_price: 'السوم الأساسي', drv_online: 'كونيكتي', nav_subs: 'الاشتراكات', nav_plans: 'الباقات والأسعار',
+    nav_dashboard: 'لوحة القيادة', nav_pros: 'المهنيون', nav_drivers: 'الليفرورية', drv_k_orders: 'الطلبيات (30 يوم)', drv_k_deliveries: 'الكورسات (30 يوم)', drv_k_delivered: 'توصلت', drv_k_drivers: 'ليفرورية مصادق عليهم', drv_by_zone: 'حسب الولاية', drv_payouts: 'العمولات اللي لازم تتخلص', drv_gross: 'مبلغ الكورسات', drv_due: 'العمولة', drv_settle: 'تخلصت', drv_settle_q: 'الليفرور خلّص العمولة؟', drv_pricing: 'التوصيل: الأسوام والعمولة', drv_pricing_hint: 'السوم المقترح = السوم الأساسي + السوم للكيلومتر. العمولة على كل كورسة توصلت (0 = بلاش).', drv_p_base: 'السوم الأساسي (د.ت)', drv_p_km: 'السوم للكيلومتر (د.ت)', drv_p_pct: 'عمولة حومتي (%)', d_drivers: 'المصادقة على الليفرورية (الوثائق) وإدارة حساباتهم.', drv_vehicle: 'وسيلة النقل', drv_cin: 'بطاقة التعريف', drv_license: 'البرمي', drv_done: 'التوصيلات', drv_rating: 'التقييم', drv_price: 'السوم الأساسي', drv_online: 'كونيكتي', nav_subs: 'الاشتراكات', nav_plans: 'الباقات والأسعار',
     nav_disputes: 'النزاعات', nav_reports: 'البلاغات', nav_reviews: 'التقييمات', nav_catalog: 'الأصناف',
     nav_users: 'المستخدمون', nav_settings: 'الإعدادات', nav_audit: 'السجلّ',
     nav_promos: 'العروض', d_promos: 'التثبت من إشهارات المحلات والمهنيين قبل ظهورها.',
@@ -476,7 +476,7 @@ const T = {
     save: "Save",
     change_project: "Change project",
     nav_dashboard: "Dashboard",
-    nav_pros: "Professionals", nav_drivers: "Drivers", d_drivers: "Approve drivers (documents) and manage their accounts.", drv_vehicle: "Vehicle", drv_cin: "ID card", drv_license: "Licence", drv_done: "Deliveries", drv_rating: "Rating", drv_price: "Base price", drv_online: "Online",
+    nav_pros: "Professionals", nav_drivers: "Drivers", drv_k_orders: "Orders (30 d)", drv_k_deliveries: "Deliveries (30 d)", drv_k_delivered: "Delivered", drv_k_drivers: "Approved drivers", drv_by_zone: "By governorate", drv_payouts: "Commissions to collect", drv_gross: "Deliveries amount", drv_due: "Commission due", drv_settle: "Mark as paid", drv_settle_q: "Has the driver paid the commission?", drv_pricing: "Deliveries: price and commission", drv_pricing_hint: "Suggested price = base price + price per km (straight line). Commission taken on each delivered job (0 = free).", drv_p_base: "Base price (TND)", drv_p_km: "Price per km (TND)", drv_p_pct: "Houmti commission (%)", d_drivers: "Approve drivers (documents) and manage their accounts.", drv_vehicle: "Vehicle", drv_cin: "ID card", drv_license: "Licence", drv_done: "Deliveries", drv_rating: "Rating", drv_price: "Base price", drv_online: "Online",
     nav_subs: "Subscriptions",
     nav_plans: "Plans and prices",
     nav_disputes: "Disputes",
@@ -1142,7 +1142,7 @@ function startIdleTimer() {
 const AREAS = {
   admin_main: ['dashboard', 'stats', 'campaigns', 'pros', 'drivers', 'subs', 'plans', 'disputes', 'reports', 'live', 'reviews', 'promos', 'catalog', 'users', 'settings', 'audit', 'commerce'],
   admin_validation: ['dashboard', 'stats', 'pros', 'drivers', 'reviews', 'promos', 'catalog', 'audit'],
-  admin_finance: ['dashboard', 'stats', 'pros', 'subs', 'plans', 'audit'],
+  admin_finance: ['dashboard', 'stats', 'pros', 'drivers', 'subs', 'plans', 'audit'],
   admin_ops: ['dashboard', 'stats', 'pros', 'drivers', 'disputes', 'reports', 'live', 'reviews', 'promos', 'users', 'audit', 'commerce'],
   support: ['dashboard', 'stats', 'pros', 'drivers', 'disputes', 'reports', 'live', 'audit'],
 };
@@ -1475,7 +1475,29 @@ let drvFilter = 'pending';
 async function viewDrivers(main) {
   const list = await rpc('admin_list_drivers', { p_status: drvFilter || null });
   const tabs = ['pending', 'approved', 'suspended', 'rejected', ''];
+  const [stats, payouts] = await Promise.all([
+    rpc('admin_delivery_stats', { p_days: 30 }).catch(() => []),
+    (['admin_main', 'admin_finance'].includes(ME.role) ? rpc('admin_driver_payouts') : Promise.resolve([])).catch(() => []),
+  ]);
+  const active = (stats || []).filter((g) => g.orders || g.deliveries || g.drivers || g.pending_drivers);
+  const tot = (k) => (stats || []).reduce((a, g) => a + (g[k] || 0), 0);
   main.innerHTML = head('drivers', 'pin') + `
+    <div class="stats">
+      <div class="stat"><div><div class="num">${tot('orders')}</div><div class="lbl">${t('drv_k_orders')}</div></div></div>
+      <div class="stat"><div><div class="num">${tot('deliveries')}</div><div class="lbl">${t('drv_k_deliveries')}</div></div></div>
+      <div class="stat"><div><div class="num">${tot('delivered')}</div><div class="lbl">${t('drv_k_delivered')}</div></div></div>
+      <div class="stat"><div><div class="num">${tot('drivers')} · ${tot('online')} ${t('drv_online').toLowerCase()}</div><div class="lbl">${t('drv_k_drivers')}</div></div></div>
+    </div>
+    ${active.length ? `<div class="section-title">${t('drv_by_zone')}</div><div class="table-wrap"><table><thead><tr><th>${t('governorate')}</th><th>${t('drv_k_orders')}</th>
+      <th>${t('drv_k_deliveries')}</th><th>${t('drv_k_delivered')}</th><th>${t('drv_k_drivers')}</th><th>${t('drv_online')}</th><th>${t('st_pending')}</th></tr></thead><tbody>
+      ${active.map((g) => `<tr><td class="cell-main">${esc(LANG === 'ar' ? (g.governorate_ar || g.governorate) : g.governorate)}</td><td>${g.orders}</td><td>${g.deliveries}</td>
+        <td>${g.delivered}</td><td>${g.drivers}</td><td>${g.online}</td><td>${g.pending_drivers}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${(payouts || []).length ? `<div class="section-title">${t('drv_payouts')}</div><div class="table-wrap"><table><thead><tr><th>${t('name')}</th><th>${t('phone')}</th>
+      <th>${t('drv_done')}</th><th>${t('drv_gross')}</th><th>${t('drv_due')}</th><th></th></tr></thead><tbody>
+      ${payouts.map((p) => `<tr><td class="cell-main">${esc(p.name)}</td><td>${esc(p.phone || '—')}</td><td>${p.jobs}</td><td>${esc(p.gross)} TND</td>
+        <td><b>${esc(p.due)} TND</b></td><td><button class="btn btn-primary btn-sm" data-settle="${esc(p.user_id)}">${icon('check')} ${t('drv_settle')}</button></td></tr>`).join('')}
+      </tbody></table></div>` : ''}
+    <div class="section-title">${t('nav_drivers')}</div>
     <div class="toolbar"><div class="tabs">${tabs.map((s) => `<button class="tab ${drvFilter === s ? 'active' : ''}" data-s="${s}">${s ? t('st_' + s) : t('all')}</button>`).join('')}</div></div>
     <div class="table-wrap">${list.length ? `<table><thead><tr><th>${t('name')}</th><th>${t('contact')}</th><th>${t('governorate')}</th>
       <th>${t('drv_vehicle')}</th><th>${t('status')}</th><th>${t('date')}</th></tr></thead><tbody>
@@ -1489,6 +1511,12 @@ async function viewDrivers(main) {
       </tbody></table>` : emptyBox()}</div>`;
   main.querySelectorAll('.tab').forEach((b) => b.onclick = () => { drvFilter = b.dataset.s; renderView(); });
   main.querySelectorAll('tr[data-u]').forEach((r) => r.onclick = () => openDriver(list.find((x) => x.user_id === r.dataset.u)));
+  main.querySelectorAll('[data-settle]').forEach((b) => b.onclick = async () => {
+    const v = await ask({ title: t('drv_settle'), text: t('drv_settle_q'), confirmLabel: t('drv_settle') });
+    if (!v) return;
+    try { await rpc('admin_settle_driver', { p_user: b.dataset.settle }); toast(t('saved'), 'ok'); renderView(); }
+    catch (e) { toast(errMsg(e), 'err'); }
+  });
 }
 function openDriver(d) {
   const w = canWritePros(), s = d.status;
@@ -2131,6 +2159,12 @@ async function viewSettings(main) {
       <label class="field"><span>Français</span><textarea id="st-pi-fr">${esc(pi.fr || '')}</textarea></label>
       <label class="field"><span>العربية</span><textarea id="st-pi-ar" dir="rtl">${esc(pi.ar || '')}</textarea></label>
       <button class="btn btn-primary" id="st-pi-save">${t('save')}</button></div>
+    <div class="card"><h3>${t('drv_pricing')}</h3>
+      <div class="hint">${t('drv_pricing_hint')}</div>
+      <label class="field"><span>${t('drv_p_base')}</span><input type="number" step="0.5" min="0" max="100" id="st-dp-base" value="${esc((S.delivery_pricing || {}).base ?? 3)}"></label>
+      <label class="field"><span>${t('drv_p_km')}</span><input type="number" step="0.1" min="0" max="20" id="st-dp-km" value="${esc((S.delivery_pricing || {}).per_km ?? 0.8)}"></label>
+      <label class="field"><span>${t('drv_p_pct')}</span><input type="number" step="1" min="0" max="50" id="st-dp-pct" value="${esc((S.delivery_pricing || {}).commission_pct ?? 0)}"></label>
+      <button class="btn btn-primary" id="st-dp-save">${t('save')}</button></div>
     <div class="card"><h3>${t('support_contact')}</h3>
       <label class="field"><span>${t('email')}</span><input type="text" id="st-sc-email" value="${esc(sc.email || '')}"></label>
       <label class="field"><span>${t('phone')}</span><input type="text" id="st-sc-phone" value="${esc(sc.phone || '')}"></label>
@@ -2140,6 +2174,9 @@ async function viewSettings(main) {
   };
   main.querySelector('#st-pi-save').onclick = () => act(() => rpc('admin_save_setting', { p_key: 'payment_instructions',
     p_value: { fr: main.querySelector('#st-pi-fr').value.trim(), ar: main.querySelector('#st-pi-ar').value.trim() } }), t('saved'));
+  main.querySelector('#st-dp-save').onclick = () => act(() => rpc('admin_save_setting', { p_key: 'delivery_pricing',
+    p_value: { base: Number(main.querySelector('#st-dp-base').value || 0), per_km: Number(main.querySelector('#st-dp-km').value || 0),
+               commission_pct: Number(main.querySelector('#st-dp-pct').value || 0) } }), t('saved'));
   main.querySelector('#st-sc-save').onclick = () => act(() => rpc('admin_save_setting', { p_key: 'support_contact',
     p_value: { email: main.querySelector('#st-sc-email').value.trim(), phone: main.querySelector('#st-sc-phone').value.trim() } }), t('saved'));
 }

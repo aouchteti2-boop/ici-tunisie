@@ -244,3 +244,19 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
   nouvelle commande, réservation, demande, SOS, course (application ouverte).
 - Thème : gris iOS (moins noir) ; puces de la carte façon Google Maps ; bouton Maps retiré de l'accueil client.
 - Tests : supabase/tests/065_livreurs_test.sql (base locale) : tout passe.
+
+## Livraisons + (066, 1er décembre 2026, nuit)
+- Position du livreur en direct (toutes les 20 s pendant une course acceptée / récupérée) : carte avec départ, arrivée et livreur
+  pour le demandeur et pour le client d'une commande liée (« Suivre le livreur » dans la commande).
+- Adresses sur la carte (épingle au centre) → distance et prix conseillé (base + prix au km, réglables dans l'admin → Paramètres).
+- Course « Plus tard » (jusqu'à 14 jours), affichée « Prévue le … » chez les livreurs.
+- Code de remise à 4 chiffres (vu par le demandeur et le client, jamais par le livreur) obligatoire pour « Livré »,
+  sinon photo de remise (bucket privé delivery-proofs), visible par le demandeur.
+- Commission Houmti (% réglable, 0 par défaut) : calculée à chaque livraison ; admin → Livreurs : commissions à encaisser
+  + « Marquer réglé » ; le livreur voit ce qu'il doit.
+- Le livreur note le demandeur (client ou commerce) ; la note est affichée aux livreurs sur les courses.
+- Admin → Livreurs : chiffres 30 jours (commandes, courses, livrées, livreurs validés / en ligne) et tableau par gouvernorat.
+- Livreur mis hors ligne automatiquement après 3 h sans activité (tâche houmti-drivers-offline).
+- Raccourcis de l'icône (appui long, version installée) : Appeler un livreur, Mes commandes, Mes courses.
+- Sonnerie urgente remplacée par une sonnette de comptoir (« ding ding » de réception).
+- Tests : supabase/tests/066_livraison_plus_test.sql (base locale).

@@ -1,6 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/art.dart';
 import '../../core/config.dart';
@@ -13,6 +17,8 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../geo/geo_picker.dart';
 import '../geo/location_controller.dart';
+import '../map/base_map.dart';
+import '../map/user_location.dart';
 import '../pro/price.dart' show fmtNum;
 
 // =====================================================================================
@@ -25,6 +31,187 @@ String _money(Object? v) => v == null ? '—' : '${fmtNum(v as num)} ${tr('tnd')
 String _errText(Object e) => e is PostgrestException ? e.message : tr('error_generic');
 
 const vehicles = ['moto', 'voiture', 'velo', 'pied', 'camionnette'];
+
+/// Distance à vol d'oiseau en km
+double kmBetween(LatLng a, LatLng b) => const Distance().as(LengthUnit.Meter, a, b) / 1000;
+
+String _two(int v) => v.toString().padLeft(2, '0');
+String _when(DateTime d) => '${_two(d.day)}/${_two(d.month)} ${_two(d.hour)}:${_two(d.minute)}';
+
+/// Envoie la position du livreur toutes les 20 s pendant ses courses en cours (suivi en direct par le client).
+class DriverTracker {
+  DriverTracker._();
+  static Timer? _timer;
+  static bool get running => _timer != null;
+
+  static Future<void> start() async {
+    if (_timer != null) return;
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return;
+    } catch (_) {
+      return;
+    }
+    await _ping();
+    _timer = Timer.periodic(const Duration(seconds: 20), (_) => _ping());
+  }
+
+  static void stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  static Future<void> _ping() async {
+    try {
+      final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
+      final n = await supabase.rpc('delivery_update_location', params: {'p_lat': pos.latitude, 'p_lng': pos.longitude});
+      if (n == 0) stop(); // plus de course en cours
+    } catch (_) {}
+  }
+}
+
+/// Choisir un point sur la carte (épingle au centre, comme Uber / Google Maps)
+class MapPointPicker extends StatefulWidget {
+  final String title;
+  final LatLng? initial;
+  const MapPointPicker({super.key, required this.title, this.initial});
+  @override
+  State<MapPointPicker> createState() => _MapPointPickerState();
+}
+
+class _MapPointPickerState extends State<MapPointPicker> {
+  final _map = MapController();
+  late LatLng _center = widget.initial ?? tunisiaCenter;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initial == null) {
+      LocationController.i.center().then((c) {
+        if (c != null && mounted) {
+          setState(() => _center = c);
+          if (_ready) _map.move(c, 15);
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: GlassAppBar(title: Text(widget.title)),
+        body: Stack(children: [
+          FlutterMap(
+            mapController: _map,
+            options: MapOptions(
+              initialCenter: _center,
+              initialZoom: widget.initial == null ? 13 : 16,
+              onMapReady: () => _ready = true,
+              onPositionChanged: (cam, _) => _center = cam.center,
+              interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+            ),
+            children: const [BaseMapLayer()],
+          ),
+          const IgnorePointer(
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 40),
+                child: Icon(Icons.location_on, size: 48, color: AppColors.red),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 14,
+            top: 14,
+            child: FloatingActionButton.small(
+              heroTag: 'me',
+              onPressed: () async {
+                final me = await getUserLocation(context);
+                if (me != null) {
+                  _center = me;
+                  _map.move(me, 17);
+                }
+              },
+              child: const Icon(Icons.my_location_rounded),
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 24,
+            child: SafeArea(
+              child: AppButton(label: tr('dj_use_point'), icon: Icons.check_rounded, onPressed: () => Navigator.pop(context, _center)),
+            ),
+          ),
+          const Positioned(left: 0, right: 0, bottom: 90, child: MapCredit()),
+        ]),
+      );
+}
+
+/// Petite carte du trajet : départ, arrivée et livreur en direct
+class DeliveryMap extends StatelessWidget {
+  final LatLng? pickup;
+  final LatLng? dropoff;
+  final LatLng? driver;
+  final double height;
+  const DeliveryMap({super.key, this.pickup, this.dropoff, this.driver, this.height = 220});
+
+  @override
+  Widget build(BuildContext context) {
+    final pts = [pickup, dropoff, driver].whereType<LatLng>().toList();
+    if (pts.isEmpty) return const SizedBox.shrink();
+    final fit = pts.length > 1
+        ? CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.all(40), maxZoom: 16)
+        : null;
+    Marker pin(LatLng p, Widget w) => Marker(point: p, width: 40, height: 40, alignment: Alignment.topCenter, child: w);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: SizedBox(
+        height: height,
+        child: FlutterMap(
+          key: ValueKey('${driver?.latitude}-${driver?.longitude}'),
+          options: MapOptions(
+            initialCenter: pts.first,
+            initialZoom: 15,
+            initialCameraFit: fit,
+            interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+          ),
+          children: [
+            const BaseMapLayer(),
+            if (pickup != null && dropoff != null)
+              PolylineLayer(polylines: [
+                Polyline(points: [pickup!, dropoff!], strokeWidth: 3, color: AppColors.text.withValues(alpha: 0.5)),
+              ]),
+            MarkerLayer(markers: [
+              if (pickup != null) pin(pickup!, const Icon(Icons.trip_origin_rounded, size: 26, color: Color(0xFF1C1C1E))),
+              if (dropoff != null) pin(dropoff!, const Icon(Icons.location_on, size: 36, color: AppColors.red)),
+              if (driver != null)
+                Marker(
+                  point: driver!,
+                  width: 40,
+                  height: 40,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1A73E8),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3),
+                      boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6)],
+                    ),
+                    child: const Icon(Icons.two_wheeler, color: Colors.white, size: 20),
+                  ),
+                ),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+LatLng? _ll(Object? lat, Object? lng) =>
+    lat is num && lng is num ? LatLng(lat.toDouble(), lng.toDouble()) : null;
 
 IconData vehicleIcon(String? v) => switch (v) {
       'voiture' => Icons.directions_car_outlined,
@@ -429,6 +616,70 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
       text: widget.driver?['base_price'] == null ? '' : fmtNum(widget.driver!['base_price'] as num));
   final _phone = TextEditingController();
   bool _busy = false;
+  LatLng? _pickPos;
+  LatLng? _dropPos;
+  DateTime? _later;
+  Map<String, dynamic> _pricing = const {'base': 3, 'per_km': 0.8};
+
+  @override
+  void initState() {
+    super.initState();
+    supabase.rpc('delivery_pricing').then((r) {
+      if (r is Map && mounted) setState(() => _pricing = Map<String, dynamic>.from(r));
+    }).catchError((_) {});
+  }
+
+  double? get _km => _pickPos != null && _dropPos != null ? kmBetween(_pickPos!, _dropPos!) : null;
+
+  /// Prix conseillé : prix de base (du livreur, sinon Houmti) + prix au km, arrondi au 0,5 DT
+  double? get _suggested {
+    final km = _km;
+    if (km == null) return null;
+    final base = (widget.driver?['base_price'] as num?)?.toDouble() ?? (_pricing['base'] as num? ?? 3).toDouble();
+    final perKm = (_pricing['per_km'] as num? ?? 0.8).toDouble();
+    return ((base + perKm * km) * 2).ceil() / 2;
+  }
+
+  Future<void> _pick(bool pickup) async {
+    final p = await Navigator.push<LatLng>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => MapPointPicker(
+              title: pickup ? tr('dj_pickup') : tr('dj_dropoff'), initial: pickup ? _pickPos : _dropPos)),
+    );
+    if (p == null || !mounted) return;
+    setState(() => pickup ? _pickPos = p : _dropPos = p);
+    final sug = _suggested;
+    if (sug != null && _price.text.trim().isEmpty) _price.text = fmtNum(sug);
+  }
+
+  Future<void> _pickLater() async {
+    final now = DateTime.now();
+    final d = await showDatePicker(
+        context: context, firstDate: now, lastDate: now.add(const Duration(days: 14)), initialDate: _later ?? now);
+    if (d == null || !mounted) return;
+    final t = await showTimePicker(
+        context: context, initialTime: TimeOfDay.fromDateTime(_later ?? now.add(const Duration(hours: 1))));
+    if (t == null) return;
+    final when = DateTime(d.year, d.month, d.day, t.hour, t.minute);
+    if (when.isBefore(now.add(const Duration(minutes: 15)))) {
+      if (mounted) showMsg(context, tr('dj_later_soon'), error: true);
+      return;
+    }
+    setState(() => _later = when);
+  }
+
+  Widget _mapBtn(bool pickup) {
+    final set = pickup ? _pickPos != null : _dropPos != null;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        onPressed: () => _pick(pickup),
+        icon: Icon(set ? Icons.check_circle_rounded : Icons.map_outlined, size: 18),
+        label: Text(set ? tr('dj_on_map_set') : tr('dj_on_map')),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -457,6 +708,11 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
         'p_price': num.tryParse(_price.text.trim().replaceAll(',', '.')),
         'p_phone': _phone.text.trim(),
         'p_order': widget.orderId,
+        'p_pickup_lat': _pickPos?.latitude,
+        'p_pickup_lng': _pickPos?.longitude,
+        'p_drop_lat': _dropPos?.latitude,
+        'p_drop_lng': _dropPos?.longitude,
+        'p_scheduled_at': _later?.toUtc().toIso8601String(),
       });
       if (!mounted) return;
       showMsg(context, widget.driver == null ? tr('dj_sent_all') : tr('dj_sent'));
@@ -503,14 +759,35 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
                 labelText: tr('dj_pickup'), prefixIcon: const Icon(Icons.trip_origin_rounded, size: 20)),
             validator: (v) => (v ?? '').trim().length < 3 ? tr('required') : null,
           ),
-          const SizedBox(height: 12),
+          _mapBtn(true),
           TextFormField(
             controller: _dropoff,
             decoration: InputDecoration(
                 labelText: tr('dj_dropoff'), prefixIcon: const Icon(Icons.location_on_outlined, size: 20)),
             validator: (v) => (v ?? '').trim().length < 3 ? tr('required') : null,
           ),
-          const SizedBox(height: 12),
+          _mapBtn(false),
+          if (_pickPos != null || _dropPos != null) ...[
+            DeliveryMap(pickup: _pickPos, dropoff: _dropPos, height: 170),
+            const SizedBox(height: 8),
+          ],
+          if (_suggested != null)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                const Icon(Icons.route_outlined),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text('${_km!.toStringAsFixed(1)} km · ${tr('dj_suggested')} ${_money(_suggested)}',
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+                TextButton(
+                    onPressed: () => setState(() => _price.text = fmtNum(_suggested!)), child: Text(tr('dj_apply'))),
+              ]),
+            ),
+          const SizedBox(height: 4),
           TextFormField(
             controller: _details,
             maxLines: 3,
@@ -529,6 +806,26 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
             keyboardType: TextInputType.phone,
             decoration: InputDecoration(
                 labelText: tr('dj_phone'), hintText: tr('dj_phone_hint'), prefixIcon: const Icon(Icons.call_outlined, size: 20)),
+          ),
+          const SizedBox(height: 12),
+          // Maintenant ou plus tard
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: false, icon: const Icon(Icons.bolt_rounded), label: Text(tr('dj_now'))),
+              ButtonSegment(
+                  value: true,
+                  icon: const Icon(Icons.schedule_rounded),
+                  label: Text(_later == null ? tr('dj_later') : _when(_later!))),
+            ],
+            selected: {_later != null},
+            onSelectionChanged: (v) {
+              if (v.first) {
+                _pickLater();
+              } else {
+                setState(() => _later = null);
+              }
+            },
           ),
           const SizedBox(height: 22),
           AppButton(label: tr('dj_send'), loading: _busy, onPressed: _send, icon: Icons.send_outlined),
@@ -560,6 +857,7 @@ class _JobCard extends StatelessWidget {
         ? ((j['shop_name'] as String?) ?? (j['requester_name'] as String?) ?? '')
         : ((j['driver'] as Map?)?['name'] as String? ?? tr('dj_waiting_driver'));
     final created = DateTime.tryParse('${j['created_at']}')?.toLocal();
+    final rr = (j['requester_rating'] as Map?)?['rating'];
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -604,6 +902,17 @@ class _JobCard extends StatelessWidget {
                     '${created.hour.toString().padLeft(2, '0')}:${created.minute.toString().padLeft(2, '0')}',
                     style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
             ]),
+            if (j['scheduled_at'] != null || j['distance_km'] != null || (asDriver && rr != null))
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Wrap(spacing: 8, runSpacing: 6, children: [
+                  if (j['scheduled_at'] != null)
+                    _mini(Icons.schedule_rounded,
+                        '${tr('dj_planned')} ${_when(DateTime.parse('${j['scheduled_at']}').toLocal())}'),
+                  if (j['distance_km'] != null) _mini(Icons.route_outlined, '${j['distance_km']} km'),
+                  if (asDriver && rr != null) _mini(Icons.star_rounded, '$rr ${tr('dj_client_rating')}'),
+                ]),
+              ),
             if (trailing != null) ...[const SizedBox(height: 12), trailing!],
           ]),
         ),
@@ -611,6 +920,16 @@ class _JobCard extends StatelessWidget {
     );
   }
 }
+
+Widget _mini(IconData i, String t) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(i, size: 14, color: AppColors.textSecondary),
+        const SizedBox(width: 4),
+        Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+      ]),
+    );
 
 class _Route extends StatelessWidget {
   final String pickup;
@@ -706,9 +1025,107 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
   Future<void> _load() async {
     try {
       final r = await supabase.rpc('delivery_get', params: {'p_job': widget.jobId});
-      if (mounted) setState(() { _j = r == null ? null : Map<String, dynamic>.from(r as Map); _loaded = true; });
+      final j = r == null ? null : Map<String, dynamic>.from(r as Map);
+      // Livreur pendant la course : sa position est envoyée au client toutes les 20 s
+      if (j != null && j['mine_as_driver'] == true && (j['status'] == 'accepted' || j['status'] == 'picked_up')) {
+        DriverTracker.start();
+      }
+      if (mounted) setState(() { _j = j; _loaded = true; });
     } catch (_) {
       if (mounted) setState(() => _loaded = true);
+    }
+  }
+
+  /// « Livré » : le destinataire donne son code à 4 chiffres (ou le livreur ajoute une photo)
+  Future<void> _deliver() async {
+    final code = TextEditingController();
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('dj_code_title')),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr('dj_code_ask')),
+          const SizedBox(height: 12),
+          TextField(
+            controller: code,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            maxLength: 4,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 10),
+          ),
+          TextButton.icon(
+            onPressed: () => Navigator.pop(ctx, 'photo'),
+            icon: const Icon(Icons.photo_camera_outlined),
+            label: Text(tr('dj_proof_photo')),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('back'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, 'code'), child: Text(tr('dj_mark_delivered'))),
+        ],
+      ),
+    );
+    if (choice == null) return;
+    String? proof;
+    if (choice == 'photo') {
+      final res = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+      final f = res?.files.firstOrNull;
+      if (f?.bytes == null || !mounted) return;
+      setState(() => _busy = true);
+      try {
+        final light = await shrinkForUpload(f!.bytes!, 'image/jpeg');
+        proof = '${widget.jobId}/${DateTime.now().millisecondsSinceEpoch}.jpg';
+        await supabase.storage
+            .from('delivery-proofs')
+            .uploadBinary(proof, light.$1, fileOptions: FileOptions(contentType: light.$2));
+      } catch (e) {
+        if (mounted) {
+          setState(() => _busy = false);
+          showMsg(context, _errText(e), error: true);
+        }
+        return;
+      }
+    }
+    await _run(() => supabase.rpc('delivery_advance',
+        params: {'p_job': widget.jobId, 'p_status': 'delivered', 'p_code': code.text.trim(), 'p_proof': proof}));
+    DriverTracker.stop();
+  }
+
+  Future<void> _rateRequester() async {
+    var rating = 5;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text(tr('dj_rate_client')),
+          content: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (var i = 1; i <= 5; i++)
+              IconButton(
+                  onPressed: () => set(() => rating = i),
+                  icon: Icon(i <= rating ? Icons.star_rounded : Icons.star_outline_rounded, size: 32)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('back'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('send'))),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    await _run(() => supabase.rpc('requester_review', params: {'p_job': widget.jobId, 'p_rating': rating, 'p_comment': null}),
+        ok: tr('dj_rated'));
+  }
+
+  Future<void> _openProof(String path) async {
+    try {
+      final url = await supabase.storage.from('delivery-proofs').createSignedUrl(path, 300);
+      if (!mounted) return;
+      showDialog(
+          context: context,
+          builder: (_) => Dialog(child: ClipRRect(borderRadius: BorderRadius.circular(20), child: Image.network(url))));
+    } catch (e) {
+      if (mounted) showMsg(context, _errText(e), error: true);
     }
   }
 
@@ -806,7 +1223,7 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
           appBar: GlassAppBar(), body: EmptyState(icon: Icons.two_wheeler_outlined, message: tr('dj_gone')));
     }
     final s = (j['shown_status'] as String?) ?? (j['status'] as String);
-    final asDriver = j['mine_as_driver'] == true || (j['mine_as_requester'] != true);
+    final asDriver = j['mine_as_driver'] == true || (j['mine_as_requester'] != true && j['order_client'] != true);
     final driver = j['driver'] is Map ? Map<String, dynamic>.from(j['driver'] as Map) : null;
     final rank = {'pending': 0, 'accepted': 1, 'picked_up': 2, 'delivered': 3}[s] ?? -1;
     final pending = s == 'pending';
@@ -836,8 +1253,13 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
               label: s == 'accepted' ? tr('dj_mark_picked') : tr('dj_mark_delivered'),
               icon: s == 'accepted' ? Icons.inventory_2_outlined : Icons.done_all_rounded,
               loading: _busy,
-              onPressed: () => _run(() => supabase.rpc('delivery_advance',
-                  params: {'p_job': widget.jobId, 'p_status': s == 'accepted' ? 'picked_up' : 'delivered'}))),
+              onPressed: s == 'accepted'
+                  ? () => _run(() => supabase.rpc('delivery_advance', params: {'p_job': widget.jobId, 'p_status': 'picked_up'}))
+                  : _deliver),
+          if (s == 'accepted') ...[
+            const SizedBox(height: 8),
+            OutlinedButton(onPressed: _busy ? null : _deliver, child: Text(tr('dj_mark_delivered'))),
+          ],
           const SizedBox(height: 8),
           TextButton(
               onPressed: _busy
@@ -849,8 +1271,10 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
                     },
               child: Text(tr('dj_cancel'), style: const TextStyle(color: AppColors.error))),
         ]);
+      } else if (s == 'delivered' && j['requester_reviewed'] != true) {
+        actions.add(AppButton(label: tr('dj_rate_client'), icon: Icons.star_outline_rounded, onPressed: _rateRequester));
       }
-    } else {
+    } else if (j['mine_as_requester'] == true) {
       if (s == 'pending' || s == 'accepted') {
         actions.add(TextButton(
             onPressed: _busy
@@ -898,6 +1322,51 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
                 color: AppColors.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.border)),
             child: _Route(pickup: j['pickup_address'] as String? ?? '', dropoff: j['dropoff_address'] as String? ?? ''),
           ),
+          if (j['scheduled_at'] != null) ...[
+            const SizedBox(height: 10),
+            _mini(Icons.schedule_rounded, '${tr('dj_planned')} ${_when(DateTime.parse('${j['scheduled_at']}').toLocal())}'),
+          ],
+          // Carte : départ, arrivée et position du livreur en direct
+          if (_ll(j['pickup_lat'], j['pickup_lng']) != null ||
+              _ll(j['dropoff_lat'], j['dropoff_lng']) != null ||
+              _ll(j['driver_lat'], j['driver_lng']) != null) ...[
+            const SizedBox(height: 12),
+            DeliveryMap(
+              pickup: _ll(j['pickup_lat'], j['pickup_lng']),
+              dropoff: _ll(j['dropoff_lat'], j['dropoff_lng']),
+              driver: asDriver ? null : _ll(j['driver_lat'], j['driver_lng']),
+            ),
+            if (!asDriver && j['driver_loc_at'] != null && (s == 'accepted' || s == 'picked_up'))
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                    '${tr('dj_live')} ${_when(DateTime.parse('${j['driver_loc_at']}').toLocal())}',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+              ),
+          ],
+          // Code de remise : à donner au livreur à l'arrivée
+          if (j['delivery_code'] != null && (s == 'pending' || s == 'accepted' || s == 'picked_up')) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
+              child: Row(children: [
+                const Icon(Icons.password_rounded),
+                const SizedBox(width: 10),
+                Expanded(child: Text(tr('dj_code_give'))),
+                Text('${j['delivery_code']}',
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 6)),
+              ]),
+            ),
+          ],
+          if (j['proof_path'] != null && !asDriver) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => _openProof(j['proof_path'] as String),
+              icon: const Icon(Icons.photo_outlined),
+              label: Text(tr('dj_proof_see')),
+            ),
+          ],
           if (((j['details'] as String?) ?? '').isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(tr('dj_details'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
@@ -1010,6 +1479,12 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
         active = (await _myDeliveries())
             .where((j) => j['mine_as_driver'] == true && (j['status'] == 'accepted' || j['status'] == 'picked_up'))
             .toList();
+      }
+      if (m?['is_online'] == true) supabase.rpc('driver_heartbeat').catchError((_) {});
+      if (active.isNotEmpty) {
+        DriverTracker.start();
+      } else {
+        DriverTracker.stop();
       }
       if (mounted) setState(() { _me = m; _jobs = jobs; _stats = st; _active = active; });
     } catch (e) {
@@ -1124,8 +1599,22 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
             const SizedBox(width: 8),
             _stat(tr('drv_month'), _stats?['month_count'], _stats?['month_amount']),
           ]),
+          if (((_stats?['commission_pct'] as num?) ?? 0) > 0) ...[
+            const SizedBox(height: 8),
+            Text('${tr('drv_commission_due')} : ${_money(_stats?['commission_due'])} (${_stats?['commission_pct']} %)',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+          ],
           if (_active.isNotEmpty) ...[
             const SizedBox(height: 20),
+            if (DriverTracker.running)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(children: [
+                  const Icon(Icons.gps_fixed_rounded, size: 16, color: Color(0xFF1A73E8)),
+                  const SizedBox(width: 6),
+                  Text(tr('drv_sharing_pos'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                ]),
+              ),
             Text(tr('drv_in_progress'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
             const SizedBox(height: 10),
             for (final j in _active) _JobCard(j: j, onChanged: _load),
