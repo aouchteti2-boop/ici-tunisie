@@ -215,3 +215,16 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - Full red / white / black: icon tiles are red or black only (glass shine on top), stars red, "pending" grey, verified badge red,
   category backgrounds light red / light grey, map "me" dot black, deals badges red/black.
 - Glass top bars on every screen (GlassAppBar: blur + translucent white/black + thin line), glass bottom bar, glass tour card.
+
+## Monochrome (1er décembre 2026, soir)
+- Palette monochrome (noir / blanc / gris) qui suit le téléphone ; petite touche de rouge #E62117 : pastilles,
+  SOS / favoris, LIVE, fenêtres du logo. `MonoColor` (theme.dart) : couleur « const » qui donne la version claire ou sombre
+  au moment du dessin (comme CupertinoDynamicColor), donc AppColors.accent / onAccent / green restent utilisables partout.
+- Logo : H noir (blanc en sombre) avec les 4 fenêtres rouges ; icône du téléphone noire, H blanc, fenêtres rouges (houmti-v5-*).
+- Illustrations des catégories et Maps en niveaux de gris ; splash web, manifest, admin noirs.
+- Icônes « pro » : tuiles sobres (gris clair / graphite), symbole fin noir ou blanc ; rouge seulement pour SOS / favoris.
+- Accueil client : grande carte de la 7ouma (ExploreView intégrée, ~62 % de l'écran) + bouton Plein écran ;
+  la page arrête de défiler pendant qu'on touche la carte.
+- Connexion / inscription refaites : logo, grand titre, champs avec icônes, œil pour le mot de passe, remplissage auto,
+  choix Client / Pro en deux cartes, prénom + nom côte à côte, règles du mot de passe, lien « Lire » les conditions.
+- Bouton « Activer les notifications » sur l'accueil (client + pro) tant que l'appareil n'est pas enregistré, avec l'erreur exacte.

@@ -11,11 +11,8 @@ class IciMark extends StatelessWidget {
   const IciMark({super.key, this.size = 48, this.color = AppColors.accent, this.badge = true});
   @override
   Widget build(BuildContext context) {
-    final asset = color == Colors.white
-        ? 'assets/brand/logo_white.png'
-        : color == AppColors.onAccent
-            ? 'assets/brand/logo_black.png'
-            : 'assets/brand/logo.png';
+    // Logo noir sur fond clair, blanc sur fond sombre (avec la petite touche rouge des fenêtres)
+    final asset = color.computeLuminance() > 0.5 ? 'assets/brand/logo_white.png' : 'assets/brand/logo.png';
     return SizedBox(
       width: size,
       height: size,

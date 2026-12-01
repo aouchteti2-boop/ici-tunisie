@@ -278,44 +278,51 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: GlassAppBar(title: Text(tr('login'))),
-        body: SafeArea(
-          child: ListView(padding: const EdgeInsets.all(24), children: [
-            Form(
-              key: _form,
+  Widget build(BuildContext context) => AuthShell(
+        title: tr('auth_welcome_back'),
+        subtitle: tr('auth_login_sub'),
+        children: [
+          Form(
+            key: _form,
+            child: AutofillGroup(
               child: Column(children: [
-                AppField(
+                AuthField(
                     controller: _email,
                     label: tr('email'),
+                    icon: Icons.mail_outline_rounded,
                     validator: vEmail,
-                    keyboard: TextInputType.emailAddress),
-                AppField(
+                    keyboard: TextInputType.emailAddress,
+                    autofill: const [AutofillHints.email]),
+                AuthField(
                     controller: _pwd,
                     label: tr('password'),
+                    icon: Icons.lock_outline_rounded,
                     validator: vRequired,
-                    obscure: true),
-                AppButton(
-                    label: tr('login'), loading: _loading, onPressed: _submit),
+                    password: true,
+                    done: true,
+                    onSubmit: _submit,
+                    autofill: const [AutofillHints.password]),
               ]),
             ),
-            TextButton(
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
               onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const ForgotPasswordScreen())),
+                  context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
               child: Text(tr('forgot')),
             ),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(tr('no_account')),
-              TextButton(
-                onPressed: () => Navigator.pushReplacement(context,
-                    MaterialPageRoute(builder: (_) => const RegisterScreen())),
-                child: Text(tr('register')),
-              ),
-            ]),
-          ]),
-        ),
+          ),
+          const SizedBox(height: 6),
+          AppButton(label: tr('login'), loading: _loading, onPressed: _submit),
+          const AuthOr(),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+            onPressed: () => Navigator.pushReplacement(
+                context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
+            child: Text('${tr('no_account')} ${tr('register')}'),
+          ),
+        ],
       );
 }
 
@@ -381,77 +388,129 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: GlassAppBar(title: Text(tr('register'))),
-        body: SafeArea(
-          child: ListView(padding: const EdgeInsets.all(24), children: [
-            Form(
-              key: _form,
-              child: Column(children: [
-                AppField(
-                    controller: _first,
-                    label: tr('first_name'),
-                    validator: vRequired),
-                AppField(
-                    controller: _last,
-                    label: tr('last_name'),
-                    validator: vRequired),
-                AppField(
-                    controller: _phone,
-                    label: tr('phone'),
-                    validator: vPhone,
-                    keyboard: TextInputType.phone),
-                AppField(
-                    controller: _email,
-                    label: tr('email'),
-                    validator: vEmail,
-                    keyboard: TextInputType.emailAddress),
-                AppField(
-                    controller: _pwd,
-                    label: tr('password'),
-                    validator: vPassword,
-                    obscure: true),
-                SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(tr('i_am_pro')),
-                    value: _isPro,
-                    onChanged: (v) => setState(() => _isPro = v)),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: Text(tr('accept_terms')),
-                  value: _accepted,
-                  onChanged: (v) => setState(() => _accepted = v ?? false),
-                ),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const TermsOfUseScreen()),
-                    ),
-                    child: Text(tr('terms_read')),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                AppButton(
-                    label: tr('register'),
-                    loading: _loading,
-                    onPressed: _submit),
-              ]),
-            ),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(tr('have_account')),
-              TextButton(
-                onPressed: () => Navigator.pushReplacement(context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen())),
-                child: Text(tr('login')),
-              ),
+  Widget _role(bool pro, IconData icon, String title, String sub) {
+    final on = _isPro == pro;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _isPro = pro),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: on ? AppColors.accent : AppColors.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: on ? AppColors.accent : AppColors.border, width: 1.2),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(icon, size: 22, color: on ? AppColors.onAccent : AppColors.text),
+              const Spacer(),
+              Icon(on ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                  size: 20, color: on ? AppColors.onAccent : AppColors.textSecondary),
             ]),
+            const SizedBox(height: 10),
+            Text(title,
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: on ? AppColors.onAccent : AppColors.text)),
+            const SizedBox(height: 2),
+            Text(sub,
+                maxLines: 3,
+                style: TextStyle(
+                    fontSize: 12,
+                    height: 1.25,
+                    color: on ? AppColors.onAccent.withValues(alpha: 0.75) : AppColors.textSecondary)),
           ]),
         ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AuthShell(
+        title: tr('auth_create_title'),
+        subtitle: tr('auth_create_sub'),
+        children: [
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              _role(false, Icons.shopping_bag_outlined, tr('role_client_title'), tr('role_client_sub')),
+              const SizedBox(width: 10),
+              _role(true, Icons.storefront_outlined, tr('role_pro_title'), tr('role_pro_sub')),
+            ]),
+          ),
+          const SizedBox(height: 18),
+          Form(
+            key: _form,
+            child: AutofillGroup(
+              child: Column(children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                      child: AuthField(
+                          controller: _first,
+                          label: tr('first_name'),
+                          icon: Icons.person_outline_rounded,
+                          validator: vRequired,
+                          autofill: const [AutofillHints.givenName])),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: AuthField(
+                          controller: _last,
+                          label: tr('last_name'),
+                          validator: vRequired,
+                          autofill: const [AutofillHints.familyName])),
+                ]),
+                AuthField(
+                    controller: _phone,
+                    label: tr('phone'),
+                    icon: Icons.phone_outlined,
+                    prefixText: '+216 ',
+                    validator: vPhone,
+                    keyboard: TextInputType.phone,
+                    autofill: const [AutofillHints.telephoneNumber]),
+                AuthField(
+                    controller: _email,
+                    label: tr('email'),
+                    icon: Icons.mail_outline_rounded,
+                    validator: vEmail,
+                    keyboard: TextInputType.emailAddress,
+                    autofill: const [AutofillHints.email]),
+                AuthField(
+                    controller: _pwd,
+                    label: tr('password'),
+                    icon: Icons.lock_outline_rounded,
+                    validator: vPassword,
+                    password: true,
+                    helper: tr('pwd_rules'),
+                    done: true,
+                    onSubmit: _submit,
+                    autofill: const [AutofillHints.newPassword]),
+              ]),
+            ),
+          ),
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() => _accepted = !_accepted),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                Checkbox(value: _accepted, onChanged: (v) => setState(() => _accepted = v ?? false)),
+                Expanded(child: Text(tr('accept_terms'), style: const TextStyle(fontSize: 13.5))),
+                TextButton(
+                  onPressed: () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => const TermsOfUseScreen())),
+                  child: Text(tr('auth_read')),
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 10),
+          AppButton(label: tr('register'), loading: _loading, onPressed: _submit),
+          const AuthOr(),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+            onPressed: () => Navigator.pushReplacement(
+                context, MaterialPageRoute(builder: (_) => const LoginScreen())),
+            child: Text('${tr('have_account')} ${tr('login')}'),
+          ),
+        ],
       );
 }
 
@@ -623,5 +682,130 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ],
           ]),
         ),
+      );
+}
+
+
+/// Mise en page commune connexion / inscription : logo, grand titre, sous-titre, puis le formulaire.
+class AuthShell extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+  const AuthShell({super.key, required this.title, required this.subtitle, required this.children});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: GlassAppBar(),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                children: [
+                  FadeSlideIn(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const ShinyLogo(size: 54),
+                      const SizedBox(height: 18),
+                      Text(title,
+                          style: TextStyle(
+                              fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: -0.8, height: 1.1, color: AppColors.text)),
+                      const SizedBox(height: 8),
+                      Text(subtitle, style: TextStyle(fontSize: 15, height: 1.35, color: AppColors.textSecondary)),
+                      const SizedBox(height: 26),
+                    ]),
+                  ),
+                  FadeSlideIn(
+                    delayMs: 80,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Champ des formulaires de connexion : icône, œil pour voir le mot de passe, aide en dessous.
+class AuthField extends StatefulWidget {
+  final TextEditingController controller;
+  final String label;
+  final IconData? icon;
+  final String? Function(String?)? validator;
+  final TextInputType? keyboard;
+  final bool password;
+  final bool done;
+  final VoidCallback? onSubmit;
+  final String? helper;
+  final String? prefixText;
+  final Iterable<String>? autofill;
+  const AuthField(
+      {super.key,
+      required this.controller,
+      required this.label,
+      this.icon,
+      this.validator,
+      this.keyboard,
+      this.password = false,
+      this.done = false,
+      this.onSubmit,
+      this.helper,
+      this.prefixText,
+      this.autofill});
+  @override
+  State<AuthField> createState() => _AuthFieldState();
+}
+
+class _AuthFieldState extends State<AuthField> {
+  bool _hide = true;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: TextFormField(
+          controller: widget.controller,
+          validator: widget.validator,
+          keyboardType: widget.keyboard,
+          obscureText: widget.password && _hide,
+          autocorrect: !widget.password,
+          enableSuggestions: !widget.password,
+          autofillHints: widget.autofill,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          textInputAction: widget.done ? TextInputAction.done : TextInputAction.next,
+          onFieldSubmitted: widget.done && widget.onSubmit != null ? (_) => widget.onSubmit!() : null,
+          decoration: InputDecoration(
+            labelText: widget.label,
+            helperText: widget.helper,
+            helperMaxLines: 2,
+            prefixText: widget.prefixText,
+            prefixIcon: widget.icon == null ? null : Icon(widget.icon, size: 21),
+            suffixIcon: widget.password
+                ? IconButton(
+                    tooltip: tr(_hide ? 'pwd_show' : 'pwd_hide'),
+                    icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 21),
+                    onPressed: () => setState(() => _hide = !_hide),
+                  )
+                : null,
+          ),
+        ),
+      );
+}
+
+/// Séparateur « ou »
+class AuthOr extends StatelessWidget {
+  const AuthOr({super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 18),
+        child: Row(children: [
+          Expanded(child: Divider(color: AppColors.border)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(tr('auth_or'), style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+          ),
+          Expanded(child: Divider(color: AppColors.border)),
+        ]),
       );
 }

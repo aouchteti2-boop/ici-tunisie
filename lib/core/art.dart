@@ -10,14 +10,16 @@ class IosColors {
   static const blue = Color(0xFF1C1C1E);
   static const indigo = Color(0xFF1C1C1E);
   static const purple = Color(0xFF1C1C1E);
-  static const pink = Color(0xFFE62117);
-  static const red = Color(0xFFE62117);
-  static const orange = Color(0xFFE62117);
-  static const yellow = Color(0xFFE62117);
+  static const pink = alert;
+  static const red = alert;
+  static const orange = Color(0xFF1C1C1E);
+  static const yellow = Color(0xFF1C1C1E);
+  /// La touche de rouge (SOS, favoris, alertes)
+  static const alert = Color(0xFFE62117);
   static const teal = Color(0xFF1C1C1E);
   static const gray = Color(0xFF1C1C1E);
   static const brown = Color(0xFF1C1C1E);
-  static const brand = Color(0xFFE62117);
+  static const brand = Color(0xFF1C1C1E);
   static const black = Color(0xFF1C1C1E);
 }
 
@@ -159,9 +161,9 @@ class IosTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Style « pro » : tuile claire et sobre, symbole fin de la couleur de la marque (rouge) ou noir / blanc.
-    final isBlack = color.computeLuminance() < 0.03;
-    final fg = isBlack ? AppColors.text : AppColors.accent;
-    final bg = isBlack ? AppColors.surface : AppColors.soft;
+    final red = color == IosColors.alert;
+    final fg = red ? AppColors.red : AppColors.text;
+    final bg = red ? AppColors.softRed : AppColors.surface;
     return Container(
       width: size,
       height: size,
@@ -236,7 +238,7 @@ class _AnimatedMapsIconState extends State<AnimatedMapsIcon> with SingleTickerPr
       child: ClipRRect(
         borderRadius: BorderRadius.circular(s * 0.27),
         child: Stack(alignment: Alignment.center, children: [
-          Container(width: s, height: s, color: AppColors.soft),
+          Container(width: s, height: s, color: AppColors.surface),
           AnimatedBuilder(
             animation: _c,
             builder: (_, __) {
@@ -257,7 +259,7 @@ class _AnimatedMapsIconState extends State<AnimatedMapsIcon> with SingleTickerPr
                 ),
                 Transform.translate(
                   offset: Offset(0, -s * 0.06 - s * 0.16 * jump),
-                  child: Icon(Icons.location_on_outlined, size: s * 0.52, color: AppColors.accent),
+                  child: Icon(Icons.location_on_outlined, size: s * 0.52, color: AppColors.red),
                 ),
               ]);
             },
@@ -333,7 +335,7 @@ class ArtGlyph extends StatelessWidget {
     final c = m?.$2;
     final col = dim
         ? AppColors.textSecondary
-        : (c != null && c.computeLuminance() < 0.03 ? AppColors.text : AppColors.accentDark);
+        : (c == IosColors.alert ? AppColors.red : AppColors.text);
     final w = Icon(m?.$1 ?? appleGlyph(icon), size: size, color: col);
     return SizedBox(width: size + 4, height: size + 4, child: Center(child: w));
   }

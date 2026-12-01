@@ -82,22 +82,25 @@ class _NotifPromptState extends State<NotifPrompt> {
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Row(children: [
-                  const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 30),
+                  Stack(clipBehavior: Clip.none, children: [
+                    const Icon(Icons.notifications_active_outlined, color: AppColors.onAccent, size: 30),
+                    Positioned(right: 0, top: 0, child: Container(width: 9, height: 9, decoration: const BoxDecoration(color: AppColors.red, shape: BoxShape.circle))),
+                  ]),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(tr('notif_enable'),
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                          style: const TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w900, fontSize: 15)),
                       const SizedBox(height: 2),
-                      Text(sub, style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.25)),
+                      Text(sub, style: const TextStyle(color: AppColors.onAccent, fontSize: 12, height: 1.25)),
                     ]),
                   ),
                   const SizedBox(width: 8),
                   _busy
-                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onAccent))
                       : Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                          decoration: BoxDecoration(color: AppColors.onAccent, borderRadius: BorderRadius.circular(12)),
                           child: Text(tr('notif_turn_on'),
                               style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w900, fontSize: 13)),
                         ),

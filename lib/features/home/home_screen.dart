@@ -384,14 +384,16 @@ class _ClientLanding extends StatelessWidget {
               borderRadius: BorderRadius.circular(28),
               boxShadow: [
                 BoxShadow(
-                    color: (lime ? AppColors.accent : Colors.black).withValues(alpha: 0.22),
+                    color: Colors.black.withValues(alpha: lime ? 0.22 : 0.06),
                     blurRadius: 22,
                     offset: const Offset(0, 10)),
               ],
             ),
             child: Material(
-            color: lime ? Colors.transparent : AppColors.ink,
-            borderRadius: BorderRadius.circular(28),
+            color: lime ? Colors.transparent : AppColors.card,
+            shape: lime
+                ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))
+                : RoundedRectangleBorder(borderRadius: BorderRadius.circular(28), side: BorderSide(color: AppColors.border)),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: onTap,
@@ -409,7 +411,7 @@ class _ClientLanding extends StatelessWidget {
                     child: Text(title,
                         maxLines: 1,
                         style: TextStyle(
-                            fontSize: 19, fontWeight: FontWeight.w900, color: lime ? AppColors.onAccent : Colors.white)),
+                            fontSize: 19, fontWeight: FontWeight.w900, color: lime ? Colors.white : AppColors.text)),
                   ),
                   const SizedBox(height: 4),
                   Text(sub,
@@ -419,16 +421,16 @@ class _ClientLanding extends StatelessWidget {
                           fontSize: 12.5,
                           height: 1.25,
                           fontWeight: FontWeight.w600,
-                          color: lime ? AppColors.onAccent : Colors.white70)),
+                          color: lime ? Colors.white70 : AppColors.textSecondary)),
                   const SizedBox(height: 12),
                   Row(children: [
                     Text(tr('landing_enter'),
                         style: TextStyle(
                             fontWeight: FontWeight.w900,
                             fontSize: 13,
-                            color: lime ? AppColors.onAccent : AppColors.cream)),
+                            color: lime ? Colors.white : AppColors.text)),
                     const SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_rounded, size: 18, color: lime ? AppColors.onAccent : AppColors.cream),
+                    Icon(Icons.arrow_forward_rounded, size: 18, color: lime ? Colors.white : AppColors.text),
                   ]),
                 ]),
               ),
@@ -439,7 +441,11 @@ class _ClientLanding extends StatelessWidget {
       );
 
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+      // Pendant qu'on touche la carte, la page ne défile pas (la carte suit le doigt).
+      valueListenable: HomeMap.touching,
+      builder: (context, lock, _) => ListView(
+        physics: lock ? const NeverScrollableScrollPhysics() : null,
         padding: (const EdgeInsets.fromLTRB(20, 8, 20, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
         children: [
           // 1) Bonjour animé + présentation
@@ -471,6 +477,9 @@ class _ClientLanding extends StatelessWidget {
               ]),
             ),
           ),
+          const SizedBox(height: 18),
+          // 3 bis) La carte de la 7ouma, grande, directement sur l'accueil
+          const FadeSlideIn(delayMs: 200, child: HomeMap()),
           const SizedBox(height: 22),
           // 4) Commerces ou Services, côte à côte
           FadeSlideIn(
@@ -514,7 +523,8 @@ class _ClientLanding extends StatelessWidget {
           // 6) Explication de l'application
           const FadeSlideIn(delayMs: 420, child: _HowItWorks(dismissible: false)),
         ],
-      );
+      ),
+    );
 }
 
 /// « Bonjour Yassine 👋 » animé (la main fait coucou) + phrase de présentation.
@@ -916,7 +926,7 @@ class _CountBadge extends StatelessWidget {
           final n = c.$1 + c.$2 + c.$3;
           return Badge(
             isLabelVisible: n > 0,
-            backgroundColor: AppColors.error,
+            backgroundColor: AppColors.red,
             textColor: Colors.white,
             label: Text('$n'),
             child: child,
@@ -1815,7 +1825,7 @@ class _ProfileHeader extends StatelessWidget {
                       backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
                       child: photo == null
                           ? Text(initials,
-                              style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w900, fontSize: 26))
+                              style: const TextStyle(color: Color(0xFF0F0F0F), fontWeight: FontWeight.w900, fontSize: 26))
                           : null,
                     );
                   },
@@ -1881,3 +1891,49 @@ Future<void> _logout() async {
 
 
 /// « Offres de ma 7ouma » : recevoir (ou non) une notification quand un commerce de la zone publie une offre.
+
+
+/// Grande carte de la 7ouma sur l'accueil client (commerces + pros autour, carrousel de fiches),
+/// avec un bouton « Plein écran ».
+class HomeMap extends StatelessWidget {
+  const HomeMap({super.key});
+
+  /// Vrai tant qu'un doigt est posé sur la carte : la page d'accueil arrête de défiler.
+  static final touching = ValueNotifier<bool>(false);
+
+  @override
+  Widget build(BuildContext context) {
+    final h = (MediaQuery.sizeOf(context).height * 0.62).clamp(420.0, 640.0);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(
+          child: Text(tr('home_map_title'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+        ),
+        TextButton.icon(
+          onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => ExploreScreen(filters: SearchFilters.withLocation(), title: tr('map_around_me_short')))),
+          icon: const Icon(Icons.open_in_full_rounded, size: 18),
+          label: Text(tr('home_map_full')),
+        ),
+      ]),
+      const SizedBox(height: 8),
+      Listener(
+        onPointerDown: (_) => touching.value = true,
+        onPointerUp: (_) => touching.value = false,
+        onPointerCancel: (_) => touching.value = false,
+        child: Container(
+          height: h,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: AppColors.border),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 10))],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ExploreView(initial: SearchFilters.withLocation()),
+        ),
+      ),
+    ]);
+  }
+}

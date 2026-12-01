@@ -119,7 +119,7 @@ class CommerceActions extends StatelessWidget {
           width: h,
           child: IconButton.filled(
             tooltip: 'WhatsApp',
-            style: IconButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
+            style: IconButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: AppColors.onAccent),
             onPressed: () => openWhatsApp(context, phone),
             icon: const Icon(Icons.chat_bubble_rounded),
           ),

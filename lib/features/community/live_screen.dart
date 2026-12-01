@@ -1190,7 +1190,7 @@ class _LiveEntryCardState extends State<LiveEntryCard> {
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(6)),
+                    decoration: BoxDecoration(color: AppColors.red, borderRadius: BorderRadius.circular(6)),
                     child: const Text('LIVE', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
                   ),
                 ]),

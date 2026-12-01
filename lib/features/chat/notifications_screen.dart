@@ -613,7 +613,7 @@ class _NotifCard extends StatelessWidget {
             // Tuile d'icône style Apple, couleur de la famille (commandes, réservations, messages…)
             Badge(
               isLabelVisible: count > 1,
-              backgroundColor: AppColors.accent,
+              backgroundColor: AppColors.red,
               textColor: Colors.white,
               label: Text('$count', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
               child: IosTile(icon: appleGlyph(notificationIcon(kind)), color: color, size: 42),

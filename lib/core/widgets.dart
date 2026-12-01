@@ -265,7 +265,7 @@ class RoundAction extends StatelessWidget {
                   child: Center(
                     child: Badge(
                       isLabelVisible: badge > 0,
-                      backgroundColor: AppColors.accent,
+                      backgroundColor: AppColors.red,
                       textColor: Colors.white,
                       label: Text(badge > 9 ? '9+' : '$badge', style: const TextStyle(fontWeight: FontWeight.w800)),
                       child: Icon(appleIcon(icon), size: 26, color: AppColors.text),

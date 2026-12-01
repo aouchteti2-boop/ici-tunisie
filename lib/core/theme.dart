@@ -46,8 +46,32 @@ class AppTheme {
   static Future<void> setDark(bool v) => setPref(v ? 'dark' : 'light');
 }
 
-/// Identité Houmti : rouge #E62117 et blanc (style YouTube), textes presque noirs, gris #606060.
-/// Les couleurs « de surface » changent avec l'apparence (blanc / noir) ; le rouge reste le même.
+/// Couleur qui change avec l'apparence (comme CupertinoDynamicColor) tout en restant « const » :
+/// on peut l'utiliser partout (const TextStyle…), elle donne la version claire ou sombre au moment du dessin.
+/// L'application est reconstruite quand l'apparence change, donc tout se met à jour.
+class MonoColor extends Color {
+  final Color light;
+  final Color dark;
+  const MonoColor(this.light, this.dark) : super(0);
+  Color get _c => AppTheme.dark ? dark : light;
+  @override
+  double get a => _c.a;
+  @override
+  double get r => _c.r;
+  @override
+  double get g => _c.g;
+  @override
+  double get b => _c.b;
+  @override
+  ColorSpace get colorSpace => _c.colorSpace;
+  @override
+  bool operator ==(Object other) => other is MonoColor && other.light == light && other.dark == dark;
+  @override
+  int get hashCode => Object.hash(light, dark);
+}
+
+/// Identité Houmti : monochrome (noir, blanc, gris) avec une petite touche de rouge #E62117
+/// (pastilles, SOS, LIVE, erreurs, détail du logo). Clair ou sombre selon le téléphone.
 class AppColors {
   static bool get _d => AppTheme.dark;
   /// Encre principale (texte fort, icônes actives) : noir sur blanc, blanc sur noir
@@ -57,21 +81,25 @@ class AppColors {
   /// Titres très contrastés
   static Color get dark => _d ? Colors.white : Colors.black;
   /// Fonds d'icônes (rouge très clair / rouge très sombre)
-  static Color get soft => _d ? const Color(0xFF3A1A18) : const Color(0xFFFDECEA);
+  static Color get soft => _d ? const Color(0xFF2A2A2A) : const Color(0xFFF2F2F2);
   /// Noir Houmti fixe (blocs sombres avec texte blanc, dans les deux apparences)
   static const ink = Color(0xFF0F0F0F);
-  static const accent = Color(0xFFE62117); // rouge Houmti (boutons, mise en valeur)
-  /// Texte / icône posé SUR le rouge (toujours blanc)
-  static const onAccent = Colors.white;
+  /// Couleur principale (boutons, mise en valeur) : noir en clair, blanc en sombre
+  static const accent = MonoColor(Color(0xFF0F0F0F), Color(0xFFF5F5F5));
+  /// Texte / icône posé SUR la couleur principale
+  static const onAccent = MonoColor(Color(0xFFFFFFFF), Color(0xFF0F0F0F));
+  /// La petite touche de rouge Houmti (pastilles, SOS, LIVE, logo)
+  static const red = Color(0xFFE62117);
+  static const softRed = MonoColor(Color(0xFFFDECEA), Color(0xFF3A1A18));
   /// Blanc (texte clair sur rouge / sur noir)
   static const cream = Color(0xFFFFFFFF);
   /// Gris Houmti
   static const grey = Color(0xFF606060);
   /// Rouge lisible sur le fond (liens, icônes)
-  static Color get accentDark => _d ? const Color(0xFFFF4E45) : const Color(0xFFCC1A10);
-  static const green = Color(0xFFE62117); // succès / disponible (rouge Houmti)
-  static const gold = Color(0xFFE62117); // étoiles (rouge Houmti)
-  static const goldDark = Color(0xFFB3170E);
+  static Color get accentDark => _d ? const Color(0xFFF5F5F5) : const Color(0xFF0F0F0F);
+  static const green = accent; // succès / disponible (monochrome)
+  static const gold = MonoColor(Color(0xFF0F0F0F), Color(0xFFF5F5F5)); // étoiles
+  static const goldDark = MonoColor(Color(0xFF3A3A3C), Color(0xFFD1D1D6));
   static Color get bg => _d ? const Color(0xFF0F0F0F) : const Color(0xFFFFFFFF);
   /// Cartes, listes, barres
   static Color get card => _d ? const Color(0xFF1C1C1C) : Colors.white;
@@ -373,8 +401,9 @@ ThemeData buildTheme(Locale locale) {
       elevation: 6,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
+    badgeTheme: const BadgeThemeData(backgroundColor: AppColors.red, textColor: Colors.white),
     switchTheme: SwitchThemeData(
-      thumbColor: const WidgetStatePropertyAll(Colors.white),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.onAccent : Colors.white),
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.accent : AppColors.border),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),

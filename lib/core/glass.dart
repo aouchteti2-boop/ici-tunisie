@@ -88,11 +88,11 @@ class GlassNavBar extends StatelessWidget {
       );
 }
 
-/// Dégradé de la marque (rouge profond → rouge clair) pour les en-têtes.
+/// Dégradé de la marque (noir → graphite) pour les en-têtes : toujours sombre, texte blanc dessus.
 const brandGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFFCC0F05), Color(0xFFE62117), Color(0xFFFF5A4E)],
+  colors: [Color(0xFF000000), Color(0xFF1C1C1E), Color(0xFF3A3A3C)],
 );
 
 /// Fond « verre » des barres du haut : flou + voile translucide + liseré fin en bas (comme iOS).
