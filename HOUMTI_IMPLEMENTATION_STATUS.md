@@ -205,3 +205,9 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - Style YouTube : puces de filtre grises arrondies (la choisie en foncé), cartes Live = grande vignette 16:9 (photo ou
   dégradé bordeaux avec le titre), étiquette du type en bas à droite, avatar + titre + « boutique · il y a 2 h · ♥ »,
   menu ⋮, actions en pilules grises (J'aime, commentaires, suivre, enregistrer).
+
+## 2026-12-01 — White + red
+- Palette: white bg, red accent #E62117, greys #F2F2F2/#E5E5E5/#606060, text #0F0F0F; dark mode #0F0F0F/#1C1C1C/#272727. Cream removed everywhere (app, web splash, manifest, admin, illustrations, Maps icon).
+- Logo: red H on white in the app, white H on red; phone/PWA icon = red square + white H (files houmti-v4-*).
+- All icons switched from CupertinoIcons to Material rounded icons (font always bundled) — fixes invisible SOS/Daily icons. cupertino_icons dependency removed.
+- push function: color updated to #E62117 in the repo (deploy with the next push change).
