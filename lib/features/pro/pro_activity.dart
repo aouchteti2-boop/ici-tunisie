@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -74,7 +75,7 @@ class _ActivityTabState extends State<ActivityTab> {
         child: ListTile(
           leading: ArtIcon(icon),
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const Icon(CupertinoIcons.chevron_forward),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
         ),
       );
@@ -130,7 +131,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
     final items = _items;
     return Scaffold(
       appBar: AppBar(title: Text(tr('services'))),
-      floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add), label: Text(tr('add_service'))),
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(CupertinoIcons.add), label: Text(tr('add_service'))),
       body: _failed
           ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
           : items == null
@@ -467,7 +468,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
                       if (!_rules.any((r) => r['weekday'] == w)) Text(tr('closed'), style: TextStyle(color: AppColors.textSecondary)),
                     ]),
                   ),
-                  IconButton(tooltip: tr('add_hours'), icon: Icon(Icons.add_circle_outline, color: AppColors.primary), onPressed: () => _addRange(w)),
+                  IconButton(tooltip: tr('add_hours'), icon: Icon(CupertinoIcons.add_circled, color: AppColors.primary), onPressed: () => _addRange(w)),
                 ]),
               ),
             ),
@@ -481,9 +482,9 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
               dense: true,
               leading: const ArtIcon(Icons.event_busy_outlined),
               title: Text(b['block_date'] as String),
-              trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => _removeBlock(b['id'] as String)),
+              trailing: IconButton(icon: const Icon(CupertinoIcons.xmark), onPressed: () => _removeBlock(b['id'] as String)),
             ),
-          TextButton.icon(onPressed: _addBlock, icon: const Icon(Icons.add), label: Text(tr('block_day'))),
+          TextButton.icon(onPressed: _addBlock, icon: const Icon(CupertinoIcons.add), label: Text(tr('block_day'))),
         ]),
       ),
     );

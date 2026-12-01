@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -71,7 +72,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
       appBar: AppBar(title: Text(tr('my_addresses'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
-        icon: const Icon(Icons.add),
+        icon: const Icon(CupertinoIcons.add),
         label: Text(tr('add_address')),
       ),
       body: _failed
@@ -99,7 +100,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                             subtitle: Text('${a['street']}\n$place'),
                             isThreeLine: true,
                             onTap: () => _edit(a),
-                            trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(a)),
+                            trailing: IconButton(icon: const Icon(CupertinoIcons.trash), onPressed: () => _delete(a)),
                           ),
                         );
                       },

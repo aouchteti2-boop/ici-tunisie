@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../core/config.dart';
@@ -181,7 +182,7 @@ class _ComparePricesBoxState extends State<ComparePricesBox> {
                   if (r['availability'] != 'available')
                     Text(tr('avail_${r['availability']}'), style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
                 ]),
-                const Icon(Icons.chevron_right),
+                const Icon(CupertinoIcons.chevron_forward),
               ]),
             ),
           ),

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/category_visual.dart';
 import '../../core/config.dart';
@@ -317,7 +318,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                 if (const ['pending', 'offered', 'accepted'].contains(a['status']))
                   IconButton(
                     tooltip: tr('write_message'),
-                    icon: Icon(Icons.chat_bubble_outline, color: AppColors.primary),
+                    icon: Icon(CupertinoIcons.chat_bubble, color: AppColors.primary),
                     onPressed: () => openChat(context, widget.requestId, a['professional_id'] as String, _name(a['professional_id'] as String)),
                   ),
                 statusChip('as', a['status'] as String),

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
@@ -161,7 +162,7 @@ class _LocationChipState extends State<LocationChip> {
   Widget build(BuildContext context) => Align(
         alignment: AlignmentDirectional.centerStart,
         child: ActionChip(
-          avatar: Icon(Icons.location_on_outlined, size: 18, color: AppColors.primary),
+          avatar: Icon(CupertinoIcons.location, size: 18, color: AppColors.primary),
           label: Text(_text ?? tr('location_none')),
           onPressed: _open,
         ),

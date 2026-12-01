@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config.dart';
@@ -124,14 +125,14 @@ class SignedImage extends StatelessWidget {
   Widget build(BuildContext context) => FutureBuilder<String>(
         future: supabase.storage.from('request-files').createSignedUrl(path, 3600),
         builder: (_, s) {
-          if (s.hasError) return SizedBox(width: size, height: size, child: const Icon(Icons.broken_image_outlined));
+          if (s.hasError) return SizedBox(width: size, height: size, child: const Icon(CupertinoIcons.photo));
           final url = s.data;
           if (url == null) return SizedBox(width: size, height: size, child: ColoredBox(color: AppColors.surface));
           return InkWell(
             onTap: () => showDialog<void>(context: context, builder: (_) => Dialog(child: Image.network(url, fit: BoxFit.contain))),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, __, ___) => SizedBox(width: size, height: size, child: const Icon(Icons.broken_image_outlined))),
+              child: Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, __, ___) => SizedBox(width: size, height: size, child: const Icon(CupertinoIcons.photo))),
             ),
           );
         },
@@ -213,7 +214,7 @@ class NextStepHint extends StatelessWidget {
           Expanded(
             child: Text(text, style: TextStyle(fontWeight: FontWeight.w700, color: action ? AppColors.primary : AppColors.text, fontSize: 13)),
           ),
-          Icon(Icons.chevron_right_rounded, color: action ? AppColors.primary : AppColors.textSecondary),
+          Icon(CupertinoIcons.chevron_forward, color: action ? AppColors.primary : AppColors.textSecondary),
         ]),
       );
 }

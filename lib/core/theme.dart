@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -66,7 +67,8 @@ ThemeData buildTheme(Locale locale) {
   final base = locale.languageCode == 'ar'
       ? GoogleFonts.cairoTextTheme()
       : GoogleFonts.interTextTheme();
-  final radius = BorderRadius.circular(14);
+  // Courbes partout (style Apple) : champs 18, cartes 22, fenêtres 28
+  final radius = BorderRadius.circular(18);
   final pill = BorderRadius.circular(30);
   final noBorder =
       OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none);
@@ -88,13 +90,56 @@ ThemeData buildTheme(Locale locale) {
       error: AppColors.error,
     ),
     canvasColor: AppColors.card,
-    dialogTheme: DialogThemeData(backgroundColor: AppColors.card),
-    bottomSheetTheme: BottomSheetThemeData(backgroundColor: AppColors.card, surfaceTintColor: Colors.transparent),
-    popupMenuTheme: PopupMenuThemeData(color: AppColors.card),
-    listTileTheme: ListTileThemeData(iconColor: AppColors.primary, textColor: AppColors.text),
-    switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.onAccent : null),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.accent : null),
+    // Transitions iOS (glissement) sur tous les appareils
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
+    }),
+    // Flèche de retour fine, comme sur iPhone
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const Icon(CupertinoIcons.back, size: 26),
+      closeButtonIconBuilder: (_) => const Icon(CupertinoIcons.xmark, size: 22),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppColors.card,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: AppColors.card,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: AppColors.card,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: AppColors.primary,
+      textColor: AppColors.text,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    tabBarTheme: TabBarThemeData(
+      labelColor: AppColors.accentDark,
+      unselectedLabelColor: AppColors.textSecondary,
+      labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+      unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+      indicatorSize: TabBarIndicatorSize.label,
+      dividerColor: Colors.transparent,
+      indicator: UnderlineTabIndicator(
+        borderRadius: BorderRadius.circular(3),
+        borderSide: BorderSide(width: 3, color: AppColors.accentDark),
+      ),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      surfaceTintColor: Colors.transparent,
     ),
     scaffoldBackgroundColor: AppColors.bg,
     splashFactory: InkSparkle.splashFactory,
@@ -102,20 +147,24 @@ ThemeData buildTheme(Locale locale) {
         .apply(bodyColor: AppColors.text, displayColor: AppColors.text)
         .copyWith(
           titleLarge: base.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w800, color: AppColors.text),
+              ?.copyWith(fontWeight: FontWeight.w800, color: AppColors.text, letterSpacing: -0.3),
+          headlineSmall: base.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w900, color: AppColors.text, letterSpacing: -0.5),
           titleMedium: base.titleMedium
               ?.copyWith(fontWeight: FontWeight.w700, color: AppColors.text),
         ),
-    dividerTheme: DividerThemeData(color: AppColors.border, thickness: 1),
+    dividerTheme: DividerThemeData(color: AppColors.border, thickness: 0.8, space: 1),
     appBarTheme: AppBarTheme(
       backgroundColor: AppColors.bg,
       foregroundColor: AppColors.text,
       surfaceTintColor: AppColors.bg,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
-      iconTheme: const IconThemeData(size: 22),
+      iconTheme: IconThemeData(size: 24, color: AppColors.text),
+      actionsIconTheme: IconThemeData(size: 24, color: AppColors.text),
       titleTextStyle: base.titleLarge?.copyWith(
-          fontWeight: FontWeight.w800, fontSize: 22, color: AppColors.text),
+          fontWeight: FontWeight.w800, fontSize: 22, color: AppColors.text, letterSpacing: -0.4),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -249,23 +298,26 @@ ThemeData buildTheme(Locale locale) {
     cardTheme: CardThemeData(
       color: AppColors.card,
       elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: AppColors.border)),
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: AppColors.border.withValues(alpha: 0.7))),
     ),
+    // Barre du bas « verre » : transparente (le fond givré est dessiné par GlassNavBar)
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: AppColors.card,
-      surfaceTintColor: AppColors.card,
-      height: 76,
-      labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-      indicatorColor: AppColors.accent,
-      indicatorShape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      height: 66,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      indicatorColor: AppColors.accent.withValues(alpha: dark ? 0.35 : 0.12),
+      indicatorShape: const StadiumBorder(),
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
             color: s.contains(WidgetState.selected)
-                ? AppColors.onAccent
+                ? AppColors.accentDark
                 : AppColors.textSecondary,
-            size: 23,
+            size: 25,
           )),
       labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
             fontSize: 11,
@@ -282,7 +334,7 @@ ThemeData buildTheme(Locale locale) {
       foregroundColor: AppColors.onAccent,
       elevation: 4,
       highlightElevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: const StadiumBorder(),
       extendedTextStyle: bold,
     ),
     progressIndicatorTheme:
@@ -291,7 +343,13 @@ ThemeData buildTheme(Locale locale) {
       backgroundColor: AppColors.text,
       contentTextStyle: TextStyle(color: AppColors.bg, fontWeight: FontWeight.w600),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: radius),
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: const WidgetStatePropertyAll(Colors.white),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.accent : AppColors.border),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
   );
 }

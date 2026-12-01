@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -384,7 +385,7 @@ class _ExploreViewState extends State<ExploreView> {
     } else {
       final cat = _cats.where((c) => c['id'] == cid).toList();
       children.add(_chip(
-        leading: CircleAvatar(radius: 15, backgroundColor: AppColors.surface, child: Icon(Icons.close_rounded, size: 18, color: AppColors.text)),
+        leading: CircleAvatar(radius: 15, backgroundColor: AppColors.surface, child: Icon(CupertinoIcons.xmark, size: 18, color: AppColors.text)),
         label: tr('all_services'),
         selected: false,
         onTap: () => _pickCategory(null),
@@ -696,7 +697,7 @@ class _MiniCard extends StatelessWidget {
                             style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: commerce ? AppColors.onPrimary : AppColors.text)),
                       ),
                       const SizedBox(width: 6),
-                      Tooltip(message: tr('verified'), child: const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF1D9BF0))),
+                      Tooltip(message: tr('verified'), child: const Icon(CupertinoIcons.checkmark_seal_fill, size: 16, color: Color(0xFF1D9BF0))),
                       if (promos > 0) ...[
                         const SizedBox(width: 6),
                         Container(
@@ -735,12 +736,12 @@ class _MiniCard extends StatelessWidget {
                       if (commerce) OpenBadge(open: pro['open_now'] == true),
                       if (commerce && rated) const SizedBox(width: 8),
                       if (rated) ...[
-                        const Icon(Icons.star_rounded, size: 16, color: AppColors.gold),
+                        const Icon(CupertinoIcons.star_fill, size: 16, color: AppColors.gold),
                         const SizedBox(width: 2),
                         Text('${pro['rating_avg']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
                       ],
                       const Spacer(),
-                      Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textSecondary),
+                      Icon(CupertinoIcons.chevron_forward, size: 14, color: AppColors.textSecondary),
                     ]),
                   ]),
                 ),

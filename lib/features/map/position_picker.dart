@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -106,7 +107,7 @@ class _PositionPickerScreenState extends State<PositionPickerScreen> {
           options: MapOptions(initialCenter: _center, initialZoom: _zoom, onTap: (_, p) => setState(() => _pos = p)),
           children: [
             const BaseMapLayer(),
-            if (_pos != null) MarkerLayer(markers: [Marker(point: _pos!, width: 46, height: 46, child: Icon(Icons.location_on, size: 46, color: AppColors.primary))]),
+            if (_pos != null) MarkerLayer(markers: [Marker(point: _pos!, width: 46, height: 46, child: Icon(CupertinoIcons.location_solid, size: 46, color: AppColors.primary))]),
           ],
         ),
         Positioned(

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -151,7 +152,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           Expanded(
             child: OutlinedButton.icon(
               onPressed: () => _findPro(r),
-              icon: const Icon(Icons.search_rounded, size: 18),
+              icon: const Icon(CupertinoIcons.search, size: 18),
               label: Text(tr('rem_find_pro'), maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ),
@@ -159,7 +160,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           Expanded(
             child: FilledButton.icon(
               onPressed: _busy ? null : () => _done(r),
-              icon: const Icon(Icons.check_rounded, size: 18),
+              icon: const Icon(CupertinoIcons.checkmark, size: 18),
               label: Text(tr('rem_done'), maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ),
@@ -177,7 +178,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
       appBar: AppBar(title: Text(tr('rem_title'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(CupertinoIcons.add),
         label: Text(tr('rem_add')),
       ),
       body: items == null
@@ -282,7 +283,7 @@ class _ReminderFormState extends State<_ReminderForm> {
               leading: const ArtIcon(Icons.event_rounded),
               title: Text(tr('rem_date')),
               subtitle: Text('${_due.day.toString().padLeft(2, '0')}/${_due.month.toString().padLeft(2, '0')}/${_due.year}'),
-              trailing: const Icon(Icons.edit_calendar_rounded),
+              trailing: const Icon(CupertinoIcons.calendar_badge_plus),
               onTap: () async {
                 final now = DateTime.now();
                 final d = await showDatePicker(

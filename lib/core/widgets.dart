@@ -1,8 +1,8 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'brand.dart';
 import 'l10n.dart';
 import 'motion.dart';
-import 'art.dart';
 import 'theme.dart';
 
 /// Logo animé : le pin tombe et rebondit, « Houmti » apparaît, puis le pin flotte doucement.
@@ -244,13 +244,14 @@ class RoundAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Tooltip(
           message: tooltip,
           child: Pressable(
             scale: 0.9,
+            // Sans cercle de fond : icône fine style iOS + pastille du nombre
             child: Material(
-              color: AppColors.soft,
+              color: Colors.transparent,
               shape: const CircleBorder(),
               child: InkWell(
                 customBorder: const CircleBorder(),
@@ -259,14 +260,15 @@ class RoundAction extends StatelessWidget {
                   onTap();
                 },
                 child: SizedBox(
-                  width: 48,
-                  height: 48,
+                  width: 44,
+                  height: 44,
                   child: Center(
                     child: Badge(
                       isLabelVisible: badge > 0,
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: AppColors.accent,
+                      textColor: Colors.white,
                       label: Text(badge > 9 ? '9+' : '$badge', style: const TextStyle(fontWeight: FontWeight.w800)),
-                      child: ArtGlyph(icon, size: 25),
+                      child: Icon(appleIcon(icon), size: 26, color: AppColors.text),
                     ),
                   ),
                 ),
@@ -275,4 +277,14 @@ class RoundAction extends StatelessWidget {
           ),
         ),
       );
+}
+
+
+/// Équivalent « Apple » (SF Symbols / Cupertino) des icônes des boutons du haut.
+IconData appleIcon(IconData i) {
+  if (i == Icons.notifications_rounded || i == Icons.notifications_none_rounded) return CupertinoIcons.bell;
+  if (i == Icons.chat_bubble_rounded || i == Icons.chat_bubble_outline_rounded) return CupertinoIcons.chat_bubble_2;
+  if (i == Icons.shopping_bag_rounded || i == Icons.shopping_bag_outlined) return CupertinoIcons.bag;
+  if (i == Icons.shopping_cart_rounded || i == Icons.shopping_cart_outlined) return CupertinoIcons.cart;
+  return i;
 }

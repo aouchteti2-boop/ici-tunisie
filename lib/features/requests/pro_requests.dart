@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/category_visual.dart';
 import '../../core/config.dart';
@@ -442,10 +443,10 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
                   Expanded(flex: 3, child: TextField(controller: _labels[i], decoration: InputDecoration(labelText: tr('line_label')))),
                   const SizedBox(width: 8),
                   Expanded(flex: 2, child: TextField(controller: _amounts[i], onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('line_amount')))),
-                  IconButton(icon: const Icon(Icons.close), onPressed: _labels.length > 1 ? () => _removeLine(i) : null),
+                  IconButton(icon: const Icon(CupertinoIcons.xmark), onPressed: _labels.length > 1 ? () => _removeLine(i) : null),
                 ]),
               ),
-            TextButton.icon(onPressed: _addLine, icon: const Icon(Icons.add), label: Text(tr('add_line'))),
+            TextButton.icon(onPressed: _addLine, icon: const Icon(CupertinoIcons.add), label: Text(tr('add_line'))),
             const SizedBox(height: 8),
             Row(children: [
               Expanded(child: Text(tr('total_price'), style: const TextStyle(fontWeight: FontWeight.w700))),

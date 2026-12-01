@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -136,7 +137,7 @@ class _NotificationPrefsScreenState extends State<NotificationPrefsScreen> {
                 title: Text(tr('quiet_title'), style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(qs == null || qe == null ? tr('quiet_off') : '${hh(qs)} → ${hh(qe)}'),
                 trailing: qs == null
-                    ? const Icon(Icons.chevron_right)
+                    ? const Icon(CupertinoIcons.chevron_forward)
                     : TextButton(
                         onPressed: _saving ? null : () => _save({'quiet_hours_start': null, 'quiet_hours_end': null}),
                         child: Text(tr('quiet_disable')),

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config.dart';
@@ -278,7 +279,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
         child: ListView(padding: const EdgeInsets.all(20), children: [
           Text(tr('request_to'), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [for (final p in widget.pros) Chip(avatar: const Icon(Icons.person, size: 18), label: Text((p['business_name'] as String?) ?? ''))]),
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final p in widget.pros) Chip(avatar: const Icon(CupertinoIcons.person_fill, size: 18), label: Text((p['business_name'] as String?) ?? ''))]),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
             initialValue: _cat,
@@ -314,12 +315,12 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
             for (final p in _photos)
               Stack(children: [
                 ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(p.bytes, width: 72, height: 72, fit: BoxFit.cover)),
-                PositionedDirectional(top: 0, end: 0, child: InkWell(onTap: () => _removePhoto(p), child: const CircleAvatar(radius: 11, backgroundColor: Colors.black54, child: Icon(Icons.close, size: 14, color: Colors.white)))),
+                PositionedDirectional(top: 0, end: 0, child: InkWell(onTap: () => _removePhoto(p), child: const CircleAvatar(radius: 11, backgroundColor: Colors.black54, child: Icon(CupertinoIcons.xmark, size: 14, color: Colors.white)))),
               ]),
             if (_photos.length < 5)
               InkWell(
                 onTap: _busy ? null : _addPhoto,
-                child: Container(width: 72, height: 72, decoration: cardBox(), child: Icon(Icons.add_a_photo_outlined, color: AppColors.primary)),
+                child: Container(width: 72, height: 72, decoration: cardBox(), child: Icon(CupertinoIcons.camera, color: AppColors.primary)),
               ),
           ]),
           sectionTitle(context, tr('intervention_address')),
@@ -334,8 +335,8 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
           TextButton.icon(onPressed: _addAddress, icon: const Icon(Icons.add_location_alt_outlined), label: Text(tr('add_address'))),
           sectionTitle(context, tr('preferred_date')),
           Row(children: [
-            Expanded(child: OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.event_outlined), label: Text(_date == null ? tr('preferred_date') : fmtDate(_date!.toIso8601String())))),
-            if (_date != null) IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() { _date = null; _slot = null; })),
+            Expanded(child: OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(CupertinoIcons.calendar), label: Text(_date == null ? tr('preferred_date') : fmtDate(_date!.toIso8601String())))),
+            if (_date != null) IconButton(icon: const Icon(CupertinoIcons.xmark), onPressed: () => setState(() { _date = null; _slot = null; })),
           ]),
           if (_date != null) ...[
             const SizedBox(height: 10),
@@ -376,7 +377,7 @@ class RequestSentScreen extends StatelessWidget {
                       shape: BoxShape.circle,
                       boxShadow: [BoxShadow(color: Color(0x556D1F37), blurRadius: 30, offset: Offset(0, 12))],
                     ),
-                    child: Icon(Icons.check_rounded, size: 70, color: AppColors.onPrimary),
+                    child: Icon(CupertinoIcons.checkmark, size: 70, color: AppColors.onPrimary),
                   ),
                 ),
               ),

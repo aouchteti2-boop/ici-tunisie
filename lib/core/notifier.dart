@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -215,7 +216,7 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
                           Text(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.onPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
                         ]),
                       ),
-                      Icon(Icons.chevron_right, color: AppColors.onPrimary.withValues(alpha: 0.7)),
+                      Icon(CupertinoIcons.chevron_forward, color: AppColors.onPrimary.withValues(alpha: 0.7)),
                     ]),
                   ),
                 ),

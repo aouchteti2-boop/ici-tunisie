@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -436,7 +437,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             appBar: _selecting
                 ? AppBar(
                     leading: IconButton(
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const Icon(CupertinoIcons.xmark),
                         onPressed: () => setState(() {
                               _selecting = false;
                               _selected.clear();
@@ -458,7 +459,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       IconButton(
                         tooltip: tr('delete'),
                         onPressed: _selected.isEmpty ? null : () => _confirmDelete(_selected.toList()),
-                        icon: Icon(Icons.delete_rounded, color: _selected.isEmpty ? null : AppColors.error),
+                        icon: Icon(CupertinoIcons.trash, color: _selected.isEmpty ? null : AppColors.error),
                       ),
                     ],
                   )
@@ -469,7 +470,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         IconButton(
                             tooltip: tr('mark_all_read'),
                             onPressed: () => _markRead(unreadIds),
-                            icon: const Icon(Icons.done_all_rounded)),
+                            icon: const Icon(CupertinoIcons.checkmark_alt)),
                       if ((all ?? const []).isNotEmpty)
                         IconButton(
                           tooltip: tr('select_word'),
@@ -605,7 +606,7 @@ class _NotifCard extends StatelessWidget {
             if (selecting)
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 8, top: 6),
-                child: Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                child: Icon(selected ? CupertinoIcons.checkmark_circle_fill : Icons.radio_button_unchecked_rounded,
                     color: selected ? AppColors.green : AppColors.textSecondary),
               ),
             Container(
@@ -662,7 +663,7 @@ class _NotifCard extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 tooltip: tr('delete'),
                 onPressed: onDelete,
-                icon: Icon(Icons.close_rounded, size: 18, color: AppColors.textSecondary),
+                icon: Icon(CupertinoIcons.xmark, size: 18, color: AppColors.textSecondary),
               ),
           ]),
         ),
@@ -678,7 +679,7 @@ class _NotifCard extends StatelessWidget {
           alignment: AlignmentDirectional.centerEnd,
           padding: const EdgeInsetsDirectional.only(end: 20),
           decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(16)),
-          child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+          child: const Icon(CupertinoIcons.trash, color: Colors.white),
         ),
         onDismissed: (_) => onDelete(),
         child: card,

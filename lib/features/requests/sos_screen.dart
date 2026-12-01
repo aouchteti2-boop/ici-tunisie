@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../core/config.dart';
@@ -231,7 +232,7 @@ class SosEntryCard extends StatelessWidget {
                   Text(tr('sos_entry_sub'), style: const TextStyle(color: Colors.white, fontSize: 12.5, height: 1.25)),
                 ]),
               ),
-              const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+              const Icon(CupertinoIcons.arrow_right, color: Colors.white),
             ]),
           ),
         ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
@@ -440,7 +441,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                         MaterialPageRoute(
                             builder: (_) => CommercePointsHistoryScreen(
                                 commerceId: widget.commerceId))),
-                    icon: const Icon(Icons.history)),
+                    icon: const Icon(CupertinoIcons.clock)),
               ]),
               TextField(
                 controller: _pointsController,
@@ -617,7 +618,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.local_offer_outlined),
+                      : const Icon(CupertinoIcons.tag),
                   tooltip: tr('coupon_apply')),
             ]),
             if (_appliedCode != null)
@@ -721,7 +722,7 @@ class _CartProductRow extends StatelessWidget {
                       ? () => onChanged(option['id'] as String,
                           (quantities[option['id'] as String] ?? 0) - 1)
                       : null,
-                  icon: const Icon(Icons.remove_circle_outline)),
+                  icon: const Icon(CupertinoIcons.minus_circle)),
               Text('${quantities[option['id'] as String] ?? 0}',
                   style: const TextStyle(fontWeight: FontWeight.w800)),
               IconButton(
@@ -730,7 +731,7 @@ class _CartProductRow extends StatelessWidget {
                       ? () => onChanged(option['id'] as String,
                           (quantities[option['id'] as String] ?? 0) + 1)
                       : null,
-                  icon: const Icon(Icons.add_circle_outline)),
+                  icon: const Icon(CupertinoIcons.add_circled)),
             ]),
         ]),
       ),
@@ -1170,7 +1171,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(paid ? Icons.check_circle_rounded : Icons.payments_rounded, color: color),
+          Icon(paid ? CupertinoIcons.checkmark_circle_fill : Icons.payments_rounded, color: color),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1205,7 +1206,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
             onPressed: _busy || !_onlineOn || status == 'pending' || status == 'completed'
                 ? null
                 : () => OnlinePay.start(context, kind: 'order', id: _order['id'] as String),
-            icon: const Icon(Icons.credit_card_rounded),
+            icon: const Icon(CupertinoIcons.creditcard),
             label: Text(_onlineOn ? tr('pay_online_now') : '${tr('pay_online')} · ${tr('soon')}'),
           ),
           const SizedBox(height: 4),
@@ -1216,7 +1217,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _busy ? null : () => _openInvoice(invoiceId),
-            icon: const Icon(Icons.receipt_long_rounded),
+            icon: const Icon(CupertinoIcons.doc_text),
             label: Text(tr('see_invoice')),
           ),
         ],
@@ -1408,7 +1409,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                 final p = await pickAndUploadProPhoto(ctx, 'reviews');
                 if (p != null) setDialogState(() => photo = p);
               },
-              icon: Icon(photo == null ? Icons.add_a_photo_outlined : Icons.check_circle_rounded),
+              icon: Icon(photo == null ? CupertinoIcons.camera : CupertinoIcons.checkmark_circle_fill),
               label: Text(tr(photo == null ? 'review_add_photo' : 'review_photo_ok')),
             ),
           ]),
@@ -1599,7 +1600,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                 IconButton.filledTonal(
                   tooltip: tr('call'),
                   onPressed: () => callPhone(context, _order['customer_phone'] as String?),
-                  icon: const Icon(Icons.phone_rounded),
+                  icon: const Icon(CupertinoIcons.phone_fill),
                 ),
               ]),
             ] else
@@ -1680,7 +1681,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                       if (mounted) showMsg(context, proErrMsg(e), error: true);
                     }
                   },
-            icon: const Icon(Icons.chat_rounded),
+            icon: const Icon(CupertinoIcons.chat_bubble_fill),
             label: Text(widget.merchant ? tr('chat_with_client') : tr('chat_with_shop')),
           ),
           if (_supportCase != null) ...[
@@ -1715,7 +1716,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: _busy ? null : () => _createSupportCase('problem'),
-              icon: const Icon(Icons.support_agent_outlined),
+              icon: const Icon(CupertinoIcons.question_circle),
               label: Text(tr('order_problem')),
             ),
             if (status == 'completed')
@@ -1746,7 +1747,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                           ),
                         ),
                       ),
-              icon: const Icon(Icons.replay_rounded),
+              icon: const Icon(CupertinoIcons.arrow_counterclockwise),
               label: Text(tr('reorder')),
             ),
           ],
@@ -1771,7 +1772,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                         ? null
                         : () => _rateOrderTarget(item['product_id'] as String,
                             item['title'] as String),
-                    icon: const Icon(Icons.star_outline_rounded),
+                    icon: const Icon(CupertinoIcons.star),
                     label: Text('${tr('rate_product')}: ${item['title']}')),
           ],
           if (dangerActions.isNotEmpty) ...[
@@ -1780,7 +1781,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
               TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: AppColors.error),
                 onPressed: _busy ? null : () => _startAction(action),
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(CupertinoIcons.xmark),
                 label: Text(tr('order_action_$action')),
               ),
           ],
@@ -1847,7 +1848,7 @@ class _CommerceReviewsScreenState extends State<CommerceReviewsScreen> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Row(children: [
-                                          const Icon(Icons.star_rounded,
+                                          const Icon(CupertinoIcons.star_fill,
                                               color: AppColors.gold),
                                           Text('${review['rating']}/5',
                                               style: const TextStyle(
@@ -2010,7 +2011,7 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
-            const Icon(Icons.lock_outline_rounded, size: 16),
+            const Icon(CupertinoIcons.lock, size: 16),
             const SizedBox(width: 8),
             Expanded(child: Text(tr('commerce_chat_private'), style: const TextStyle(fontSize: 12))),
           ]),
@@ -2082,7 +2083,7 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
               IconButton(
                 tooltip: tr('photo'),
                 onPressed: _sending ? null : _sendPhoto,
-                icon: const Icon(Icons.photo_camera_outlined),
+                icon: const Icon(CupertinoIcons.camera),
               ),
               Expanded(
                 child: TextField(
@@ -2102,7 +2103,7 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
                 onPressed: _sending ? null : _send,
                 icon: _sending
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.send_rounded),
+                    : const Icon(CupertinoIcons.paperplane_fill),
               ),
             ]),
           ),
@@ -2238,7 +2239,7 @@ class _CommerceInsightsScreenState extends State<CommerceInsightsScreen> {
                   context,
                   MaterialPageRoute(
                       builder: (_) => const CommerceReviewsScreen())),
-              icon: const Icon(Icons.star_outline_rounded)),
+              icon: const Icon(CupertinoIcons.star)),
         ],
       ),
       body: _failed
@@ -2509,7 +2510,7 @@ class _CommerceDeliverySettingsScreenState
                             title: Text(tr('coupon_expiry')),
                             subtitle: Text(
                                 '${expiry.day.toString().padLeft(2, '0')}/${expiry.month.toString().padLeft(2, '0')}/${expiry.year}'),
-                            trailing: const Icon(Icons.calendar_today_outlined),
+                            trailing: const Icon(CupertinoIcons.calendar),
                             onTap: () async {
                               final today = DateTime.now();
                               final picked = await showDatePicker(
@@ -2667,7 +2668,7 @@ class _CommerceDeliverySettingsScreenState
                         ?.copyWith(fontWeight: FontWeight.w900))),
             IconButton(
                 onPressed: _saving ? null : () => _editCoupon(),
-                icon: const Icon(Icons.add_circle_outline),
+                icon: const Icon(CupertinoIcons.add_circled),
                 tooltip: tr('coupon_add')),
           ]),
           Text(tr('existing_promos_hint'),

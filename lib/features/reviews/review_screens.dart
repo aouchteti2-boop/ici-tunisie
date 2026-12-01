@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -74,7 +75,7 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
                 final p = await pickAndUploadProPhoto(context, 'reviews');
                 if (p != null && mounted) setState(() => _photo = p);
               },
-              icon: const Icon(Icons.add_a_photo_outlined),
+              icon: const Icon(CupertinoIcons.camera),
               label: Text(tr(_photo == null ? 'review_add_photo' : 'change_photo')),
             ),
             AppButton(label: tr('send_review'), loading: _busy, onPressed: _submit),

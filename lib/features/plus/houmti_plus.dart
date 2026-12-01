@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/brand.dart';
 import '../../core/commerce_caps.dart';
@@ -659,7 +660,7 @@ class TrustedProTile extends StatelessWidget {
                     ),
                   if (rated)
                     Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.star_rounded, size: 15, color: AppColors.gold),
+                      const Icon(CupertinoIcons.star_fill, size: 15, color: AppColors.gold),
                       Text(' ${pro['rating_avg']}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                     ]),
                   if (times > 0)
@@ -710,7 +711,7 @@ class FoundProductsSection extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.only(top: 16, bottom: 8),
         child: Row(children: [
-          Icon(Icons.inventory_2_rounded, size: 20, color: AppColors.accentDark),
+          Icon(CupertinoIcons.cube_box, size: 20, color: AppColors.accentDark),
           const SizedBox(width: 8),
           Expanded(
               child: Text('${tr('find_title')} · ${products.length}',
@@ -747,7 +748,7 @@ class FoundProductsSection extends StatelessWidget {
                         child: img == null
                             ? Container(
                                 color: AppColors.soft,
-                                child: Icon(Icons.inventory_2_outlined, color: AppColors.primary, size: 34))
+                                child: Icon(CupertinoIcons.cube_box, color: AppColors.primary, size: 34))
                             : Image.network(publicPhotoUrl(img),
                                 fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: AppColors.soft)),
                       ),
@@ -965,7 +966,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
                         child: IconButton.filled(
                           style: IconButton.styleFrom(backgroundColor: Colors.black54),
                           onPressed: () => set(() => image = null),
-                          icon: const Icon(Icons.close, color: Colors.white, size: 18),
+                          icon: const Icon(CupertinoIcons.xmark, color: Colors.white, size: 18),
                         ),
                       ),
                     ]),
@@ -978,7 +979,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
                         final path = await pickAndUploadProPhoto(ctx, 'flash');
                         if (path != null) set(() => image = path);
                       },
-                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                      icon: const Icon(CupertinoIcons.photo_on_rectangle),
                       label: Text(tr('flash_photo')),
                     ),
                   ),
@@ -1096,7 +1097,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
           Expanded(child: Text(tr('flash_mine'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
           TextButton.icon(
             onPressed: _busy || _flash.length >= 3 ? null : _newFlash,
-            icon: const Icon(Icons.add_rounded),
+            icon: const Icon(CupertinoIcons.add),
             label: Text(tr('flash_new_short')),
           ),
         ]),
@@ -1207,7 +1208,7 @@ class _OneRequestCardState extends State<OneRequestCard> {
               onPressed: _busy ? null : _go,
               icon: _busy
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.search_rounded),
+                  : const Icon(CupertinoIcons.search),
               label: Text(tr('one_req_go')),
             ),
           ),

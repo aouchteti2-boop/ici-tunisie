@@ -41,7 +41,10 @@ import '../plus/reminders.dart';
 import '../commerce/cart_screen.dart' show CartButton;
 import '../../core/cart.dart';
 import '../bookings/next_appointment.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../../core/art.dart';
+import '../../core/glass.dart';
+import '../../core/guided_tour.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
 /// Le rôle vient du serveur (table profiles).
@@ -56,6 +59,36 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _failed = false;
   int _tab = 0;
   bool _livePromos = false;
+  // Visite guidée (première connexion)
+  final _tourNav = GlobalKey();
+  final _tourMsg = GlobalKey();
+  final _tourBell = GlobalKey();
+  bool _tourAsked = false;
+
+  List<TourStep> _tourSteps(bool isPro) => [
+        TourStep(emoji: '👋', title: tr('tour_welcome_t'), body: tr(isPro ? 'tour_welcome_pro_b' : 'tour_welcome_b')),
+        TourStep(target: _tourNav, navIndex: 0, emoji: '🏠', title: tr('home'), body: tr(isPro ? 'tour_home_pro_b' : 'tour_home_b')),
+        if (isPro) TourStep(target: _tourNav, navIndex: 1, emoji: '📥', title: tr('requests_tab'), body: tr('tour_req_pro_b')),
+        TourStep(target: _tourNav, navIndex: isPro ? 2 : 1, emoji: '📣', title: tr('live_tab'), body: tr(isPro ? 'tour_live_pro_b' : 'tour_live_b')),
+        if (!isPro) TourStep(target: _tourNav, navIndex: 2, emoji: '🧾', title: tr('my_requests_tab'), body: tr('tour_req_b')),
+        TourStep(target: _tourNav, navIndex: 3, emoji: '👤', title: tr('profile'), body: tr(isPro ? 'tour_profile_pro_b' : 'tour_profile_b')),
+        TourStep(target: _tourMsg, emoji: '💬', title: tr('messages'), body: tr('tour_msg_b')),
+        TourStep(target: _tourBell, emoji: '🔔', title: tr('notifications'), body: tr('tour_notif_b')),
+      ];
+
+  /// Visite guidée : automatiquement à la première connexion, ou depuis le Profil (« Revoir la visite »)
+  void _startTour({bool force = false}) {
+    final p = _profile;
+    final uid = supabase.auth.currentUser?.id;
+    if (p == null || uid == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (force) setState(() => _tab = 0);
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) GuidedTour.maybeShow(context, uid, _tourSteps(p['role'] == 'professional'), force: force);
+      });
+    });
+  }
 
   @override
   void initState() {
@@ -144,6 +177,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (p == null)
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final isPro = p['role'] == 'professional';
+    if (!_tourAsked) {
+      _tourAsked = true;
+      _startTour();
+    }
     final pages = <Widget>[
       _HomeTab(
         profile: p,
@@ -169,12 +206,12 @@ class _HomeScreenState extends State<HomeScreen> {
         const RequestsHub(pro: true),
         LiveScreen(key: ValueKey(_livePromos), isPro: true, embedded: true, openPromos: _livePromos),
       ],
-      _ProfileTab(profile: p, onSaved: _load),
+      _ProfileTab(profile: p, onSaved: _load, onTour: () => _startTour(force: true)),
     ];
     final destinations = <NavigationDestination>[
       NavigationDestination(
-          icon: const ArtGlyph(Icons.home_outlined, dim: true),
-          selectedIcon: const ArtGlyph(Icons.home_rounded, size: 27),
+          icon: const Icon(CupertinoIcons.house),
+          selectedIcon: const Icon(CupertinoIcons.house_fill),
           label: tr('home')),
       if (!isPro) ...[
         NavigationDestination(
@@ -183,13 +220,13 @@ class _HomeScreenState extends State<HomeScreen> {
             label: tr('live_tab')),
         // « Mes demandes » : le nombre de choses en cours est affiché sur l'icône
         NavigationDestination(
-            icon: _CountBadge(child: const ArtGlyph(Icons.receipt_long_outlined, dim: true)),
-            selectedIcon: _CountBadge(child: const ArtGlyph(Icons.receipt_long_rounded, size: 27)),
+            icon: _CountBadge(child: const Icon(CupertinoIcons.doc_text)),
+            selectedIcon: _CountBadge(child: const Icon(CupertinoIcons.doc_text_fill)),
             label: tr('my_requests_tab')),
       ] else ...[
         NavigationDestination(
-            icon: const ArtGlyph(Icons.inbox_outlined, dim: true),
-            selectedIcon: const ArtGlyph(Icons.inbox_rounded, size: 27),
+            icon: const Icon(CupertinoIcons.tray),
+            selectedIcon: const Icon(CupertinoIcons.tray_fill),
             label: tr('requests_tab')),
         NavigationDestination(
             icon: const LiveTabIcon(),
@@ -197,8 +234,8 @@ class _HomeScreenState extends State<HomeScreen> {
             label: tr('live_tab')),
       ],
       NavigationDestination(
-          icon: const ArtGlyph(Icons.person_outline, dim: true),
-          selectedIcon: const ArtGlyph(Icons.person_rounded, size: 27),
+          icon: const Icon(CupertinoIcons.person_crop_circle),
+          selectedIcon: const Icon(CupertinoIcons.person_crop_circle_fill),
           label: tr('profile')),
     ];
     return Scaffold(
@@ -216,8 +253,8 @@ class _HomeScreenState extends State<HomeScreen> {
         toolbarHeight: isPro ? 64 : 70,
         actions: [
           if (!isPro) const CartButton(),
-          const MessagesButton(),
-          const NotificationsBell(),
+          KeyedSubtree(key: _tourMsg, child: const MessagesButton()),
+          KeyedSubtree(key: _tourBell, child: const NotificationsBell()),
           const SizedBox(width: 10),
         ],
       ),
@@ -233,7 +270,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: KeyedSubtree(key: ValueKey(_tab), child: pages[_tab]),
       ),
-      bottomNavigationBar: NavigationBar(
+      // Barre du bas flottante en verre (style iOS)
+      bottomNavigationBar: GlassNavBar(
+        child: NavigationBar(
+        key: _tourNav,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: _tab,
         onDestinationSelected: (i) {
@@ -245,6 +285,7 @@ class _HomeScreenState extends State<HomeScreen> {
           });
         },
         destinations: destinations,
+      ),
       ),
     );
   }
@@ -337,9 +378,21 @@ class _ClientLanding extends StatelessWidget {
       Expanded(
         child: Pressable(
           scale: 0.97,
-          child: Material(
-            color: lime ? AppColors.accent : AppColors.ink,
-            borderRadius: BorderRadius.circular(24),
+          child: DecoratedBox(
+            // Dégradé bordeaux + ombre douce : la carte « Commerces » attire l'œil
+            decoration: BoxDecoration(
+              gradient: lime ? brandGradient : null,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: [
+                BoxShadow(
+                    color: (lime ? AppColors.accent : Colors.black).withValues(alpha: 0.22),
+                    blurRadius: 22,
+                    offset: const Offset(0, 10)),
+              ],
+            ),
+            child: Material(
+            color: lime ? Colors.transparent : AppColors.ink,
+            borderRadius: BorderRadius.circular(28),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: onTap,
@@ -374,13 +427,14 @@ class _ClientLanding extends StatelessWidget {
                         style: TextStyle(
                             fontWeight: FontWeight.w900,
                             fontSize: 13,
-                            color: lime ? AppColors.onAccent : AppColors.accent)),
+                            color: lime ? AppColors.onAccent : AppColors.cream)),
                     const SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_rounded, size: 18, color: lime ? AppColors.onAccent : AppColors.accent),
+                    Icon(CupertinoIcons.arrow_right, size: 18, color: lime ? AppColors.onAccent : AppColors.cream),
                   ]),
                 ]),
               ),
             ),
+          ),
           ),
         ),
       );
@@ -733,7 +787,7 @@ class _HowItWorksState extends State<_HowItWorks> {
         Row(children: [
           Expanded(child: Text(tr('home_how_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
           if (widget.dismissible)
-            IconButton(onPressed: _close, icon: const Icon(Icons.close_rounded), tooltip: tr('close')),
+            IconButton(onPressed: _close, icon: const Icon(CupertinoIcons.xmark), tooltip: tr('close')),
         ]),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _step('1', Icons.search_rounded, tr('home_how_1'), tr('home_how_1_sub')),
@@ -948,7 +1002,7 @@ class _ClientTrackerState extends State<_ClientTracker> {
                 Row(children: [
                   ArtIcon(icon, size: 34),
                   const Spacer(),
-                  Icon(Icons.arrow_forward_ios_rounded, size: 12, color: on ? AppColors.onAccent : AppColors.textSecondary),
+                  Icon(CupertinoIcons.chevron_forward, size: 12, color: on ? AppColors.onAccent : AppColors.textSecondary),
                 ]),
                 const SizedBox(height: 10),
                 Text('$n',
@@ -1066,7 +1120,7 @@ class _CategoryGrid extends StatelessWidget {
                       height: tile * 0.52 + 52,
                       alignment: Alignment.center,
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(Icons.add_circle_outline_rounded, size: tile * 0.3, color: AppColors.primary),
+                        Icon(CupertinoIcons.add_circled, size: tile * 0.3, color: AppColors.primary),
                         const SizedBox(height: 6),
                         Text(tr('more_categories'),
                             textAlign: TextAlign.center,
@@ -1224,7 +1278,7 @@ class _HomeHero extends StatelessWidget {
                     border: Border.all(color: AppColors.border),
                   ),
                   child: Row(children: [
-                    Icon(Icons.search_rounded, size: 24, color: AppColors.primary),
+                    Icon(CupertinoIcons.search, size: 24, color: AppColors.primary),
                     const SizedBox(width: 10),
                     Expanded(
                         child: Text(tr('search_hint_smart'),
@@ -1346,7 +1400,7 @@ class _RecoTile extends StatelessWidget {
                   Row(children: [
                     if (commerce) ...[OpenBadge(open: pro['open_now'] == true), const SizedBox(width: 8)],
                     if (rated) ...[
-                      const Icon(Icons.star_rounded, size: 15, color: AppColors.gold),
+                      const Icon(CupertinoIcons.star_fill, size: 15, color: AppColors.gold),
                       Text(' ${pro['rating_avg']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                     ],
                     const Spacer(),
@@ -1367,7 +1421,8 @@ class _RecoTile extends StatelessWidget {
 class _ProfileTab extends StatefulWidget {
   final Map<String, dynamic> profile;
   final VoidCallback onSaved;
-  const _ProfileTab({required this.profile, required this.onSaved});
+  final VoidCallback? onTour;
+  const _ProfileTab({required this.profile, required this.onSaved, this.onTour});
   @override
   State<_ProfileTab> createState() => _ProfileTabState();
 }
@@ -1390,8 +1445,8 @@ class _ProfileTabState extends State<_ProfileTab> {
     super.dispose();
   }
 
-  Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
+  Future<bool> _save() async {
+    if (!_form.currentState!.validate()) return false;
     setState(() => _loading = true);
     try {
       await supabase.from('profiles').update({
@@ -1402,152 +1457,256 @@ class _ProfileTabState extends State<_ProfileTab> {
       }).eq('id', supabase.auth.currentUser!.id);
       widget.onSaved();
       if (mounted) showMsg(context, tr('saved'));
+      return true;
     } catch (_) {
       if (mounted) showMsg(context, tr('error_generic'), error: true);
+      return false;
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  @override
-  Widget build(BuildContext context) =>
-      ListView(padding: const EdgeInsets.all(24), children: [
-        _ProfileHeader(profile: widget.profile),
-        const SizedBox(height: 20),
-        // Pro / commerçant : tous les réglages de la fiche et de la boutique ici
-        if (widget.profile['role'] == 'professional') const ProSettingsSection(),
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
-          child: Text(tr('settings_account'),
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                  color: AppColors.textSecondary)),
+  /// Prénom, nom, téléphone : dans une feuille qui glisse du bas (mêmes champs, même enregistrement)
+  Future<void> _editPersonal() async {
+    tapFeedback();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(ctx).bottom),
+        child: StatefulBuilder(
+          builder: (ctx, setSheet) => Form(
+            key: _form,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(tr('profile_personal'),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -0.3)),
+              const SizedBox(height: 14),
+              AppField(controller: _first, label: tr('first_name'), validator: vRequired),
+              AppField(controller: _last, label: tr('last_name'), validator: vRequired),
+              AppField(controller: _phone, label: tr('phone'), validator: vPhone, keyboard: TextInputType.phone),
+              const SizedBox(height: 8),
+              AppButton(
+                label: tr('save'),
+                loading: _loading,
+                onPressed: () async {
+                  setSheet(() {});
+                  final ok = await _save();
+                  if (ok && ctx.mounted) Navigator.pop(ctx);
+                },
+              ),
+            ]),
+          ),
         ),
-        Form(
-          key: _form,
-          child: Column(children: [
-            AppField(
-                controller: _first,
-                label: tr('first_name'),
-                validator: vRequired),
-            AppField(
-                controller: _last,
-                label: tr('last_name'),
-                validator: vRequired),
-            AppField(
-                controller: _phone,
-                label: tr('phone'),
-                validator: vPhone,
-                keyboard: TextInputType.phone),
+      ),
+    );
+  }
+
+  /// Une ligne de réglage (style iOS) : image, titre, sous-titre, chevron
+  Widget _row(IconData icon, String title, {String? sub, VoidCallback? onTap, Widget? trailing}) => InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap == null
+            ? null
+            : () {
+                tapFeedback();
+                onTap();
+              },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(children: [
+            ArtIcon(icon, size: 38),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                if (sub != null)
+                  Text(sub,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+              ]),
+            ),
+            trailing ?? Icon(CupertinoIcons.chevron_forward, size: 18, color: AppColors.textSecondary),
           ]),
         ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const ArtIcon(Icons.location_on_outlined),
-          title: Text(tr('my_addresses')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const AddressesScreen())),
+      );
+
+  /// Groupe arrondi (comme les Réglages de l'iPhone) avec un petit titre au-dessus
+  Widget _group(String title, List<Widget> rows) => Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8, bottom: 8),
+            child: Text(title.toUpperCase(),
+                style: TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: AppColors.textSecondary)),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
+              boxShadow: [
+                BoxShadow(color: AppColors.accent.withValues(alpha: 0.05), blurRadius: 18, offset: const Offset(0, 6)),
+              ],
+            ),
+            child: Column(children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                rows[i],
+                if (i < rows.length - 1)
+                  Divider(height: 1, indent: 62, endIndent: 12, color: AppColors.border.withValues(alpha: 0.7)),
+              ],
+            ]),
+          ),
+        ]),
+      );
+
+  /// Raccourci rond du haut (client) : Points, Portefeuille, Adresses
+  Widget _quick(IconData icon, String label, Widget page) => Expanded(
+        child: Pressable(
+          scale: 0.95,
+          child: Glass(
+            borderRadius: BorderRadius.circular(22),
+            opacity: 0.9,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(22),
+              onTap: () {
+                tapFeedback();
+                Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+                child: Column(children: [
+                  ArtIcon(icon, size: 44),
+                  const SizedBox(height: 8),
+                  Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                ]),
+              ),
+            ),
+          ),
         ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final isPro = widget.profile['role'] == 'professional';
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 32), children: [
+      _ProfileHeader(profile: widget.profile),
+      // Client : 3 raccourcis en verre
+      if (!isPro) ...[
+        const SizedBox(height: 14),
+        FadeSlideIn(
+          delayMs: 80,
+          child: Row(children: [
+            _quick(Icons.card_giftcard_rounded, tr('points_title'), const MyPointsScreen()),
+            const SizedBox(width: 10),
+            _quick(Icons.account_balance_wallet_outlined, tr('my_wallet'), const WalletScreen()),
+            const SizedBox(width: 10),
+            _quick(Icons.location_on_outlined, tr('my_addresses'), const AddressesScreen()),
+          ]),
+        ),
+      ],
+      // Pro / commerçant : tous les réglages de la fiche et de la boutique ici
+      if (isPro) ...[const SizedBox(height: 18), const ProSettingsSection()],
+      _group(tr('profile_section_account'), [
+        _row(Icons.person_outline, tr('profile_personal'), sub: tr('profile_personal_sub'), onTap: _editPersonal),
+        if (isPro)
+          _row(Icons.location_on_outlined, tr('my_addresses'),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressesScreen()))),
         const _NotifTile(),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const ArtIcon(Icons.privacy_tip_outlined),
-          title: Text(tr('privacy_title')),
-          subtitle: Text(tr('privacy_tile_sub')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyScreen())),
+        _row(Icons.privacy_tip_outlined, tr('privacy_title'),
+            sub: tr('privacy_tile_sub'),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyScreen()))),
+        if (!isPro)
+          _row(Icons.card_giftcard_rounded, tr('points_title'),
+              sub: tr('points_rule'),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPointsScreen()))),
+        if (!isPro)
+          _row(Icons.account_balance_wallet_outlined, tr('my_wallet'),
+              sub: tr('my_wallet_sub'),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen()))),
+      ]),
+      _group(tr('profile_section_prefs'), [
+        _row(Icons.notifications_active_outlined, tr('notif_prefs_title'),
+            sub: tr('notif_prefs_sub'),
+            onTap: () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => NotificationPrefsScreen(isPro: isPro)))),
+        _row(Icons.bedtime_outlined, tr('rem_title'),
+            sub: tr('rem_tile_sub'),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RemindersScreen()))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const ArtIcon(Icons.language_rounded, size: 38),
+              const SizedBox(width: 12),
+              Text(tr('language'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            ]),
+            const SizedBox(height: 10),
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: 'fr', label: Text('Français')),
+                ButtonSegment(value: 'ar', label: Text('العربية')),
+                ButtonSegment(value: 'en', label: Text('English'))
+              ],
+              selected: {L10n.i.locale.languageCode},
+              onSelectionChanged: (s) => L10n.i.set(s.first),
+            ),
+          ]),
         ),
-        if (widget.profile['role'] != 'professional')
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const ArtIcon(Icons.card_giftcard_rounded),
-            title: Text(tr('points_title')),
-            subtitle: Text(tr('points_rule')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPointsScreen())),
-          ),
-        if (widget.profile['role'] != 'professional')
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const ArtIcon(Icons.account_balance_wallet_outlined),
-            title: Text(tr('my_wallet')),
-            subtitle: Text(tr('my_wallet_sub')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const WalletScreen())),
-          ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const ArtIcon(Icons.notifications_active_outlined),
-          title: Text(tr('notif_prefs_title')),
-          subtitle: Text(tr('notif_prefs_sub')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (_) => NotificationPrefsScreen(isPro: widget.profile['role'] == 'professional'))),
+        // Apparence : crème ou noir (enregistré sur le téléphone)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const ArtIcon(Icons.dark_mode_rounded, size: 38),
+              const SizedBox(width: 12),
+              Text(tr('appearance'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            ]),
+            const SizedBox(height: 10),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: false, icon: const Icon(CupertinoIcons.sun_max), label: Text(tr('theme_light'))),
+                ButtonSegment(value: true, icon: const Icon(CupertinoIcons.moon), label: Text(tr('theme_dark'))),
+              ],
+              selected: {AppTheme.dark},
+              onSelectionChanged: (s) => AppTheme.setDark(s.first),
+            ),
+          ]),
         ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const ArtIcon(Icons.notifications_active_outlined),
-          title: Text(tr('rem_title')),
-          subtitle: Text(tr('rem_tile_sub')),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const RemindersScreen())),
+      ]),
+      _group(tr('profile_section_help'), [
+        _row(Icons.help_outline_rounded, tr('tour_replay'), sub: tr('tour_replay_sub'), onTap: widget.onTour),
+      ]),
+      const SizedBox(height: 22),
+      OutlinedButton.icon(
+        onPressed: _logout,
+        icon: const Icon(CupertinoIcons.square_arrow_right),
+        label: Text(tr('logout')),
+      ),
+      const SizedBox(height: 14),
+      Center(
+        child: TextButton.icon(
+          style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+          onPressed: _deleteAccount,
+          icon: const Icon(CupertinoIcons.trash, size: 18),
+          label: Text(tr('delete_account')),
         ),
-        const Divider(),
-        Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(tr('language'))),
-        const SizedBox(height: 8),
-        SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: 'fr', label: Text('Français')),
-            ButtonSegment(value: 'ar', label: Text('العربية')),
-            ButtonSegment(value: 'en', label: Text('English'))
-          ],
-          selected: {L10n.i.locale.languageCode},
-          onSelectionChanged: (s) => L10n.i.set(s.first),
-        ),
-        const SizedBox(height: 16),
-        // Apparence : noir ou blanc (enregistré sur le téléphone)
-        Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(tr('appearance'))),
-        const SizedBox(height: 8),
-        SegmentedButton<bool>(
-          segments: [
-            ButtonSegment(value: true, icon: const Icon(Icons.dark_mode_rounded), label: Text(tr('theme_dark'))),
-            ButtonSegment(value: false, icon: const Icon(Icons.light_mode_rounded), label: Text(tr('theme_light'))),
-          ],
-          selected: {AppTheme.dark},
-          onSelectionChanged: (s) => AppTheme.setDark(s.first),
-        ),
-        const SizedBox(height: 20),
-        AppButton(label: tr('save'), loading: _loading, onPressed: _save),
-        const SizedBox(height: 12),
-        AppButton(label: tr('logout'), secondary: true, onPressed: _logout),
-        const SizedBox(height: 28),
-        Center(
-          child: TextButton.icon(
-            style:
-                TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
-            onPressed: _deleteAccount,
-            icon: const Icon(Icons.delete_forever_outlined, size: 20),
-            label: Text(tr('delete_account')),
-          ),
-        ),
-      ]);
+      ),
+    ]);
+  }
 
   /// Suppression du compte (demandée par Google Play / App Store) : confirmation, puis fonction serveur.
   Future<void> _deleteAccount() async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: Icon(Icons.warning_amber_rounded,
+        icon: Icon(CupertinoIcons.exclamationmark_triangle,
             color: AppColors.primary, size: 44),
         title: Text(tr('delete_account')),
         content: Text(tr('delete_account_text')),
@@ -1608,66 +1767,107 @@ class _ProfileHeader extends StatelessWidget {
             .map((w) => w.characters.first.toUpperCase())
             .join();
     final isPro = profile['role'] == 'professional';
+    final since = DateTime.tryParse('${profile['created_at'] ?? ''}');
     return FadeSlideIn(
       child: Container(
-        padding: const EdgeInsets.all(20),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          color: AppColors.ink,
+          gradient: brandGradient,
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(color: AppColors.accent.withValues(alpha: 0.35), blurRadius: 30, offset: const Offset(0, 14)),
+          ],
         ),
-        child: Row(children: [
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-                color: AppColors.card, shape: BoxShape.circle),
-            child: FutureBuilder<String?>(
-              // Le professionnel voit sa photo ; le client voit ses initiales
-              future: isPro
-                  ? supabase
-                      .from('professional_profiles')
-                      .select('photo_path')
-                      .eq('user_id', supabase.auth.currentUser!.id)
-                      .maybeSingle()
-                      .then((r) => r?['photo_path'] as String?)
-                  : Future<String?>.value(null),
-              builder: (context, snap) {
-                final photo = snap.data;
-                return CircleAvatar(
-                  radius: 30,
-                  backgroundColor: AppColors.soft,
-                  backgroundImage: photo == null
-                      ? null
-                      : NetworkImage(publicPhotoUrl(photo)),
-                  child: photo == null
-                      ? Text(initials,
-                          style: TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 20))
-                      : null,
-                );
-              },
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: Stack(children: [
+          // Bulles décoratives
+          Positioned(right: -40, top: -50, child: _Bubble(size: 170, alpha: 0.10)),
+          Positioned(left: -30, bottom: -60, child: _Bubble(size: 140, alpha: 0.08)),
+          Positioned(right: 18, top: 18, child: const IciMark(size: 30, color: Colors.white, badge: false)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(colors: [Color(0xFFFFF8E8), Color(0xFFF3D9C4)]),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 16, offset: const Offset(0, 6))],
+                ),
+                child: FutureBuilder<String?>(
+                  // Le professionnel voit sa photo ; le client voit ses initiales
+                  future: isPro
+                      ? supabase
+                          .from('professional_profiles')
+                          .select('photo_path')
+                          .eq('user_id', supabase.auth.currentUser!.id)
+                          .maybeSingle()
+                          .then((r) => r?['photo_path'] as String?)
+                      : Future<String?>.value(null),
+                  builder: (context, snap) {
+                    final photo = snap.data;
+                    return CircleAvatar(
+                      radius: 38,
+                      backgroundColor: const Color(0xFFFFF8E8),
+                      backgroundImage: photo == null ? null : NetworkImage(publicPhotoUrl(photo)),
+                      child: photo == null
+                          ? Text(initials,
+                              style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w900, fontSize: 26))
+                          : null,
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 14),
               Text(name.isEmpty ? tr('profile') : name,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text(isPro ? tr('role_pro') : tr('role_client'),
-                  style: const TextStyle(color: Colors.white70)),
+                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -0.5)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 6, children: [
+                _HeaderChip(text: isPro ? tr('role_pro') : tr('role_client'),
+                    icon: isPro ? CupertinoIcons.briefcase_fill : CupertinoIcons.person_fill),
+                if ((profile['phone'] as String?)?.isNotEmpty == true)
+                  _HeaderChip(text: profile['phone'] as String, icon: CupertinoIcons.phone_fill),
+                if (since != null)
+                  _HeaderChip(text: '${tr('profile_member_since')} ${since.year}', icon: CupertinoIcons.star_fill),
+              ]),
             ]),
           ),
-          const IciMark(size: 34, color: Colors.white, badge: false),
         ]),
       ),
     );
   }
+}
+
+/// Petite étiquette en verre sur l'en-tête du profil
+class _HeaderChip extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  const _HeaderChip({required this.text, required this.icon});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: Colors.white),
+          const SizedBox(width: 6),
+          Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
+        ]),
+      );
+}
+
+class _Bubble extends StatelessWidget {
+  final double size;
+  final double alpha;
+  const _Bubble({required this.size, required this.alpha});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: alpha)),
+      );
 }
 
 Future<void> _logout() async {
@@ -1720,13 +1920,13 @@ class _NotifTileState extends State<_NotifTile> {
   Widget build(BuildContext context) {
     if (!_checked || _ok || (!kIsWeb && _status == null) || !PushService.i.enabled) return const SizedBox.shrink();
     return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const ArtIcon(Icons.notifications_active_outlined),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      leading: const ArtIcon(Icons.notifications_active_outlined, size: 38),
       title: Text(tr('notif_enable'), style: const TextStyle(fontWeight: FontWeight.w800)),
       subtitle: Text(_status == null ? tr('notif_ios_install') : tr('notif_enable_sub')),
       trailing: _busy
           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-          : const Icon(Icons.chevron_right),
+          : const Icon(CupertinoIcons.chevron_forward),
       onTap: _busy ? null : _enable,
     );
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -115,7 +116,7 @@ class LiveTabIcon extends StatelessWidget {
         builder: (_, n, __) => Badge(
           isLabelVisible: n > 0,
           label: Text(n > 9 ? '9+' : '$n'),
-          child: ArtGlyph(Icons.dynamic_feed_rounded, size: selected ? 27 : 24, dim: !selected),
+          child: Icon(selected ? CupertinoIcons.antenna_radiowaves_left_right : CupertinoIcons.dot_radiowaves_left_right),
         ),
       );
 }
@@ -191,7 +192,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               backgroundColor: AppColors.accent,
               foregroundColor: AppColors.onAccent,
               onPressed: _compose,
-              icon: const Icon(Icons.edit_rounded),
+              icon: const Icon(CupertinoIcons.pencil),
               label: Text(tr('live_publish')),
             )
           : null,
@@ -410,7 +411,7 @@ class _LiveFeedState extends State<LiveFeed> with AutomaticKeepAliveClientMixin 
                               LiveUnread.i.markSeen();
                               _reload();
                             },
-                            icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+                            icon: const Icon(CupertinoIcons.arrow_up, size: 18),
                             label: Text('${tr('live_new_posts')} ($n)'),
                           ),
                         ),
@@ -698,13 +699,13 @@ class _LivePostCardState extends State<LivePostCard> {
               child: Row(children: [
                 TextButton.icon(
                   onPressed: hidden ? null : _like,
-                  icon: Icon(liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  icon: Icon(liked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
                       color: liked ? AppColors.error : AppColors.textSecondary),
                   label: Text('$likes', style: TextStyle(color: AppColors.text)),
                 ),
                 TextButton.icon(
                   onPressed: hidden ? null : (widget.compact ? _openDetail : null),
-                  icon: Icon(Icons.mode_comment_outlined, color: AppColors.textSecondary),
+                  icon: Icon(CupertinoIcons.chat_bubble, color: AppColors.textSecondary),
                   label: Text(p['comments_disabled'] == true ? tr('live_comments_off') : '$comments',
                       style: TextStyle(color: AppColors.text)),
                 ),
@@ -713,7 +714,7 @@ class _LivePostCardState extends State<LivePostCard> {
                   IconButton(
                     tooltip: tr('live_save'),
                     onPressed: _save,
-                    icon: Icon(saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                    icon: Icon(saved ? CupertinoIcons.bookmark_fill : Icons.bookmark_border_rounded,
                         color: saved ? AppColors.accentDark : AppColors.textSecondary),
                   ),
               ]),
@@ -876,7 +877,7 @@ class _LivePostScreenState extends State<LivePostScreen> {
                               onPressed: _sending ? null : _send,
                               icon: _sending
                                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                                  : const Icon(Icons.send_rounded),
+                                  : const Icon(CupertinoIcons.paperplane_fill),
                             ),
                           ]),
                         ),
@@ -1035,14 +1036,14 @@ class _LiveComposerState extends State<LiveComposer> {
                   child: IconButton.filled(
                     style: IconButton.styleFrom(backgroundColor: Colors.black54),
                     onPressed: () => setState(() => _image = null),
-                    icon: const Icon(Icons.close, color: Colors.white),
+                    icon: const Icon(CupertinoIcons.xmark, color: Colors.white),
                   ),
                 ),
               ])
             else
               OutlinedButton.icon(
                 onPressed: _pick,
-                icon: const Icon(Icons.add_photo_alternate_outlined),
+                icon: const Icon(CupertinoIcons.photo_on_rectangle),
                 label: Text(tr('live_add_photo')),
               ),
             if (_editing)
@@ -1129,7 +1130,7 @@ class _LiveEntryCardState extends State<LiveEntryCard> {
               height: 48,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(16)),
-              child: const Icon(Icons.dynamic_feed_rounded, color: AppColors.onAccent),
+              child: const Icon(CupertinoIcons.antenna_radiowaves_left_right, color: AppColors.onAccent),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1155,7 +1156,7 @@ class _LiveEntryCardState extends State<LiveEntryCard> {
                 ),
               ]),
             ),
-            const Icon(Icons.arrow_forward_rounded, color: AppColors.accent),
+            const Icon(CupertinoIcons.arrow_right, color: AppColors.accent),
           ]),
         ),
       ),

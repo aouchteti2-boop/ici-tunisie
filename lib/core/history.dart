@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'config.dart';
 import 'l10n.dart';
@@ -81,7 +82,7 @@ class HistoryDeleteButton extends StatelessWidget {
         tooltip: tr('hist_delete'),
         visualDensity: VisualDensity.compact,
         onPressed: onPressed,
-        icon: Icon(Icons.delete_outline_rounded, color: AppColors.textSecondary, size: 22),
+        icon: Icon(CupertinoIcons.trash, color: AppColors.textSecondary, size: 22),
       );
 }
 
@@ -101,7 +102,7 @@ class ClearHistoryBar extends StatelessWidget {
           TextButton.icon(
             onPressed: onClear,
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            icon: const Icon(Icons.delete_sweep_outlined, size: 20),
+            icon: const Icon(CupertinoIcons.trash, size: 20),
             label: Text(tr('hist_clear')),
           ),
         ]),

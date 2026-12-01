@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../commerce/rewards.dart' show MerchantRewardsScreen;
@@ -253,7 +254,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2))
-                          : Icon(Icons.photo_camera_rounded,
+                          : Icon(CupertinoIcons.camera_fill,
                               size: 18, color: AppColors.primary),
                       const SizedBox(width: 6),
                       Text(cover == null ? tr('cover_add') : tr('cover_change'),
@@ -281,7 +282,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                       ? null
                       : NetworkImage(publicPhotoUrl(photo)),
                   child: photo == null
-                      ? Icon(Icons.person_rounded,
+                      ? Icon(CupertinoIcons.person_fill,
                           size: 32, color: AppColors.primary)
                       : null,
                 ),
@@ -755,7 +756,7 @@ class NextStepBox extends StatelessWidget {
               child: Text(text,
                   style: TextStyle(
                       color: AppColors.primary, fontWeight: FontWeight.w800))),
-          Icon(Icons.chevron_right_rounded, color: AppColors.primary),
+          Icon(CupertinoIcons.chevron_forward, color: AppColors.primary),
         ]),
       );
 }
@@ -1168,7 +1169,7 @@ class _DossierScreenState extends State<DossierScreen> {
                 Text(emoji, style: const TextStyle(fontSize: 26)),
                 const Spacer(),
                 if (sel)
-                  Icon(Icons.check_circle_rounded,
+                  Icon(CupertinoIcons.checkmark_circle_fill,
                       color: AppColors.primary),
               ]),
               const SizedBox(height: 8),
@@ -1248,7 +1249,7 @@ class _DossierScreenState extends State<DossierScreen> {
             TextButton.icon(
               style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
               onPressed: () => _setExpiry(doc),
-              icon: const Icon(Icons.event_outlined, size: 18),
+              icon: const Icon(CupertinoIcons.calendar, size: 18),
               label: Text(doc['expires_at'] == null
                   ? tr('doc_expiry_add')
                   : '${tr('doc_expires')} ${fmtShortDate(doc['expires_at'] as String)}'),
@@ -1258,7 +1259,7 @@ class _DossierScreenState extends State<DossierScreen> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _busy ? null : () => _upload(code),
-              icon: const Icon(Icons.upload_file),
+              icon: const Icon(CupertinoIcons.arrow_up_doc),
               label: Text(doc == null ? tr('upload') : tr('replace')),
             ),
           ],
@@ -1404,7 +1405,7 @@ class _DossierScreenState extends State<DossierScreen> {
                   : '${nameOf(Map<String, dynamic>.from(a['delegations'] as Map))}, ${nameOf(Map<String, dynamic>.from(a['governorates'] as Map))}'),
               trailing: _editable
                   ? IconButton(
-                      icon: const Icon(Icons.close),
+                      icon: const Icon(CupertinoIcons.xmark),
                       onPressed: () => _removeArea(a['id'] as String))
                   : null,
             ),
@@ -1515,7 +1516,7 @@ class _ProSettingsSectionState extends State<ProSettingsSection> {
         title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           if (status != null) status,
-          const Icon(Icons.chevron_right),
+          const Icon(CupertinoIcons.chevron_forward),
         ]),
         onTap: () async {
           tapFeedback();

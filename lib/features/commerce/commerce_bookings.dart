@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/contact.dart';
@@ -104,7 +105,7 @@ class _CommerceBookingScreenState extends State<CommerceBookingScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.check_circle_rounded, color: AppColors.green, size: 56),
+          icon: const Icon(CupertinoIcons.checkmark_circle_fill, color: AppColors.green, size: 56),
           title: Text(tr('cb_sent_title')),
           content: Text('${widget.pro['business_name'] ?? ''}\n${_when(slot)}\n\n${tr('cb_sent_sub')}', textAlign: TextAlign.center),
           actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('confirm')))],
@@ -225,9 +226,9 @@ class _CommerceBookingScreenState extends State<CommerceBookingScreen> {
           ]),
         _title(tr('cb_people')),
         Row(children: [
-          IconButton.filledTonal(onPressed: _people > 1 ? () => setState(() => _people--) : null, icon: const Icon(Icons.remove_rounded)),
+          IconButton.filledTonal(onPressed: _people > 1 ? () => setState(() => _people--) : null, icon: const Icon(CupertinoIcons.minus)),
           SizedBox(width: 56, child: Text('$_people', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900))),
-          IconButton.filledTonal(onPressed: _people < 20 ? () => setState(() => _people++) : null, icon: const Icon(Icons.add_rounded)),
+          IconButton.filledTonal(onPressed: _people < 20 ? () => setState(() => _people++) : null, icon: const Icon(CupertinoIcons.add)),
         ]),
         _title(tr('cb_note')),
         TextField(controller: _note, maxLines: 3, maxLength: 500, decoration: InputDecoration(hintText: tr('cb_note_hint'))),
@@ -387,9 +388,9 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
                       const SizedBox(height: 12),
                       Wrap(spacing: 8, runSpacing: 8, children: [
                         if (phone != null && phone.isNotEmpty)
-                          OutlinedButton.icon(onPressed: () => callPhone(context, phone), icon: const Icon(Icons.call_rounded, size: 18), label: Text(tr('call'))),
+                          OutlinedButton.icon(onPressed: () => callPhone(context, phone), icon: const Icon(CupertinoIcons.phone_fill, size: 18), label: Text(tr('call'))),
                         if (widget.asCommerce && status == 'pending') ...[
-                          FilledButton.icon(onPressed: () => _act(b['id'] as String, 'confirm'), icon: const Icon(Icons.check_rounded, size: 18), label: Text(tr('cb_accept'))),
+                          FilledButton.icon(onPressed: () => _act(b['id'] as String, 'confirm'), icon: const Icon(CupertinoIcons.checkmark, size: 18), label: Text(tr('cb_accept'))),
                           OutlinedButton(onPressed: () => _act(b['id'] as String, 'decline'), child: Text(tr('cb_refuse'))),
                         ],
                         if (widget.asCommerce && status == 'confirmed') ...[
@@ -403,7 +404,7 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
                                 start: at,
                                 end: _dt(b['ends_at']) ?? at.add(const Duration(minutes: 30)),
                                 details: '${b['number']}'),
-                            icon: const Icon(Icons.event_rounded, size: 18),
+                            icon: const Icon(CupertinoIcons.calendar, size: 18),
                             label: Text(tr('add_to_calendar')),
                           ),
                         if (!widget.asCommerce && (status == 'pending' || status == 'confirmed') && future)
@@ -414,7 +415,7 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
                               if (await ClientHistory.hide(context, 'cbooking', b['id'] as String)) _load();
                             },
                             style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
-                            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                            icon: const Icon(CupertinoIcons.trash, size: 18),
                             label: Text(tr('hist_delete')),
                           ),
                       ]),
@@ -520,9 +521,9 @@ class _BookingSettingsScreenState extends State<BookingSettingsScreen> {
                 Text(tr('cb_capacity_sub'), style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
                 const SizedBox(height: 8),
                 Row(children: [
-                  IconButton.filledTonal(onPressed: _capacity > 1 ? () => setState(() => _capacity--) : null, icon: const Icon(Icons.remove_rounded)),
+                  IconButton.filledTonal(onPressed: _capacity > 1 ? () => setState(() => _capacity--) : null, icon: const Icon(CupertinoIcons.minus)),
                   SizedBox(width: 56, child: Text('$_capacity', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900))),
-                  IconButton.filledTonal(onPressed: _capacity < 50 ? () => setState(() => _capacity++) : null, icon: const Icon(Icons.add_rounded)),
+                  IconButton.filledTonal(onPressed: _capacity < 50 ? () => setState(() => _capacity++) : null, icon: const Icon(CupertinoIcons.add)),
                 ]),
                 const SizedBox(height: 16),
                 Container(
