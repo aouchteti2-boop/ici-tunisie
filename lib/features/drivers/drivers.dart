@@ -19,6 +19,7 @@ import '../geo/geo_picker.dart';
 import '../geo/location_controller.dart';
 import '../map/base_map.dart';
 import '../map/user_location.dart';
+import 'delivery_maps.dart';
 import '../pro/price.dart' show fmtNum;
 
 // =====================================================================================
@@ -44,6 +45,23 @@ class DriverTracker {
   static Timer? _timer;
   static bool get running => _timer != null;
 
+  /// Dernière position connue du livreur (pour sa carte)
+  static final last = ValueNotifier<LatLng?>(null);
+
+  /// Position actuelle (sans message d'erreur) : sert à la carte du livreur
+  static Future<LatLng?> locate() async {
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return null;
+      final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
+      return last.value = LatLng(pos.latitude, pos.longitude);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> start() async {
     if (_timer != null) return;
     try {
@@ -66,6 +84,7 @@ class DriverTracker {
     try {
       final pos = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
+      last.value = LatLng(pos.latitude, pos.longitude);
       final n = await supabase.rpc('delivery_update_location', params: {'p_lat': pos.latitude, 'p_lng': pos.longitude});
       if (n == 0) stop(); // plus de course en cours
     } catch (_) {}
@@ -148,66 +167,6 @@ class _MapPointPickerState extends State<MapPointPicker> {
           const Positioned(left: 0, right: 0, bottom: 90, child: MapCredit()),
         ]),
       );
-}
-
-/// Petite carte du trajet : départ, arrivée et livreur en direct
-class DeliveryMap extends StatelessWidget {
-  final LatLng? pickup;
-  final LatLng? dropoff;
-  final LatLng? driver;
-  final double height;
-  const DeliveryMap({super.key, this.pickup, this.dropoff, this.driver, this.height = 220});
-
-  @override
-  Widget build(BuildContext context) {
-    final pts = [pickup, dropoff, driver].whereType<LatLng>().toList();
-    if (pts.isEmpty) return const SizedBox.shrink();
-    final fit = pts.length > 1
-        ? CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.all(40), maxZoom: 16)
-        : null;
-    Marker pin(LatLng p, Widget w) => Marker(point: p, width: 40, height: 40, alignment: Alignment.topCenter, child: w);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: SizedBox(
-        height: height,
-        child: FlutterMap(
-          key: ValueKey('${driver?.latitude}-${driver?.longitude}'),
-          options: MapOptions(
-            initialCenter: pts.first,
-            initialZoom: 15,
-            initialCameraFit: fit,
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
-          ),
-          children: [
-            const BaseMapLayer(),
-            if (pickup != null && dropoff != null)
-              PolylineLayer(polylines: [
-                Polyline(points: [pickup!, dropoff!], strokeWidth: 3, color: AppColors.text.withValues(alpha: 0.5)),
-              ]),
-            MarkerLayer(markers: [
-              if (pickup != null) pin(pickup!, const Icon(Icons.trip_origin_rounded, size: 26, color: Color(0xFF1C1C1E))),
-              if (dropoff != null) pin(dropoff!, const Icon(Icons.location_on, size: 36, color: AppColors.red)),
-              if (driver != null)
-                Marker(
-                  point: driver!,
-                  width: 40,
-                  height: 40,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1A73E8),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 3),
-                      boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6)],
-                    ),
-                    child: const Icon(Icons.two_wheeler, color: Colors.white, size: 20),
-                  ),
-                ),
-            ]),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 LatLng? _ll(Object? lat, Object? lng) =>
@@ -768,7 +727,7 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
           ),
           _mapBtn(false),
           if (_pickPos != null || _dropPos != null) ...[
-            DeliveryMap(pickup: _pickPos, dropoff: _dropPos, height: 170),
+            DeliveryMap(pickup: _pickPos, dropoff: _dropPos, height: 200),
             const SizedBox(height: 8),
           ],
           if (_suggested != null)
@@ -1329,12 +1288,19 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
           // Carte : départ, arrivée et position du livreur en direct
           if (_ll(j['pickup_lat'], j['pickup_lng']) != null ||
               _ll(j['dropoff_lat'], j['dropoff_lng']) != null ||
-              _ll(j['driver_lat'], j['driver_lng']) != null) ...[
+              _ll(j['driver_lat'], j['driver_lng']) != null ||
+              (asDriver && DriverTracker.last.value != null)) ...[
             const SizedBox(height: 12),
-            DeliveryMap(
-              pickup: _ll(j['pickup_lat'], j['pickup_lng']),
-              dropoff: _ll(j['dropoff_lat'], j['dropoff_lng']),
-              driver: asDriver ? null : _ll(j['driver_lat'], j['driver_lng']),
+            ValueListenableBuilder<LatLng?>(
+              valueListenable: DriverTracker.last,
+              builder: (_, mePos, __) => DeliveryMap(
+                pickup: _ll(j['pickup_lat'], j['pickup_lng']),
+                dropoff: _ll(j['dropoff_lat'], j['dropoff_lng']),
+                driver: asDriver ? (s == 'accepted' || s == 'picked_up' ? mePos : null) : _ll(j['driver_lat'], j['driver_lng']),
+                status: s,
+                forDriver: asDriver,
+                height: 280,
+              ),
             ),
             if (!asDriver && j['driver_loc_at'] != null && (s == 'accepted' || s == 'picked_up'))
               Padding(
@@ -1456,13 +1422,22 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
   void initState() {
     super.initState();
     _load();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _load());
+    DriverTracker.locate();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      _load();
+      if (!DriverTracker.running) DriverTracker.locate();
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  void _openJob(DbRow j) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => DeliveryDetailScreen(jobId: j['id'] as String)));
+    _load();
   }
 
   Future<void> _load() async {
@@ -1589,6 +1564,21 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                     ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
                     : Switch(value: online, onChanged: _toggle),
               ]),
+            ),
+          ),
+          const SizedBox(height: 14),
+          // Carte de travail : ma position, les courses disponibles (prix) et mes courses en cours
+          ValueListenableBuilder<LatLng?>(
+            valueListenable: DriverTracker.last,
+            builder: (_, mePos, __) => DriverWorkMap(
+              open: _jobs!,
+              active: _active,
+              me: mePos,
+              onOpen: _openJob,
+              onLocate: () async {
+                final p = await DriverTracker.locate();
+                if (p == null && mounted) showMsg(context, tr('loc_denied'), error: true);
+              },
             ),
           ),
           const SizedBox(height: 14),
