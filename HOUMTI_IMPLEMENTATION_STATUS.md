@@ -193,3 +193,15 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
   (client), groupes arrondis façon Réglages iPhone (Mon compte, Préférences, Aide), infos personnelles dans une feuille
   qui glisse du bas. Mêmes enregistrements qu'avant (profiles : prénom, nom, téléphone, langue).
 - Accueil client : carte « Commerces » en dégradé bordeaux avec ombre.
+
+## Style Apple partout + YouTube (1er décembre 2026, 16 h)
+- ArtIcon = tuile d'icône iOS (symbole blanc fin sur carré arrondi coloré, couleurs système iOS sans vert : bleu, indigo,
+  violet, rose, rouge, orange, jaune, turquoise, gris, marron + bordeaux de la marque). Les tuiles emoji de l'accueil pro
+  et les icônes des notifications passent au même style. appleGlyph() convertit les icônes Material restantes.
+- Icône Maps animée (épingle bordeaux qui saute avec son ombre, fond assets/brand/maps_bg.png) partout où il y a Maps.
+- Logo animé (ShinyLogo) : respiration + reflet lumineux toutes les ~4 s (barre du haut, écran d'ouverture, profil).
+- Transparence : l'accueil passe sous la barre du bas en verre (extendBody) ; les listes des onglets ajoutent la hauteur
+  de la barre en bas (MediaQuery.paddingOf(context).bottom) pour que rien ne soit caché.
+- Style YouTube : puces de filtre grises arrondies (la choisie en foncé), cartes Live = grande vignette 16:9 (photo ou
+  dégradé bordeaux avec le titre), étiquette du type en bas à droite, avatar + titre + « boutique · il y a 2 h · ♥ »,
+  menu ⋮, actions en pilules grises (J'aime, commentaires, suivre, enregistrer).
