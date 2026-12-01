@@ -77,7 +77,7 @@ class OpenBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: open ? const Color(0xFFDCFCE7) : AppColors.surface, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: open ? AppColors.soft : AppColors.surface, borderRadius: BorderRadius.circular(20)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.circle, size: 8, color: open ? AppColors.green : AppColors.textSecondary),
           const SizedBox(width: 4),
@@ -119,7 +119,7 @@ class CommerceActions extends StatelessWidget {
           width: h,
           child: IconButton.filled(
             tooltip: 'WhatsApp',
-            style: IconButton.styleFrom(backgroundColor: const Color(0xFF25D366), foregroundColor: Colors.white),
+            style: IconButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
             onPressed: () => openWhatsApp(context, phone),
             icon: const Icon(Icons.chat_rounded),
           ),

@@ -181,7 +181,7 @@ class _MyRedemptionsScreenState extends State<MyRedemptionsScreen> {
                     for (final x in rows)
                       Card(
                         child: ListTile(
-                          leading: Text(x['status'] == 'pending' ? '🎟️' : (x['status'] == 'used' ? '✅' : '⌛'),
+                          leading: Text(x['status'] == 'pending' ? '🎟️' : (x['status'] == 'used' ? '✔️' : '⌛'),
                               style: const TextStyle(fontSize: 26)),
                           title: Text('${x['title']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                           subtitle: Text([
@@ -319,7 +319,7 @@ class _MerchantRewardsScreenState extends State<MerchantRewardsScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('✅'),
+          title: const Text('✔️'),
           content: Text('${tr('rw_code_ok')} « ${r['title']} »'),
           actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('ok')))],
         ),
@@ -386,7 +386,7 @@ class _MerchantRewardsScreenState extends State<MerchantRewardsScreen> {
                   for (final x in _used)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Text(x['status'] == 'used' ? '✅' : '🎟️', style: const TextStyle(fontSize: 22)),
+                      leading: Text(x['status'] == 'used' ? '✔️' : '🎟️', style: const TextStyle(fontSize: 22)),
                       title: Text('${x['title']} · ${x['client_name']}'),
                       subtitle: Text('${tr('rws_${x['status']}')} · ${_d((x['used_at'] ?? x['created_at']) as String?)}'),
                       trailing: Text('${x['code']}', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),

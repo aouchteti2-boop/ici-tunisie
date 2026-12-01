@@ -144,7 +144,7 @@ class _AskCard extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              leading: const Text('✅', style: TextStyle(fontSize: 20)),
+              leading: const Text('✔️', style: TextStyle(fontSize: 20)),
               title: Text('${r['business_name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text([
                 if (r['price'] is num) _dt(r['price'] as num),
@@ -226,7 +226,7 @@ class _ShopProductAsksScreenState extends State<ShopProductAsksScreen> {
         ? await showDialog<bool>(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: Text('✅ ${a['body']}'),
+              title: Text('✔️ ${a['body']}'),
               content: Column(mainAxisSize: MainAxisSize.min, children: [
                 TextField(
                     controller: price,
@@ -288,7 +288,7 @@ class _ShopProductAsksScreenState extends State<ShopProductAsksScreen> {
                         if (a['my_reply'] is Map)
                           Text(
                               (a['my_reply'] as Map)['available'] == true
-                                  ? '✅ ${tr('pa_you_have')}${(a['my_reply'] as Map)['price'] is num ? ' · ${_dt((a['my_reply'] as Map)['price'] as num)}' : ''}'
+                                  ? '✔️ ${tr('pa_you_have')}${(a['my_reply'] as Map)['price'] is num ? ' · ${_dt((a['my_reply'] as Map)['price'] as num)}' : ''}'
                                   : '❌ ${tr('pa_you_dont')}',
                               style: const TextStyle(fontWeight: FontWeight.w700)),
                         Row(children: [

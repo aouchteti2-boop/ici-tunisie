@@ -162,7 +162,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                   padding: const EdgeInsets.all(14),
                   decoration: cardBox(),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('✅ ${tr('rev_count')}', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    Text('✔️ ${tr('rev_count')}', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                     const SizedBox(height: 4),
                     Text('${s['paid_count'] ?? 0}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
                   ]),

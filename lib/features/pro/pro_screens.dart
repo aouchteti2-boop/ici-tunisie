@@ -35,7 +35,6 @@ import 'pro_extras.dart'
         pickAndUploadProPhoto,
         removeProPhotoQuietly;
 import 'pro_errors.dart' show proErrMsg;
-import '../plus/houmti_plus.dart' show ProNowFlashCard;
 import '../../core/art.dart';
 
 Color proStatusColor(String s) {
@@ -97,6 +96,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
   int _toAnswer = 0;
   int _newOrders = 0;
   int _pendingBookings = 0;
+  int _openAsks = 0;
   CommerceCaps _caps = const CommerceCaps();
   bool _failed = false;
 
@@ -123,7 +123,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
         }
       } catch (_) {}
       // Commerçant : commandes et réservations qui attendent une réponse
-      var newOrders = 0, pendingBookings = 0;
+      var newOrders = 0, pendingBookings = 0, openAsks = 0;
       var caps = const CommerceCaps();
       if (pro['account_kind'] == 'commerce') {
         caps = await CommerceCaps.mine();
@@ -140,6 +140,11 @@ class _ProHomeTabState extends State<ProHomeTab> {
               .eq('status', 'pending');
           pendingBookings = (rows as List).length;
         } catch (_) {}
+        // Questions des clients sans réponse de ma part
+        try {
+          final asks = await supabase.rpc('shop_product_asks') as List;
+          openAsks = asks.where((a) => a['my_reply'] == null).length;
+        } catch (_) {}
       }
       if (mounted)
         setState(() {
@@ -149,6 +154,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
           _toAnswer = accepted;
           _newOrders = newOrders;
           _pendingBookings = pendingBookings;
+          _openAsks = openAsks;
           _caps = caps;
           _failed = false;
         });
@@ -395,8 +401,6 @@ class _ProHomeTabState extends State<ProHomeTab> {
           children: [
             // En-tête : la photo du local / du pro en grand, son nom et son statut
             FadeSlideIn(child: _hero(pro, s)),
-            // Houmti Now + offres flash (visible quand la fiche est approuvée)
-            if (s == 'approved') const ProNowFlashCard(),
             const SizedBox(height: 20),
             if (s == 'approved') ...[
               // 1) Ce qui attend une réponse : un appui ouvre l'onglet Demandes
@@ -436,7 +440,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                       onTap: widget.onOpenRequests),
                   const SizedBox(width: 12),
                   _tile(
-                      emoji: '✅',
+                      emoji: '✔️',
                       value: '$_toAnswer',
                       label: tr('accepted_requests'),
                       hot: false,
@@ -529,6 +533,25 @@ class _ProHomeTabState extends State<ProHomeTab> {
                     hot: false,
                     onTap: () => _push(const PaymentsScreen(asPro: true))),
               ]),
+              // Questions des clients (« Qui a ce produit ? ») + récompenses fidélité
+              if (commerce) ...[
+                const SizedBox(height: 12),
+                Row(children: [
+                  _tile(
+                      emoji: '🔎',
+                      value: _openAsks > 0 ? '$_openAsks' : '',
+                      label: tr('pa_shop_title'),
+                      hot: _openAsks > 0,
+                      onTap: () => _push(const ShopProductAsksScreen())),
+                  const SizedBox(width: 12),
+                  _tile(
+                      emoji: '🎁',
+                      value: '',
+                      label: tr('rw_merchant_title'),
+                      hot: false,
+                      onTap: () => _push(const MerchantRewardsScreen())),
+                ]),
+              ],
               const SizedBox(height: 16),
               const SubscriptionBanner(),
               const SizedBox(height: 8),

@@ -33,7 +33,6 @@ import '../search/pro_profile_screen.dart';
 import '../../core/contact.dart' show OpenBadge;
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../pro/pro_screens.dart';
-import '../promos/promos.dart';
 import '../community/live_screen.dart';
 import '../plus/daily.dart' show MyPointsScreen;
 import '../plus/my_prefs.dart' show PrivacyScreen;
@@ -155,18 +154,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (_) => Scaffold(
                     appBar: AppBar(title: Text(tr('categories'))),
                     body: const CategoriesTab()))),
-        onOpenRequests: () => setState(() => _tab = isPro ? 1 : 3),
+        onOpenRequests: () => setState(() => _tab = isPro ? 1 : 2),
         onOpenPromos: () => setState(() {
-          _livePromos = isPro;
+          _livePromos = true;
           _tab = isPro ? 2 : 1;
         }),
       ),
       if (!isPro) ...[
-        // Client : 6 onglets (Accueil, Promos, Live, Mes demandes, Favoris, Profil)
-        const PromosTab(),
-        const LiveScreen(embedded: true),
+        // Client : 4 onglets (Accueil, Live avec Promos + Favoris, Mes demandes, Profil)
+        LiveScreen(key: ValueKey('c$_livePromos'), embedded: true, openPromos: _livePromos),
         const RequestsHub(pro: false),
-        const FavoritesTab(),
       ] else ...[
         // Pro / commerçant : 4 onglets (Accueil, Demandes, Live + promos, Profil)
         const RequestsHub(pro: true),
@@ -181,10 +178,6 @@ class _HomeScreenState extends State<HomeScreen> {
           label: tr('home')),
       if (!isPro) ...[
         NavigationDestination(
-            icon: const ArtGlyph(Icons.local_offer_outlined, dim: true),
-            selectedIcon: const ArtGlyph(Icons.local_offer_rounded, size: 27),
-            label: tr('promos_tab')),
-        NavigationDestination(
             icon: const LiveTabIcon(),
             selectedIcon: const LiveTabIcon(selected: true),
             label: tr('live_tab')),
@@ -193,10 +186,6 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: _CountBadge(child: const ArtGlyph(Icons.receipt_long_outlined, dim: true)),
             selectedIcon: _CountBadge(child: const ArtGlyph(Icons.receipt_long_rounded, size: 27)),
             label: tr('my_requests_tab')),
-        NavigationDestination(
-            icon: const ArtGlyph(Icons.favorite_border, dim: true),
-            selectedIcon: const ArtGlyph(Icons.favorite_rounded, size: 27),
-            label: tr('favorites')),
       ] else ...[
         NavigationDestination(
             icon: const ArtGlyph(Icons.inbox_outlined, dim: true),
@@ -221,7 +210,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const LogoMark(),
                 NextAppointmentChip(onTap: () {
                   RequestsHub.openSection.value = 1;
-                  setState(() => _tab = 3);
+                  setState(() => _tab = 2);
                 }),
               ]),
         toolbarHeight: isPro ? 64 : 70,
@@ -249,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: _tab,
         onDestinationSelected: (i) {
           tapFeedback();
-          if (i == 2) LiveUnread.i.markSeen();
+          if (i == (isPro ? 2 : 1)) LiveUnread.i.markSeen();
           setState(() {
             if (i != _tab) _livePromos = false;
             _tab = i;
@@ -464,6 +453,8 @@ class _ClientLanding extends StatelessWidget {
               HomeSectionHeader(title: tr('today_offers_title'), subtitle: tr('today_offers_sub')),
               const SizedBox(height: 10),
               HomeOfferBanner(onOpenPromos: onOpenPromos),
+              const SizedBox(height: 16),
+              const HomeShortcuts(),
             ]),
           ),
           // 6) Explication de l'application
@@ -553,7 +544,7 @@ class ClientHubScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: tr('map_button'),
-            icon: const Icon(Icons.map_rounded),
+            icon: const ArtGlyph(Icons.map_rounded, size: 26),
             onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -1249,7 +1240,7 @@ class _HomeHero extends StatelessWidget {
         const SizedBox(width: 10),
         // Bouton « Carte » bien visible (icône + mot)
         Material(
-          color: AppColors.accent,
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -1261,17 +1252,19 @@ class _HomeHero extends StatelessWidget {
                       builder: (_) => ExploreScreen(
                           filters: SearchFilters.withLocation(), title: tr('map_around_me_short'))));
             },
-            child: SizedBox(
+            child: Container(
               height: 54,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.map_rounded, color: AppColors.onAccent, size: 24),
-                  const SizedBox(width: 6),
-                  Text(tr('map_button'),
-                      style: const TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w900, fontSize: 14)),
-                ]),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border),
               ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const ArtIcon(Icons.map_rounded, size: 38),
+                const SizedBox(width: 6),
+                Text(tr('map_button'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                const SizedBox(width: 4),
+              ]),
             ),
           ),
         ),

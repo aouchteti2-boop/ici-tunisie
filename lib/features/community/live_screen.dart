@@ -16,7 +16,10 @@ import '../../core/widgets.dart';
 import '../geo/geo_picker.dart' show LocationChip;
 import '../geo/location_controller.dart';
 import '../plus/saves.dart' show SavesRepo;
-import '../promos/promos.dart' show MyPromosTab;
+import '../plus/houmti_plus.dart' show ProNowFlashCard;
+import '../pro/pro_screens.dart' show ensureProRow;
+import '../promos/promos.dart' show MyPromosTab, PromosTab;
+import '../search/search_screens.dart' show FavoritesTab;
 import '../pro/pro_extras.dart' show publicPhotoUrl, pickAndUploadProPhoto, removeProPhotoQuietly;
 import '../requests/requests_common.dart' show rpcErrMsg;
 import '../reviews/reviews_common.dart' show showReportDialog;
@@ -32,7 +35,7 @@ String liveKindEmoji(String k) => switch (k) {
       'announcement' => '📣',
       'promotion' => '🔥',
       'opening' => '🎉',
-      'availability' => '🟢',
+      'availability' => '🔴',
       'event' => '📅',
       'sale' => '🏷️',
       'info' => 'ℹ️',
@@ -125,7 +128,7 @@ class LiveScreen extends StatefulWidget {
   /// Affiché comme onglet de l'accueil (sans titre ni retour).
   final bool embedded;
 
-  /// Pro : ouvrir directement « Mes promos ».
+  /// Ouvrir directement les promos (client : « Promos », pro : « Mes promos »).
   final bool openPromos;
   const LiveScreen({super.key, this.isPro = false, this.embedded = false, this.openPromos = false});
   @override
@@ -136,9 +139,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   String? _kind;
   int _tick = 0;
   late final TabController _tabs = TabController(
-      length: widget.isPro ? 4 : 2, vsync: this, initialIndex: widget.isPro && widget.openPromos ? 3 : 0);
+      length: 4, vsync: this, initialIndex: widget.openPromos ? (widget.isPro ? 3 : 2) : 0);
 
-  bool get _onPromos => widget.isPro && _tabs.index == 3;
+  /// Onglets « fil » (Ma 7ouma, Suivis, Mes publications) : filtres par type affichés
+  bool get _onFeed => _tabs.index < (widget.isPro ? 3 : 2);
+  bool get _onPromos => !_onFeed;
 
   @override
   void initState() {
@@ -168,6 +173,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       Tab(text: tr('live_tab_following')),
       if (widget.isPro) Tab(text: tr('live_tab_mine')),
       if (widget.isPro) Tab(text: tr('my_promos')),
+      if (!widget.isPro) Tab(text: tr('promos_tab')),
+      if (!widget.isPro) Tab(text: tr('favorites')),
     ];
     final bar = TabBar(
       controller: _tabs,
@@ -222,10 +229,13 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                 key: ValueKey('zone$_kind$_tick'),
                 scope: 'zone',
                 kind: _kind,
-                top: widget.isPro ? null : const LiveShortcuts()),
+                // Pro : « Je suis en ligne » et « Mes offres flash » en haut du Live
+                top: widget.isPro ? const _ProLiveTools() : null),
             LiveFeed(key: ValueKey('following$_kind$_tick'), scope: 'following', kind: _kind),
             if (widget.isPro) LiveFeed(key: ValueKey('mine$_kind$_tick'), scope: 'mine', kind: _kind),
             if (widget.isPro) const MyPromosTab(),
+            if (!widget.isPro) const PromosTab(),
+            if (!widget.isPro) const FavoritesTab(),
           ]),
         ),
       ]),
@@ -233,10 +243,33 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 }
 
-// ============================================================ Raccourcis (client)
-/// En haut de « Ma 7ouma » : Daily, « Qui a ce produit ? », SOS et Mes centres d'intérêt.
-class LiveShortcuts extends StatelessWidget {
-  const LiveShortcuts({super.key});
+// ============================================================ Outils du pro dans Live
+/// « Je suis en ligne » + « Mes offres flash » (seulement quand le dossier est approuvé).
+class _ProLiveTools extends StatefulWidget {
+  const _ProLiveTools();
+  @override
+  State<_ProLiveTools> createState() => _ProLiveToolsState();
+}
+
+class _ProLiveToolsState extends State<_ProLiveTools> {
+  bool _approved = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ensureProRow().then((p) {
+      if (mounted) setState(() => _approved = p['status'] == 'approved');
+    }, onError: (_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) => _approved ? const ProNowFlashCard() : const SizedBox.shrink();
+}
+
+// ============================================================ Raccourcis (client, page d'accueil)
+/// Daily, « Qui a ce produit ? », SOS et Mes centres d'intérêt.
+class HomeShortcuts extends StatelessWidget {
+  const HomeShortcuts({super.key});
 
   void _open(BuildContext context, Widget page) {
     tapFeedback();

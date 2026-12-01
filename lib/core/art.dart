@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'theme.dart';
 
+/// Chemin d'une illustration : « brand/maps » → assets/brand/maps.png, « cafes » → assets/categories/cafes.png
+String artPath(String a) => a.contains('/') ? 'assets/$a.png' : 'assets/categories/$a.png';
+
 /// Image d'un bouton : une illustration Houmti (assets/categories) ou une image colorée (emoji)
 /// posée sur une tuile pastel, dans le même style que les catégories.
 /// On la choisit à partir de l'icône du bouton : il suffit de remplacer `Icon(Icons.x)` par `ArtIcon(Icons.x)`.
@@ -37,8 +40,8 @@ class ArtIcon extends StatelessWidget {
     Icons.location_on_outlined: (null, '📍', _rose),
     Icons.location_on_rounded: (null, '📍', _rose),
     Icons.place_outlined: (null, '📍', _rose),
-    Icons.map_outlined: (null, '🗺️', _sky),
-    Icons.map_rounded: (null, '🗺️', _sky),
+    Icons.map_outlined: ('brand/maps', null, _sky),
+    Icons.map_rounded: ('brand/maps', null, _sky),
     // notifications / rappels
     Icons.notifications_active_outlined: (null, '🔔', _sand),
     Icons.notifications_none_rounded: (null, '🔔', _sand),
@@ -122,8 +125,7 @@ class ArtIcon extends StatelessWidget {
     if (a != null) {
       return ClipRRect(
         borderRadius: r,
-        child: Image.asset('assets/categories/$a.png',
-            width: size, height: size, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+        child: Image.asset(artPath(a), width: size, height: size, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
       );
     }
     final dark = AppTheme.dark;
@@ -222,7 +224,7 @@ class ArtGlyph extends StatelessWidget {
     } else if (a != null) {
       w = ClipRRect(
           borderRadius: BorderRadius.circular(size * 0.25),
-          child: Image.asset('assets/categories/$a.png', width: size, height: size, fit: BoxFit.cover));
+          child: Image.asset(artPath(a), width: size, height: size, fit: BoxFit.cover));
     } else {
       w = Icon(icon, size: size, color: AppColors.accent);
     }

@@ -8,6 +8,7 @@ import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/names.dart';
 import '../../core/search_words.dart';
+import '../../core/art.dart';
 import '../../core/theme.dart';
 import '../../core/weekdays.dart';
 import '../../core/widgets.dart';
@@ -299,7 +300,7 @@ class _SearchScreenState extends State<SearchScreen> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(children: [
-                Icon(Icons.map_rounded, color: AppColors.primary, size: 28),
+                const ArtIcon(Icons.map_rounded, size: 46),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -382,7 +383,7 @@ class _SearchScreenState extends State<SearchScreen> {
             const SizedBox(height: 12),
             OutlinedButton.icon(
                 onPressed: _openMap,
-                icon: const Icon(Icons.map_rounded),
+                icon: const ArtGlyph(Icons.map_rounded, size: 22),
                 label: Text(tr('map_around_me'))),
           ]),
         )
@@ -548,7 +549,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
         actions: [
           IconButton(
             tooltip: tr('map'),
-            icon: const Icon(Icons.map_outlined),
+            icon: const ArtGlyph(Icons.map_outlined, size: 26),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MapScreen(filters: _f))),
           ),
           IconButton(

@@ -219,11 +219,11 @@ String notificationText(Map<String, dynamic> n) {
     return '🆘 ${tr('n_sos_request')}${data['category'] == null ? '' : ' : ${data['category']}'}';
   }
   if (kind == 'reward_redeemed') return '🎁 ${tr('n_reward_redeemed')} « ${data['title'] ?? ''} » · ${data['code'] ?? ''}';
-  if (kind == 'reward_used') return '✅ ${tr('n_reward_used')} « ${data['title'] ?? ''} »';
+  if (kind == 'reward_used') return '✔️ ${tr('n_reward_used')} « ${data['title'] ?? ''} »';
   if (kind == 'points_expiring') return '⌛ ${data['points'] ?? ''} ${tr('n_points_expiring')} ${data['business'] ?? ''}';
   if (kind == 'product_ask') return '🔎 ${tr('n_product_ask')} « ${data['body'] ?? ''} »';
   if (kind == 'product_ask_reply') {
-    return '✅ ${data['business'] ?? ''} ${tr('n_product_ask_reply')} « ${data['body'] ?? ''} »';
+    return '✔️ ${data['business'] ?? ''} ${tr('n_product_ask_reply')} « ${data['body'] ?? ''} »';
   }
   if (kind == 'document_expiring') return '📄 ${tr('n_document_expiring')}';
   if (kind == 'campaign') {

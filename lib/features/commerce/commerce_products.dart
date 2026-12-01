@@ -1093,7 +1093,7 @@ class InvoiceDocumentScreen extends StatelessWidget {
 String _money(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
 
 
-/// Bouton d'état d'un produit : 🟢 Disponible · 🟠 Stock limité · 🔴 Non disponible.
+/// Bouton d'état d'un produit : 🔴 Disponible · 🟠 Stock limité · 🔴 Non disponible.
 class _AvailabilityButton extends StatelessWidget {
   final String state;
   final bool selected;
