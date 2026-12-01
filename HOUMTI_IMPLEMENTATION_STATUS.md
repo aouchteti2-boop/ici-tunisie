@@ -147,3 +147,17 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - **Historique pour tous (061)** : commerçant et pro ont aussi la poubelle + « Tout effacer » sur ce qui est terminé
   (commandes, réservations, rendez-vous, demandes de devis refusées / fermées = 'assignment'). Rien n'est supprimé chez l'autre.
 - **Mes raccourcis** déplacés sous « Mon activité », mêmes cartes (2 par ligne), petit « + ».
+
+## Audit avant lancement (1er décembre 2026)
+- Migrations 020 → 062 toutes présentes en production (supabase/verifier_migrations.sql).
+- 7 tâches planifiées actives, aucune erreur sur 7 jours (houmti-loyalty et houmti-document-expiry : premier passage cette nuit).
+- Sécurité : RLS partout, aucune table ouverte, buckets privés pour documents / chat / demandes ; fonctions internes non
+  utilisées fermées (062). Reste : activer « Leaked password protection » (Supabase → Authentication → Passwords).
+- Vitesse (062) : 86 règles RLS optimisées (auth.uid() une fois par requête), 68 index ajoutés sur les clés étrangères.
+- **Bug trouvé : 0 téléphone enregistré pour les notifications.** Le secret GitHub FIREBASE_WEB_API_KEY avait été collé
+  avec `",` à la fin → la clé était invalide dans la version web. La CI nettoie maintenant les clés (web, APK, AAB).
+  Il faut que chacun rouvre l'app et appuie sur « Activer les notifications » (iPhone : depuis l'écran d'accueil).
+- Parcours rejoués sur une copie locale après 062 : commande, livraison, réservation, devis, annulations, avis, chat,
+  promos, abonnement, factures, paiement, fidélité, flash, questions produit : tout passe.
+- Données de test encore en production : 8 comptes, 10 commandes, 6 réservations, 3 demandes (à effacer avant le lancement
+  si le propriétaire le demande).
