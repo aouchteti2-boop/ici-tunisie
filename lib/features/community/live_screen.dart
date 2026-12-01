@@ -396,6 +396,26 @@ class _LiveFeedState extends State<LiveFeed> with AutomaticKeepAliveClientMixin 
               if (widget.top != null) ...[widget.top!, const SizedBox(height: 12)],
               const LocationChip(),
               Text(tr('live_zone_hint'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+              // Comme Facebook : des nouveautés sont arrivées → un appui pour les voir
+              ValueListenableBuilder<int>(
+                valueListenable: LiveUnread.i,
+                builder: (_, n, __) => n <= 0
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Center(
+                          child: FilledButton.icon(
+                            onPressed: () {
+                              tapFeedback();
+                              LiveUnread.i.markSeen();
+                              _reload();
+                            },
+                            icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+                            label: Text('${tr('live_new_posts')} ($n)'),
+                          ),
+                        ),
+                      ),
+              ),
             ]),
           )
         : null;
@@ -974,6 +994,13 @@ class _LiveComposerState extends State<LiveComposer> {
         body: Form(
           key: _form,
           child: ListView(padding: const EdgeInsets.all(16), children: [
+            // Comme Facebook : l'actualité se renouvelle, les publications restent 30 jours
+            Container(
+              padding: const EdgeInsets.all(10),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(12)),
+              child: Text(tr('live_30_days'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+            ),
             Text(tr('live_category'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [

@@ -37,6 +37,7 @@ import 'pro_extras.dart'
 import 'pro_errors.dart' show proErrMsg;
 import '../../core/art.dart';
 import 'pro_shortcuts.dart';
+import '../../core/image_shrink.dart';
 
 Color proStatusColor(String s) {
   switch (s) {
@@ -1019,8 +1020,9 @@ class _DossierScreenState extends State<DossierScreen> {
       final path = '$_uid/$code/${DateTime.now().millisecondsSinceEpoch}.$ext';
       final old = _docFor(code);
       setState(() => _busy = true);
-      await supabase.storage.from('pro-documents').uploadBinary(path, bytes,
-          fileOptions: FileOptions(contentType: mime));
+      final light = await shrinkForUpload(bytes, mime);
+      await supabase.storage.from('pro-documents').uploadBinary(path, light.$1,
+          fileOptions: FileOptions(contentType: light.$2));
       await supabase.from('professional_documents').upsert({
         'user_id': _uid,
         'type_code': code,

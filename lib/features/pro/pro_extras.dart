@@ -11,6 +11,7 @@ import '../map/position_picker.dart';
 import 'pro_errors.dart';
 import 'pro_screens.dart';
 import '../../core/art.dart';
+import '../../core/image_shrink.dart';
 
 const _bucket = 'pro-portfolio';
 
@@ -46,7 +47,7 @@ Future<String?> _pickAndUpload(BuildContext context, String folder) async {
       showMsg(context, tr('photo_formats'), error: true);
       return null;
     }
-    if (bytes.length > 5 * 1024 * 1024) {
+    if (bytes.length > 20 * 1024 * 1024) {
       showMsg(context, tr('photo_too_big'), error: true);
       return null;
     }
@@ -54,7 +55,8 @@ Future<String?> _pickAndUpload(BuildContext context, String folder) async {
         ? 'image/png'
         : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
     final path = '$uid/$folder/${DateTime.now().millisecondsSinceEpoch}.$ext';
-    await supabase.storage.from(_bucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
+    final light = await shrinkForUpload(bytes, mime);
+    await supabase.storage.from(_bucket).uploadBinary(path, light.$1, fileOptions: FileOptions(contentType: light.$2));
     return path;
   } catch (e) {
     if (context.mounted) showMsg(context, proErrMsg(e), error: true);

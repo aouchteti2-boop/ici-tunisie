@@ -16,6 +16,7 @@ import '../chat/chat_repo.dart';
 import '../chat/chat_screens.dart' show ChatPhoto, BlockMenuButton;
 import 'commerce_products.dart' show InvoiceDocumentScreen, availabilityColor;
 import '../../core/art.dart';
+import '../../core/image_shrink.dart';
 
 String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
 
@@ -1954,14 +1955,15 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
         showMsg(context, tr('photo_formats'), error: true);
         return;
       }
-      if (bytes.length > 5 * 1024 * 1024) {
+      if (bytes.length > 20 * 1024 * 1024) {
         showMsg(context, tr('photo_too_big'), error: true);
         return;
       }
       setState(() => _sending = true);
       final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
       final path = '${widget.conversationId}/${DateTime.now().millisecondsSinceEpoch}.$ext';
-      await supabase.storage.from('chat-files').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
+      final light = await shrinkForUpload(bytes, mime);
+      await supabase.storage.from('chat-files').uploadBinary(path, light.$1, fileOptions: FileOptions(contentType: light.$2));
       await ChatRepo.sendCommerce(widget.conversationId, '', attachment: path);
       await _load();
     } catch (e) {

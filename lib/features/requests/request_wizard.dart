@@ -11,6 +11,7 @@ import '../../core/widgets.dart';
 import '../addresses/addresses_screens.dart';
 import '../catalog/catalog_repo.dart';
 import 'requests_common.dart';
+import '../../core/image_shrink.dart';
 
 class _Photo {
   final String path;
@@ -147,14 +148,15 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
         showMsg(context, tr('photo_formats'), error: true);
         return;
       }
-      if (bytes.length > 5 * 1024 * 1024) {
+      if (bytes.length > 20 * 1024 * 1024) {
         showMsg(context, tr('photo_too_big'), error: true);
         return;
       }
       final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
       final path = '$_uid/${DateTime.now().millisecondsSinceEpoch}.$ext';
       setState(() => _busy = true);
-      await supabase.storage.from('request-files').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
+      final light = await shrinkForUpload(bytes, mime);
+      await supabase.storage.from('request-files').uploadBinary(path, light.$1, fileOptions: FileOptions(contentType: light.$2));
       if (mounted) setState(() => _photos.add(_Photo(path, f.name, mime, bytes.length, bytes)));
     } catch (_) {
       if (mounted) showMsg(context, tr('error_generic'), error: true);

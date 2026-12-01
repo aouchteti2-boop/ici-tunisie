@@ -13,6 +13,7 @@ import '../requests/requests_common.dart';
 import '../reviews/reviews_common.dart';
 import 'chat_repo.dart';
 import '../commerce/commerce_orders.dart' show CommerceChatScreen;
+import '../../core/image_shrink.dart';
 
 /// Ouvre la conversation d'une demande avec un professionnel puis affiche le chat.
 Future<void> openChat(BuildContext context, String requestId, String proId, String title) async {
@@ -206,14 +207,15 @@ class _ChatScreenState extends State<ChatScreen> {
         showMsg(context, tr('photo_formats'), error: true);
         return;
       }
-      if (bytes.length > 5 * 1024 * 1024) {
+      if (bytes.length > 20 * 1024 * 1024) {
         showMsg(context, tr('photo_too_big'), error: true);
         return;
       }
       final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
       final path = '${widget.conversationId}/${DateTime.now().millisecondsSinceEpoch}.$ext';
       setState(() => _busy = true);
-      await supabase.storage.from('chat-files').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime));
+      final light = await shrinkForUpload(bytes, mime);
+      await supabase.storage.from('chat-files').uploadBinary(path, light.$1, fileOptions: FileOptions(contentType: light.$2));
       await _send(attachment: path, text: '');
     } catch (_) {
       if (mounted) showMsg(context, tr('error_generic'), error: true);

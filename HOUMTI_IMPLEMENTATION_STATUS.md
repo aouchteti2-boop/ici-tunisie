@@ -168,3 +168,13 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - Logo : H noir + bordeaux (fond clair), blanc + vin clair (thème noir) ; icône du téléphone : fond bordeaux, H blanc,
   trait crème ; écran d'ouverture web bordeaux avec logo blanc / crème.
 - Illustrations des catégories, image Maps, visuels du store, admin web et couleur des notifications Android recolorés.
+
+## Actualité qui se renouvelle + place (063)
+- Tâche houmti-cleanup (02:45) : Live > 30 jours, flash finies > 3 jours, promos finies > 7 jours, questions produit
+  expirées > 7 jours, favoris orphelins, jours d'activité > 400 jours ; photos plus utilisées (> 2 jours) effacées du
+  Storage par storage-cleanup (même secret que push), sauvegarde du 1er décembre effacée après 30 jours.
+  Jamais effacés : commandes, réservations, factures, paiements, avis, messages.
+- Notifications : déjà effacées après 30 jours (houmti-purge-notifications).
+- Photos allégées avant l'envoi (lib/core/image_shrink.dart, paquet image) : 1600 px max, JPEG 80 → ~200-400 Ko au lieu
+  de 3-8 Mo ; on accepte maintenant jusqu'à 20 Mo à l'origine.
+- Live : bouton « Nouvelles publications (n) » en haut du fil quand il y a du neuf ; rappel « 30 jours » dans le formulaire.

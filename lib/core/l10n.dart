@@ -872,6 +872,8 @@ const Map<String, List<String>> _s = {
   // ===== Phase 4 : Daily + points =====
   'daily_title': ['Houmti Daily', 'حومتي اليوم'],
   'live_shortcuts': ['Raccourcis de ma 7ouma', 'اختصارات حومتي'],
+  'live_new_posts': ['Nouvelles publications', 'منشورات جديدة'],
+  'live_30_days': ['Comme sur Facebook, l\'actualité se renouvelle : une publication reste visible 30 jours, puis elle est effacée avec sa photo.', 'كيف الفايسبوك، الجديد يتبدّل: المنشور يقعد 30 يوم وبعد يتفسخ هو وتصويرتو.'],
   'sc_title': ['Mes raccourcis', 'اختصاراتي'],
   'sc_hint': ['Appui long pour retirer', 'اضغط مطوّل باش تنحّي'],
   'sc_add': ['Ajouter', 'زيد'],
@@ -1161,8 +1163,8 @@ const Map<String, List<String>> _s = {
   'no_photos': ['Aucune photo pour le moment.', 'لا توجد صور بعد.'],
   'caption': ['Légende', 'التعليق'],
   'photo_too_big': [
-    'Photo trop lourde (5 Mo maximum).',
-    'الصورة كبيرة جدا (5 ميغابايت كحد أقصى).'
+    'Photo trop lourde (20 Mo maximum).',
+    'الصورة كبيرة جدا (20 ميغابايت كحد أقصى).'
   ],
   'photo_formats': [
     'Formats acceptés : JPG, PNG, WEBP.',

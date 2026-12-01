@@ -45,5 +45,6 @@ from (values
   ('059_messages_lus', position('commerce_message' in pg_get_functiondef('public.mark_conversation_read(uuid)'::regprocedure)) > 0),
   ('060_zone_partout', to_regprocedure('public.pro_in_zone(uuid,smallint,integer)') is not null),
   ('061_cible_et_historique', to_regclass('public.product_ask_targets') is not null and to_regclass('public.category_keywords') is not null),
-  ('062_prelancement', (select count(*) from pg_indexes where schemaname = 'public' and indexname like 'idx_%') >= 60)
+  ('062_prelancement', (select count(*) from pg_indexes where schemaname = 'public' and indexname like 'idx_%') >= 60),
+  ('063_nettoyage_auto', exists (select 1 from pg_proc where proname = 'houmti_cleanup'))
 ) as m(migration, ok);
