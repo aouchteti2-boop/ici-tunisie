@@ -28,7 +28,8 @@ jobs:
         run: |
           python3 - <<'PY'
           import os
-          clean = lambda n: os.environ.get(n, '').strip().strip('"').strip("'").strip()
+          # Enlève espaces, guillemets, virgules et points-virgules collés par erreur autour de la clé (ex. « AIza…", »)
+          clean = lambda n: os.environ.get(n, '').strip().strip('"\'` ,;\n\r\t').strip()
           vals = {k: clean('RAW_' + k) for k in ['WEB_API_KEY', 'WEB_APP_ID', 'VAPID_KEY', 'SENDER_ID', 'PROJECT_ID']}
           f = 'web/firebase-messaging-sw.js'
           t = open(f).read()

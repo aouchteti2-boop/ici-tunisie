@@ -41,6 +41,21 @@ jobs:
             fi
           done
       - run: flutter pub get
+      - name: Nettoyer les clés Firebase
+        # Enlève espaces, guillemets, virgules et points-virgules collés par erreur autour des clés
+        env:
+          RAW_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          RAW_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          RAW_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
+          RAW_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os
+          clean = lambda n: os.environ.get(n, '').strip().strip('"\'` ,;\n\r\t').strip()
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              for k in ['API_KEY', 'APP_ID', 'SENDER_ID', 'PROJECT_ID']:
+                  env.write(f'FB_{k}={clean("RAW_" + k)}\n')
+          PY
       - name: Analyse du code (ne bloque pas le build)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
         continue-on-error: true
@@ -52,10 +67,10 @@ jobs:
           flutter build apk --release
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
-          --dart-define=FIREBASE_API_KEY=${{ secrets.FIREBASE_API_KEY }}
-          --dart-define=FIREBASE_APP_ID=${{ secrets.FIREBASE_APP_ID }}
-          --dart-define=FIREBASE_SENDER_ID=${{ secrets.FIREBASE_SENDER_ID }}
-          --dart-define=FIREBASE_PROJECT_ID=${{ secrets.FIREBASE_PROJECT_ID }}
+          --dart-define=FIREBASE_API_KEY=$FB_API_KEY
+          --dart-define=FIREBASE_APP_ID=$FB_APP_ID
+          --dart-define=FIREBASE_SENDER_ID=$FB_SENDER_ID
+          --dart-define=FIREBASE_PROJECT_ID=$FB_PROJECT_ID
           --dart-define=CARTO_KEY=${{ secrets.CARTO_KEY }}
       - uses: actions/upload-artifact@v4
         with:

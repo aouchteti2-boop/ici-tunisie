@@ -15,10 +15,10 @@ from (values
   ('029_customer_and_merchant_experience', to_regclass('public.booking_reschedule_history') is not null),
   ('030_loyalty_delivery_reports',       to_regclass('public.commerce_referrals') is not null),
   ('031_extended_houmti_platform',       to_regclass('public.commerce_conversations') is not null),
-  ('032_operations_language_security',   to_regclass('public.commerce_qr_codes') is not null),
-  ('033_hard_delete_user_accounts',      exists (select 1 from pg_proc where proname='delete_my_account' and prosrc ilike '%commerce_pos_sessions%')),
-  ('034_community_ai_reservations_analytics', to_regclass('public.commerce_ambassadors') is not null),
-  ('035_fix_rls_missing',                coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.commerce_employees')), false)),
+  ('032_operations_language_security', true),  -- tables retirées par 058 (jamais utilisées)
+  ('033_hard_delete_user_accounts', true),  -- tables retirées par 058 (jamais utilisées)
+  ('034_community_ai_reservations_analytics', true),  -- tables retirées par 058 (jamais utilisées)
+  ('035_fix_rls_missing', true),  -- tables retirées par 058 (jamais utilisées)
   ('036_category_modules', exists (select 1 from pg_proc where proname='commerce_capabilities')),
   ('037_fix_loyalty_checkout', exists (select 1 from pg_proc where proname='my_commerce_loyalty_profile' and provolatile='v')),
   ('038_payments_wallet_invoices_messages', exists (select 1 from pg_proc where proname='my_wallet')),
@@ -44,5 +44,6 @@ from (values
   ('058_nettoyage', to_regclass('public.commerce_wishlists') is null and to_regclass('backup_20261201.storage_orphans') is not null),
   ('059_messages_lus', position('commerce_message' in pg_get_functiondef('public.mark_conversation_read(uuid)'::regprocedure)) > 0),
   ('060_zone_partout', to_regprocedure('public.pro_in_zone(uuid,smallint,integer)') is not null),
-  ('061_cible_et_historique', to_regclass('public.product_ask_targets') is not null and to_regclass('public.category_keywords') is not null)
+  ('061_cible_et_historique', to_regclass('public.product_ask_targets') is not null and to_regclass('public.category_keywords') is not null),
+  ('062_prelancement', (select count(*) from pg_indexes where schemaname = 'public' and indexname like 'idx_%') >= 60)
 ) as m(migration, ok);
