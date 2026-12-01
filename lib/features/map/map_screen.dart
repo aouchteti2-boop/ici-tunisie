@@ -13,6 +13,7 @@ import '../catalog/catalog_repo.dart';
 import '../commerce/cart_screen.dart' show openFlashOffer;
 import '../../core/config.dart' show supabase;
 import '../geo/geo_repo.dart';
+import '../geo/location_controller.dart';
 import '../pro/pro_extras.dart';
 import '../search/pro_profile_screen.dart';
 import '../search/search_repo.dart';
@@ -67,6 +68,7 @@ class _ExploreViewState extends State<ExploreView> {
   List<DbRow> _cats = [];
   List<DbRow> _subs = [];
   LatLng? _me;
+  LatLng? _zoneCenter;
   bool _loading = true;
   bool _failed = false;
   double _zoom = 6.3;
@@ -89,7 +91,14 @@ class _ExploreViewState extends State<ExploreView> {
 
   /// Au démarrage : si la localisation est déjà autorisée, on ouvre directement sur la 7ouma du client.
   Future<void> _start() async {
-    if (_me == null) {
+    // Zone choisie par le client : on montre CETTE 7ouma (pas l'endroit où se trouve le téléphone)
+    if (_me == null && _f.governorateId != null) {
+      _zoneCenter = await LocationController.i.center();
+      if (_zoneCenter != null) {
+        _f.lat = _zoneCenter!.latitude;
+        _f.lng = _zoneCenter!.longitude;
+      }
+    } else if (_me == null) {
       try {
         final perm = await Geolocator.checkPermission();
         final on = await Geolocator.isLocationServiceEnabled();
@@ -133,7 +142,13 @@ class _ExploreViewState extends State<ExploreView> {
       final lat = _f.lat ?? _me?.latitude, lng = _f.lng ?? _me?.longitude;
       if (lat != null && lng != null) {
         try {
-          final fl = await supabase.rpc('flash_offers_near', params: {'p_lat': lat, 'p_lng': lng, 'p_limit': 80}) as List;
+          final fl = await supabase.rpc('flash_offers_near', params: {
+            'p_lat': lat,
+            'p_lng': lng,
+            'p_limit': 80,
+            'p_governorate': _f.governorateId,
+            'p_delegation': _f.delegationId,
+          }) as List;
           for (final r in fl) {
             final m = Map<String, dynamic>.from(r as Map);
             flash.putIfAbsent('${m['owner_id']}', () => m);
@@ -184,7 +199,10 @@ class _ExploreViewState extends State<ExploreView> {
       return;
     }
     final pts = [for (final p in _pros) if (_pointOf(p) != null) _pointOf(p)!];
-    if (pts.isEmpty) return;
+    if (pts.isEmpty) {
+      if (_zoneCenter != null) _move(_zoneCenter!, 12);
+      return;
+    }
     var minLat = pts.first.latitude, maxLat = minLat, minLng = pts.first.longitude, maxLng = minLng;
     for (final p in pts) {
       minLat = math.min(minLat, p.latitude);
@@ -202,7 +220,13 @@ class _ExploreViewState extends State<ExploreView> {
     tapFeedback();
     final p = await getUserLocation(context);
     if (p == null || !mounted) return;
-    setState(() => _setMe(p));
+    // « Ma 7ouma » = autour du téléphone : on enlève le filtre de zone pour ne rien cacher
+    setState(() {
+      _f.governorateId = null;
+      _f.delegationId = null;
+      _zoneCenter = null;
+      _setMe(p);
+    });
     _move(p, 15);
     await _load();
   }

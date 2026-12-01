@@ -7,6 +7,7 @@ import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
+import '../geo/geo_picker.dart' show LocationChip;
 import '../geo/location_controller.dart';
 import '../map/user_location.dart';
 import '../pro/pro_errors.dart';
@@ -16,12 +17,15 @@ import '../../core/art.dart';
 
 /// Promotions (publicités) des commerces et des pros, visibles par les clients après validation de l'admin.
 class PromoRepo {
-  static Future<List<DbRow>> near({LatLng? at, int? governorateId, String? owner, double maxKm = 15}) async {
+  /// Promos de la zone choisie (gouvernorat + délégation) ; sans zone : autour de [at].
+  static Future<List<DbRow>> near(
+      {LatLng? at, int? governorateId, int? delegationId, String? owner, double maxKm = 15}) async {
     final data = await supabase.rpc('promotions_near', params: {
       'p_lat': at?.latitude,
       'p_lng': at?.longitude,
       'p_max_km': maxKm,
-      'p_governorate': at == null ? governorateId : null,
+      'p_governorate': governorateId,
+      'p_delegation': governorateId == null ? null : delegationId,
       'p_owner': owner,
       'p_limit': 30,
     });
@@ -51,6 +55,10 @@ String _date(dynamic iso) {
   if (d == null) return '';
   return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
 }
+
+/// Point de référence pour les distances : le centre de la zone choisie par le client,
+/// sinon la position du téléphone (sans rien demander).
+Future<LatLng?> zoneOrGps() async => await LocationController.i.center() ?? await quietLocation();
 
 /// Position du téléphone sans rien demander (seulement si déjà autorisée).
 Future<LatLng?> quietLocation() async {
@@ -174,12 +182,20 @@ class _HomePromosStripState extends State<HomePromosStrip> {
   void initState() {
     super.initState();
     _load();
+    LocationController.i.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    LocationController.i.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
     try {
-      final at = await quietLocation();
-      final list = await PromoRepo.near(at: at, governorateId: LocationController.i.governorateId);
+      final at = await zoneOrGps();
+      final loc = LocationController.i;
+      final list = await PromoRepo.near(at: at, governorateId: loc.governorateId, delegationId: loc.delegationId);
       if (mounted) setState(() => _items = list);
     } catch (_) {
       if (mounted) setState(() => _items = const []);
@@ -226,13 +242,29 @@ class _PromosTabState extends State<PromosTab> {
   void initState() {
     super.initState();
     _load(first: true);
+    LocationController.i.addListener(_zoneChanged);
+  }
+
+  @override
+  void dispose() {
+    LocationController.i.removeListener(_zoneChanged);
+    super.dispose();
+  }
+
+  // Le client a changé de zone : on montre les promos de la nouvelle zone
+  void _zoneChanged() {
+    if (!mounted) return;
+    setState(() => _items = null);
+    _load(first: true);
   }
 
   Future<void> _load({bool first = false}) async {
     setState(() => _failed = false);
     try {
-      if (first) _at = await quietLocation();
-      final list = await PromoRepo.near(at: _at, governorateId: LocationController.i.governorateId, maxKm: 15);
+      final loc = LocationController.i;
+      if (first) _at = loc.governorateId != null ? await loc.center() : await quietLocation();
+      final list = await PromoRepo.near(
+          at: _at, governorateId: loc.governorateId, delegationId: loc.delegationId, maxKm: 15);
       if (mounted) setState(() => _items = list);
     } catch (_) {
       if (mounted) setState(() => _failed = true);
@@ -255,8 +287,11 @@ class _PromosTabState extends State<PromosTab> {
         Text(tr('promos_houma'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
         Text(_at == null ? tr('promos_sub_zone') : tr('promos_sub_near'), style: TextStyle(color: AppColors.textSecondary)),
+        const SizedBox(height: 6),
+        // La zone choisie : la changer ici change toutes les promos
+        const LocationChip(),
         const SizedBox(height: 12),
-        if (_at == null) ...[
+        if (_at == null && LocationController.i.governorateId == null) ...[
           AppButton(label: tr('my_houma'), icon: Icons.my_location_rounded, secondary: true, onPressed: _locate),
           const SizedBox(height: 16),
         ],

@@ -12,7 +12,7 @@ import '../commerce/commerce_orders.dart' show CommerceCheckoutScreen;
 import '../commerce/commerce_products.dart' show availabilityColor;
 import '../commerce/cart_screen.dart' show openFlashOffer;
 import '../pro/pro_extras.dart' show publicPhotoUrl, pickAndUploadProPhoto;
-import '../promos/promos.dart' show PromoRepo, quietLocation;
+import '../promos/promos.dart' show PromoRepo, zoneOrGps;
 import '../geo/location_controller.dart';
 import '../search/pro_profile_screen.dart';
 import '../search/search_repo.dart';
@@ -55,9 +55,15 @@ void _openPro(BuildContext context, String id) {
 class PlusRepo {
   static Future<List<DbRow>> flashNear() async {
     try {
-      final at = await quietLocation();
-      final data = await supabase.rpc('flash_offers_near',
-          params: {'p_lat': at?.latitude, 'p_lng': at?.longitude, 'p_limit': 12});
+      final at = await zoneOrGps();
+      final loc = LocationController.i;
+      final data = await supabase.rpc('flash_offers_near', params: {
+        'p_lat': at?.latitude,
+        'p_lng': at?.longitude,
+        'p_limit': 12,
+        'p_governorate': loc.governorateId,
+        'p_delegation': loc.delegationId,
+      });
       return List<DbRow>.from((data as List?) ?? const []);
     } catch (_) {
       return const [];
@@ -93,9 +99,16 @@ class PlusRepo {
   static Future<List<DbRow>> findProducts(String q) async {
     if (q.trim().length < 2) return const [];
     try {
-      final at = await quietLocation();
-      final data = await supabase.rpc('find_products',
-          params: {'p_q': q.trim(), 'p_lat': at?.latitude, 'p_lng': at?.longitude, 'p_limit': 12});
+      final at = await zoneOrGps();
+      final loc = LocationController.i;
+      final data = await supabase.rpc('find_products', params: {
+        'p_q': q.trim(),
+        'p_lat': at?.latitude,
+        'p_lng': at?.longitude,
+        'p_limit': 12,
+        'p_governorate': loc.governorateId,
+        'p_delegation': loc.delegationId,
+      });
       return List<DbRow>.from((data as List?) ?? const []);
     } catch (_) {
       return const [];
@@ -138,8 +151,9 @@ class _HomeOfferBannerState extends State<HomeOfferBanner> {
     final flash = await PlusRepo.flashNear();
     List<DbRow> promos = const [];
     try {
-      final at = await quietLocation();
-      promos = await PromoRepo.near(at: at, governorateId: LocationController.i.governorateId);
+      final at = await zoneOrGps();
+      final loc = LocationController.i;
+      promos = await PromoRepo.near(at: at, governorateId: loc.governorateId, delegationId: loc.delegationId);
     } catch (_) {}
     if (!mounted) return;
     setState(() => _items = [
@@ -1300,9 +1314,15 @@ class _AllFlashScreenState extends State<AllFlashScreen> {
 
   Future<void> _load() async {
     try {
-      final at = await quietLocation();
-      final data = await supabase.rpc('flash_offers_near',
-          params: {'p_lat': at?.latitude, 'p_lng': at?.longitude, 'p_limit': 50});
+      final at = await zoneOrGps();
+      final loc = LocationController.i;
+      final data = await supabase.rpc('flash_offers_near', params: {
+        'p_lat': at?.latitude,
+        'p_lng': at?.longitude,
+        'p_limit': 50,
+        'p_governorate': loc.governorateId,
+        'p_delegation': loc.delegationId,
+      });
       final items = List<DbRow>.from((data as List?) ?? const []);
       final ids = items.map((e) => e['category_id']).whereType<String>().toSet();
       final cats = (await CatalogRepo.categories()).where((c) => ids.contains(c['id'])).toList();

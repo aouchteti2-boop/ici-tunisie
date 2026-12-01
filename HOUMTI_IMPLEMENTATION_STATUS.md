@@ -136,3 +136,7 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
   migration 059 : ouvrir une discussion boutique la marque « lue ».
 - **Raccourcis pro / commerçant** (pro_shortcuts.dart) : « Mes raccourcis » + bouton « + » sur l'accueil (Livraison, Produits,
   Horaires, Promos, Factures, Statistiques…), appui long pour retirer, enregistré sur le téléphone.
+- **La zone choisie décide de tout (060)** : promos, offres flash, « Qui a ce produit ? », Maps, Live, Daily, recherche :
+  tout suit le gouvernorat + la délégation choisis (pro_in_zone = installé ou dessert la zone). Le GPS ne sert plus
+  qu'aux distances quand aucune zone n'est choisie (sinon on prend le centre de la zone : LocationController.center()).
+  Changer de zone recharge aussi la page Promos (qui a maintenant le sélecteur de zone).
