@@ -43,5 +43,6 @@ from (values
   ('057_commande_simple', position('ready' in pg_get_functiondef('public.commerce_order_action'::regproc)) > 0),
   ('058_nettoyage', to_regclass('public.commerce_wishlists') is null and to_regclass('backup_20261201.storage_orphans') is not null),
   ('059_messages_lus', position('commerce_message' in pg_get_functiondef('public.mark_conversation_read(uuid)'::regprocedure)) > 0),
-  ('060_zone_partout', to_regprocedure('public.pro_in_zone(uuid,smallint,integer)') is not null)
+  ('060_zone_partout', to_regprocedure('public.pro_in_zone(uuid,smallint,integer)') is not null),
+  ('061_cible_et_historique', to_regclass('public.product_ask_targets') is not null and to_regclass('public.category_keywords') is not null)
 ) as m(migration, ok);

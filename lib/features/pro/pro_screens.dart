@@ -448,9 +448,6 @@ class _ProHomeTabState extends State<ProHomeTab> {
                       onTap: widget.onOpenRequests),
                 ]),
               const SizedBox(height: 22),
-              // Mes raccourcis : le bouton + ajoute ce que le pro veut (Livraison, Horaires…)
-              ProShortcuts(commerce: commerce, caps: _caps),
-              const SizedBox(height: 22),
               // 2) Mon activité : ce que je vends et ce que ça rapporte
               _section(tr('activity')),
               Row(children: [
@@ -556,6 +553,9 @@ class _ProHomeTabState extends State<ProHomeTab> {
                       onTap: () => _push(const MerchantRewardsScreen())),
                 ]),
               ],
+              const SizedBox(height: 22),
+              // Mes raccourcis (sous Mon activité) : le petit + ajoute ce que le pro veut (Livraison, Horaires…)
+              ProShortcuts(commerce: commerce, caps: _caps),
               const SizedBox(height: 16),
               const SubscriptionBanner(),
               const SizedBox(height: 8),

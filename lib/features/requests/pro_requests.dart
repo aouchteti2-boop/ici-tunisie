@@ -4,6 +4,7 @@ import '../../core/config.dart';
 import '../../core/motion.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
+import '../../core/history.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../chat/chat_screens.dart';
@@ -37,10 +38,24 @@ class _ProRequestsTabState extends State<ProRequestsTab> {
           .select('*, requests(*, categories(name_fr, name_ar, slug, icon, image_path))')
           .eq('professional_id', supabase.auth.currentUser!.id)
           .order('created_at', ascending: false);
-      if (mounted) setState(() { _items = List<DbRow>.from(data); _failed = false; });
+      // Sans les demandes effacées de mon historique
+      final hidden = await ClientHistory.hidden('assignment');
+      if (mounted) {
+        setState(() {
+          _items = List<DbRow>.from(data).where((a) => !hidden.contains(a['id'])).toList();
+          _failed = false;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
+  }
+
+  /// Terminée de mon côté : refusée, fermée, ou demande annulée / expirée / terminée
+  bool _assignmentFinished(DbRow a) {
+    final r = a['requests'];
+    final rs = r is Map ? r['status'] : null;
+    return a['status'] == 'declined' || a['status'] == 'closed' || rs == 'cancelled' || rs == 'expired' || rs == 'completed';
   }
 
   bool _match(String s) {
@@ -80,9 +95,17 @@ class _ProRequestsTabState extends State<ProRequestsTab> {
               ? ListView(children: [SizedBox(height: 320, child: EmptyState(icon: Icons.inbox_outlined, message: tr('no_received')))])
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
-                  itemCount: list.length,
+                  itemCount: list.length + 1,
                   separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) {
+                  itemBuilder: (_, index) {
+                    // En haut de « Terminées » : tout effacer
+                    if (index == 0) {
+                      if (_filter != 'other') return const SizedBox.shrink();
+                      return ClearHistoryBar(onClear: () async {
+                        if (await ClientHistory.clear(context, 'assignment')) _load();
+                      });
+                    }
+                    final i = index - 1;
                     final a = list[i];
                     final r = Map<String, dynamic>.from(a['requests'] as Map);
                     final status = a['status'] as String;
@@ -131,6 +154,10 @@ class _ProRequestsTabState extends State<ProRequestsTab> {
                                     ]),
                                   ),
                                   statusChip('as', status),
+                                  if (_assignmentFinished(a))
+                                    HistoryDeleteButton(onPressed: () async {
+                                      if (await ClientHistory.hide(context, 'assignment', a['id'] as String)) _load();
+                                    }),
                                 ]),
                                 if (desc.isNotEmpty) ...[
                                   const SizedBox(height: 10),

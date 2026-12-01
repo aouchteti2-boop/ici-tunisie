@@ -148,29 +148,29 @@ class _ProShortcutsState extends State<ProShortcuts> {
     if (ok == true) await _save(_ids.where((i) => i != s.id).toList());
   }
 
+  /// Même carte que « Mon activité » (même taille, même style)
   Widget _tile({required Widget art, required String label, required VoidCallback onTap, VoidCallback? onLong}) =>
-      Material(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          onLongPress: onLong,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
+      Expanded(
+        child: Pressable(
+          child: Material(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: onTap,
+              onLongPress: onLong,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(height: 34, child: Align(alignment: AlignmentDirectional.centerStart, child: art)),
+                  const SizedBox(height: 8),
+                  Text(label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.textSecondary, fontSize: 13)),
+                ]),
+              ),
             ),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              art,
-              const SizedBox(height: 6),
-              Text(label,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, height: 1.15)),
-            ]),
           ),
         ),
       );
@@ -179,6 +179,29 @@ class _ProShortcutsState extends State<ProShortcuts> {
   Widget build(BuildContext context) {
     final byId = {for (final s in _available) s.id: s};
     final mine = [for (final id in _ids) if (byId[id] != null) byId[id]!];
+    final tiles = <Widget>[
+      for (final s in mine)
+        _tile(
+          art: ArtIcon(s.icon, size: 34),
+          label: s.label,
+          onTap: () {
+            tapFeedback();
+            Navigator.push(context, MaterialPageRoute(builder: (_) => s.page()));
+          },
+          onLong: () => _remove(s),
+        ),
+      // Petit « + » pour ajouter un raccourci
+      _tile(
+        art: Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(9)),
+          child: const Icon(Icons.add_rounded, color: AppColors.onAccent, size: 18),
+        ),
+        label: tr('sc_add'),
+        onTap: _add,
+      ),
+    ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
@@ -189,36 +212,18 @@ class _ProShortcutsState extends State<ProShortcuts> {
             Text(tr('sc_hint'), style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5)),
         ]),
       ),
-      GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 1.05,
-        children: [
-          for (final s in mine)
-            _tile(
-              art: ArtIcon(s.icon, size: 44),
-              label: s.label,
-              onTap: () {
-                tapFeedback();
-                Navigator.push(context, MaterialPageRoute(builder: (_) => s.page()));
-              },
-              onLong: () => _remove(s),
-            ),
-          _tile(
-            art: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(14)),
-              child: const Icon(Icons.add_rounded, color: AppColors.onAccent, size: 30),
-            ),
-            label: tr('sc_add'),
-            onTap: _add,
+      // 2 par ligne, comme « Mon activité »
+      for (var i = 0; i < tiles.length; i += 2)
+        Padding(
+          padding: EdgeInsets.only(bottom: i + 2 < tiles.length ? 12 : 0),
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              tiles[i],
+              const SizedBox(width: 12),
+              if (i + 1 < tiles.length) tiles[i + 1] else const Expanded(child: SizedBox()),
+            ]),
           ),
-        ],
-      ),
+        ),
     ]);
   }
 }

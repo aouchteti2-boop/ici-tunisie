@@ -270,7 +270,7 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
   Future<void> _load() async {
     try {
       final data = await supabase.rpc('my_commerce_bookings', params: {'p_as': widget.asCommerce ? 'commerce' : 'client'});
-      final hidden = widget.asCommerce ? <String>{} : await ClientHistory.hidden('cbooking');
+      final hidden = await ClientHistory.hidden('cbooking');
       if (mounted) {
         setState(() {
           _items = List<DbRow>.from(data as List).where((b) => !hidden.contains(b['id'])).toList();
@@ -309,7 +309,7 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
               itemBuilder: (_, index) {
                 if (index == 0) {
                   final anyDone = items.any((b) => _cbFinished(b['status'] as String?));
-                  if (widget.asCommerce || !anyDone) return const SizedBox.shrink();
+                  if (!anyDone) return const SizedBox.shrink();
                   return ClearHistoryBar(onClear: () async {
                     if (await ClientHistory.clear(context, 'cbooking')) _load();
                   });
@@ -408,7 +408,7 @@ class _CommerceBookingsListState extends State<CommerceBookingsList> {
                           ),
                         if (!widget.asCommerce && (status == 'pending' || status == 'confirmed') && future)
                           OutlinedButton(onPressed: () => _act(b['id'] as String, 'cancel'), child: Text(tr('cancel'))),
-                        if (!widget.asCommerce && _cbFinished(status))
+                        if (_cbFinished(status))
                           TextButton.icon(
                             onPressed: () async {
                               if (await ClientHistory.hide(context, 'cbooking', b['id'] as String)) _load();

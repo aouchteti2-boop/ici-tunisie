@@ -286,7 +286,7 @@ class _BookingsListState extends State<BookingsList> {
           .select('*, requests(number, categories(name_fr, name_ar))')
           .eq(widget.pro ? 'professional_id' : 'client_id', supabase.auth.currentUser!.id)
           .order('starts_at');
-      final hidden = widget.pro ? <String>{} : await ClientHistory.hidden('booking');
+      final hidden = await ClientHistory.hidden('booking');
       final list = List<DbRow>.from(data).where((b) => !hidden.contains(b['id'])).toList();
       final names = widget.pro ? <String, String>{} : await proNames([for (final b in list) b['professional_id'] as String]);
       if (mounted) setState(() { _items = list; _names = names; _failed = false; });
@@ -334,7 +334,7 @@ class _BookingsListState extends State<BookingsList> {
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (_, index) {
                     if (index == 0) {
-                      if (widget.pro || !list.any((b) => _bkFinished(b['status'] as String?))) return const SizedBox.shrink();
+                      if (!list.any((b) => _bkFinished(b['status'] as String?))) return const SizedBox.shrink();
                       return ClearHistoryBar(onClear: () async {
                         if (await ClientHistory.clear(context, 'booking')) _load();
                       });
@@ -350,7 +350,7 @@ class _BookingsListState extends State<BookingsList> {
                           bookingChip(b['status'] as String),
                         ]),
                         subtitle: Text('${fmtDateTime(b['starts_at'] as String?)}$who · ${fmtNum(b['price'] as num)} ${tr('tnd')}'),
-                        trailing: !widget.pro && _bkFinished(b['status'] as String?)
+                        trailing: _bkFinished(b['status'] as String?)
                             ? HistoryDeleteButton(onPressed: () async {
                                 if (await ClientHistory.hide(context, 'booking', b['id'] as String)) _load();
                               })

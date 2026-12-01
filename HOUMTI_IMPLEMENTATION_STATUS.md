@@ -140,3 +140,10 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
   tout suit le gouvernorat + la délégation choisis (pro_in_zone = installé ou dessert la zone). Le GPS ne sert plus
   qu'aux distances quand aucune zone n'est choisie (sinon on prend le centre de la zone : LocationController.center()).
   Changer de zone recharge aussi la page Promos (qui a maintenant le sélecteur de zone).
+- **« Qui a ce produit ? » ciblé (061)** : la question part seulement aux commerces qui ont le produit dans leur catalogue
+  ou dont le métier correspond (mots par catégorie dans category_keywords, FR / derja / arabe) ; sinon épiceries,
+  supérettes, autres commerces. Jamais chez un coiffeur, un lavage auto… (catégories sans commandes). Les cibles sont
+  gardées dans product_ask_targets : chaque commerçant ne voit que les questions qui lui ont été envoyées.
+- **Historique pour tous (061)** : commerçant et pro ont aussi la poubelle + « Tout effacer » sur ce qui est terminé
+  (commandes, réservations, rendez-vous, demandes de devis refusées / fermées = 'assignment'). Rien n'est supprimé chez l'autre.
+- **Mes raccourcis** déplacés sous « Mon activité », mêmes cartes (2 par ligne), petit « + ».

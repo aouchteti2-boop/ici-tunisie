@@ -4,10 +4,10 @@ import 'l10n.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Historique du client : effacer un élément terminé, ou tout l'historique terminé d'un type.
-/// Le commerçant / le pro garde sa propre trace (rien n'est supprimé chez eux).
+/// Historique (client, commerçant ou pro) : chacun efface de SON historique un élément terminé,
+/// ou tout ce qui est terminé d'un type. Rien n'est supprimé chez l'autre personne.
 /// Types : 'order' (commandes), 'cbooking' (réservations commerce), 'booking' (rendez-vous pros),
-/// 'request' (demandes de devis), 'wallet' (portefeuille).
+/// 'request' (demandes de devis du client), 'assignment' (demandes reçues par le pro), 'wallet' (portefeuille).
 class ClientHistory {
   ClientHistory._();
 

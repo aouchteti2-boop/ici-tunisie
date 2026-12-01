@@ -851,8 +851,8 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
     try {
       final data = await supabase.rpc('my_commerce_orders',
           params: {'p_as': widget.merchant ? 'merchant' : 'client'});
-      // Client : sans les commandes qu'il a effacées de son historique
-      final hidden = widget.merchant ? <String>{} : await ClientHistory.hidden('order');
+      // Sans les commandes effacées de mon historique (client ou commerçant : chacun le sien)
+      final hidden = await ClientHistory.hidden('order');
       if (mounted) {
         setState(() {
           _orders = List<Map<String, dynamic>>.from(data as List)
@@ -906,13 +906,13 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
                           // En haut : « Tout effacer » (client, s'il y a des commandes terminées)
                           if (index == 0) {
                             final anyDone = orders.any((o) => _finishedOrder(o['status'] as String?));
-                            if (widget.merchant || !anyDone) return const SizedBox.shrink();
+                            if (!anyDone) return const SizedBox.shrink();
                             return ClearHistoryBar(onClear: () async {
                               if (await ClientHistory.clear(context, 'order')) _load();
                             });
                           }
                           final order = orders[index - 1];
-                          final canDelete = !widget.merchant && _finishedOrder(order['status'] as String?);
+                          final canDelete = _finishedOrder(order['status'] as String?);
                           return Card(
                             child: ListTile(
                               leading: Icon(
