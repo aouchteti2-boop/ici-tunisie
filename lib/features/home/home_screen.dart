@@ -481,11 +481,11 @@ class _ClientLanding extends StatelessWidget {
             child: InkWell(
               onTap: onTap,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(18),
-                    child: Image.asset('assets/categories/$emoji.png', width: 64, height: 64, fit: BoxFit.cover),
+                    child: Image.asset('assets/categories/$emoji.png', width: 52, height: 52, fit: BoxFit.cover),
                   ),
                   const SizedBox(height: 14),
                   FittedBox(
@@ -494,14 +494,14 @@ class _ClientLanding extends StatelessWidget {
                     child: Text(title,
                         maxLines: 1,
                         style: TextStyle(
-                            fontSize: 19, fontWeight: FontWeight.w900, color: lime ? Colors.white : AppColors.text)),
+                            fontSize: 17, fontWeight: FontWeight.w900, color: lime ? Colors.white : AppColors.text)),
                   ),
                   const SizedBox(height: 4),
                   Text(sub,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 11.5,
                           height: 1.25,
                           fontWeight: FontWeight.w600,
                           color: lime ? Colors.white70 : AppColors.textSecondary)),
@@ -534,45 +534,6 @@ class _ClientLanding extends StatelessWidget {
           // 1) Bonjour + ma 7ouma (zone), sobre
           _AnimatedHello(firstName: firstName),
           const SizedBox(height: 16),
-          // Livraison bien visible : faire livrer un colis par un livreur de la zone
-          FadeSlideIn(
-            delayMs: 120,
-            child: Material(
-              color: AppColors.accent,
-              borderRadius: BorderRadius.circular(22),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(22),
-                onTap: () {
-                  tapFeedback();
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const DriversScreen()));
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                          color: AppColors.onAccent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
-                      child: const Icon(Icons.two_wheeler_rounded, color: AppColors.onAccent, size: 26),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(tr('home_delivery_title'),
-                            style: const TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w900, fontSize: 16.5)),
-                        const SizedBox(height: 2),
-                        Text(tr('home_delivery_sub'),
-                            style: TextStyle(color: AppColors.onAccent.withValues(alpha: 0.75), fontSize: 12.5)),
-                      ]),
-                    ),
-                    const Icon(Icons.arrow_forward_rounded, color: AppColors.onAccent),
-                  ]),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
           // 3 bis) La carte de la 7ouma, grande, directement sur l'accueil
           const FadeSlideIn(delayMs: 200, child: HomeMap()),
           const SizedBox(height: 22),
@@ -592,13 +553,21 @@ class _ClientLanding extends StatelessWidget {
                     sub: tr('landing_shops_sub'),
                     lime: true,
                     onTap: () => onOpenHub('commerce')),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 _choice(
                     emoji: 'reparation-bricolage',
                     title: tr('services_word'),
                     sub: tr('landing_services_sub'),
                     lime: false,
                     onTap: () => onOpenHub('service')),
+                const SizedBox(width: 10),
+                // Livreurs, à côté de Commerces et Services
+                _choice(
+                    emoji: 'transport-livraison',
+                    title: tr('drv_title'),
+                    sub: tr('home_delivery_sub'),
+                    lime: false,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DriversScreen()))),
               ]),
             ),
           ),
