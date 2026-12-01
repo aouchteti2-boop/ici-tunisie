@@ -410,6 +410,7 @@ const Map<String, List<String>> _s = {
   "n_driver_approved": ["Votre compte livreur est validé 🎉", "حسابك كليفرور تصادق 🎉"],
   "n_driver_rejected": ["Votre dossier livreur est refusé", "ملفك كليفرور مرفوض"],
   "n_driver_suspended": ["Votre compte livreur est suspendu", "حسابك كليفرور موقوف"],
+  "notif_browser": ["Ce navigateur bloque les notifications (navigation privée, Brave, bloqueur de pub…). Ouvrez Houmti dans Chrome ou Safari, ou ajoutez-la à l’écran d’accueil, puis réessayez.", "المتصفح هذا يسكّر الإشعارات (تصفح خاص، Brave، بلوكور…). حلّ حومتي في Chrome ولا Safari ولا زيدها للشاشة الرئيسية وعاود."],
   'login': ['Connexion', 'تسجيل الدخول'],
   'register': ['Créer un compte', 'إنشاء حساب'],
   'email': ['E-mail', 'البريد الإلكتروني'],

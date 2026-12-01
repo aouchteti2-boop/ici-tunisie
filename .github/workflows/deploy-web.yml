@@ -41,6 +41,12 @@ jobs:
                   env.write(f'FB_{k}={v}\n')
           print('Notifications web :', 'prêtes' if all(vals.values()) else 'clés manquantes (le site marche quand même)')
           PY
+      - name: Copier les scripts Firebase des notifications sur notre site
+        run: |
+          mkdir -p web/firebase
+          for f in firebase-app-compat.js firebase-messaging-compat.js; do
+            curl -fsSL "https://www.gstatic.com/firebasejs/10.12.5/$f" -o "web/firebase/$f" || echo "copie impossible : $f (on utilisera gstatic)"
+          done
       - name: Construire la version web
         run: >-
           flutter build web --release

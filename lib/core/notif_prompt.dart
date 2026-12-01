@@ -48,7 +48,10 @@ class _NotifPromptState extends State<NotifPrompt> {
     } else if (s == AuthorizationStatus.denied) {
       showMsg(context, tr('notif_blocked'), error: true);
     } else {
-      showMsg(context, '${tr('notif_failed')} (${PushService.i.lastError ?? '?'})', error: true);
+      final err = PushService.i.lastError ?? '?';
+      // Navigateur qui bloque les notifications (Brave, navigation privée, bloqueur…) : message clair
+      final browser = err.contains('service-worker') || err.contains('unsupported') || err.contains('push service');
+      showMsg(context, browser ? tr('notif_browser') : '${tr('notif_failed')} ($err)', error: true);
     }
   }
 

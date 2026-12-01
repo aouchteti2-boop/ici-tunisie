@@ -370,6 +370,7 @@ const Map<String, String> enStrings = {
   "n_driver_approved": "Your driver account is approved 🎉",
   "n_driver_rejected": "Your driver profile was rejected",
   "n_driver_suspended": "Your driver account is suspended",
+  "notif_browser": "This browser blocks notifications (private mode, Brave, ad blocker…). Open Houmti in Chrome or Safari, or add it to your home screen, then try again.",
   'accept_terms': 'I accept the terms of use',
   'accept_terms_error': 'Please accept the terms.',
   'terms_read': 'Read the terms of use',
