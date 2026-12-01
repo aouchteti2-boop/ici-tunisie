@@ -60,4 +60,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ici-tunisie-apk
+          retention-days: 3
           path: build/app/outputs/flutter-apk/app-release.apk
