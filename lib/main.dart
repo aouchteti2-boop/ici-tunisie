@@ -132,9 +132,11 @@ class _GateState extends State<Gate> {
                     builder: (_, snap) {
                       if (snap.connectionState == ConnectionState.waiting)
                         return const SplashScreen();
-                      return supabase.auth.currentSession == null
+                      final session = supabase.auth.currentSession;
+                      // Une clé par compte : changer de compte recharge tout l'accueil (rôle client / pro / livreur)
+                      return session == null
                           ? const WelcomeScreen()
-                          : const HomeScreen();
+                          : HomeScreen(key: ValueKey('home-${session.user.id}'));
                     },
                   );
                 },
