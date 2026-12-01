@@ -41,5 +41,6 @@ from (values
   ('055_finitions', to_regclass('public.commerce_rewards') is not null and to_regclass('public.product_asks') is not null),
   ('056_stock_a_confirmer', position('unknown' in pg_get_functiondef('public.set_product_availability(uuid,text)'::regprocedure)) > 0),
   ('057_commande_simple', position('ready' in pg_get_functiondef('public.commerce_order_action'::regproc)) > 0),
-  ('058_nettoyage', to_regclass('public.commerce_wishlists') is null and to_regclass('backup_20261201.storage_orphans') is not null)
+  ('058_nettoyage', to_regclass('public.commerce_wishlists') is null and to_regclass('backup_20261201.storage_orphans') is not null),
+  ('059_messages_lus', position('commerce_message' in pg_get_functiondef('public.mark_conversation_read(uuid)'::regprocedure)) > 0)
 ) as m(migration, ok);

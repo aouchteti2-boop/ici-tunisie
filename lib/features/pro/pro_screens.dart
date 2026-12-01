@@ -36,6 +36,7 @@ import 'pro_extras.dart'
         removeProPhotoQuietly;
 import 'pro_errors.dart' show proErrMsg;
 import '../../core/art.dart';
+import 'pro_shortcuts.dart';
 
 Color proStatusColor(String s) {
   switch (s) {
@@ -446,6 +447,9 @@ class _ProHomeTabState extends State<ProHomeTab> {
                       hot: false,
                       onTap: widget.onOpenRequests),
                 ]),
+              const SizedBox(height: 22),
+              // Mes raccourcis : le bouton + ajoute ce que le pro veut (Livraison, Horaires…)
+              ProShortcuts(commerce: commerce, caps: _caps),
               const SizedBox(height: 22),
               // 2) Mon activité : ce que je vends et ce que ça rapporte
               _section(tr('activity')),

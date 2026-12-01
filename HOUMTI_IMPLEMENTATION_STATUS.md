@@ -131,3 +131,8 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - Parcours SQL 1 à 4 rejoués sur la base locale : commande, livraison, réservation, devis, annulations, avis, chat, promos,
   abonnement, factures, paiement : tout passe.
 - CI : APK gardés 3 jours, AAB 7 jours (stockage GitHub Actions).
+- **Icônes web renommées** (icons/houmti-icon-*.png, houmti-apple-icon.png, manifest?v=2) : l'iPhone gardait l'ancienne icône en cache.
+- **Messages** : les notifications de messages (devis + boutiques) ne sont plus dans la cloche, seulement sur le bouton Messages ;
+  migration 059 : ouvrir une discussion boutique la marque « lue ».
+- **Raccourcis pro / commerçant** (pro_shortcuts.dart) : « Mes raccourcis » + bouton « + » sur l'accueil (Livraison, Produits,
+  Horaires, Promos, Factures, Statistiques…), appui long pour retirer, enregistré sur le téléphone.

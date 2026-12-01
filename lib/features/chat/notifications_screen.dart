@@ -22,6 +22,9 @@ import '../community/live_screen.dart' show LivePostScreen;
 import '../commerce/rewards.dart' show MerchantRewardsScreen, MyRedemptionsScreen;
 import '../commerce/product_asks.dart' show ShopProductAsksScreen, ProductAskScreen;
 
+/// Messages (discussions devis et boutiques) : ils vont dans « Messages », pas dans les notifications.
+bool isChatNotification(String? kind) => kind == 'message' || kind == 'commerce_message';
+
 Stream<List<Map<String, dynamic>>> _notifStream() => supabase
     .from('notifications')
     .stream(primaryKey: ['id'])
@@ -53,7 +56,7 @@ class _NotificationsBellState extends State<NotificationsBell> {
         stream: _stream,
         builder: (_, snap) {
           final unread = (snap.data ?? const <Map<String, dynamic>>[])
-              .where((n) => n['is_read'] == false && n['kind'] != 'message')
+              .where((n) => n['is_read'] == false && !isChatNotification(n['kind'] as String?))
               .length;
           return RoundAction(
             tooltip: tr('notifications'),
@@ -82,7 +85,7 @@ class _MessagesButtonState extends State<MessagesButton> {
         stream: _stream,
         builder: (_, snap) {
           final unread = (snap.data ?? const <Map<String, dynamic>>[])
-              .where((n) => n['is_read'] == false && n['kind'] == 'message')
+              .where((n) => n['is_read'] == false && isChatNotification(n['kind'] as String?))
               .length;
           return RoundAction(
             tooltip: tr('messages'),
@@ -411,7 +414,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) => StreamBuilder<List<Map<String, dynamic>>>(
         stream: _stream,
         builder: (_, snap) {
-          final all = snap.data;
+          // Les messages restent dans « Messages » (bouton bulle), pas dans cette liste
+          final all = snap.data?.where((n) => !isChatNotification(n['kind'] as String?)).toList();
           final items = all == null
               ? null
               : all.where((n) {
@@ -489,7 +493,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               _chip('unread', tr('filter_unread'), unreadIds.length),
                               _chip('orders', tr('filter_orders'), countOf('orders')),
                               _chip('bookings', tr('filter_bookings'), countOf('bookings')),
-                              _chip('messages', tr('filter_messages'), countOf('messages')),
                               _chip('offers', tr('filter_offers'), countOf('offers')),
                               _chip('requests', tr('filter_requests'), countOf('requests')),
                             ],

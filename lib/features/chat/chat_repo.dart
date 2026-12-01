@@ -76,6 +76,8 @@ class ChatRepo {
       String conversationId) async {
     final data = await supabase.rpc('my_commerce_messages',
         params: {'p_conversation': conversationId});
+    // La discussion est ouverte : ses messages ne sont plus « nouveaux » (pastille Messages)
+    markRead(conversationId);
     return List<Map<String, dynamic>>.from((data as List?) ?? const []);
   }
 }
