@@ -178,3 +178,18 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - Photos allégées avant l'envoi (lib/core/image_shrink.dart, paquet image) : 1600 px max, JPEG 80 → ~200-400 Ko au lieu
   de 3-8 Mo ; on accepte maintenant jusqu'à 20 Mo à l'origine.
 - Live : bouton « Nouvelles publications (n) » en haut du fil quand il y a du neuf ; rappel « 30 jours » dans le formulaire.
+
+## Refonte visuelle « style Apple » (1er décembre 2026, après-midi)
+- Thème : courbes partout (champs 18, cartes 22, fenêtres et feuilles 28, boutons en pilule), transitions iOS (glissement)
+  sur tous les appareils, flèche de retour iOS, onglets avec soulignement arrondi, interrupteurs iOS, titres resserrés.
+- Icônes style Apple (paquet cupertino_icons) : ~230 icônes remplacées (lib, `Icon(Icons.x)` → `CupertinoIcons.y`) ;
+  les tuiles illustrées (ArtIcon / ArtTile) gardent leurs images.
+- Verre dépoli : lib/core/glass.dart (Glass, GlassNavBar, brandGradient). Barre du bas flottante en verre, arrondie.
+- Boutons du haut (panier, messages, notifications) : sans cercle rose, icônes fines + pastille bordeaux.
+- Visite guidée à la première connexion (lib/core/guided_tour.dart) : voile sombre + « trou » arrondi qui glisse sur chaque
+  onglet / bouton, carte en verre, Passer / Suivant ; client et pro ont leurs propres étapes ; « Revoir la visite guidée »
+  dans Profil → Aide. Mémorisée par compte sur le téléphone (houmti_tour_done_<uid>).
+- Profil refait : en-tête en dégradé bordeaux (photo / initiales, rôle, téléphone, « membre depuis »), 3 raccourcis en verre
+  (client), groupes arrondis façon Réglages iPhone (Mon compte, Préférences, Aide), infos personnelles dans une feuille
+  qui glisse du bas. Mêmes enregistrements qu'avant (profiles : prénom, nom, téléphone, langue).
+- Accueil client : carte « Commerces » en dégradé bordeaux avec ombre.
