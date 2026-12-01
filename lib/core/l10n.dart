@@ -436,6 +436,8 @@ const Map<String, List<String>> _s = {
   "my_7ouma": ["Votre zone", "منطقتك"],
   "choose": ["Choisir", "اختار"],
   "change": ["Changer", "بدّل"],
+  "home_delivery_title": ["Faire livrer un colis", "وصّل كوليس"],
+  "home_delivery_sub": ["Un livreur de votre zone récupère et livre pour vous", "ليفرور من منطقتك ياخذ ويوصّل في بلاصتك"],
   'login': ['Connexion', 'تسجيل الدخول'],
   'register': ['Créer un compte', 'إنشاء حساب'],
   'email': ['E-mail', 'البريد الإلكتروني'],

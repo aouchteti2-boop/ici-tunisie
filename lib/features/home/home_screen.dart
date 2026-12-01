@@ -534,6 +534,45 @@ class _ClientLanding extends StatelessWidget {
           // 1) Bonjour + ma 7ouma (zone), sobre
           _AnimatedHello(firstName: firstName),
           const SizedBox(height: 16),
+          // Livraison bien visible : faire livrer un colis par un livreur de la zone
+          FadeSlideIn(
+            delayMs: 120,
+            child: Material(
+              color: AppColors.accent,
+              borderRadius: BorderRadius.circular(22),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: () {
+                  tapFeedback();
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const DriversScreen()));
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                          color: AppColors.onAccent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+                      child: const Icon(Icons.two_wheeler_rounded, color: AppColors.onAccent, size: 26),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(tr('home_delivery_title'),
+                            style: const TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w900, fontSize: 16.5)),
+                        const SizedBox(height: 2),
+                        Text(tr('home_delivery_sub'),
+                            style: TextStyle(color: AppColors.onAccent.withValues(alpha: 0.75), fontSize: 12.5)),
+                      ]),
+                    ),
+                    const Icon(Icons.arrow_forward_rounded, color: AppColors.onAccent),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
           // 3 bis) La carte de la 7ouma, grande, directement sur l'accueil
           const FadeSlideIn(delayMs: 200, child: HomeMap()),
           const SizedBox(height: 22),

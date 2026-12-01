@@ -396,6 +396,8 @@ const Map<String, String> enStrings = {
   "my_7ouma": "Your area",
   "choose": "Choose",
   "change": "Change",
+  "home_delivery_title": "Send a parcel",
+  "home_delivery_sub": "A driver in your area picks up and delivers for you",
   'accept_terms': 'I accept the terms of use',
   'accept_terms_error': 'Please accept the terms.',
   'terms_read': 'Read the terms of use',
