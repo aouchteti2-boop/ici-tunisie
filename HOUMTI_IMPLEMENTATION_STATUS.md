@@ -211,3 +211,7 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - Logo: red H on white in the app, white H on red; phone/PWA icon = red square + white H (files houmti-v4-*).
 - All icons switched from CupertinoIcons to Material rounded icons (font always bundled) — fixes invisible SOS/Daily icons. cupertino_icons dependency removed.
 - push function: color updated to #E62117 in the repo (deploy with the next push change).
+- Theme follows the phone by default (Profile → Appearance: Auto / Light / Dark), switches live when the phone changes.
+- Full red / white / black: icon tiles are red or black only (glass shine on top), stars red, "pending" grey, verified badge red,
+  category backgrounds light red / light grey, map "me" dot black, deals badges red/black.
+- Glass top bars on every screen (GlassAppBar: blur + translucent white/black + thin line), glass bottom bar, glass tour card.
