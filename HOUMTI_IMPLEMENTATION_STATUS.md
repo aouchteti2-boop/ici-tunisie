@@ -260,3 +260,13 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - Raccourcis de l'icône (appui long, version installée) : Appeler un livreur, Mes commandes, Mes courses.
 - Sonnerie urgente remplacée par une sonnette de comptoir (« ding ding » de réception).
 - Tests : supabase/tests/066_livraison_plus_test.sql (base locale).
+
+## Audit + livraisons complètes (067 + 068, 1er décembre 2026, nuit) — appliquées en production
+- 067 : code de remise limité à 5 essais (puis photo obligatoire), expiration « aucun livreur » + rappel 30 min des courses planifiées
+  (tâche houmti-deliveries toutes les 10 min), envoi de pièces réservé aux livreurs, fonctions internes fermées, search_path fixé.
+- 068 : discussion livreur ↔ demandeur dans l'app (réponses rapides), signaler un problème (7 motifs) + réponse de l'admin,
+  livreur suspendu / supprimé → ses courses annulées et les demandeurs prévenus, onglet admin « Courses » (liste, détail,
+  discussion, problèmes, photo de remise), date d'expiration du permis (rappel 30 j, hors ligne si expiré), plafond de prix
+  (3 × prix conseillé + 10 DT), « Mes adresses » dans la demande de course.
+- push v29 : textes delivery_expired / reminder / message / issue_resolved / driver_license_expiring.
+- Restent côté propriétaire : Leaked password protection, SMTP (Resend / Brevo), sauvegardes (plan Pro), Konnect.
