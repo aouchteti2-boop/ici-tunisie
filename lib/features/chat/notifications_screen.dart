@@ -24,6 +24,7 @@ import '../commerce/rewards.dart' show MerchantRewardsScreen, MyRedemptionsScree
 import '../commerce/product_asks.dart' show ShopProductAsksScreen, ProductAskScreen;
 import '../../core/glass.dart';
 import '../drivers/drivers.dart' show DeliveryDetailScreen, DriverSetupScreen;
+import '../commerce/group_recurring.dart' show GroupOrderScreen, RecurringOrdersScreen;
 
 /// Messages (discussions devis et boutiques) : ils vont dans « Messages », pas dans les notifications.
 bool isChatNotification(String? kind) => kind == 'message' || kind == 'commerce_message';
@@ -103,6 +104,8 @@ class _MessagesButtonState extends State<MessagesButton> {
 
 IconData notificationIcon(String kind) {
   if (kind.startsWith('delivery_') || kind.startsWith('driver_')) return Icons.two_wheeler_outlined;
+  if (kind.startsWith('recurring_order')) return Icons.event_repeat_rounded;
+  if (kind.startsWith('group_order')) return Icons.groups_rounded;
   switch (kind) {
     case 'message':
       return Icons.chat_bubble_outline;
@@ -188,6 +191,14 @@ String notificationText(Map<String, dynamic> n) {
       : <String, dynamic>{};
   if (kind == 'booking_status')
     return '${tr('n_booking_status')} ${tr('bs_${data['status']}')}';
+  if (kind == 'recurring_order_placed') return tr('n_recurring_order_placed').replaceAll('{shop}', '${data['shop'] ?? ''}');
+  if (kind == 'recurring_order_failed') return tr('n_recurring_order_failed').replaceAll('{shop}', '${data['shop'] ?? ''}');
+  if (kind == 'group_order_joined') return tr('n_group_order_joined').replaceAll('{name}', '${data['name'] ?? ''}');
+  if (kind == 'group_order_placed') {
+    final share = (data['share'] as num?)?.toStringAsFixed(3) ?? '';
+    return tr('n_group_order_placed').replaceAll('{share}', '$share ${tr('tnd')}');
+  }
+  if (kind == 'group_order_cancelled') return tr('n_group_order_cancelled');
   if (kind == 'delivery_status') return tr('n_delivery_status_${data['status']}');
   if (kind == 'delivery_new') return '🛵 ${tr('n_delivery_new')}';
   if (kind == 'delivery_message' && data['preview'] != null) return '💬 ${data['preview']}';
@@ -721,6 +732,18 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
   }
   if (k.startsWith('driver_')) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverSetupScreen()));
+    return;
+  }
+  if (k.startsWith('group_order') && data['group_code'] is String) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => GroupOrderScreen(code: data['group_code'] as String)));
+    return;
+  }
+  if (k == 'recurring_order_failed') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const RecurringOrdersScreen()));
+    return;
+  }
+  if (k == 'recurring_order_placed') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const CommerceOrdersScreen(merchant: false)));
     return;
   }
   switch (n['kind'] as String) {

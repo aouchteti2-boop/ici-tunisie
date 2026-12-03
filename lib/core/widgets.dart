@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'houmti_logo.dart';
 import 'art.dart' show appleGlyph;
 import 'brand.dart';
 import 'l10n.dart';
@@ -91,19 +92,15 @@ class _LogoState extends State<Logo> with TickerProviderStateMixin {
 class LogoMark extends StatelessWidget {
   const LogoMark({super.key});
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 900),
-        curve: Curves.bounceOut,
-        builder: (context, v, child) => Row(mainAxisSize: MainAxisSize.min, children: [
-          Transform.translate(offset: Offset(0, -(1 - v) * 24), child: const ShinyLogo(size: 32)),
-          const SizedBox(width: 6),
-          Opacity(
-            opacity: v.clamp(0.0, 1.0),
-            child: Text(tr('brand'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -0.3, color: AppColors.text)),
-          ),
-        ]),
-      );
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        const ShinyLogo(size: 34),
+        const SizedBox(width: 8),
+        FadeSlideIn(
+          delayMs: 600,
+          child: Text(tr('brand'),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -0.3, color: AppColors.text)),
+        ),
+      ]);
 }
 
 /// Bouton principal : grand, clair, avec effet à l'appui et vibration légère.
@@ -291,49 +288,12 @@ IconData appleIcon(IconData i) {
 
 
 /// Logo Houmti animé : il « respire » doucement et un reflet lumineux le traverse toutes les quelques secondes.
-class ShinyLogo extends StatefulWidget {
+/// Logo animé (nouveau logo Houmti : H qui monte, maison qui tombe, fenêtres, swoosh, puis respiration)
+class ShinyLogo extends StatelessWidget {
   final double size;
   final Color color;
   const ShinyLogo({super.key, this.size = 32, this.color = AppColors.accent});
   @override
-  State<ShinyLogo> createState() => _ShinyLogoState();
-}
-
-class _ShinyLogoState extends State<ShinyLogo> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200))
-    ..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        builder: (_, child) {
-          final v = _c.value;
-          // Respiration : 1 → 1.06 → 1 au début du cycle
-          final breathe = v < 0.3 ? 1 + 0.06 * Curves.easeInOut.transform(1 - ((v / 0.15) - 1).abs()) : 1.0;
-          // Reflet : passe de gauche à droite entre 30 % et 60 % du cycle
-          final shine = ((v - 0.3) / 0.3).clamp(0.0, 1.0);
-          return Transform.scale(
-            scale: breathe,
-            child: ShaderMask(
-              blendMode: BlendMode.srcATop,
-              shaderCallback: (r) => LinearGradient(
-                begin: Alignment(-1.5 + 3 * shine, -0.4),
-                end: Alignment(-0.9 + 3 * shine, 0.4),
-                colors: shine <= 0 || shine >= 1
-                    ? const [Colors.transparent, Colors.transparent]
-                    : [Colors.white.withValues(alpha: 0), Colors.white.withValues(alpha: 0.75), Colors.white.withValues(alpha: 0)],
-                stops: shine <= 0 || shine >= 1 ? null : const [0.0, 0.5, 1.0],
-              ).createShader(r),
-              child: child,
-            ),
-          );
-        },
-        child: IciMark(size: widget.size, color: widget.color),
-      );
+  Widget build(BuildContext context) =>
+      HoumtiLogo(size: size, withBg: color.computeLuminance() <= 0.5, animate: true);
 }

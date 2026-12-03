@@ -277,3 +277,10 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
   avec « Arrêter ». Toujours étiqueté « Sponsorisé » dans l'app. Payé hors ligne (pas de paiement en ligne pour l'instant).
 - Livreurs : niveaux Nouveau / Bronze (5 livraisons) / Argent (30 + 4,5★) / Or (100 + 4,7★). Annuaire trié par niveau ;
   s'il y a un livreur Or / Argent en ligne dans le gouvernorat, les autres voient les courses diffusées 2 min après.
+
+## 070 — Commandes régulières + commandes de groupe, nouveau logo
+- **Commandes régulières (A)** : depuis une commande terminée → « Commander régulièrement » (jours + heure). Écran « Mes commandes régulières » (pause, sauter la prochaine, modifier, supprimer). Cron `houmti-recurring-orders` (5 min) passe la commande via `create_commerce_order`; 3 échecs → pause. Notifs `recurring_order_placed/failed`.
+- **Commandes de groupe (B)** : panier → « Commande de groupe » (code 6 caractères, lien `?group=CODE`, 30 min → 4 h, 15 pers. max). Chacun ajoute son panier, l'organisateur passe une seule commande (`group_order_combined` → checkout → `group_order_attach`), chacun reçoit sa part (+ livraison partagée). Notifs `group_order_joined/placed/cancelled`. Accès : haut de « Mes commandes » et panier vide (« Rejoindre avec un code »).
+- **Logo v6** : H animé (piliers, toit, fenêtres, swoosh) dessiné en Flutter (`lib/core/houmti_logo.dart`), splash SVG animé, icônes PWA/Android régénérées (houmti-v6-*).
+- Carte de l'accueil client réduite (34 % de l'écran, 240–320 px) pour défiler facilement.
+- Push v30 : textes des nouvelles notifications.

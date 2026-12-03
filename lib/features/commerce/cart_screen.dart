@@ -9,6 +9,7 @@ import '../../core/widgets.dart';
 import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../search/pro_profile_screen.dart';
 import 'commerce_orders.dart' show CommerceCheckoutScreen;
+import 'group_recurring.dart' show startGroupOrder, joinGroupDialog;
 import '../plus/saves.dart' show SaveButton;
 import '../../core/contact.dart' show shareText;
 import 'deals.dart' show ComparePricesBox;
@@ -129,6 +130,12 @@ class CartScreen extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(tr('cart_empty_hint'),
                         textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+                    const SizedBox(height: 18),
+                    OutlinedButton.icon(
+                      onPressed: () => joinGroupDialog(context),
+                      icon: const Icon(Icons.vpn_key_rounded),
+                      label: Text(tr('go_join')),
+                    ),
                   ]),
                 ),
               );
@@ -199,6 +206,13 @@ class _CommerceGroup extends StatelessWidget {
               ),
             ),
           ),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+          onPressed: () => startGroupOrder(context, commerceId, name),
+          icon: const Icon(Icons.groups_rounded),
+          label: Text(tr('go_btn'), style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ]),
     );

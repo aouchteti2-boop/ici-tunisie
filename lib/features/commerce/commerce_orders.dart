@@ -18,6 +18,7 @@ import 'commerce_products.dart' show InvoiceDocumentScreen, availabilityColor;
 import '../../core/art.dart';
 import '../../core/image_shrink.dart';
 import '../../core/glass.dart';
+import 'group_recurring.dart';
 import '../drivers/drivers.dart' show DriversScreen, DeliveryDetailScreen;
 
 String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
@@ -33,10 +34,14 @@ String _orderStatus(String status) => tr('commerce_order_$status');
 class CommerceCheckoutScreen extends StatefulWidget {
   final String commerceId;
   final List<Map<String, dynamic>> initialItems;
+
+  /// Commande de groupe : code du groupe à rattacher après la commande.
+  final String? groupCode;
   const CommerceCheckoutScreen({
     super.key,
     required this.commerceId,
     this.initialItems = const [],
+    this.groupCode,
   });
 
   @override
@@ -367,9 +372,21 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
               params: {'p_order': orderId, 'p_method': 'online'});
         } catch (_) {}
       }
+      final group = widget.groupCode;
+      if (group != null && orderId is String) {
+        try {
+          await supabase.rpc('group_order_attach',
+              params: {'p_code': group, 'p_order': orderId});
+        } catch (_) {}
+      }
       Cart.i.clearCommerce(widget.commerceId);
       if (!mounted) return;
       if (_payOnline) showMsg(context, tr('pay_online_after_accept'));
+      if (group != null) {
+        showMsg(context, tr('go_placed'));
+        Navigator.pop(context);
+        return;
+      }
       Navigator.pushReplacement(
           context,
           MaterialPageRoute(
@@ -961,12 +978,19 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
                         },
                       ),
                     );
-    if (widget.embedded) return body;
+    final Widget content = widget.merchant
+        ? body
+        : Column(children: [
+            const OrdersShortcutsRow(),
+            Expanded(child: body),
+          ]);
+    if (widget.embedded) return content;
     return Scaffold(
       appBar: GlassAppBar(
           title: Text(widget.merchant
               ? tr('merchant_orders')
-              : tr('my_commerce_orders'))),
+              : tr('my_commerce_orders')),
+),
       body: body,
     );
   }
@@ -1789,6 +1813,14 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                       ),
               icon: const Icon(Icons.replay_rounded),
               label: Text(tr('reorder')),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => makeOrderRecurring(context, _order['id'] as String),
+              icon: const Icon(Icons.event_repeat_rounded),
+              label: Text(tr('ro_btn')),
             ),
           ],
           if (status == 'completed' && !widget.merchant) ...[

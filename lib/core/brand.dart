@@ -1,24 +1,18 @@
 import 'package:flutter/material.dart';
+import 'houmti_logo.dart';
 import 'theme.dart';
+export 'houmti_logo.dart';
 
-/// Le logo Houmti : le H noir et vert citron avec un toit, sans fond.
-/// [color] : blanc = version pour fond noir, AppColors.onAccent = version toute noire pour fond vert citron,
-/// sinon les couleurs d'origine. [badge] est gardé pour compatibilité (plus de carré blanc).
+/// Le logo Houmti (H + maison + swoosh). Image fixe.
+/// [color] clair (blanc) = H seul pour fond sombre ; sinon l'icône complète (carré noir arrondi).
 class IciMark extends StatelessWidget {
   final double size;
   final Color color;
   final bool badge;
   const IciMark({super.key, this.size = 48, this.color = AppColors.accent, this.badge = true});
   @override
-  Widget build(BuildContext context) {
-    // Logo noir sur fond clair, blanc sur fond sombre (avec la petite touche rouge des fenêtres)
-    final asset = color.computeLuminance() > 0.5 ? 'assets/brand/logo_white.png' : 'assets/brand/logo.png';
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Image.asset(asset, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
-    );
-  }
+  Widget build(BuildContext context) =>
+      HoumtiLogo(size: size, withBg: color.computeLuminance() <= 0.5, animate: false);
 }
 
 /// Vague vert citron et noire en bas de l'écran d'ouverture.

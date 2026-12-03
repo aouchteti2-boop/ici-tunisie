@@ -42,6 +42,7 @@ import '../../core/art.dart';
 import '../../core/glass.dart';
 import '../../core/notif_prompt.dart';
 import '../drivers/drivers.dart';
+import '../commerce/group_recurring.dart' show GroupOrderScreen;
 import '../../core/guided_tour.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
@@ -164,6 +165,14 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openShortcut(String? role) {
     if (_shortcutDone) return;
     _shortcutDone = true;
+    final group = Uri.base.queryParameters['group'];
+    if (group != null && group.trim().length >= 4 && role != 'driver') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.push(context, MaterialPageRoute(builder: (_) => GroupOrderScreen(code: group.trim())));
+      });
+      return;
+    }
     final go = Uri.base.queryParameters['go'];
     if (go == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1966,7 +1975,7 @@ class HomeMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final h = (MediaQuery.sizeOf(context).height * 0.62).clamp(420.0, 640.0);
+    final h = (MediaQuery.sizeOf(context).height * 0.34).clamp(240.0, 320.0);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(
