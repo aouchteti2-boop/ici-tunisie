@@ -1,0 +1,396 @@
+||||||
+|
+|
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+════════ RÉSULTAT ════════
+PASS  │ Inscription │ Client : compte créé avec rôle client
+PASS  │ Inscription │ Pro : compte créé avec rôle professional
+PASS  │ Inscription │ Livreur : compte + fiche livreur créés
+PASS  │ Commerçant  │ Dossier : brouillon créé
+PASS  │ Commerçant  │ Dossier : infos remplies
+PASS  │ Commerçant  │ Dossier : catégorie Restaurants
+PASS  │ Commerçant  │ Dossier : zone Tunis
+PASS  │ Commerçant  │ Dossier : pièces CIN recto/verso + registre de commerce
+PASS  │ Commerçant  │ Dossier complet (plus rien ne manque)
+PASS  │ Commerçant  │ Dossier envoyé pour validation
+PASS  │ Pro         │ Dossier : brouillon créé
+PASS  │ Pro         │ Dossier : infos remplies
+PASS  │ Pro         │ Dossier : catégorie Plomberie + zone + pièces
+PASS  │ Pro         │ Pièces manquantes avant envoi
+PASS  │ Pro         │ Dossier envoyé pour validation
+PASS  │ Pro         │ Sécurité : un pro ne peut pas s'auto-valider
+PASS  │ Pro         │ Invisible tant que non validé
+PASS  │ Admin       │ Liste des dossiers en attente
+PASS  │ Admin       │ Valide le commerçant (+ essai 30 j)
+PASS  │ Admin       │ Valide le plombier (+ essai 30 j)
+PASS  │ Commerçant  │ Boutique visible après validation
+PASS  │ Pro         │ Plombier visible après validation
+PASS  │ Pro         │ Notification « dossier approuvé »
+PASS  │ Commerçant  │ Produit 1 ajouté (Couscous 15 DT, stock 20)
+PASS  │ Commerçant  │ Produit 2 ajouté (Ojja 9 DT, stock 20)
+PASS  │ Commerçant  │ Livraison activée (3 DT, min 10 DT)
+PASS  │ Commerçant  │ Réservations activées (30 min, 4 places)
+PASS  │ Commerçant  │ Horaires 08h-22h tous les jours
+PASS  │ Commerçant  │ Coupon BIENVENUE -10 %
+PASS  │ Commerçant  │ Offre flash (Ojja à 7 DT, 3 pièces)
+PASS  │ Pro         │ Disponibilités 08h-18h
+PASS  │ Client      │ Recherche « Restaurants » à Tunis → trouve la boutique
+PASS  │ Client      │ Recherche texte « plomb » → trouve le plombier
+PASS  │ Client      │ Recherche dans un autre gouvernorat → pas de résultat
+PASS  │ Client      │ Offres flash autour de moi
+PASS  │ Client      │ Favori : enregistrer un produit
+PASS  │ Client      │ Choisit sa zone (Tunis)
+PASS  │ Admin       │ Sponsorise la boutique en tête de recherche (7 j)
+PASS  │ Admin       │ Sponsorise le plombier « À la une » (7 j)
+PASS  │ Client      │ Sponsorisé visible en recherche
+PASS  │ Client      │ « À la une » sur l'accueil
+PASS  │ Client      │ Commande retrait : 2 Couscous
+PASS  │ Client      │ Voit sa commande (statut en attente)
+PASS  │ Sécurité    │ Un autre client ne voit PAS cette commande
+PASS  │ Sécurité    │ Un autre client ne peut PAS accepter la commande
+PASS  │ Commerçant  │ Notification « nouvelle commande »
+PASS  │ Commerçant  │ Voit la commande dans « Commandes »
+PASS  │ Commerçant  │ Accepte la commande
+PASS  │ Commerçant  │ Stock déduit : 20 → 18
+PASS  │ Commerçant  │ Facture créée au nom du client
+PASS  │ Commerçant  │ En préparation → prête → remise
+PASS  │ Client      │ Commande terminée + payée + points fidélité
+PASS  │ Client      │ Notifications de suivi reçues
+PASS  │ Client      │ Avis vérifié sur la boutique (5★)
+PASS  │ Client      │ Pas de 2e avis sur la même commande
+PASS  │ Client      │ Message à la boutique
+PASS  │ Commerçant  │ Reçoit le message du client
+PASS  │ Commerçant  │ Chiffre d'affaires mis à jour
+PASS  │ Livreur     │ Fiche : moto, Tunis, 5 DT
+PASS  │ Livreur     │ Pièces : CIN + permis
+PASS  │ Livreur     │ En ligne refusé avant validation
+PASS  │ Livreur     │ Livreur 2 : fiche voiture, Tunis
+PASS  │ Admin       │ Liste des livreurs en attente
+PASS  │ Admin       │ Valide les 2 livreurs
+PASS  │ Livreur     │ Notification « compte validé »
+PASS  │ Livreur     │ Passe en ligne + position GPS
+PASS  │ Livreur     │ Livreur 2 en ligne
+PASS  │ Client      │ Code promo BIENVENUE accepté au panier
+PASS  │ Client      │ Commande livraison : 2 Couscous + coupon
+PASS  │ Client      │ Total = 30 - 10 % + 3 DT livraison = 30 DT
+PASS  │ Client      │ Livraison refusée sous le minimum (9 DT < 10 DT)
+PASS  │ Commerçant  │ Accepte + heure de livraison 30 min
+PASS  │ Commerçant  │ Voit les livreurs disponibles à Tunis
+PASS  │ Commerçant  │ « Appeler un livreur Houmti » pour la commande
+PASS  │ Livreur     │ Les 2 livreurs reçoivent « nouvelle course »
+PASS  │ Livreur     │ Livreur 2 voit la course puis la refuse
+PASS  │ Livreur     │ Téléphone client caché avant acceptation
+PASS  │ Livreur     │ Livreur 1 accepte la course
+PASS  │ Sécurité    │ Le livreur ne voit jamais le code de remise
+PASS  │ Livreur     │ Chat avec le demandeur
+PASS  │ Client      │ « Suivre le livreur » : course liée à la commande
+PASS  │ Livreur     │ Colis récupéré
+PASS  │ Commerçant  │ Commande passée « récupérée par le livreur »
+PASS  │ Livreur     │ Mauvais code de remise refusé
+PASS  │ Livreur     │ Livré avec le bon code
+PASS  │ Livreur     │ Statistiques + niveau du livreur
+PASS  │ Commerçant  │ Commande passée « terminée » toute seule à la livraison + points client
+PASS  │ Commerçant  │ Note le livreur 5★
+PASS  │ Livreur     │ Note reçue sur sa fiche publique
+PASS  │ Livreur     │ Note le demandeur
+PASS  │ Client      │ Prix conseillé de course
+PASS  │ Client      │ Demande directe au livreur 2 (colis)
+PASS  │ Client      │ Prix abusif refusé (500 DT)
+PASS  │ Livreur     │ Livreur 2 accepte la course directe
+PASS  │ Client      │ Signale un retard
+PASS  │ Client      │ Annule la course
+PASS  │ Livreur     │ Livreur prévenu de l'annulation
+PASS  │ Admin       │ Voit et traite le signalement
+PASS  │ Admin       │ Tableau des courses + paiements livreurs
+PASS  │ Sécurité    │ Un livreur ne peut pas commander une course
+PASS  │ Client      │ Commande puis annulation par le client
+PASS  │ Client      │ Annulée
+PASS  │ Client      │ Statut annulé + stock inchangé
+PASS  │ Client      │ Nouvelle commande que le commerçant refuse
+PASS  │ Commerçant  │ Refuse la commande (rupture)
+PASS  │ Commerçant  │ Statut refusé + client prévenu
+PASS  │ Commerçant  │ Offre flash : les pièces des commandes annulée/refusée reviennent (3 restantes)
+PASS  │ Client      │ Créneaux libres demain
+PASS  │ Client      │ Réserve une table pour 4
+PASS  │ Client      │ Créneau complet refusé à un 2e client (capacité 1)
+PASS  │ Commerçant  │ Confirme la réservation
+PASS  │ Commerçant  │ Réservation confirmée
+PASS  │ Client      │ Notification « réservation confirmée »
+PASS  │ Commerçant  │ Marque « venu »
+PASS  │ Commerçant  │ Réservation terminée
+PASS  │ Client      │ Demande de devis au plombier
+PASS  │ Pro         │ Reçoit la demande
+PASS  │ Pro         │ Discute avec le client
+PASS  │ Pro         │ Envoie un devis 75 DT
+PASS  │ Client      │ Reçoit le devis et l'accepte
+PASS  │ Client      │ Prend rendez-vous sur un créneau libre
+PASS  │ Pro         │ En route → commencé → terminé
+PASS  │ Client      │ Confirme la fin du travail
+PASS  │ Client      │ Rendez-vous terminé
+PASS  │ Client      │ Note le plombier 4★
+PASS  │ Pro         │ Répond à l'avis
+PASS  │ Pro         │ Badges de confiance
+PASS  │ Pro         │ Demande d'abonnement (mensuel)
+PASS  │ Client      │ SOS plomberie : pros notifiés
+PASS  │ Pro         │ Reçoit l'alerte SOS
+PASS  │ Client      │ Commande régulière depuis une commande (tous les jours 12h)
+PASS  │ Client      │ Prochaine date calculée
+PASS  │ Système     │ Le robot (cron) passe la commande automatiquement
+PASS  │ Client      │ Nouvelle commande créée + notification
+PASS  │ Client      │ Sauter la prochaine / pause / modifier
+PASS  │ Sécurité    │ Un autre client ne peut pas modifier ma commande régulière
+PASS  │ Sécurité    │ Pas de commande régulière sur la commande d'un autre
+PASS  │ Client      │ Supprime la commande régulière
+PASS  │ Client      │ Plus aucune commande régulière
+PASS  │ Client      │ Crée un groupe avec son panier (1 Couscous)
+PASS  │ Client      │ Ami : rejoint avec le code
+PASS  │ Client      │ Organisateur notifié de l'arrivée
+PASS  │ Client      │ Ami : ajoute 2 Ojja
+PASS  │ Sécurité    │ L'ami ne peut pas passer la commande à la place de l'organisateur
+PASS  │ Sécurité    │ Produit d'une autre boutique refusé dans le groupe
+PASS  │ Client      │ Total groupe = 15 + 2×7 (prix flash) = 29 DT
+PASS  │ Client      │ Panier combiné pour la commande
+PASS  │ Client      │ Passe UNE commande livrée pour tout le groupe
+PASS  │ Client      │ Commande rattachée au groupe
+PASS  │ Client      │ L'ami reçoit sa part (14 + 1,5 livraison = 15,5 DT)
+PASS  │ Client      │ Groupe fermé après commande : plus de modification
+PASS  │ Client      │ « Mes commandes de groupe »
+PASS  │ Client      │ Portefeuille / historique des achats
+PASS  │ Client      │ Points fidélité dans la boutique
+PASS  │ Admin       │ Tableau de bord
+PASS  │ Admin       │ Liste des commandes
+PASS  │ Admin       │ Confirme l'abonnement du plombier (espèces)
+PASS  │ Admin       │ Liste des sponsorisés
+PASS  │ Admin       │ Règle le solde du livreur
+PASS  │ Sécurité    │ Un client n'a pas accès aux fonctions admin
+PASS  │ Sécurité    │ Un client ne peut pas modifier le profil d'un autre
+PASS  │ Sécurité    │ Un client ne lit pas les notifications des autres
+PASS  │ Sécurité    │ Un client ne lit pas les pièces d'identité des pros
+PASS  │ Sécurité    │ Un client ne peut pas changer un prix
+PASS  │ Sécurité    │ Un client ne peut pas se donner le rôle admin
+
+TOTAL : 165 étapes · 165 PASS · 0 FAIL

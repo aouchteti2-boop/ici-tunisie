@@ -52,3 +52,4 @@ from (values
 select 'driver' = any(enum_range(null::user_role)::text[]) as m064,
        to_regclass('public.delivery_jobs') is not null as m065;
 select '070' m, to_regclass('public.recurring_orders') is not null and to_regclass('public.group_orders') is not null ok;
+select '071' m, to_regprocedure('public.delivery_sync_order(uuid,text)') is not null ok;

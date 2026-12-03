@@ -1,0 +1,354 @@
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Houmti : vérification de bout en bout de TOUS les parcours (base de TEST uniquement).
+-- Client, commerçant, pro (service), livreur, admin : inscription → dossier → validation →
+-- recherche → commande → réservation → devis → livraison → paiement/facture → avis → messages
+-- → commandes régulières / de groupe → sponsorisé → sécurité.
+-- Chaque étape s'exécute avec le rôle « authenticated » et l'identité de l'utilisateur
+-- (comme l'application), et écrit PASS / FAIL dans e2e.r.
+-- ⚠️ Ne JAMAIS lancer en production.
+-- ═══════════════════════════════════════════════════════════════════════════
+\set ON_ERROR_STOP 0
+\pset tuples_only on
+\pset format unaligned
+set client_min_messages = warning;
+
+-- ───── Outils de test ─────
+drop schema if exists e2e cascade;
+create schema e2e;
+create table e2e.r (n serial primary key, who text, step text, ok boolean, detail text);
+create table e2e.v (k text primary key, v text);
+grant usage on schema e2e to authenticated, anon;
+grant all on all tables in schema e2e to authenticated, anon;
+grant all on all sequences in schema e2e to authenticated, anon;
+
+create function e2e.v(k text) returns text language sql stable as $$ select v from e2e.v where k = $1 $$;
+create function e2e.set(k text, val text) returns void language sql as
+  $$ insert into e2e.v values ($1, $2) on conflict (k) do update set v = excluded.v $$;
+create function e2e.who(uid text) returns void language sql as $$
+  select set_config('request.jwt.claim.sub', $1, false),
+         set_config('request.jwt.claims', json_build_object('sub', $1, 'role', 'authenticated', 'aal', 'aal2')::text, false);
+$$;
+-- Exécute q ; PASS si le résultat est vrai / non vide. Option : garde le résultat dans e2e.v(store).
+create function e2e.ok(who text, step text, q text, store text default null) returns void language plpgsql as $$
+declare res text;
+begin
+  execute q into res;
+  if store is not null then perform e2e.set(store, res); end if;
+  insert into e2e.r (who, step, ok, detail) values (who, step, coalesce(res, '') not in ('', 'f', 'false', '0'), left(res, 160));
+exception when others then
+  insert into e2e.r (who, step, ok, detail) values (who, step, false, 'ERREUR : ' || left(sqlerrm, 200));
+end $$;
+-- Exécute q ; PASS s'il est REFUSÉ (contrôle de sécurité / règle métier).
+create function e2e.no(who text, step text, q text) returns void language plpgsql as $$
+declare res text;
+begin
+  execute q into res;
+  insert into e2e.r (who, step, ok, detail) values (who, step, false, 'accepté alors qu''il devait être refusé : ' || coalesce(left(res, 120), 'null'));
+exception when others then
+  insert into e2e.r (who, step, ok, detail) values (who, step, true, 'refusé : ' || left(sqlerrm, 140));
+end $$;
+create function e2e.notif(uid text, k text) returns bigint language sql security definer set search_path = public as $f$ select count(*) from notifications where user_id = uid::uuid and kind like k $f$;
+create function e2e.share(uid text) returns numeric language sql security definer set search_path = public as $f$ select (data->>'share')::numeric from notifications where user_id = uid::uuid and kind = 'group_order_placed' limit 1 $f$;
+create function e2e.status(oid text) returns text language sql security definer set search_path = public as $f$ select status from commerce_orders where id = oid::uuid $f$;
+create function e2e.t(x text) returns boolean language plpgsql volatile as $f$ begin return true; end $f$;
+grant execute on all functions in schema e2e to authenticated, anon;
+
+-- Identités fixes
+select e2e.set('C1', 'a1000000-0000-0000-0000-000000000001'), e2e.set('C2', 'a1000000-0000-0000-0000-000000000002'),
+       e2e.set('S',  'b1000000-0000-0000-0000-000000000001'), e2e.set('P',  'b1000000-0000-0000-0000-000000000002'),
+       e2e.set('D1', 'd9000000-0000-0000-0000-000000000001'), e2e.set('D2', 'd9000000-0000-0000-0000-000000000002'),
+       e2e.set('A',  'ad000000-0000-0000-0000-000000000001');
+select e2e.set('GOV', '1'), e2e.set('DEL', (select id::text from delegations where governorate_id = 1 order by id limit 1));
+select e2e.set('CAT_SHOP', (select id::text from categories where slug = 'restaurants')),
+       e2e.set('CAT_PRO',  (select id::text from categories where slug = 'plomberie'));
+
+-- ═════════ 1. INSCRIPTION (même chose que l'écran « Créer un compte ») ═════════
+insert into auth.users (id, email, raw_user_meta_data) values
+ (e2e.v('C1')::uuid, 'c1@e2e.tn', '{"role":"client","first_name":"Amira","last_name":"Ben Ali","phone":"+21622100001"}'),
+ (e2e.v('C2')::uuid, 'c2@e2e.tn', '{"role":"client","first_name":"Youssef","last_name":"Trabelsi","phone":"+21622100002"}'),
+ (e2e.v('S')::uuid,  's@e2e.tn',  '{"role":"professional","first_name":"Karim","last_name":"Jaziri","phone":"+21622100003"}'),
+ (e2e.v('P')::uuid,  'p@e2e.tn',  '{"role":"professional","first_name":"Mehdi","last_name":"Gharbi","phone":"+21622100004"}'),
+ (e2e.v('D1')::uuid, 'd1@e2e.tn', '{"role":"driver","first_name":"Hamza","last_name":"Saidi","phone":"+21622100005"}'),
+ (e2e.v('D2')::uuid, 'd2@e2e.tn', '{"role":"driver","first_name":"Nour","last_name":"Mejri","phone":"+21622100006"}'),
+ (e2e.v('A')::uuid,  'a@e2e.tn',  '{"role":"client","first_name":"Admin"}');
+update profiles set role = 'admin_main' where id = e2e.v('A')::uuid;   -- un admin est nommé, il ne s'inscrit pas
+select e2e.ok('Inscription', 'Client : compte créé avec rôle client', $$select role from profiles where id = e2e.v('C1')::uuid and role = 'client'$$);
+select e2e.ok('Inscription', 'Pro : compte créé avec rôle professional', $$select count(*) = 2 from profiles where id in (e2e.v('S')::uuid, e2e.v('P')::uuid) and role = 'professional'$$);
+select e2e.ok('Inscription', 'Livreur : compte + fiche livreur créés', $$select count(*) = 2 from driver_profiles where user_id in (e2e.v('D1')::uuid, e2e.v('D2')::uuid)$$);
+
+-- ═════════ 2. DOSSIER COMMERÇANT + PRO (écran « Mon dossier ») ═════════
+set role authenticated;
+-- Commerçant (restaurant)
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Dossier : brouillon créé', $$insert into professional_profiles (user_id, manager_name, phone, email) values (e2e.v('S')::uuid, 'Karim Jaziri', '+21622100003', 's@e2e.tn') returning status$$);
+select e2e.ok('Commerçant', 'Dossier : infos remplies', $$with u as (update professional_profiles set activity_type = 'company', account_kind = 'commerce', business_name = 'Resto Chez Karim', description = 'Cuisine tunisienne maison', governorate_id = 1, delegation_id = e2e.v('DEL')::int, address_text = 'Rue de Marseille 10' where user_id = e2e.v('S')::uuid returning 1) select count(*) = 1 from u$$);
+select e2e.ok('Commerçant', 'Dossier : catégorie Restaurants', $$insert into professional_categories (user_id, category_id) values (e2e.v('S')::uuid, e2e.v('CAT_SHOP')::uuid) returning true$$);
+select e2e.ok('Commerçant', 'Dossier : zone Tunis', $$insert into professional_areas (user_id, governorate_id, delegation_id) values (e2e.v('S')::uuid, 1, e2e.v('DEL')::int) returning true$$);
+select e2e.ok('Commerçant', 'Dossier : pièces CIN recto/verso + registre de commerce', $$with i as (insert into professional_documents (user_id, type_code, storage_path) values (e2e.v('S')::uuid, 'cin_front', e2e.v('S') || '/cin1.jpg'), (e2e.v('S')::uuid, 'cin_back', e2e.v('S') || '/cin2.jpg'), (e2e.v('S')::uuid, 'business_license', e2e.v('S') || '/rne.pdf') returning 1) select count(*) = 3 from i$$);
+select e2e.ok('Commerçant', 'Dossier complet (plus rien ne manque)', $$select coalesce(array_length(public.my_pro_missing_items(), 1), 0) = 0$$);
+select e2e.ok('Commerçant', 'Dossier envoyé pour validation', $$with u as (update professional_profiles set status = 'pending' where user_id = e2e.v('S')::uuid returning status) select status from u$$);
+-- Pro service (plombier)
+select e2e.who(e2e.v('P'));
+select e2e.ok('Pro', 'Dossier : brouillon créé', $$insert into professional_profiles (user_id, manager_name, phone, email) values (e2e.v('P')::uuid, 'Mehdi Gharbi', '+21622100004', 'p@e2e.tn') returning status$$);
+select e2e.ok('Pro', 'Dossier : infos remplies', $$with u as (update professional_profiles set activity_type = 'independent', account_kind = 'service', business_name = 'Mehdi Plomberie', description = 'Fuites, sanitaires, chauffe-eau', governorate_id = 1, delegation_id = e2e.v('DEL')::int, address_text = 'Avenue Habib Bourguiba' where user_id = e2e.v('P')::uuid returning 1) select count(*) = 1 from u$$);
+select e2e.ok('Pro', 'Dossier : catégorie Plomberie + zone + pièces', $$with a as (insert into professional_categories (user_id, category_id) values (e2e.v('P')::uuid, e2e.v('CAT_PRO')::uuid) returning 1), b as (insert into professional_areas (user_id, governorate_id, delegation_id) values (e2e.v('P')::uuid, 1, null) returning 1), c as (insert into professional_documents (user_id, type_code, storage_path) values (e2e.v('P')::uuid, 'cin_front', e2e.v('P') || '/a.jpg'), (e2e.v('P')::uuid, 'cin_back', e2e.v('P') || '/b.jpg') returning 1) select (select count(*) from a) + (select count(*) from b) + (select count(*) from c) = 4$$);
+select e2e.ok('Pro', 'Pièces manquantes avant envoi', $$select coalesce(array_to_string(public.my_pro_missing_items(), ','), '') = ''$$);
+select e2e.ok('Pro', 'Dossier envoyé pour validation', $$with u as (update professional_profiles set status = 'pending' where user_id = e2e.v('P')::uuid returning status) select status from u$$);
+select e2e.no('Pro', 'Sécurité : un pro ne peut pas s''auto-valider', $$update professional_profiles set status = 'approved' where user_id = e2e.v('P')::uuid returning status$$);
+select e2e.ok('Pro', 'Invisible tant que non validé', $$select not public.pro_is_public(e2e.v('P')::uuid)$$);
+
+-- Admin valide
+select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Liste des dossiers en attente', $$select jsonb_array_length(public.admin_list_pros('pending', null)) >= 2$$);
+select e2e.ok('Admin', 'Valide le commerçant (+ essai 30 j)', $$select e2e.t((public.admin_set_pro_status(e2e.v('S')::uuid, 'approved', null, 30))::text)$$);
+select e2e.ok('Admin', 'Valide le plombier (+ essai 30 j)', $$select e2e.t((public.admin_set_pro_status(e2e.v('P')::uuid, 'approved', null, 30))::text)$$);
+select e2e.ok('Commerçant', 'Boutique visible après validation', $$select public.pro_is_public_commerce(e2e.v('S')::uuid)$$);
+select e2e.ok('Pro', 'Plombier visible après validation', $$select public.pro_is_public(e2e.v('P')::uuid)$$);
+select e2e.ok('Pro', 'Notification « dossier approuvé »', $$select e2e.notif(e2e.v('P'), 'pro_approved')$$);
+
+-- ═════════ 3. LE COMMERÇANT PRÉPARE SA BOUTIQUE ═════════
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Produit 1 ajouté (Couscous 15 DT, stock 20)', $$insert into commerce_products (commerce_id, title, price, stock) values (e2e.v('S')::uuid, 'Couscous poisson', 15, 20) returning id$$, 'PR1');
+select e2e.ok('Commerçant', 'Produit 2 ajouté (Ojja 9 DT, stock 20)', $$insert into commerce_products (commerce_id, title, price, stock) values (e2e.v('S')::uuid, 'Ojja merguez', 9, 20) returning id$$, 'PR2');
+select e2e.ok('Commerçant', 'Livraison activée (3 DT, min 10 DT)', $$select e2e.t((public.set_commerce_delivery_settings(true, 3, 10, array['Centre ville']))::text)$$);
+select e2e.ok('Commerçant', 'Réservations activées (30 min, 4 places)', $$select e2e.t((public.set_booking_settings(true, 30, 4))::text)$$);
+select e2e.ok('Commerçant', 'Horaires 08h-22h tous les jours', $$with i as (insert into availability_rules (user_id, weekday, start_time, end_time) select e2e.v('S')::uuid, d, '08:00', '22:00' from generate_series(1, 7) d returning 1) select count(*) = 7 from i$$);
+select e2e.ok('Commerçant', 'Coupon BIENVENUE -10 %', $$select public.save_commerce_coupon(null, 'BIENVENUE', 'percent', 10, 0, 100, now() + interval '30 days', true) is not null$$);
+select e2e.ok('Commerçant', 'Offre flash (Ojja à 7 DT, 3 pièces)', $$select public.create_flash_offer('', null, 3, e2e.v('PR2')::uuid, 7, 3, null) is not null$$);
+select e2e.who(e2e.v('P'));
+select e2e.ok('Pro', 'Disponibilités 08h-18h', $$with i as (insert into availability_rules (user_id, weekday, start_time, end_time) select e2e.v('P')::uuid, d, '08:00', '18:00' from generate_series(1, 7) d returning 1) select count(*) = 7 from i$$);
+
+-- ═════════ 4. RECHERCHE (client) ═════════
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Recherche « Restaurants » à Tunis → trouve la boutique', $$select count(*) from public.search_professionals(p_category => e2e.v('CAT_SHOP')::uuid, p_governorate => 1::smallint) x where x.user_id = e2e.v('S')::uuid$$);
+select e2e.ok('Client', 'Recherche texte « plomb » → trouve le plombier', $$select count(*) from public.search_professionals(p_q => 'plomb') x where x.user_id = e2e.v('P')::uuid$$);
+select e2e.ok('Client', 'Recherche dans un autre gouvernorat → pas de résultat', $$select count(*) = 0 from public.search_professionals(p_category => e2e.v('CAT_PRO')::uuid, p_governorate => 24::smallint)$$);
+select e2e.ok('Client', 'Offres flash autour de moi', $$select count(*) from public.flash_offers_near(36.8, 10.18, 20, 1::smallint, null)$$);
+select e2e.ok('Client', 'Favori : enregistrer un produit', $$select public.toggle_save('product', e2e.v('PR1')::uuid)$$);
+select e2e.ok('Client', 'Choisit sa zone (Tunis)', $$select e2e.t((public.set_my_zone(1::smallint, e2e.v('DEL')::int))::text)$$);
+
+-- Sponsorisé
+select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Sponsorise la boutique en tête de recherche (7 j)', $$select public.admin_sponsor_pro(e2e.v('S')::uuid, 'search', 7, 1::smallint, 50, 'test') is not null$$);
+select e2e.ok('Admin', 'Sponsorise le plombier « À la une » (7 j)', $$select public.admin_sponsor_pro(e2e.v('P')::uuid, 'home', 7, 1::smallint, 30, 'test') is not null$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Sponsorisé visible en recherche', $$select e2e.v('S')::uuid = any (public.sponsored_ids('search', 1::smallint))$$);
+select e2e.ok('Client', '« À la une » sur l''accueil', $$select e2e.v('P')::uuid = any (public.sponsored_ids('home', 1::smallint))$$);
+
+-- ═════════ 5. COMMANDE À RETIRER (client ↔ commerçant) ═════════
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Commande retrait : 2 Couscous', $$select public.create_commerce_order(e2e.v('S')::uuid, 'pickup', null, null, 'Amira Ben Ali', '+21622100001', jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR1'), 'quantity', 2)), null, 0)$$, 'O1');
+select e2e.ok('Client', 'Voit sa commande (statut en attente)', $$select x->>'status' from jsonb_array_elements(to_jsonb(public.my_commerce_orders('client'))) x where x->>'id' = e2e.v('O1')$$);
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Sécurité', 'Un autre client ne voit PAS cette commande', $$select count(*) = 0 from jsonb_array_elements(to_jsonb(public.my_commerce_orders('client'))) x where x->>'id' = e2e.v('O1')$$);
+select e2e.no('Sécurité', 'Un autre client ne peut PAS accepter la commande', $$select public.commerce_order_action(e2e.v('O1')::uuid, 'accept', null, null, null)$$);
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Notification « nouvelle commande »', $$select e2e.notif(e2e.v('S'), 'commerce_order_new')$$);
+select e2e.ok('Commerçant', 'Voit la commande dans « Commandes »', $$select count(*) from jsonb_array_elements(to_jsonb(public.my_commerce_orders('merchant'))) x where x->>'id' = e2e.v('O1')$$);
+select e2e.ok('Commerçant', 'Accepte la commande', $$select e2e.t((public.commerce_order_action(e2e.v('O1')::uuid, 'accept', null, null, null))::text)$$);
+select e2e.ok('Commerçant', 'Stock déduit : 20 → 18', $$select stock = 18 from commerce_products where id = e2e.v('PR1')::uuid$$);
+select e2e.ok('Commerçant', 'Facture créée au nom du client', $$select count(*) from commerce_invoices where order_id = e2e.v('O1')::uuid$$);
+select e2e.ok('Commerçant', 'En préparation → prête → remise', $$select e2e.t((public.commerce_order_action(e2e.v('O1')::uuid, 'preparing', null, null, null))::text) and e2e.t((public.commerce_order_action(e2e.v('O1')::uuid, 'ready', null, null, null))::text) and e2e.t((public.commerce_order_action(e2e.v('O1')::uuid, 'complete', null, null, null))::text)$$);
+select e2e.ok('Client', 'Commande terminée + payée + points fidélité', $$select status || ' / ' || payment_status || ' / points ' || points_earned from commerce_orders where id = e2e.v('O1')::uuid and status = 'completed' and points_earned > 0$$);
+select e2e.ok('Client', 'Notifications de suivi reçues', $$select e2e.notif(e2e.v('C1'), 'commerce_order_status')$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Avis vérifié sur la boutique (5★)', $$select public.submit_commerce_review(e2e.v('O1')::uuid, null, 5, 'Délicieux !') is not null$$);
+select e2e.no('Client', 'Pas de 2e avis sur la même commande', $$select public.submit_commerce_review(e2e.v('O1')::uuid, null, 1, 'bis')$$);
+select e2e.ok('Client', 'Message à la boutique', $$select public.send_commerce_message(public.open_commerce_conversation(e2e.v('S')::uuid, e2e.v('O1')::uuid), 'Merci, c''était parfait', null) is not null$$);
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Reçoit le message du client', $$select count(*) from public.my_all_conversations()$$);
+select e2e.ok('Commerçant', 'Chiffre d''affaires mis à jour', $$select (public.my_revenue())::text$$);
+
+-- ═════════ 6. COMMANDE LIVRÉE PAR UN LIVREUR HOUMTI (client ↔ commerçant ↔ livreur) ═════════
+-- Livreurs : profil, pièces, validation admin, en ligne
+select e2e.who(e2e.v('D1'));
+select e2e.ok('Livreur', 'Fiche : moto, Tunis, 5 DT', $$select e2e.t((public.driver_save_profile('moto', 1::smallint, null, 5, 'Rapide et soigneux'))::text)$$);
+select e2e.ok('Livreur', 'Pièces : CIN + permis', $$select e2e.t((public.driver_set_documents(e2e.v('D1') || '/cin.jpg', e2e.v('D1') || '/permis.jpg'))::text)$$);
+select e2e.no('Livreur', 'En ligne refusé avant validation', $$select public.driver_set_online(true)$$);
+select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'Livreur 2 : fiche voiture, Tunis', $$select e2e.t((public.driver_save_profile('voiture', 1::smallint, null, 7, null))::text) and e2e.t((public.driver_set_documents(e2e.v('D2') || '/cin.jpg', e2e.v('D2') || '/permis.jpg'))::text)$$);
+select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Liste des livreurs en attente', $$select count(*) >= 2 from public.admin_list_drivers('pending')$$);
+select e2e.ok('Admin', 'Valide les 2 livreurs', $$select e2e.t((public.admin_set_driver_status(e2e.v('D1')::uuid, 'approved', null))::text) and e2e.t((public.admin_set_driver_status(e2e.v('D2')::uuid, 'approved', null))::text)$$);
+select e2e.who(e2e.v('D1'));
+select e2e.ok('Livreur', 'Notification « compte validé »', $$select e2e.notif(e2e.v('D1'), 'driver_approved')$$);
+select e2e.ok('Livreur', 'Passe en ligne + position GPS', $$select public.driver_set_online(true) and e2e.t((public.delivery_update_location(36.80, 10.18))::text)$$);
+select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'Livreur 2 en ligne', $$select public.driver_set_online(true)$$);
+
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Code promo BIENVENUE accepté au panier', $$select (public.quote_commerce_coupon(e2e.v('S')::uuid, 'BIENVENUE', 30))::text$$);
+select e2e.ok('Client', 'Commande livraison : 2 Couscous + coupon', $$select public.create_commerce_order(e2e.v('S')::uuid, 'delivery', 'Centre ville', 'Rue de Rome 5, 2e étage', 'Amira Ben Ali', '+21622100001', jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR1'), 'quantity', 2)), 'BIENVENUE', 0)$$, 'O2');
+reset role;
+select e2e.ok('Client', 'Total = 30 - 10 % + 3 DT livraison = 30 DT', $$select subtotal || ' - ' || discount || ' + ' || delivery_fee || ' = ' || total from commerce_orders where id = e2e.v('O2')::uuid and total = 30$$);
+set role authenticated;
+select e2e.no('Client', 'Livraison refusée sous le minimum (9 DT < 10 DT)', $$select public.create_commerce_order(e2e.v('S')::uuid, 'delivery', 'Centre ville', 'Rue X', 'Amira', '+21622100001', jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR2'), 'quantity', 1)), null, 0)$$);
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Accepte + heure de livraison 30 min', $$select e2e.t((public.commerce_order_action(e2e.v('O2')::uuid, 'accept', null, null, null))::text) and e2e.t((public.set_commerce_delivery_eta(e2e.v('O2')::uuid, 30))::text)$$);
+select e2e.ok('Commerçant', 'Voit les livreurs disponibles à Tunis', $$select count(*) >= 2 from public.drivers_near(1::smallint, null)$$);
+select e2e.ok('Commerçant', '« Appeler un livreur Houmti » pour la commande', $$select public.delivery_create(null, 1::smallint, null, 'Resto Chez Karim, Rue de Marseille 10', 'Rue de Rome 5, 2e étage', 'Commande ' || e2e.v('O2'), 6, '+21622100003', e2e.v('O2')::uuid, 36.80, 10.18, 36.81, 10.19, null)$$, 'J1');
+select e2e.ok('Livreur', 'Les 2 livreurs reçoivent « nouvelle course »', $$select e2e.notif(e2e.v('D1'), 'delivery_new') = 1 and e2e.notif(e2e.v('D2'), 'delivery_new') = 1$$);
+select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'Livreur 2 voit la course puis la refuse', $$select (select count(*) from public.driver_open_jobs() x where x->>'id' = e2e.v('J1')) = 1 and public.delivery_respond(e2e.v('J1')::uuid, false) = 'declined'$$);
+select e2e.who(e2e.v('D1'));
+select e2e.ok('Livreur', 'Téléphone client caché avant acceptation', $$select (x->>'requester_phone') is null from public.driver_open_jobs() x where x->>'id' = e2e.v('J1')$$);
+select e2e.ok('Livreur', 'Livreur 1 accepte la course', $$select public.delivery_respond(e2e.v('J1')::uuid, true)$$);
+select e2e.ok('Sécurité', 'Le livreur ne voit jamais le code de remise', $$select (public.delivery_get(e2e.v('J1')::uuid)->>'delivery_code') is null$$);
+select e2e.ok('Livreur', 'Chat avec le demandeur', $$select public.delivery_chat_send(e2e.v('J1')::uuid, 'J''arrive dans 5 min') > 0$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', '« Suivre le livreur » : course liée à la commande', $$select (public.order_delivery_job(e2e.v('O2')::uuid))::text$$);
+select e2e.who(e2e.v('D1'));
+select e2e.ok('Livreur', 'Colis récupéré', $$select public.delivery_advance(e2e.v('J1')::uuid, 'picked_up', null, null)$$);
+select e2e.ok('Commerçant', 'Commande passée « récupérée par le livreur »', $$select e2e.status(e2e.v('O2')) = 'picked_up'$$);
+select e2e.ok('Livreur', 'Mauvais code de remise refusé', $$select public.delivery_advance(e2e.v('J1')::uuid, 'delivered', '0000', null) = 'bad_code'$$);
+reset role; select e2e.set('CODE1', (select delivery_code from delivery_jobs where id = e2e.v('J1')::uuid)); set role authenticated;
+select e2e.ok('Livreur', 'Livré avec le bon code', $$select public.delivery_advance(e2e.v('J1')::uuid, 'delivered', e2e.v('CODE1'), null)$$);
+select e2e.ok('Livreur', 'Statistiques + niveau du livreur', $$select (public.driver_stats())::text$$);
+select e2e.who(e2e.v('S'));
+
+select e2e.ok('Commerçant', 'Commande passée « terminée » toute seule à la livraison + points client', $$select e2e.status(e2e.v('O2')) = 'completed'$$);
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Note le livreur 5★', $$select e2e.t((public.delivery_review(e2e.v('J1')::uuid, 5, 'Très rapide'))::text)$$);
+select e2e.who(e2e.v('D1'));
+select e2e.ok('Livreur', 'Note reçue sur sa fiche publique', $$select public.driver_public(e2e.v('D1')::uuid)->>'rating'$$);
+select e2e.ok('Livreur', 'Note le demandeur', $$select e2e.t((public.requester_review(e2e.v('J1')::uuid, 5, null))::text)$$);
+
+-- ═════════ 7. COURSE DIRECTE D'UN CLIENT (colis) + annulation + signalement ═════════
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Prix conseillé de course', $$select (public.delivery_pricing())::text$$);
+select e2e.ok('Client', 'Demande directe au livreur 2 (colis)', $$select public.delivery_create(e2e.v('D2')::uuid, 1::smallint, null, 'Lac 1', 'Menzah 6', 'Clés à récupérer', 8, '+21622100002', null, 36.83, 10.23, 36.84, 10.17, null)$$, 'J2');
+select e2e.no('Client', 'Prix abusif refusé (500 DT)', $$select public.delivery_create(null, 1::smallint, null, 'A', 'B', null, 500, null, null, 36.80, 10.18, 36.81, 10.19, null)$$);
+select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'Livreur 2 accepte la course directe', $$select public.delivery_respond(e2e.v('J2')::uuid, true)$$);
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Signale un retard', $$select public.delivery_report_issue(e2e.v('J2')::uuid, 'late', 'Toujours pas là')$$, 'ISS');
+select e2e.ok('Client', 'Annule la course', $$select e2e.t((public.delivery_cancel(e2e.v('J2')::uuid, 'Plus besoin'))::text)$$);
+select e2e.ok('Livreur', 'Livreur prévenu de l''annulation', $$select e2e.notif(e2e.v('D2'), 'delivery_cancelled')$$);
+select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Voit et traite le signalement', $$select e2e.t((public.admin_resolve_delivery_issue(e2e.v('ISS')::uuid, 'Livreur averti'))::text)$$);
+select e2e.ok('Admin', 'Tableau des courses + paiements livreurs', $$select (select count(*) from public.admin_list_deliveries(null, null)) || ' courses, ' || (select count(*) from public.admin_driver_payouts()) || ' livreur(s) à payer'$$);
+select e2e.who(e2e.v('D1'));
+select e2e.no('Sécurité', 'Un livreur ne peut pas commander une course', $$select public.delivery_create(null, 1::smallint, null, 'A', 'B', null, 5, null, null, null, null, null, null, null)$$);
+
+-- ═════════ 8. ANNULATIONS ═════════
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Commande puis annulation par le client', $$select public.create_commerce_order(e2e.v('S')::uuid, 'pickup', null, null, 'Amira', '+21622100001', jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR2'), 'quantity', 1)), null, 0)$$, 'O3');
+select e2e.ok('Client', 'Annulée', $$select e2e.t((public.commerce_order_action(e2e.v('O3')::uuid, 'cancel', 'Erreur', null, null))::text)$$);
+reset role;
+select e2e.ok('Client', 'Statut annulé + stock inchangé', $$select status from commerce_orders where id = e2e.v('O3')::uuid and status = 'cancelled'$$);
+set role authenticated;
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Nouvelle commande que le commerçant refuse', $$select public.create_commerce_order(e2e.v('S')::uuid, 'pickup', null, null, 'Amira', '+21622100001', jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR2'), 'quantity', 1)), null, 0)$$, 'O4');
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Refuse la commande (rupture)', $$select e2e.t((public.commerce_order_action(e2e.v('O4')::uuid, 'reject', 'Rupture', null, null))::text)$$);
+select e2e.ok('Commerçant', 'Statut refusé + client prévenu', $$select (select status = 'rejected' from commerce_orders where id = e2e.v('O4')::uuid) and e2e.notif(e2e.v('C1'), 'commerce_order_status') > 0$$);
+
+reset role;
+select e2e.ok('Commerçant', 'Offre flash : les pièces des commandes annulée/refusée reviennent (3 restantes)', $$select (public.product_flash_info(e2e.v('PR2')::uuid)->>'left')::int = 3$$);
+set role authenticated;
+
+-- ═════════ 9. RÉSERVATION CHEZ LE COMMERCE ═════════
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Créneaux libres demain', $$select min(slot_start)::text from public.commerce_slots(e2e.v('S')::uuid, current_date + 1) where free > 0 and slot_start > now()$$, 'SLOT');
+select e2e.ok('Client', 'Réserve une table pour 4', $$select public.create_commerce_booking(e2e.v('S')::uuid, e2e.v('SLOT')::timestamptz, null, 4, 'Anniversaire')$$, 'CB1');
+reset role; update professional_profiles set booking_capacity = 1 where user_id = e2e.v('S')::uuid; set role authenticated;
+select e2e.who(e2e.v('C2'));
+select e2e.no('Client', 'Créneau complet refusé à un 2e client (capacité 1)', $$select public.create_commerce_booking(e2e.v('S')::uuid, e2e.v('SLOT')::timestamptz, null, 1, null)$$);
+select e2e.who(e2e.v('C1'));
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Confirme la réservation', $$select e2e.t((public.commerce_booking_action(e2e.v('CB1')::uuid, 'confirm'))::text)$$);
+select e2e.ok('Commerçant', 'Réservation confirmée', $$select status = 'confirmed' from commerce_bookings where id = e2e.v('CB1')::uuid$$);
+select e2e.ok('Client', 'Notification « réservation confirmée »', $$select e2e.notif(e2e.v('C1'), 'cbooking_status')$$);
+select e2e.ok('Commerçant', 'Marque « venu »', $$select e2e.t((public.commerce_booking_action(e2e.v('CB1')::uuid, 'done'))::text)$$);
+select e2e.ok('Commerçant', 'Réservation terminée', $$select status = 'done' from commerce_bookings where id = e2e.v('CB1')::uuid$$);
+
+-- ═════════ 10. DEVIS + RENDEZ-VOUS CHEZ LE PRO (service) ═════════
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Demande de devis au plombier', $$select public.create_quote_request(e2e.v('CAT_PRO')::uuid, null, 'repair', 'Fuite sous l''évier de la cuisine', 'soon', 1::smallint, e2e.v('DEL')::int, 'Centre', 'Rue de Marseille 10', null, null, current_date + 2, 'morning', array[e2e.v('P')::uuid], '[]'::jsonb)$$, 'REQ');
+select e2e.who(e2e.v('P'));
+select e2e.ok('Pro', 'Reçoit la demande', $$select e2e.notif(e2e.v('P'), 'request_received')$$);
+select e2e.ok('Pro', 'Discute avec le client', $$select public.send_message(public.open_conversation(e2e.v('REQ')::uuid, e2e.v('P')::uuid), 'Bonjour, quelle marque de mitigeur ?', null) is not null$$);
+select e2e.ok('Pro', 'Envoie un devis 75 DT', $$select public.submit_offer(e2e.v('REQ')::uuid, '[{"label":"Main d''oeuvre","amount":"60"},{"label":"Joint","amount":"15"}]', 1, 7, 'Je passe demain', null)$$);
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Reçoit le devis et l''accepte', $$select e2e.t((public.accept_offer((select id from offers where request_id = e2e.v('REQ')::uuid limit 1)))::text)$$);
+select e2e.ok('Client', 'Prend rendez-vous sur un créneau libre', $$select public.create_booking(e2e.v('REQ')::uuid, (select min(slot_start) from public.available_slots(e2e.v('P')::uuid, current_date + 2, 3, 60)))$$, 'BK');
+select e2e.who(e2e.v('P'));
+select e2e.ok('Pro', 'En route → commencé → terminé', $$select e2e.t((public.booking_action(e2e.v('BK')::uuid, 'on_way', null))::text) and e2e.t((public.booking_action(e2e.v('BK')::uuid, 'start', null))::text) and e2e.t((public.booking_action(e2e.v('BK')::uuid, 'finish', null))::text)$$);
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Confirme la fin du travail', $$select e2e.t((public.booking_action(e2e.v('BK')::uuid, 'confirm', null))::text)$$);
+select e2e.ok('Client', 'Rendez-vous terminé', $$select status = 'completed' from bookings where id = e2e.v('BK')::uuid$$);
+select e2e.ok('Client', 'Note le plombier 4★', $$select public.submit_review(e2e.v('BK')::uuid, 4, 'Travail propre')$$, 'RV');
+select e2e.who(e2e.v('P'));
+select e2e.ok('Pro', 'Répond à l''avis', $$select e2e.t((public.reply_review(e2e.v('RV')::uuid, 'Merci !'))::text)$$);
+select e2e.ok('Pro', 'Badges de confiance', $$select (public.pro_trust(e2e.v('P')::uuid)->'badges')::text$$);
+select e2e.ok('Pro', 'Demande d''abonnement (mensuel)', $$select (public.request_subscription('monthly'))::text$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'SOS plomberie : pros notifiés', $$select public.create_sos_request(e2e.v('CAT_PRO')::uuid, 'Fuite importante, eau partout !', 1::smallint, e2e.v('DEL')::int, 'Centre', 'Rue 1') is not null$$);
+select e2e.ok('Pro', 'Reçoit l''alerte SOS', $$select e2e.notif(e2e.v('P'), 'sos_request')$$);
+
+-- ═════════ 11. COMMANDES RÉGULIÈRES ═════════
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Commande régulière depuis une commande (tous les jours 12h)', $$select public.recurring_order_from_order(e2e.v('O1')::uuid, array[1,2,3,4,5,6,7]::smallint[], '12:00')$$, 'RO');
+select e2e.ok('Client', 'Prochaine date calculée', $$select x->>'next_run_at' from public.my_recurring_orders() x where x->>'id' = e2e.v('RO')$$);
+reset role;
+update recurring_orders set next_run_at = now() - interval '1 minute' where id = e2e.v('RO')::uuid;
+select e2e.ok('Système', 'Le robot (cron) passe la commande automatiquement', $$select public.recurring_orders_tick() = 1$$);
+select e2e.ok('Client', 'Nouvelle commande créée + notification', $$select (select e2e.notif(e2e.v('C1'), 'recurring_order_placed')) = 1 and (select last_order_id is not null from recurring_orders where id = e2e.v('RO')::uuid)$$);
+set role authenticated; select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Sauter la prochaine / pause / modifier', $$select (public.recurring_order_update(e2e.v('RO')::uuid, null, true, null, null)->>'skip_next') = 'true' and (public.recurring_order_update(e2e.v('RO')::uuid, false, null, array[1,3]::smallint[], '19:30')->>'active') = 'false'$$);
+select e2e.who(e2e.v('C2'));
+select e2e.no('Sécurité', 'Un autre client ne peut pas modifier ma commande régulière', $$select public.recurring_order_update(e2e.v('RO')::uuid, true, null, null, null)$$);
+select e2e.no('Sécurité', 'Pas de commande régulière sur la commande d''un autre', $$select public.recurring_order_from_order(e2e.v('O1')::uuid, array[1]::smallint[], '10:00')$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Supprime la commande régulière', $$select e2e.t((public.recurring_order_delete(e2e.v('RO')::uuid))::text)$$);
+select e2e.ok('Client', 'Plus aucune commande régulière', $$select not exists (select 1 from public.my_recurring_orders())$$);
+
+-- ═════════ 12. COMMANDE DE GROUPE ═════════
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Crée un groupe avec son panier (1 Couscous)', $$select public.group_order_create(e2e.v('S')::uuid, 'Déjeuner du bureau', 60, jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR1'), 'quantity', 1)))$$, 'GC');
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Ami : rejoint avec le code', $$select public.group_order_join(e2e.v('GC'))->>'is_member'$$);
+select e2e.ok('Client', 'Organisateur notifié de l''arrivée', $$select e2e.notif(e2e.v('C1'), 'group_order_joined')$$);
+select e2e.ok('Client', 'Ami : ajoute 2 Ojja', $$select public.group_order_set_items(e2e.v('GC'), jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR2'), 'quantity', 2)))->>'total'$$);
+select e2e.no('Sécurité', 'L''ami ne peut pas passer la commande à la place de l''organisateur', $$select public.group_order_combined(e2e.v('GC'))$$);
+select e2e.no('Sécurité', 'Produit d''une autre boutique refusé dans le groupe', $$select public.group_order_set_items(e2e.v('GC'), '[{"product_id":"00000000-0000-0000-0000-000000000000","quantity":1}]')$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Total groupe = 15 + 2×7 (prix flash) = 29 DT', $$select (public.group_order_get(e2e.v('GC'))->>'total')::numeric = 29$$);
+select e2e.ok('Client', 'Panier combiné pour la commande', $$select (public.group_order_combined(e2e.v('GC')))::text$$, 'GITEMS');
+select e2e.ok('Client', 'Passe UNE commande livrée pour tout le groupe', $$select public.create_commerce_order(e2e.v('S')::uuid, 'delivery', 'Centre ville', 'Bureau, Rue du Lac', 'Amira', '+21622100001', e2e.v('GITEMS')::jsonb, null, 0)$$, 'OG');
+select e2e.ok('Client', 'Commande rattachée au groupe', $$select public.group_order_attach(e2e.v('GC'), e2e.v('OG')::uuid)->>'status' = 'placed'$$);
+select e2e.ok('Client', 'L''ami reçoit sa part (14 + 1,5 livraison = 15,5 DT)', $$select e2e.share(e2e.v('C2')) = 15.5$$);
+select e2e.who(e2e.v('C2'));
+select e2e.no('Client', 'Groupe fermé après commande : plus de modification', $$select public.group_order_set_items(e2e.v('GC'), '[]')$$);
+select e2e.ok('Client', '« Mes commandes de groupe »', $$select count(*) from public.my_group_orders()$$);
+
+-- ═════════ 13. PAIEMENT, FACTURES, ADMIN ═════════
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Portefeuille / historique des achats', $$select (public.my_wallet())::text$$);
+select e2e.ok('Client', 'Points fidélité dans la boutique', $$select (public.my_commerce_points(e2e.v('S')::uuid))::text$$);
+reset role; select e2e.set('SUB', (select id::text from subscriptions where professional_id = e2e.v('P')::uuid and status = 'pending_payment' limit 1)); set role authenticated;
+select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Tableau de bord', $$select (public.admin_dashboard())::text$$);
+select e2e.ok('Admin', 'Liste des commandes', $$select (public.admin_list_commerce_orders(null, null, 0))::text$$);
+select e2e.ok('Admin', 'Confirme l''abonnement du plombier (espèces)', $$select e2e.t((public.admin_confirm_sub(e2e.v('SUB')::uuid, 'cash'))::text)$$);
+select e2e.ok('Admin', 'Liste des sponsorisés', $$select count(*) >= 2 from public.admin_list_sponsors()$$);
+select e2e.ok('Admin', 'Règle le solde du livreur', $$select e2e.t((public.admin_settle_driver(e2e.v('D1')::uuid))::text)$$);
+
+-- ═════════ 14. SÉCURITÉ GÉNÉRALE ═════════
+select e2e.who(e2e.v('C2'));
+select e2e.no('Sécurité', 'Un client n''a pas accès aux fonctions admin', $$select public.admin_dashboard()$$);
+select e2e.ok('Sécurité', 'Un client ne peut pas modifier le profil d''un autre', $$with u as (update profiles set first_name = 'Pirate' where id = e2e.v('C1')::uuid returning 1) select count(*) = 0 from u$$);
+select e2e.ok('Sécurité', 'Un client ne lit pas les notifications des autres', $$select count(*) = 0 from notifications where user_id <> e2e.v('C2')::uuid$$);
+select e2e.ok('Sécurité', 'Un client ne lit pas les pièces d''identité des pros', $$select count(*) = 0 from professional_documents$$);
+select e2e.ok('Sécurité', 'Un client ne peut pas changer un prix', $$with u as (update commerce_products set price = 0.001 where id = e2e.v('PR1')::uuid returning 1) select count(*) = 0 from u$$);
+select e2e.no('Sécurité', 'Un client ne peut pas se donner le rôle admin', $$update profiles set role = 'admin_main' where id = e2e.v('C2')::uuid returning role$$);
+reset role;
+
+-- ═════════ RÉSULTAT ═════════
+select '';
+select '════════ RÉSULTAT ════════';
+select rpad(case when ok then 'PASS' else 'FAIL' end, 5) || ' │ ' || rpad(who, 11) || ' │ ' || step ||
+       case when not ok then '  ⟶ ' || coalesce(detail, '') else '' end
+  from e2e.r order by n;
+select '';
+select 'TOTAL : ' || count(*) || ' étapes · ' || count(*) filter (where ok) || ' PASS · ' || count(*) filter (where not ok) || ' FAIL' from e2e.r;

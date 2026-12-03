@@ -284,3 +284,8 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - **Logo v6** : H animé (piliers, toit, fenêtres, swoosh) dessiné en Flutter (`lib/core/houmti_logo.dart`), splash SVG animé, icônes PWA/Android régénérées (houmti-v6-*).
 - Carte de l'accueil client réduite (34 % de l'écran, 240–320 px) pour défiler facilement.
 - Push v30 : textes des nouvelles notifications.
+
+## 071 — Vérification de bout en bout + 2 corrections
+- Test `supabase/tests/e2e_complet.sql` : 165 étapes (client, commerçant, pro, livreur, admin, sécurité) → 165 PASS.
+- Corrigé : une commande livrée par un livreur Houmti restait « acceptée » → suit maintenant la course (récupérée → terminée + points).
+- Corrigé : les pièces d'une offre flash reviennent quand la commande est annulée ou refusée.
