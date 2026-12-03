@@ -270,3 +270,10 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
   (3 × prix conseillé + 10 DT), « Mes adresses » dans la demande de course.
 - push v29 : textes delivery_expired / reminder / message / issue_resolved / driver_license_expiring.
 - Restent côté propriétaire : Leaked password protection, SMTP (Resend / Brevo), sauvegardes (plan Pro), Konnect.
+
+## À la une + niveaux livreurs (069, 3 décembre 2026)
+- Admin → fiche d'un pro approuvé → « Mettre à la une » : Accueil (rangée « À la une ») ou haut des recherches, zone
+  (ou toute la Tunisie), nombre de jours, montant payé, note. Liste des mises en avant en haut de l'onglet Professionnels
+  avec « Arrêter ». Toujours étiqueté « Sponsorisé » dans l'app. Payé hors ligne (pas de paiement en ligne pour l'instant).
+- Livreurs : niveaux Nouveau / Bronze (5 livraisons) / Argent (30 + 4,5★) / Or (100 + 4,7★). Annuaire trié par niveau ;
+  s'il y a un livreur Or / Argent en ligne dans le gouvernorat, les autres voient les courses diffusées 2 min après.
