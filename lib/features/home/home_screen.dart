@@ -571,6 +571,8 @@ class _ClientLanding extends StatelessWidget {
               ]),
             ),
           ),
+          // À la une : commerces / pros mis en avant dans la zone (s'il y en a)
+          const _Featured(),
           const SizedBox(height: 22),
           // 5) Offres du jour dans la 7ouma (flash + promos), sous Commerces / Services
           FadeSlideIn(
@@ -1996,5 +1998,60 @@ class HomeMap extends StatelessWidget {
         ),
       ),
     ]);
+  }
+}
+
+
+/// « À la une » : pros et commerces sponsorisés de la zone, en défilement horizontal
+class _Featured extends StatefulWidget {
+  const _Featured();
+  @override
+  State<_Featured> createState() => _FeaturedState();
+}
+
+class _FeaturedState extends State<_Featured> {
+  List<DbRow> _list = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    LocationController.i.addListener(_load);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    LocationController.i.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final l = await SearchRepo.featured(LocationController.i.governorateId);
+    if (mounted) setState(() => _list = l);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_list.isEmpty) return const SizedBox.shrink();
+    final w = (MediaQuery.sizeOf(context).width - 40).clamp(260.0, 420.0) * 0.86;
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(tr('featured_title'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
+          Text(tr('sponsored'), style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 118,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: _list.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (_, i) => SizedBox(width: w, child: ProCard(pro: _list[i])),
+          ),
+        ),
+      ]),
+    );
   }
 }

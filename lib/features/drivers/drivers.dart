@@ -182,6 +182,26 @@ IconData vehicleIcon(String? v) => switch (v) {
 
 String vehicleLabel(String? v) => tr('veh_${v ?? 'moto'}');
 
+/// Niveau du livreur : Nouveau / Bronze / Argent / Or (selon livraisons et notes)
+Widget levelBadge(String? level, {bool big = false}) {
+  final l = level ?? 'new';
+  final c = switch (l) {
+    'gold' => const Color(0xFFC9A227),
+    'silver' => const Color(0xFF8E8E93),
+    'bronze' => const Color(0xFFA0522D),
+    _ => const Color(0xFF1A73E8),
+  };
+  return Container(
+    padding: EdgeInsets.symmetric(horizontal: big ? 10 : 7, vertical: big ? 4 : 2),
+    decoration: BoxDecoration(color: c.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(l == 'new' ? Icons.fiber_new_rounded : Icons.military_tech_rounded, size: big ? 18 : 14, color: c),
+      const SizedBox(width: 3),
+      Text(tr('lvl_$l'), style: TextStyle(fontSize: big ? 13 : 11, fontWeight: FontWeight.w800, color: c)),
+    ]),
+  );
+}
+
 /// Statut affiché d'une course
 String jobStatusLabel(String s) => tr('dj_$s');
 
@@ -281,6 +301,8 @@ class _DriverTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   const Icon(Icons.verified_outlined, size: 16),
+                  const SizedBox(width: 6),
+                  levelBadge(d['level'] as String?),
                 ]),
                 const SizedBox(height: 2),
                 Text(
@@ -510,6 +532,8 @@ class _DriverPublicScreenState extends State<DriverPublicScreen> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text((d['name'] as String?) ?? '', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 4),
+                        levelBadge(d['level'] as String?, big: true),
                         Text('${vehicleLabel(d['vehicle'] as String?)} · ${d['delegation'] ?? d['governorate'] ?? ''}',
                             style: TextStyle(color: AppColors.textSecondary)),
                         if (d['rating'] != null)
@@ -1677,6 +1701,15 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
             _stat(tr('drv_week'), _stats?['week_count'], _stats?['week_amount']),
             const SizedBox(width: 8),
             _stat(tr('drv_month'), _stats?['month_count'], _stats?['month_amount']),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            levelBadge(me?['level'] as String?, big: true),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(tr('lvl_hint_${me?['level'] ?? 'new'}'),
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            ),
           ]),
           if (((_stats?['commission_pct'] as num?) ?? 0) > 0) ...[
             const SizedBox(height: 8),

@@ -113,6 +113,49 @@ class SearchRepo {
       'p_limit': limit,
       'p_ids': ids,
     });
-    return List<DbRow>.from(data as List);
+    final rows = List<DbRow>.from(data as List);
+    // « Sponsorisé » : en tête de la première page, seulement s'ils correspondent à la recherche
+    if (offset == 0 && ids == null) {
+      try {
+        final sp = List<String>.from(
+            (await supabase.rpc('sponsored_ids', params: {'p_placement': 'search', 'p_gov': f.governorateId}) as List?) ??
+                const []);
+        if (sp.isNotEmpty) {
+          final top = List<DbRow>.from(await supabase.rpc('search_professionals', params: {
+            ...f.toParams(),
+            'p_offset': 0,
+            'p_limit': 3,
+            'p_ids': sp,
+          }) as List);
+          if (top.isNotEmpty) {
+            final topIds = {for (final r in top) r['user_id']};
+            return [
+              for (final r in top) {...r, 'sponsored': true},
+              ...rows.where((r) => !topIds.contains(r['user_id'])),
+            ];
+          }
+        }
+      } catch (_) {}
+    }
+    return rows;
+  }
+
+  /// Pros mis en avant sur l'accueil (« À la une ») dans la zone choisie
+  static Future<List<DbRow>> featured(int? governorateId) async {
+    try {
+      final sp = List<String>.from(
+          (await supabase.rpc('sponsored_ids', params: {'p_placement': 'home', 'p_gov': governorateId}) as List?) ??
+              const []);
+      if (sp.isEmpty) return const [];
+      final r = await supabase.rpc('search_professionals', params: {
+        ...SearchFilters().toParams(),
+        'p_offset': 0,
+        'p_limit': 10,
+        'p_ids': sp,
+      });
+      return [for (final x in r as List) {...Map<String, dynamic>.from(x as Map), 'sponsored': true}];
+    } catch (_) {
+      return const [];
+    }
   }
 }

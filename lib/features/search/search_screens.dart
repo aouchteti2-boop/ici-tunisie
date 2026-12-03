@@ -869,6 +869,15 @@ class ProCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         const Icon(Icons.verified_rounded, size: 16, color: Color(0xFFE62117)),
                       ]),
+                      // Mise en avant payée : toujours signalée clairement
+                      if (pro['sponsored'] == true)
+                        Container(
+                          margin: const EdgeInsets.only(top: 3),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(6)),
+                          child: Text(tr('sponsored'),
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
+                        ),
                       if (mainCat != null || commerce) ...[
                         const SizedBox(height: 3),
                         Row(children: [
