@@ -317,6 +317,20 @@ ok
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ════════ RÉSULTAT ════════
 PASS  │ Inscription │ Client : compte créé avec rôle client
 PASS  │ Inscription │ Pro : compte créé avec rôle professional
@@ -542,5 +556,14 @@ PASS  │ Livreur     │ Envoie le ticket 23,400 DT + photo
 PASS  │ Client      │ Reçoit le total à payer (23,4 + 6 DT)
 PASS  │ Livreur     │ Carte des commandes de sa zone
 PASS  │ Sécurité    │ Un client n'a pas accès à la carte livreurs
+PASS  │ Client      │ Voit le livreur d'une autre délégation du gouvernorat
+PASS  │ Client      │ Course diffusée depuis une autre délégation
+PASS  │ Livreur     │ Le livreur (autre délégation) est prévenu
+PASS  │ Livreur     │ La voit dans « courses disponibles » et peut l'accepter
+PASS  │ Client      │ Sans prix : course créée
+PASS  │ Client      │ Prix conseillé calculé avec la distance (3 + 0,8 × km)
+PASS  │ Client      │ Sans prix ni carte : refusé avec un message clair
+PASS  │ Système     │ Course bloquée depuis 3 h : livreur et client prévenus
+PASS  │ Livreur     │ Statistiques du jour (heure de Tunis)
 
-TOTAL : 224 étapes · 224 PASS · 0 FAIL
+TOTAL : 233 étapes · 233 PASS · 0 FAIL

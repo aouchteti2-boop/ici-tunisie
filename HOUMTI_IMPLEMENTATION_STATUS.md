@@ -297,3 +297,11 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - **Livreur** : 9adhia (liste + budget, le livreur envoie le montant + photo du ticket, total = ticket + course), carte des commandes (zones de demande, sans données personnelles).
 - Accès : accueil client → « Quartier + » ; pro / commerçant → Mes raccourcis (+) : Happy hours, Kridi, Packs, Mes événements, Entretien.
 - Tâche planifiée `houmti-maintenance` (07:20). Push v31. Test bout en bout : 224 / 224.
+
+## 073 — Audit livreurs (4 décembre 2026)
+- La délégation n'exclut plus : un livreur couvre tout son gouvernorat (sa délégation passe en premier). Avant, un client d'une autre délégation ne voyait aucun livreur et le livreur ne recevait pas les courses diffusées.
+- Prix de course obligatoire (sinon prix conseillé calculé avec la carte ; refus clair si ni prix ni carte).
+- Course acceptée / récupérée depuis plus de 3 h : livreur et demandeur prévenus une fois (`delivery_stale`).
+- Gains « aujourd'hui » du livreur à l'heure de Tunis.
+- App : carte « Activer les notifications » en haut de l'accueil livreur (0 téléphone livreur enregistré en production).
+- Test bout en bout : 233 / 233.

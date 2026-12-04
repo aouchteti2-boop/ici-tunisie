@@ -483,6 +483,30 @@ select e2e.who(e2e.v('C1'));
 select e2e.no('Sécurité', 'Un client n''a pas accès à la carte livreurs', $$select count(*) from public.driver_heatmap()$$);
 reset role;
 
+
+-- ═════════ 16. LIVREURS : corrections 073 ═════════
+reset role;
+update driver_profiles set delegation_id = (select id from delegations where governorate_id = 1 order by id offset 1 limit 1), is_online = true
+ where user_id = e2e.v('D2')::uuid;
+select e2e.set('DEL_OTHER', (select id::text from delegations where governorate_id = 1 order by id offset 5 limit 1));
+set role authenticated;
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Voit le livreur d''une autre délégation du gouvernorat', $$select count(*) from public.drivers_near(1::smallint, e2e.v('DEL_OTHER')::int) x where x->>'user_id' = e2e.v('D2')$$);
+select e2e.ok('Client', 'Course diffusée depuis une autre délégation', $$select public.delivery_create(null, 1::smallint, e2e.v('DEL_OTHER')::int, 'Bab Bhar', 'Lafayette', null, 7, null, null, null, null, null, null, null)$$, 'J4');
+select e2e.ok('Livreur', 'Le livreur (autre délégation) est prévenu', $$select e2e.notif(e2e.v('D2'), 'delivery_new') >= 2$$);
+select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'La voit dans « courses disponibles » et peut l''accepter', $$select (select count(*) from public.driver_open_jobs() x where x->>'id' = e2e.v('J4')) = 1 and public.delivery_respond(e2e.v('J4')::uuid, true) = 'accepted'$$);
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Sans prix : course créée', $$select public.delivery_create(null, 1::smallint, null, 'Lac 2', 'Ennasr', null, null, null, null, 36.84, 10.27, 36.86, 10.19, null)$$, 'J5');
+select e2e.ok('Client', 'Prix conseillé calculé avec la distance (3 + 0,8 × km)', $$select public.delivery_get(e2e.v('J5')::uuid)->>'price_offer'$$);
+select e2e.no('Client', 'Sans prix ni carte : refusé avec un message clair', $$select public.delivery_create(null, 1::smallint, null, 'Lac 2', 'Ennasr', null, null, null, null, null, null, null, null, null)$$);
+reset role;
+update delivery_jobs set accepted_at = now() - interval '4 hours' where id = e2e.v('J4')::uuid;
+select e2e.ok('Système', 'Course bloquée depuis 3 h : livreur et client prévenus', $$select public.deliveries_tick() >= 1 and e2e.notif(e2e.v('D2'), 'delivery_stale') = 1 and e2e.notif(e2e.v('C2'), 'delivery_stale') = 1$$);
+set role authenticated; select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'Statistiques du jour (heure de Tunis)', $$select (public.driver_stats())::text$$);
+reset role;
+
 -- ═════════ RÉSULTAT ═════════
 select '';
 select '════════ RÉSULTAT ════════';

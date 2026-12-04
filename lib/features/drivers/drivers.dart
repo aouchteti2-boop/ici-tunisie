@@ -13,6 +13,7 @@ import '../../core/glass.dart';
 import '../../core/image_shrink.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart';
+import '../../core/notif_prompt.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../geo/geo_picker.dart';
@@ -877,6 +878,13 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
                 labelText: tr('dj_price'), suffixText: tr('tnd'), prefixIcon: const Icon(Icons.payments_outlined, size: 20)),
+            // Prix obligatoire, sauf si les 2 points sont sur la carte (le prix conseillé est alors calculé)
+            validator: (v) {
+              final t = (v ?? '').trim().replaceAll(',', '.');
+              if (t.isEmpty) return _pickPos != null && _dropPos != null ? null : tr('dj_price_required');
+              final n = num.tryParse(t);
+              return n == null || n <= 0 ? tr('invalid_price') : null;
+            },
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -1668,6 +1676,8 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + bottom), children: [
+        // Sans notifications, le livreur ne reçoit aucune course quand l'application est fermée
+        const NotifPrompt(card: true),
         if (status != 'approved' || !setupDone)
           FadeSlideIn(
             child: Container(
