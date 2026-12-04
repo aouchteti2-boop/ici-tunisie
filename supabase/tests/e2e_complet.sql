@@ -420,7 +420,12 @@ select e2e.ok('Client', 'Envoie la liste à la boutique (message)', $$select pub
 select e2e.who(e2e.v('D1'));
 select e2e.no('Sécurité', 'Un inconnu ne lit pas la liste', $$select public.shopping_list_get(e2e.v('LID')::uuid)$$);
 
--- Ouvert près de moi
+-- Ouvert près de moi (la boutique est ouverte toute la journée pour que le test ne dépende pas de l'heure)
+reset role;
+delete from availability_rules where user_id = e2e.v('S')::uuid;
+insert into availability_rules (user_id, weekday, start_time, end_time)
+select e2e.v('S')::uuid, d, '00:00', '23:59:59' from generate_series(1, 7) d;
+set role authenticated;
 select e2e.who(e2e.v('C1'));
 select e2e.ok('Client', 'Ouvert maintenant à moins de 500 m', $$select count(*) from public.open_now_near(36.8005, 10.1805, 500) x where x->>'user_id' = e2e.v('S')$$);
 select e2e.ok('Client', 'Distance + temps à pied', $$select x->>'distance_m' || ' m · ' || (x->>'walk_min') || ' min' from public.open_now_near(36.8005, 10.1805, 500) x where x->>'user_id' = e2e.v('S')$$);
@@ -432,19 +437,12 @@ select e2e.who(e2e.v('S'));
 select e2e.ok('Commerçant', 'Baisse le prix à 12,500 DT', $$with u as (update commerce_products set price = 12.5 where id = e2e.v('PR1')::uuid returning 1) select count(*) = 1 from u$$);
 select e2e.ok('Client', 'Notification « baisse de prix » reçue', $$select e2e.notif(e2e.v('C1'), 'price_drop') = 1$$);
 
--- Kridi
+-- Kridi : retiré de l'application (082) — plus aucun accès
 select e2e.who(e2e.v('S'));
-select e2e.ok('Commerçant', 'Kridi : ajoute Amira (reconnue par téléphone)', $$select public.credit_add_customer('Amira', '22 100 001', 100)->>'linked'$$);
-reset role; select e2e.set('CRED', (select id::text from credit_accounts where commerce_id = e2e.v('S')::uuid limit 1)); set role authenticated;
-select e2e.ok('Commerçant', 'Kridi : achat à crédit 35 DT', $$select (public.credit_add_entry(e2e.v('CRED')::uuid, 35, 'Courses du mois')->>'balance')::numeric = 35$$);
-select e2e.ok('Commerçant', 'Kridi : remboursement 20 DT', $$select (public.credit_add_entry(e2e.v('CRED')::uuid, -20, 'Espèces')->>'balance')::numeric = 15$$);
-select e2e.no('Commerçant', 'Kridi : plafond 100 DT respecté', $$select public.credit_add_entry(e2e.v('CRED')::uuid, 90, null)$$);
+select e2e.no('Sécurité', 'Kridi retiré : la boutique ne peut plus ajouter de client', $$select public.credit_add_customer('Amira', '+21622100001')$$);
+select e2e.no('Sécurité', 'Kridi retiré : plus de lecture des carnets', $$select public.credit_accounts_list()$$);
 select e2e.who(e2e.v('C1'));
-select e2e.ok('Client', 'Voit son solde chez la boutique (15 DT)', $$select (x->>'balance')::numeric = 15 from public.credit_accounts_list() x$$);
-select e2e.ok('Client', 'Voit le détail et les notifications', $$select (select count(*) from public.credit_entries_list(e2e.v('CRED')::uuid)) = 2 and e2e.notif(e2e.v('C1'), 'credit_entry') = 2$$);
-select e2e.who(e2e.v('C2'));
-select e2e.ok('Sécurité', 'Un autre client ne voit pas ce carnet', $$select count(*) = 0 from public.credit_entries_list(e2e.v('CRED')::uuid)$$);
-select e2e.no('Sécurité', 'Un client ne peut pas écrire dans un carnet', $$select public.credit_add_entry(e2e.v('CRED')::uuid, -15, 'triche')$$);
+select e2e.no('Sécurité', 'Kridi retiré : le client ne lit plus les carnets', $$select count(*) from credit_entries$$);
 
 -- Événements
 reset role; insert into favorites (user_id, professional_id) values (e2e.v('C1')::uuid, e2e.v('S')::uuid) on conflict do nothing; set role authenticated;

@@ -383,6 +383,131 @@ ok
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ════════ RÉSULTAT ════════
 PASS  │ Inscription │ Client : compte créé avec rôle client
 PASS  │ Inscription │ Pro : compte créé avec rôle professional
@@ -578,14 +703,9 @@ PASS  │ Client      │ Alerte : Couscous sous 13 DT
 PASS  │ Client      │ Alerte au-dessus du prix actuel refusée
 PASS  │ Commerçant  │ Baisse le prix à 12,500 DT
 PASS  │ Client      │ Notification « baisse de prix » reçue
-PASS  │ Commerçant  │ Kridi : ajoute Amira (reconnue par téléphone)
-PASS  │ Commerçant  │ Kridi : achat à crédit 35 DT
-PASS  │ Commerçant  │ Kridi : remboursement 20 DT
-PASS  │ Commerçant  │ Kridi : plafond 100 DT respecté
-PASS  │ Client      │ Voit son solde chez la boutique (15 DT)
-PASS  │ Client      │ Voit le détail et les notifications
-PASS  │ Sécurité    │ Un autre client ne voit pas ce carnet
-PASS  │ Sécurité    │ Un client ne peut pas écrire dans un carnet
+PASS  │ Sécurité    │ Kridi retiré : la boutique ne peut plus ajouter de client
+PASS  │ Sécurité    │ Kridi retiré : plus de lecture des carnets
+PASS  │ Sécurité    │ Kridi retiré : le client ne lit plus les carnets
 PASS  │ Commerçant  │ Crée un événement « Dégustation » (10 places)
 PASS  │ Client      │ Abonnés prévenus du nouvel événement
 PASS  │ Client      │ Voit les événements de sa zone
@@ -652,5 +772,99 @@ PASS  │ Client      │ Adresse dans la zone : acceptée
 PASS  │ Client      │ Adresse hors zone : détectée avant de commander
 PASS  │ Client      │ Position exacte enregistrée sur la commande
 PASS  │ Client      │ Position hors zone refusée
+PASS  │ Client      │ Parrain : reçoit son code de parrainage
+PASS  │ Sécurité    │ Parrain ne peut PAS utiliser son propre code
+PASS  │ Sécurité    │ Code inventé refusé
+PASS  │ Client      │ Nouveau client : saisit le code de son ami
+PASS  │ Sécurité    │ Pas de points tout de suite (anti-abus)
+PASS  │ Sécurité    │ Ne peut PAS être parrainé deux fois
+PASS  │ Client      │ Voit « parrainage en attente »
+PASS  │ Client      │ Passe sa 1re commande
+PASS  │ Commerçant  │ Accepte et termine la commande
+PASS  │ Client      │ Filleul : +100 points de parrainage
+PASS  │ Client      │ Parrain : +100 points + notification
+PASS  │ Client      │ Parrain : compteur « 1 ami parrainé »
+PASS  │ Sécurité    │ Ancien client ne peut PAS saisir un code
+PASS  │ Livreur     │ Commande payée à la livraison : encaissé = total de la commande
+PASS  │ Livreur     │ À remettre à la boutique = total − prix de sa course
+PASS  │ Livreur     │ « Ma caisse » : montant dû à la boutique
+PASS  │ Livreur     │ Relevé de la semaine : argent encaissé
+PASS  │ Sécurité    │ Un autre livreur ne voit PAS cette dette
+PASS  │ Commerçant  │ Voit l'argent chez le livreur
+PASS  │ Sécurité    │ Un client ne peut PAS confirmer à la place de la boutique
+PASS  │ Sécurité    │ Un client ne voit pas la caisse de la boutique
+PASS  │ Commerçant  │ Confirme « argent reçu »
+PASS  │ Livreur     │ Notification « boutique a confirmé »
+PASS  │ Commerçant  │ Plus rien en attente avec ce livreur
+PASS  │ Livreur     │ « Ma caisse » remise à zéro pour cette boutique
+PASS  │ Admin       │ Vue « caisse des livreurs »
+PASS  │ Système     │ Course directe : encaissé = prix de la course
+PASS  │ Système     │ Rappel quotidien de la caisse s'exécute
+PASS  │ Client      │ Course directe au livreur 2 (colis signé)
+PASS  │ Livreur     │ Accepte puis récupère le colis
+PASS  │ Sécurité    │ Preuve inventée (fichier absent) refusée
+PASS  │ Livreur     │ Livré avec la signature du client
+PASS  │ Client      │ Signature enregistrée sur la course
+PASS  │ Livreur     │ Caisse : course directe encaissée 7 DT
+PASS  │ Admin       │ Client → livreur : fiche livreur « en attente »
+PASS  │ Admin       │ Le nouveau livreur doit être validé
+PASS  │ Admin       │ Livreur → professionnel : dossier en brouillon
+PASS  │ Admin       │ Dossier pro créé (à compléter puis valider)
+PASS  │ Admin       │ Sa fiche livreur est masquée
+PASS  │ Admin       │ Professionnel → client
+PASS  │ Sécurité    │ Un professionnel ne devient PAS administrateur
+PASS  │ Client      │ Notification « votre rôle a changé »
+PASS  │ Sécurité    │ Un client ne peut PAS changer les rôles
+PASS  │ Commerçant  │ Ajoute un caissier (par son numéro)
+PASS  │ Commerçant  │ Ajoute un gérant
+PASS  │ Sécurité    │ Numéro inconnu refusé
+PASS  │ Sécurité    │ Un compte pro ne peut pas être ajouté
+PASS  │ Commerçant  │ Voit son équipe (2 personnes)
+PASS  │ Caissier    │ Notification « ajouté à l'équipe »
+PASS  │ Caissier    │ Voit la boutique dans « Mes boutiques »
+PASS  │ Caissier    │ Entre dans la boutique : agit au nom de la boutique
+PASS  │ Caissier    │ Peut traiter une commande
+PASS  │ Caissier    │ Peut voir les commandes (fonction de lecture)
+PASS  │ Sécurité    │ Caissier : ne peut PAS modifier les produits
+PASS  │ Sécurité    │ Caissier : ne peut PAS supprimer un produit
+PASS  │ Sécurité    │ Caissier : ne peut PAS changer les réglages de livraison
+PASS  │ Sécurité    │ Membre : ne peut PAS gérer l'équipe
+PASS  │ Gérant      │ Peut modifier les produits
+PASS  │ Sécurité    │ Gérant : pas d'abonnement
+PASS  │ Sécurité    │ Gérant : ne peut PAS lister l'équipe (propriétaire seul)
+PASS  │ Sécurité    │ Une personne hors équipe ne peut PAS entrer
+PASS  │ Sécurité    │ Sans en-tête : chacun reste lui-même
+PASS  │ Commerçant  │ Les actions de l'équipe sont journalisées
+PASS  │ Caissier    │ Reçoit les nouvelles commandes de la boutique
+PASS  │ Commerçant  │ Voit l'historique des actions
+PASS  │ Commerçant  │ Retire le caissier
+PASS  │ Sécurité    │ Caissier retiré : accès coupé
+PASS  │ Système     │ Lundi : relevés de commission créés
+PASS  │ Livreur     │ Notification « relevé de la semaine »
+PASS  │ Livreur     │ Voit son relevé à payer
+PASS  │ Livreur     │ Démarre le paiement en ligne de la commission
+PASS  │ Sécurité    │ Un autre livreur ne peut PAS payer ce relevé
+PASS  │ Système     │ Konnect confirme le paiement
+PASS  │ Livreur     │ Relevé payé + courses réglées
+PASS  │ Livreur     │ Notification « commission payée »
+PASS  │ Admin       │ Voit les relevés à encaisser
+PASS  │ Admin       │ Marque un relevé payé en espèces
+PASS  │ Admin       │ Export Excel de la caisse (30 jours)
+PASS  │ Sécurité    │ Un livreur ne peut PAS exporter la caisse admin
+PASS  │ Commerçant  │ Export Excel de sa caisse du mois
+PASS  │ Client      │ Signale un problème (article manquant)
+PASS  │ Sécurité    │ Photo inventée refusée
+PASS  │ Client      │ Ajoute une photo
+PASS  │ Client      │ Arbitrage trop tôt (la boutique n'a pas répondu)
+PASS  │ Sécurité    │ Remboursement plus grand que la commande refusé
+PASS  │ Commerçant  │ Refuse la réclamation
+PASS  │ Sécurité    │ Un autre client ne peut PAS faire appel
+PASS  │ Client      │ Demande l'arbitrage de Houmti
+PASS  │ Admin       │ Les admins sont prévenus
+PASS  │ Admin       │ Voit le litige en appel avec photo et historique
+PASS  │ Admin       │ Tranche en faveur du client (remboursement 2 DT)
+PASS  │ Admin       │ Ne peut pas trancher deux fois
+PASS  │ Client      │ Notification de la décision
+PASS  │ Commerçant  │ Notification de la décision
 
-TOTAL : 268 étapes · 268 PASS · 0 FAIL
+TOTAL : 357 étapes · 357 PASS · 0 FAIL
