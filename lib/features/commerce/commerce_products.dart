@@ -18,6 +18,7 @@ import 'deals.dart' show StockAlertButton, openCompareSheet;
 import '../plus/quartier_plus.dart' show PriceAlertButton, applyHappyHour, happyHourPercent;
 import '../../core/art.dart';
 import '../../core/glass.dart';
+import 'quick_products.dart';
 
 class CommerceProductsScreen extends StatefulWidget {
   const CommerceProductsScreen({super.key});
@@ -58,6 +59,39 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
           _products = null;
         });
       }
+    }
+  }
+
+  /// Ajout rapide : plusieurs produits d'un coup (photos en lot, liste collée, lignes)
+  Future<void> _quickAdd() async {
+    final n = await Navigator.push<int>(context, MaterialPageRoute(builder: (_) => const QuickAddProductsScreen()));
+    if (n != null && n > 0) await _load();
+  }
+
+  /// Copie d'un produit (autre taille, autre parfum…) puis ouverture de la fiche pour changer ce qui diffère
+  Future<void> _duplicate(DbRow p) async {
+    setState(() => _busy = true);
+    try {
+      final copy = await supabase.from('commerce_products').insert({
+        'commerce_id': supabase.auth.currentUser!.id,
+        'title': '${p['title']} (${tr('qa_copy')})'.characters.take(120).toString(),
+        'description': p['description'],
+        'price': p['price'],
+        'stock': p['stock'],
+        'image_path': p['image_path'],
+        'is_basket': p['is_basket'] ?? false,
+        'basket_contents': p['basket_contents'],
+        'tags': p['tags'] ?? const [],
+      }).select().single();
+      await _load();
+      if (mounted) {
+        setState(() => _busy = false);
+        await _edit(Map<String, dynamic>.from(copy));
+      }
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -246,7 +280,10 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         }).eq('id', product['id']);
       }
-      if (originalImage != null && originalImage != imagePath) {
+      // Photo partagée avec un produit dupliqué : on ne la supprime pas
+      final shared = (_products ?? const <DbRow>[])
+          .any((x) => x['id'] != product?['id'] && x['image_path'] == originalImage);
+      if (originalImage != null && originalImage != imagePath && !shared) {
         await removeProPhotoQuietly(originalImage);
       }
       await _load();
@@ -337,12 +374,28 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
   Widget build(BuildContext context) {
     final products = _products;
     return Scaffold(
-      appBar: GlassAppBar(title: Text(tr('products_title'))),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _busy ? null : () => _edit(),
-        icon: const Icon(Icons.add_rounded),
-        label: Text(tr('product_add')),
-      ),
+      appBar: GlassAppBar(title: Text(tr('products_title')), actions: [
+        TextButton.icon(
+          onPressed: _busy ? null : _quickAdd,
+          icon: const Icon(Icons.playlist_add_rounded),
+          label: Text(tr('qa_title')),
+        ),
+      ]),
+      floatingActionButton: Row(mainAxisSize: MainAxisSize.min, children: [
+        FloatingActionButton.extended(
+          heroTag: 'qa',
+          onPressed: _busy ? null : _quickAdd,
+          icon: const Icon(Icons.playlist_add_rounded),
+          label: Text(tr('qa_short')),
+        ),
+        const SizedBox(width: 10),
+        FloatingActionButton.extended(
+          heroTag: 'one',
+          onPressed: _busy ? null : () => _edit(),
+          icon: const Icon(Icons.add_rounded),
+          label: Text(tr('product_add')),
+        ),
+      ]),
       body: _failed
           ? Center(
               child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
@@ -376,6 +429,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                             trailing: PopupMenuButton<String>(
                               onSelected: (action) {
                                 if (action == 'edit') _edit(item);
+                                if (action == 'duplicate') _duplicate(item);
                                 if (action == 'delete') _delete(item);
                                 if (action == 'reactivate') _reactivate(item);
                                 if (action == 'daily') _toggleDaily(item);
@@ -388,6 +442,9 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                                 PopupMenuItem(
                                     value: 'edit',
                                     child: Text(tr('product_edit'))),
+                                PopupMenuItem(
+                                    value: 'duplicate',
+                                    child: Text(tr('qa_duplicate'))),
                                 if (!active)
                                   PopupMenuItem(
                                       value: 'reactivate',
