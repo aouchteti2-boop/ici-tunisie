@@ -617,6 +617,47 @@ select e2e.ok('Client', 'Parrain : compteur « 1 ami parrainé »', $$select (pu
 select e2e.ok('Sécurité', 'Ancien client ne peut PAS saisir un code', $$select public.apply_commerce_referral(e2e.v('S')::uuid, (select code from commerce_referrals where referrer_id = e2e.v('C3')::uuid and commerce_id = e2e.v('S')::uuid)) in ('not_new', 'invalid')$$);
 reset role;
 
+-- ═════════ 20. CAISSE DES LIVREURS (argent encaissé / à remettre) ═════════
+select e2e.who(e2e.v('D1'));
+select e2e.ok('Livreur', 'Commande payée à la livraison : encaissé = total de la commande', $$select cash_collected = (select total from commerce_orders where id = e2e.v('O2')::uuid) from delivery_jobs where id = e2e.v('J1')::uuid$$);
+select e2e.ok('Livreur', 'À remettre à la boutique = total − prix de sa course', $$select cash_to_shop = cash_collected - price_offer from delivery_jobs where id = e2e.v('J1')::uuid$$);
+select e2e.ok('Livreur', '« Ma caisse » : montant dû à la boutique', $$select (x->>'amount')::numeric > 0 from jsonb_array_elements(public.driver_cash()->'shops') x where x->>'commerce_id' = e2e.v('S')$$);
+select e2e.ok('Livreur', 'Relevé de la semaine : argent encaissé', $$select (public.driver_week_report((date_trunc('week', now() at time zone 'Africa/Tunis'))::date)->>'collected')::numeric > 0$$);
+select e2e.who(e2e.v('D2'));
+select e2e.ok('Sécurité', 'Un autre livreur ne voit PAS cette dette', $$select jsonb_array_length(public.driver_cash()->'shops') = 0 or not exists (select 1 from jsonb_array_elements(public.driver_cash()->'shops') x where (x->>'amount')::numeric = (select cash_to_shop from delivery_jobs where id = e2e.v('J1')::uuid) and x->>'commerce_id' = e2e.v('S'))$$);
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Voit l''argent chez le livreur', $$select (x->>'amount')::numeric > 0 from jsonb_array_elements(public.commerce_driver_cash()) x where x->>'driver_id' = e2e.v('D1')$$);
+select e2e.who(e2e.v('C2'));
+select e2e.no('Sécurité', 'Un client ne peut PAS confirmer à la place de la boutique', $$select public.commerce_driver_cash_confirm(e2e.v('D1')::uuid)$$);
+select e2e.ok('Sécurité', 'Un client ne voit pas la caisse de la boutique', $$select jsonb_array_length(public.commerce_driver_cash()) = 0$$);
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Confirme « argent reçu »', $$select public.commerce_driver_cash_confirm(e2e.v('D1')::uuid) > 0$$);
+select e2e.ok('Livreur', 'Notification « boutique a confirmé »', $$select e2e.notif(e2e.v('D1'), 'driver_cash_settled')$$);
+select e2e.ok('Commerçant', 'Plus rien en attente avec ce livreur', $$select not exists (select 1 from jsonb_array_elements(public.commerce_driver_cash()) x where x->>'driver_id' = e2e.v('D1'))$$);
+select e2e.who(e2e.v('D1'));
+select e2e.ok('Livreur', '« Ma caisse » remise à zéro pour cette boutique', $$select not exists (select 1 from jsonb_array_elements(public.driver_cash()->'shops') x where x->>'commerce_id' = e2e.v('S'))$$);
+select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Vue « caisse des livreurs »', $$select count(*) >= 1 from public.admin_driver_cash()$$);
+reset role;
+select e2e.ok('Système', 'Course directe : encaissé = prix de la course', $$select bool_and(cash_collected = coalesce(price_offer, 0) + case when errand then coalesce(receipt_amount, 0) else 0 end) from delivery_jobs where status = 'delivered' and commerce_order_id is null$$);
+select e2e.ok('Système', 'Rappel quotidien de la caisse s''exécute', $$select e2e.t((public.driver_cash_tick())::text)$$);
+
+-- ═════════ 21. PREUVE DE REMISE : SIGNATURE ═════════
+reset role;
+update driver_profiles set is_online = true where user_id = e2e.v('D2')::uuid;
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Course directe au livreur 2 (colis signé)', $$select public.delivery_create(e2e.v('D2')::uuid, 1::smallint, null, 'Lac 1', 'Menzah 6', 'Colis à signer', 7, '+21622100002', null, 36.83, 10.23, 36.84, 10.17, null)$$, 'JS');
+select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'Accepte puis récupère le colis', $$select e2e.t((public.delivery_respond(e2e.v('JS')::uuid, true))::text) and e2e.t((public.delivery_advance(e2e.v('JS')::uuid, 'picked_up', null, null))::text)$$);
+select e2e.no('Sécurité', 'Preuve inventée (fichier absent) refusée', $$select public.delivery_advance(e2e.v('JS')::uuid, 'delivered', null, e2e.v('JS') || '/sign_fake.png')$$);
+reset role;
+insert into storage.objects (bucket_id, name, owner) values ('delivery-proofs', e2e.v('JS') || '/sign_1.png', e2e.v('D2')::uuid);
+select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'Livré avec la signature du client', $$select public.delivery_advance(e2e.v('JS')::uuid, 'delivered', null, e2e.v('JS') || '/sign_1.png')$$);
+reset role;
+select e2e.ok('Client', 'Signature enregistrée sur la course', $$select proof_path like '%/sign_1.png' and status = 'delivered' from delivery_jobs where id = e2e.v('JS')::uuid$$);
+select e2e.ok('Livreur', 'Caisse : course directe encaissée 7 DT', $$select cash_collected = 7 and cash_to_shop is null from delivery_jobs where id = e2e.v('JS')::uuid$$);
+
 -- ═════════ RÉSULTAT ═════════
 select '';
 select '════════ RÉSULTAT ════════';

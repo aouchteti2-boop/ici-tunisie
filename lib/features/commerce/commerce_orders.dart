@@ -20,7 +20,7 @@ import '../../core/art.dart';
 import '../../core/image_shrink.dart';
 import '../../core/glass.dart';
 import 'group_recurring.dart';
-import '../drivers/delivery_extras.dart' show DeliveryZoneScreen, ZonePreview, loadDeliveryZone;
+import '../drivers/delivery_extras.dart' show DeliveryZoneScreen, ZonePreview, loadDeliveryZone, CommerceDriverCashScreen;
 import '../plus/quartier_plus.dart' show OrderExtrasValue, OrderExtrasForm, OrderExtrasInfo, saveOrderExtras, applyHappyHour, happyHourPercent;
 import '../drivers/drivers.dart' show DriversScreen, DeliveryDetailScreen, MapPointPicker;
 
@@ -1121,7 +1121,20 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
                       ),
                     );
     final Widget content = widget.merchant
-        ? body
+        ? Column(children: [
+            // Argent encaissé par les livreurs Houmti pour mes commandes
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                onPressed: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => const CommerceDriverCashScreen())),
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                label: Text(tr('cash_shop_title')),
+              ),
+            ),
+            Expanded(child: body),
+          ])
         : Column(children: [
             const OrdersShortcutsRow(),
             Expanded(child: body),

@@ -24,6 +24,7 @@ import '../commerce/rewards.dart' show MerchantRewardsScreen, MyRedemptionsScree
 import '../commerce/product_asks.dart' show ShopProductAsksScreen, ProductAskScreen;
 import '../../core/glass.dart';
 import '../drivers/drivers.dart' show DeliveryDetailScreen, DriverSetupScreen;
+import '../drivers/delivery_extras.dart' show DriverCashScreen;
 import '../commerce/group_recurring.dart' show GroupOrderScreen, RecurringOrdersScreen;
 import '../plus/quartier_plus.dart' show MaintenanceScreen, BundlesScreen, MyCreditsScreen, EventsScreen;
 
@@ -113,6 +114,7 @@ IconData notificationIcon(String kind) {
   if (kind == 'shop_event') return Icons.event_outlined;
   if (kind == 'errand_receipt') return Icons.receipt_long_outlined;
   if (kind == 'delivery_stale') return Icons.timer_off_outlined;
+  if (kind.startsWith('driver_cash')) return Icons.account_balance_wallet_outlined;
   if (kind.startsWith('group_order')) return Icons.groups_rounded;
   switch (kind) {
     case 'message':
@@ -227,6 +229,12 @@ String notificationText(Map<String, dynamic> n) {
   if (kind.startsWith('maintenance_')) return tr('n_$kind').replaceAll('{title}', '${data['title'] ?? ''}');
   if (kind == 'delivery_near') return tr('n_delivery_near').replaceAll('{m}', '${data['minutes'] ?? 2}');
   if (kind == 'delivery_arrived') return tr('n_delivery_arrived').replaceAll('{code}', '${data['code'] ?? ''}');
+  if (kind == 'driver_cash_settled') {
+    return tr('n_driver_cash_settled').replaceAll('{shop}', '${data['business'] ?? ''}').replaceAll('{amount}', '${data['amount'] ?? ''}');
+  }
+  if (kind == 'driver_cash_due') {
+    return tr('n_driver_cash_due').replaceAll('{shop}', '${data['business'] ?? ''}').replaceAll('{amount}', '${data['amount'] ?? ''}');
+  }
   if (kind == 'delivery_stale') return tr(data['role'] == 'driver' ? 'n_delivery_stale_driver' : 'n_delivery_stale_requester');
   if (kind == 'errand_receipt') return tr('n_errand_receipt').replaceAll('{total}', money(data['total']));
   if (kind == 'delivery_status') return tr('n_delivery_status_${data['status']}');
@@ -753,6 +761,10 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
       : <String, dynamic>{};
   Widget? page;
   final k = n['kind'] as String;
+  if (k.startsWith('driver_cash')) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverCashScreen()));
+    return;
+  }
   if (k.startsWith('delivery_') || k == 'driver_review') {
     final job = data['job_id'] as String?;
     if (job != null) {

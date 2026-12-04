@@ -1292,6 +1292,11 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
             icon: const Icon(Icons.photo_camera_outlined),
             label: Text(tr('dj_proof_photo')),
           ),
+          TextButton.icon(
+            onPressed: () => Navigator.pop(ctx, 'sign'),
+            icon: const Icon(Icons.draw_outlined),
+            label: Text(tr('dj_proof_sign')),
+          ),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('back'))),
@@ -1301,6 +1306,23 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
     );
     if (choice == null) return;
     String? proof;
+    if (choice == 'sign') {
+      final png = await captureSignature(context);
+      if (png == null || !mounted) return;
+      setState(() => _busy = true);
+      try {
+        proof = '${widget.jobId}/sign_${DateTime.now().millisecondsSinceEpoch}.png';
+        await supabase.storage
+            .from('delivery-proofs')
+            .uploadBinary(proof, png, fileOptions: const FileOptions(contentType: 'image/png'));
+      } catch (e) {
+        if (mounted) {
+          setState(() => _busy = false);
+          showMsg(context, _errText(e), error: true);
+        }
+        return;
+      }
+    }
     if (choice == 'photo') {
       final res = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
       final f = res?.files.firstOrNull;
@@ -1628,7 +1650,7 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
             OutlinedButton.icon(
               onPressed: () => _openProof(j['proof_path'] as String),
               icon: const Icon(Icons.photo_outlined),
-              label: Text(tr('dj_proof_see')),
+              label: Text(tr('${j['proof_path']}'.contains('/sign_') ? 'dj_sign_see' : 'dj_proof_see')),
             ),
           ],
           if (j['errand'] == true)
@@ -2038,6 +2060,13 @@ class _DriverCoursesTabState extends State<DriverCoursesTab> {
           onPressed: () => showWeekReport(context),
           icon: const Icon(Icons.picture_as_pdf_outlined),
           label: Text(tr('wr_title')),
+        ),
+        const SizedBox(height: 8),
+        // Ma caisse : argent encaissé, à remettre aux boutiques, commission
+        FilledButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverCashScreen())),
+          icon: const Icon(Icons.account_balance_wallet_rounded),
+          label: Text(tr('cash_title')),
         ),
         const SizedBox(height: 10),
         if (l.isEmpty) EmptyState(icon: Icons.receipt_long_outlined, message: tr('dj_none')),
