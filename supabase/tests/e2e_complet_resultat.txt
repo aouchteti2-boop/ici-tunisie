@@ -515,6 +515,13 @@ ok
 
 
 
+
+
+
+
+
+
+
 ════════ RÉSULTAT ════════
 PASS  │ Inscription │ Client : compte créé avec rôle client
 PASS  │ Inscription │ Pro : compte créé avec rôle professional
@@ -878,5 +885,10 @@ PASS  │ Admin       │ Indicateurs : cette semaine et la semaine passée
 PASS  │ Sécurité    │ Un client ne voit PAS la carte admin
 PASS  │ Sécurité    │ Un client ne voit PAS les indicateurs
 PASS  │ Système     │ Lundi : résumé envoyé aux admins
+PASS  │ Admin       │ Analytique 30 jours : indicateurs + comparaison
+PASS  │ Admin       │ Entonnoir, chaleur, paiements, tops, cohortes
+PASS  │ Admin       │ Alertes à traiter
+PASS  │ Sécurité    │ Un commerçant ne voit PAS l'analytique admin
+PASS  │ Sécurité    │ Un commerçant ne voit PAS les alertes admin
 
-TOTAL : 362 étapes · 362 PASS · 0 FAIL
+TOTAL : 367 étapes · 367 PASS · 0 FAIL

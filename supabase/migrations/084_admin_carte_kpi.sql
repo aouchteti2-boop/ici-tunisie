@@ -47,7 +47,7 @@ returns jsonb language sql stable security definer set search_path = public as $
     'bookings', (select count(*) from bookings bk, w where bk.created_at >= w.a and bk.created_at < w.b),
     'deliveries', (select count(*) from delivery_jobs j, w where j.status = 'delivered' and j.delivered_at >= w.a and j.delivered_at < w.b),
     'delivery_min', (select round(avg(extract(epoch from (j.delivered_at - coalesce(j.accepted_at, j.created_at))) / 60)) from delivery_jobs j, w
-                      where j.status = 'delivered' and j.delivered_at >= w.a and j.delivered_at < w.b),
+                      where j.status = 'delivered' and j.delivered_at >= w.a and j.delivered_at < w.b and j.delivered_at > coalesce(j.accepted_at, j.created_at)),
     'commission', coalesce((select sum(j.commission) from delivery_jobs j, w where j.status = 'delivered' and j.delivered_at >= w.a and j.delivered_at < w.b), 0),
     'new_clients', (select count(*) from profiles p, w where p.role = 'client' and p.created_at >= w.a and p.created_at < w.b),
     'new_pros', (select count(*) from profiles p, w where p.role = 'professional' and p.created_at >= w.a and p.created_at < w.b),

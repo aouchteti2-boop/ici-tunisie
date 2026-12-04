@@ -778,6 +778,16 @@ select e2e.no('Sécurité', 'Un client ne voit PAS les indicateurs', $$select pu
 reset role;
 select e2e.ok('Système', 'Lundi : résumé envoyé aux admins', $$select e2e.t((public.admin_weekly_kpi_tick())::text) and e2e.notif(e2e.v('A'), 'admin_weekly_kpi') >= 1$$);
 
+-- ═════════ 25. ADMIN : tableau de bord avancé ═════════
+select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Analytique 30 jours : indicateurs + comparaison', $$select (x->'kpi'->>'orders')::int >= 1 and x ? 'prev' and jsonb_array_length(x->'daily') >= 30 from (select public.admin_analytics(30) x) t$$);
+select e2e.ok('Admin', 'Entonnoir, chaleur, paiements, tops, cohortes', $$select (x->'funnel'->>'created')::int >= 1 and jsonb_array_length(x->'heat') >= 1 and jsonb_array_length(x->'top_shops') >= 1 and jsonb_array_length(x->'top_products') >= 1 and jsonb_typeof(x->'cohorts') = 'array' and x ? 'delivery_dist' from (select public.admin_analytics(90) x) t$$);
+select e2e.ok('Admin', 'Alertes à traiter', $$select x ? 'jobs_stuck' and x ? 'cash_held_48h' and x ? 'drivers_no_push' from (select public.admin_alerts() x) t$$);
+select e2e.who(e2e.v('S'));
+select e2e.no('Sécurité', 'Un commerçant ne voit PAS l''analytique admin', $$select public.admin_analytics(30)$$);
+select e2e.no('Sécurité', 'Un commerçant ne voit PAS les alertes admin', $$select public.admin_alerts()$$);
+reset role;
+
 -- ═════════ RÉSULTAT ═════════
 select '';
 select '════════ RÉSULTAT ════════';
