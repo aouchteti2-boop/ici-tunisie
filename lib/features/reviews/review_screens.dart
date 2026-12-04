@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/acting_shop.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -103,7 +104,7 @@ class _ProReviewsScreenState extends State<ProReviewsScreen> {
 
   Future<void> _load() async {
     try {
-      final data = await supabase.from('reviews').select().eq('professional_id', supabase.auth.currentUser!.id).eq('is_hidden', false).order('created_at', ascending: false);
+      final data = await supabase.from('reviews').select().eq('professional_id', myUid).eq('is_hidden', false).order('created_at', ascending: false);
       if (mounted) setState(() { _items = List<DbRow>.from(data); _failed = false; });
     } catch (_) {
       if (mounted) setState(() => _failed = true);

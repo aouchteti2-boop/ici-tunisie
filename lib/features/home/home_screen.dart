@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../core/acting_shop.dart';
+import '../commerce/team.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 import '../../core/config.dart';
@@ -94,6 +96,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _load();
+    // Entrée / sortie d'une boutique (équipe) : tout l'écran change d'identité
+    ActingShop.i.addListener(_onActing);
     // Clients actifs (statistiques admin) : un passage par jour suffit
     supabase.rpc('touch_activity').then((_) {}, onError: (_) {});
     // Pastille « nouveautés » sur l'onglet Houmti Live
@@ -118,20 +122,43 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _onActing() {
+    if (!mounted) return;
+    setState(() {
+      _profile = null;
+      _tab = 0;
+    });
+    _load();
+  }
+
   @override
   void dispose() {
+    ActingShop.i.removeListener(_onActing);
     AppointmentAlarm.stop();
     InAppNotifier.i.stop();
     LiveUnread.i.stop();
     super.dispose();
   }
 
+  bool _restored = false;
+
   Future<void> _load() async {
     setState(() => _failed = false);
+    if (!_restored) {
+      _restored = true;
+      await ActingShop.i.restore();
+    }
     try {
-      final uid = supabase.auth.currentUser!.id;
-      final data =
-          await supabase.from('profiles').select().eq('id', uid).single();
+      final uid = myUid;
+      Map<String, dynamic> data;
+      try {
+        data = await supabase.from('profiles').select().eq('id', uid).single();
+      } catch (e) {
+        // Retiré de l'équipe entre-temps : on revient sur son propre compte
+        if (!ActingShop.i.active) rethrow;
+        await ActingShop.i.exit();
+        return;
+      }
       if (data['role'] == 'client') {
         FavoritesController.i.ensureLoaded().catchError((_) {});
         ClientActivity.refresh();
@@ -319,7 +346,7 @@ class _HomeScreenState extends State<HomeScreen> {
           selectedIcon: const Icon(Icons.account_circle_rounded),
           label: tr('profile')),
     ];
-    return Scaffold(
+    final scaffold = Scaffold(
       // Le contenu passe sous la barre du bas en verre (effet transparent) ; les listes gardent une marge en bas
       extendBody: true,
       appBar: GlassAppBar(
@@ -380,6 +407,12 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       ),
     );
+    if (!ActingShop.i.active) return scaffold;
+    // Membre de l'équipe : bandeau « Boutique · rôle · Quitter » au-dessus de tout
+    return Column(children: [
+      ActingBanner(onExit: () {}),
+      Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: scaffold)),
+    ]);
   }
 }
 
@@ -1001,7 +1034,7 @@ class ClientActivity {
   static int get total => counts.value.$1 + counts.value.$2 + counts.value.$3;
 
   static Future<void> refresh() async {
-    final uid = supabase.auth.currentUser?.id;
+    final uid = myUidOrNull;
     if (uid == null) return;
     var orders = 0, bookings = 0, quotes = 0;
     try {
@@ -1528,7 +1561,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         'last_name': _last.text.trim(),
         'phone': normalizeTnPhone(_phone.text),
         'language': L10n.i.locale.languageCode,
-      }).eq('id', supabase.auth.currentUser!.id);
+      }).eq('id', myUid);
       widget.onSaved();
       if (mounted) showMsg(context, tr('saved'));
       return true;
@@ -1691,8 +1724,17 @@ class _ProfileTabState extends State<_ProfileTab> {
           ]),
         ),
       ],
+      // Membre d'une équipe : ses boutiques
+      if (!isPro) MyShopsCard(onEntered: () {}),
       // Pro / commerçant : tous les réglages de la fiche et de la boutique ici
       if (isPro) ...[const SizedBox(height: 18), const ProSettingsSection()],
+      // Propriétaire : son équipe (gérants, caissiers)
+      if (isPro && !ActingShop.i.active)
+        _group(tr('team_title'), [
+          _row(Icons.groups_2_outlined, tr('team_title'),
+              sub: tr('team_tile_sub'),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeamScreen()))),
+        ]),
       _group(tr('profile_section_account'), [
         _row(Icons.person_outline, tr('profile_personal'), sub: tr('profile_personal_sub'), onTap: _editPersonal),
         if (isPro)
@@ -1885,7 +1927,7 @@ class _ProfileHeader extends StatelessWidget {
                       ? supabase
                           .from('professional_profiles')
                           .select('photo_path')
-                          .eq('user_id', supabase.auth.currentUser!.id)
+                          .eq('user_id', myUid)
                           .maybeSingle()
                           .then((r) => r?['photo_path'] as String?)
                       : Future<String?>.value(null),
@@ -1960,6 +2002,7 @@ class _Bubble extends StatelessWidget {
 }
 
 Future<void> _logout() async {
+  await ActingShop.i.exit();
   await PushService.i.forget();
   await supabase.auth.signOut();
 }

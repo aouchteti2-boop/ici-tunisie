@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/commerce_caps.dart';
+import '../../core/acting_shop.dart';
 import '../../core/config.dart';
 import '../commerce/commerce_bookings.dart';
 import '../commerce/commerce_orders.dart' show CommerceOrdersScreen;
@@ -64,7 +65,7 @@ class _RequestsHubState extends State<RequestsHub> {
 
   /// Ce qui est en cours dans chaque case (commandes, réservations, devis reçus, rendez-vous)
   Future<void> _loadCounts() async {
-    final uid = supabase.auth.currentUser?.id;
+    final uid = myUidOrNull;
     if (uid == null) return;
     final c = [0, 0, 0, 0];
     try {
@@ -93,7 +94,7 @@ class _RequestsHubState extends State<RequestsHub> {
 
   Future<void> _checkKind() async {
     try {
-      final p = await supabase.from('professional_profiles').select('account_kind').eq('user_id', supabase.auth.currentUser!.id).maybeSingle();
+      final p = await supabase.from('professional_profiles').select('account_kind').eq('user_id', myUid).maybeSingle();
       if (p?['account_kind'] == 'commerce') {
         final caps = await CommerceCaps.mine();
         if (mounted) {
@@ -285,7 +286,7 @@ class _BookingsListState extends State<BookingsList> {
       final data = await supabase
           .from('bookings')
           .select('*, requests(number, categories(name_fr, name_ar))')
-          .eq(widget.pro ? 'professional_id' : 'client_id', supabase.auth.currentUser!.id)
+          .eq(widget.pro ? 'professional_id' : 'client_id', myUid)
           .order('starts_at');
       final hidden = await ClientHistory.hidden('booking');
       final list = List<DbRow>.from(data).where((b) => !hidden.contains(b['id'])).toList();
@@ -381,7 +382,7 @@ class BookingDetailScreen extends StatefulWidget {
 }
 
 class _BookingDetailScreenState extends State<BookingDetailScreen> {
-  final String _uid = supabase.auth.currentUser!.id;
+  final String _uid = myUid;
   DbRow? _b;
   DbRow? _private;
   DbRow? _review;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/acting_shop.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/online_pay.dart';
@@ -62,7 +63,7 @@ class _SubscriptionBannerState extends State<SubscriptionBanner> {
     try {
       final req = await supabase.from('app_settings').select('value').eq('key', 'require_subscription').maybeSingle();
       final required = req == null ? true : req['value'] != false;
-      final subs = await supabase.from('subscriptions').select('status, starts_at, ends_at').eq('professional_id', supabase.auth.currentUser!.id);
+      final subs = await supabase.from('subscriptions').select('status, starts_at, ends_at').eq('professional_id', myUid);
       if (mounted) setState(() => _show = required && activeSubscription(List<DbRow>.from(subs)) == null);
     } catch (_) {}
   }
@@ -98,7 +99,7 @@ class SubscriptionScreen extends StatefulWidget {
 }
 
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
-  final String _uid = supabase.auth.currentUser!.id;
+  final String _uid = myUid;
   List<DbRow> _plans = [];
   List<DbRow> _subs = [];
   final Map<String, DbRow> _invoices = {};

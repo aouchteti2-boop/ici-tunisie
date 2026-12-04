@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/acting_shop.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -15,7 +16,7 @@ class DisputeScreen extends StatefulWidget {
 }
 
 class _DisputeScreenState extends State<DisputeScreen> {
-  final String _uid = supabase.auth.currentUser!.id;
+  final String _uid = myUid;
   final _desc = TextEditingController();
   final _response = TextEditingController();
   DbRow? _dispute;

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import '../../core/acting_shop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -785,7 +786,7 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
       final r = await supabase
           .from('addresses')
           .select()
-          .eq('user_id', supabase.auth.currentUser!.id)
+          .eq('user_id', myUid)
           .order('is_default', ascending: false);
       list = List<DbRow>.from(r);
     } catch (_) {}

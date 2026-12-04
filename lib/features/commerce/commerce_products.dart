@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../../core/acting_shop.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -43,7 +44,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
       final rows = await supabase
           .from('commerce_products')
           .select()
-          .eq('commerce_id', supabase.auth.currentUser!.id)
+          .eq('commerce_id', myUid)
           .isFilter('deleted_at', null)
           .order('title');
       if (mounted) {
@@ -73,7 +74,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
     setState(() => _busy = true);
     try {
       final copy = await supabase.from('commerce_products').insert({
-        'commerce_id': supabase.auth.currentUser!.id,
+        'commerce_id': myUid,
         'title': '${p['title']} (${tr('qa_copy')})'.characters.take(120).toString(),
         'description': p['description'],
         'price': p['price'],
@@ -272,7 +273,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
       if (product == null) {
         await supabase.from('commerce_products').insert({
           ...result,
-          'commerce_id': supabase.auth.currentUser!.id,
+          'commerce_id': myUid,
         });
       } else {
         await supabase.from('commerce_products').update({
@@ -748,7 +749,7 @@ class _CommerceInvoiceScreenState extends State<CommerceInvoiceScreen> {
         supabase
             .from('commerce_products')
             .select()
-            .eq('commerce_id', supabase.auth.currentUser!.id)
+            .eq('commerce_id', myUid)
             .eq('is_active', true)
             .order('title'),
         supabase

@@ -51,6 +51,17 @@ create function e2e.notif(uid text, k text) returns bigint language sql security
 create function e2e.share(uid text) returns numeric language sql security definer set search_path = public as $f$ select (data->>'share')::numeric from notifications where user_id = uid::uuid and kind = 'group_order_placed' limit 1 $f$;
 create function e2e.status(oid text) returns text language sql security definer set search_path = public as $f$ select status from commerce_orders where id = oid::uuid $f$;
 create function e2e.t(x text) returns boolean language plpgsql volatile as $f$ begin return true; end $f$;
+-- Simule une requête de l'app « en tant que boutique » (en-tête x-acting-shop) et renvoie auth.uid() obtenu
+create function e2e.act(p_user text, p_shop text, p_method text, p_path text) returns text language plpgsql as $f$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  perform set_config('request.jwt.claim.sub', p_user, true);
+  perform set_config('request.headers', json_build_object('x-acting-shop', p_shop)::text, true);
+  perform set_config('request.path', p_path, true);
+  perform set_config('request.method', p_method, true);
+  perform public.houmti_pre_request();
+  return auth.uid()::text;
+end $f$;
 grant execute on all functions in schema e2e to authenticated, anon;
 
 -- Identités fixes
@@ -657,6 +668,57 @@ select e2e.ok('Livreur', 'Livré avec la signature du client', $$select public.d
 reset role;
 select e2e.ok('Client', 'Signature enregistrée sur la course', $$select proof_path like '%/sign_1.png' and status = 'delivered' from delivery_jobs where id = e2e.v('JS')::uuid$$);
 select e2e.ok('Livreur', 'Caisse : course directe encaissée 7 DT', $$select cash_collected = 7 and cash_to_shop is null from delivery_jobs where id = e2e.v('JS')::uuid$$);
+
+-- ═════════ 22. RÔLES (admin) + ÉQUIPE DE LA BOUTIQUE ═════════
+select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Client → livreur : fiche livreur « en attente »', $$select public.admin_set_user_role(e2e.v('C3')::uuid, 'driver') = 'ok'$$);
+reset role;
+select e2e.ok('Admin', 'Le nouveau livreur doit être validé', $$select status = 'pending' and not is_online from driver_profiles where user_id = e2e.v('C3')::uuid$$);
+set role authenticated; select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Livreur → professionnel : dossier en brouillon', $$select public.admin_set_user_role(e2e.v('C3')::uuid, 'professional') = 'ok'$$);
+reset role;
+select e2e.ok('Admin', 'Dossier pro créé (à compléter puis valider)', $$select status::text = 'draft' from professional_profiles where user_id = e2e.v('C3')::uuid$$);
+select e2e.ok('Admin', 'Sa fiche livreur est masquée', $$select status <> 'approved' and not is_online from driver_profiles where user_id = e2e.v('C3')::uuid$$);
+set role authenticated; select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Professionnel → client', $$select public.admin_set_user_role(e2e.v('C3')::uuid, 'client') = 'ok'$$);
+select e2e.no('Sécurité', 'Un professionnel ne devient PAS administrateur', $$select public.admin_set_user_role(e2e.v('P')::uuid, 'admin_ops')$$);
+select e2e.ok('Client', 'Notification « votre rôle a changé »', $$select e2e.notif(e2e.v('C3'), 'role_changed') >= 1$$);
+select e2e.who(e2e.v('C1'));
+select e2e.no('Sécurité', 'Un client ne peut PAS changer les rôles', $$select public.admin_set_user_role(e2e.v('C2')::uuid, 'driver')$$);
+
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Ajoute un caissier (par son numéro)', $$select (public.commerce_staff_add('22 100 002', 'cashier'))->>'name'$$);
+select e2e.ok('Commerçant', 'Ajoute un gérant', $$select (public.commerce_staff_add('+21622100001', 'manager'))->>'name'$$);
+select e2e.no('Sécurité', 'Numéro inconnu refusé', $$select public.commerce_staff_add('+21629999999', 'cashier')$$);
+select e2e.no('Sécurité', 'Un compte pro ne peut pas être ajouté', $$select public.commerce_staff_add('+21622100004', 'cashier')$$);
+select e2e.ok('Commerçant', 'Voit son équipe (2 personnes)', $$select jsonb_array_length(public.commerce_staff_list()) = 2$$);
+select e2e.ok('Caissier', 'Notification « ajouté à l''équipe »', $$select e2e.notif(e2e.v('C2'), 'staff_added') = 1$$);
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Caissier', 'Voit la boutique dans « Mes boutiques »', $$select (public.my_shops()->0->>'commerce_id') = e2e.v('S') and (public.my_shops()->0->>'role') = 'cashier'$$);
+select e2e.ok('Caissier', 'Entre dans la boutique : agit au nom de la boutique', $$select e2e.act(e2e.v('C2'), e2e.v('S'), 'GET', '/commerce_orders') = e2e.v('S')$$);
+select e2e.ok('Caissier', 'Peut traiter une commande', $$select e2e.act(e2e.v('C2'), e2e.v('S'), 'POST', '/rpc/commerce_order_action') = e2e.v('S')$$);
+select e2e.ok('Caissier', 'Peut voir les commandes (fonction de lecture)', $$select e2e.act(e2e.v('C2'), e2e.v('S'), 'POST', '/rpc/my_commerce_orders') = e2e.v('S')$$);
+select e2e.no('Sécurité', 'Caissier : ne peut PAS modifier les produits', $$select e2e.act(e2e.v('C2'), e2e.v('S'), 'PATCH', '/commerce_products')$$);
+select e2e.no('Sécurité', 'Caissier : ne peut PAS supprimer un produit', $$select e2e.act(e2e.v('C2'), e2e.v('S'), 'POST', '/rpc/delete_commerce_product')$$);
+select e2e.no('Sécurité', 'Caissier : ne peut PAS changer les réglages de livraison', $$select e2e.act(e2e.v('C2'), e2e.v('S'), 'POST', '/rpc/set_commerce_delivery_settings')$$);
+select e2e.no('Sécurité', 'Membre : ne peut PAS gérer l''équipe', $$select e2e.act(e2e.v('C2'), e2e.v('S'), 'POST', '/rpc/commerce_staff_add')$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Gérant', 'Peut modifier les produits', $$select e2e.act(e2e.v('C1'), e2e.v('S'), 'PATCH', '/commerce_products') = e2e.v('S')$$);
+select e2e.no('Sécurité', 'Gérant : pas d''abonnement', $$select e2e.act(e2e.v('C1'), e2e.v('S'), 'POST', '/rpc/request_subscription')$$);
+select e2e.no('Sécurité', 'Gérant : ne peut PAS lister l''équipe (propriétaire seul)', $$select e2e.act(e2e.v('C1'), e2e.v('S'), 'POST', '/rpc/x') is not null and public.commerce_staff_list() is not null$$);
+select e2e.who(e2e.v('C3'));
+select e2e.no('Sécurité', 'Une personne hors équipe ne peut PAS entrer', $$select e2e.act(e2e.v('C3'), e2e.v('S'), 'GET', '/commerce_orders')$$);
+select e2e.ok('Sécurité', 'Sans en-tête : chacun reste lui-même', $$select e2e.t((public.houmti_pre_request())::text) and auth.uid()::text = e2e.v('C3')$$);
+reset role;
+select e2e.ok('Commerçant', 'Les actions de l''équipe sont journalisées', $$select count(*) >= 1 from commerce_staff_log where commerce_id = e2e.v('S')::uuid and user_id = e2e.v('C2')::uuid$$);
+select public.notify(e2e.v('S')::uuid, 'commerce_order_new', jsonb_build_object('order_id', gen_random_uuid()));
+select e2e.ok('Caissier', 'Reçoit les nouvelles commandes de la boutique', $$select count(*) >= 1 from notifications where user_id = e2e.v('C2')::uuid and kind = 'commerce_order_new' and data->>'as_shop' = e2e.v('S')$$);
+set role authenticated; select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Voit l''historique des actions', $$select jsonb_array_length(public.commerce_staff_activity(50)) >= 1$$);
+select e2e.ok('Commerçant', 'Retire le caissier', $$select e2e.t((public.commerce_staff_remove((select id from commerce_staff where user_id = e2e.v('C2')::uuid)))::text)$$);
+select e2e.who(e2e.v('C2'));
+select e2e.no('Sécurité', 'Caissier retiré : accès coupé', $$select e2e.act(e2e.v('C2'), e2e.v('S'), 'GET', '/commerce_orders')$$);
+reset role;
 
 -- ═════════ RÉSULTAT ═════════
 select '';

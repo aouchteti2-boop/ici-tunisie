@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'config.dart';
+import 'acting_shop.dart';
 import 'l10n.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -17,7 +18,7 @@ class ClientHistory {
       final rows = await supabase
           .from('client_hidden_items')
           .select('item_id')
-          .eq('user_id', supabase.auth.currentUser!.id)
+          .eq('user_id', myUid)
           .eq('kind', kind);
       return {for (final r in rows) r['item_id'] as String};
     } catch (_) {

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
+import '../../core/acting_shop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -81,7 +82,7 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
-  final String _uid = supabase.auth.currentUser!.id;
+  final String _uid = myUid;
   final _ctrl = TextEditingController();
   late final Stream<List<Map<String, dynamic>>> _stream = supabase
       .from('messages')
@@ -606,7 +607,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     // La liste se met à jour toute seule quand un nouveau message arrive.
     try {
       _live = supabase
-          .channel('convs-${supabase.auth.currentUser!.id}')
+          .channel('convs-${myUid}')
           .onPostgresChanges(event: PostgresChangeEvent.insert, schema: 'public', table: 'messages', callback: (_) => _load())
           .subscribe();
     } catch (_) {}

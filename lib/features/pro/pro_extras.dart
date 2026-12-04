@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../core/acting_shop.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -81,7 +82,7 @@ class PortfolioScreen extends StatefulWidget {
 }
 
 class _PortfolioScreenState extends State<PortfolioScreen> {
-  final String _uid = supabase.auth.currentUser!.id;
+  final String _uid = myUid;
   List<DbRow>? _items;
   bool _failed = false;
   bool _busy = false;
@@ -199,7 +200,7 @@ class ZonesScreen extends StatefulWidget {
 }
 
 class _ZonesScreenState extends State<ZonesScreen> {
-  final String _uid = supabase.auth.currentUser!.id;
+  final String _uid = myUid;
   List<DbRow>? _areas;
   bool _failed = false;
 
@@ -290,7 +291,7 @@ class PublicProfileScreen extends StatefulWidget {
 }
 
 class _PublicProfileScreenState extends State<PublicProfileScreen> {
-  final String _uid = supabase.auth.currentUser!.id;
+  final String _uid = myUid;
   final _desc = TextEditingController();
   DbRow? _pro;
   bool _failed = false;

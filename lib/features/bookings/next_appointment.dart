@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/acting_shop.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/config.dart';
@@ -20,7 +21,7 @@ class NextAppointment {
   bool get confirmed => status == 'confirmed' || status == 'scheduled' || status == 'pro_on_way';
 
   static Future<NextAppointment?> load() async {
-    final uid = supabase.auth.currentUser?.id;
+    final uid = myUidOrNull;
     if (uid == null) return null;
     final now = DateTime.now();
     final list = <NextAppointment>[];

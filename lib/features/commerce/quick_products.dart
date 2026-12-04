@@ -1,6 +1,7 @@
 // Ajout rapide de produits : plusieurs photos d'un coup, liste collée (WhatsApp, Excel, notes…),
 // ou lignes vides à remplir. Tout est enregistré en une seule fois.
 import 'package:file_picker/file_picker.dart';
+import '../../core/acting_shop.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 import '../../core/config.dart';
@@ -173,7 +174,7 @@ class _QuickAddProductsScreenState extends State<QuickAddProductsScreen> {
     final defStock = int.tryParse(_defaultStock.text.trim()) ?? 0;
     final bad = <int>[];
     final data = <Map<String, dynamic>>[];
-    final uid = supabase.auth.currentUser!.id;
+    final uid = myUid;
     for (var i = 0; i < rows.length; i++) {
       final r = rows[i];
       final name = r.name.text.trim();

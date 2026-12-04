@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/acting_shop.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
@@ -199,7 +200,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
 
   Future<void> _load() async {
     try {
-      final uid = supabase.auth.currentUser!.id;
+      final uid = myUid;
       final results = await Future.wait<dynamic>([
         supabase
             .from('commerce_products')
@@ -2225,7 +2226,7 @@ class _CommerceChatScreenState extends State<CommerceChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final uid = supabase.auth.currentUser?.id;
+    final uid = myUidOrNull;
     final list = _messages.reversed.toList();
     return Scaffold(
       appBar: GlassAppBar(title: Text(widget.title), actions: [

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/category_visual.dart';
+import '../../core/acting_shop.dart';
 import '../../core/config.dart';
 import '../../core/motion.dart';
 import '../../core/l10n.dart';
@@ -37,7 +38,7 @@ class _ProRequestsTabState extends State<ProRequestsTab> {
       final data = await supabase
           .from('request_assignments')
           .select('*, requests(*, categories(name_fr, name_ar, slug, icon, image_path))')
-          .eq('professional_id', supabase.auth.currentUser!.id)
+          .eq('professional_id', myUid)
           .order('created_at', ascending: false);
       // Sans les demandes effacées de mon historique
       final hidden = await ClientHistory.hidden('assignment');
@@ -197,7 +198,7 @@ class ProRequestDetailScreen extends StatefulWidget {
 }
 
 class _ProRequestDetailScreenState extends State<ProRequestDetailScreen> {
-  final String _uid = supabase.auth.currentUser!.id;
+  final String _uid = myUid;
   DbRow? _req;
   DbRow? _assign;
   DbRow? _private;

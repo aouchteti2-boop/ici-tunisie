@@ -2,6 +2,7 @@
 // happy hours, packs entre voisins, carnet de crédit (kridi), événements, contrats d'entretien,
 // avant / après, prix fixes réservables, 9adhia, (carte des commandes : delivery_maps.dart).
 import 'dart:async';
+import '../../core/acting_shop.dart';
 import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -42,7 +43,7 @@ String _date(dynamic iso) {
   return '${_two(d.day)}/${_two(d.month)}/${d.year}';
 }
 
-String get _me => supabase.auth.currentUser?.id ?? '';
+String get _me => myUidOrNull ?? '';
 
 Future<List<Map<String, dynamic>>> _rows(String fn, [Map<String, dynamic>? params]) async {
   final r = await supabase.rpc(fn, params: params);

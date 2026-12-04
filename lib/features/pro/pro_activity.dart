@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/acting_shop.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
@@ -89,7 +90,7 @@ class ServicesScreen extends StatefulWidget {
 }
 
 class _ServicesScreenState extends State<ServicesScreen> {
-  final String _uid = supabase.auth.currentUser!.id;
+  final String _uid = myUid;
   List<DbRow>? _items;
   bool _failed = false;
 
@@ -174,7 +175,7 @@ class ServiceFormScreen extends StatefulWidget {
 }
 
 class _ServiceFormScreenState extends State<ServiceFormScreen> {
-  final String _uid = supabase.auth.currentUser!.id;
+  final String _uid = myUid;
   late final _title = TextEditingController(text: widget.service?['title'] ?? '');
   late final _desc = TextEditingController(text: widget.service?['description'] ?? '');
   late final _price = TextEditingController(text: widget.service?['price'] == null ? '' : fmtNum(widget.service!['price'] as num));
@@ -343,7 +344,7 @@ class AvailabilityScreen extends StatefulWidget {
 }
 
 class _AvailabilityScreenState extends State<AvailabilityScreen> {
-  final String _uid = supabase.auth.currentUser!.id;
+  final String _uid = myUid;
   List<DbRow> _rules = [];
   List<DbRow> _blocks = [];
   bool _loading = true;

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'acting_shop.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'config.dart';
 
@@ -73,7 +74,7 @@ class Cart extends ChangeNotifier {
 
   /// Charge le panier du compte connecté (chaque compte a le sien).
   Future<void> load() async {
-    final uid = supabase.auth.currentUser?.id;
+    final uid = myUidOrNull;
     if (uid == _owner && _items.isNotEmpty) return;
     _owner = uid;
     _items.clear();

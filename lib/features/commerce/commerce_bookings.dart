@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/acting_shop.dart';
 import '../../core/contact.dart';
 import '../../core/history.dart';
 import '../../core/l10n.dart';
@@ -466,7 +467,7 @@ class _BookingSettingsScreenState extends State<BookingSettingsScreen> {
       final p = await supabase
           .from('professional_profiles')
           .select('accepts_bookings, booking_minutes, booking_capacity')
-          .eq('user_id', supabase.auth.currentUser!.id)
+          .eq('user_id', myUid)
           .single();
       if (mounted) {
         setState(() {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/config.dart';
+import '../../core/acting_shop.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
@@ -119,7 +120,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       final r = await supabase
           .from('profiles')
           .select('privacy_hide_name, privacy_no_campaigns')
-          .eq('id', supabase.auth.currentUser!.id)
+          .eq('id', myUid)
           .single();
       if (!mounted) return;
       setState(() {

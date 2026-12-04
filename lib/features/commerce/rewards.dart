@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import '../../core/acting_shop.dart';
 
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -235,7 +236,7 @@ class _MerchantRewardsScreenState extends State<MerchantRewardsScreen> {
 
   Future<void> _load() async {
     try {
-      final uid = supabase.auth.currentUser!.id;
+      final uid = myUid;
       final r = await supabase.rpc('shop_rewards', params: {'p_commerce': uid}) as List;
       final u = await supabase.rpc('shop_redemptions') as List;
       if (mounted) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/acting_shop.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
@@ -20,7 +21,7 @@ class SavesRepo extends ChangeNotifier {
   bool isSaved(String kind, String ref) => _keys.contains('$kind:$ref');
 
   Future<void> ensureLoaded() async {
-    final uid = supabase.auth.currentUser?.id;
+    final uid = myUidOrNull;
     if (_loaded && uid == _owner) return;
     _owner = uid;
     _keys.clear();

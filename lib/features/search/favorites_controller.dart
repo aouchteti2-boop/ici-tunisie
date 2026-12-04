@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/acting_shop.dart';
 
 /// Favoris du client connecté (C37).
 class FavoritesController extends ChangeNotifier {
@@ -13,7 +14,7 @@ class FavoritesController extends ChangeNotifier {
   bool isFav(String proId) => ids.contains(proId);
 
   Future<void> ensureLoaded() async {
-    final uid = supabase.auth.currentUser?.id;
+    final uid = myUidOrNull;
     if (uid == null) {
       ids.clear();
       _uid = null;
@@ -32,7 +33,7 @@ class FavoritesController extends ChangeNotifier {
   }
 
   Future<void> toggle(String proId) async {
-    final uid = supabase.auth.currentUser!.id;
+    final uid = myUid;
     if (ids.contains(proId)) {
       await supabase.from('favorites').delete().eq('user_id', uid).eq('professional_id', proId);
       ids.remove(proId);

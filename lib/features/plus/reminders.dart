@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/acting_shop.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
@@ -58,7 +59,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
       final rows = await supabase
           .from('care_reminders')
           .select()
-          .eq('user_id', supabase.auth.currentUser!.id)
+          .eq('user_id', myUid)
           .order('due_date');
       if (mounted) setState(() => _items = List<DbRow>.from(rows));
     } catch (_) {
@@ -243,7 +244,7 @@ class _ReminderFormState extends State<_ReminderForm> {
     };
     try {
       if (widget.reminder == null) {
-        await supabase.from('care_reminders').insert({...row, 'user_id': supabase.auth.currentUser!.id});
+        await supabase.from('care_reminders').insert({...row, 'user_id': myUid});
       } else {
         await supabase.from('care_reminders').update(row).eq('id', widget.reminder!['id']);
       }

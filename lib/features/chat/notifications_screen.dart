@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/acting_shop.dart';
 import '../../core/l10n.dart';
 import '../../core/art.dart' show IosTile, appleGlyph;
 import '../../core/theme.dart';
@@ -25,6 +26,7 @@ import '../commerce/product_asks.dart' show ShopProductAsksScreen, ProductAskScr
 import '../../core/glass.dart';
 import '../drivers/drivers.dart' show DeliveryDetailScreen, DriverSetupScreen;
 import '../drivers/delivery_extras.dart' show DriverCashScreen;
+import '../commerce/team.dart' show staffRoleLabel;
 import '../commerce/group_recurring.dart' show GroupOrderScreen, RecurringOrdersScreen;
 import '../plus/quartier_plus.dart' show MaintenanceScreen, BundlesScreen, MyCreditsScreen, EventsScreen;
 
@@ -34,7 +36,7 @@ bool isChatNotification(String? kind) => kind == 'message' || kind == 'commerce_
 Stream<List<Map<String, dynamic>>> _notifStream() => supabase
     .from('notifications')
     .stream(primaryKey: ['id'])
-    .eq('user_id', supabase.auth.currentUser!.id)
+    .eq('user_id', myUid)
     .order('created_at', ascending: false)
     .limit(50)
     // Les notifications de plus de 30 jours disparaissent (le serveur les supprime aussi chaque nuit)
@@ -105,6 +107,8 @@ class _MessagesButtonState extends State<MessagesButton> {
 }
 
 IconData notificationIcon(String kind) {
+  if (kind == 'staff_added') return Icons.groups_2_outlined;
+  if (kind == 'role_changed') return Icons.manage_accounts_outlined;
   if (kind.startsWith('delivery_') || kind.startsWith('driver_')) return Icons.two_wheeler_outlined;
   if (kind.startsWith('recurring_order')) return Icons.event_repeat_rounded;
   if (kind.startsWith('maintenance_')) return Icons.build_circle_outlined;
@@ -199,6 +203,14 @@ String notificationText(Map<String, dynamic> n) {
   final data = n['data'] is Map
       ? Map<String, dynamic>.from(n['data'] as Map)
       : <String, dynamic>{};
+  if (kind == 'staff_added') {
+    return tr('n_staff_added').replaceAll('{shop}', '${data['business'] ?? ''}').replaceAll('{role}', staffRoleLabel(data['role'] as String?));
+  }
+  if (kind == 'role_changed') return tr('n_role_changed').replaceAll('{role}', tr('role_${data['to']}'));
+  final shopPrefix = data['as_shop'] != null && data['shop_name'] != null ? '[${data['shop_name']}] ' : '';
+  if (shopPrefix.isNotEmpty && !kind.startsWith('staff_')) {
+    return shopPrefix + notificationText({...n, 'data': Map<String, dynamic>.from(data)..remove('as_shop')});
+  }
   if (kind == 'booking_status')
     return '${tr('n_booking_status')} ${tr('bs_${data['status']}')}';
   if (kind == 'recurring_order_placed') return tr('n_recurring_order_placed').replaceAll('{shop}', '${data['shop'] ?? ''}');
@@ -761,6 +773,20 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
       : <String, dynamic>{};
   Widget? page;
   final k = n['kind'] as String;
+  // Notification d'une boutique où je travaille : on entre dans la boutique d'abord
+  final asShop = data['as_shop'] as String?;
+  if (asShop != null && ActingShop.i.id != asShop) {
+    () async {
+      try {
+        final shops = await supabase.rpc('my_shops') as List;
+        final s = shops.map((e) => Map<String, dynamic>.from(e as Map)).where((e) => e['commerce_id'] == asShop).toList();
+        if (s.isEmpty) return;
+        await ActingShop.i.enter(asShop, '${s.first['name']}', '${s.first['role']}');
+        if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+      } catch (_) {}
+    }();
+    return;
+  }
   if (k.startsWith('driver_cash')) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverCashScreen()));
     return;

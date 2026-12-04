@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/acting_shop.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
 import '../../core/theme.dart';
@@ -31,7 +32,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
       final data = await supabase
           .from('addresses')
           .select('*, governorates(name_fr, name_ar), delegations(name_fr, name_ar)')
-          .eq('user_id', supabase.auth.currentUser!.id)
+          .eq('user_id', myUid)
           .order('is_default', ascending: false)
           .order('created_at');
       if (mounted) setState(() => _items = List<DbRow>.from(data));
@@ -158,7 +159,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     try {
       final id = widget.address?['id'];
       if (id == null) {
-        await supabase.from('addresses').insert({...data, 'user_id': supabase.auth.currentUser!.id});
+        await supabase.from('addresses').insert({...data, 'user_id': myUid});
       } else {
         await supabase.from('addresses').update(data).eq('id', id);
       }

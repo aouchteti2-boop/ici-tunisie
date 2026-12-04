@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../core/acting_shop.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../commerce/rewards.dart' show MerchantRewardsScreen;
 import '../commerce/product_asks.dart' show ShopProductAsksScreen;
@@ -58,7 +59,7 @@ Color proStatusColor(String s) {
 
 /// Récupère le dossier du professionnel, ou le crée (brouillon) la première fois.
 Future<DbRow> ensureProRow() async {
-  final uid = supabase.auth.currentUser!.id;
+  final uid = myUid;
   final existing = await supabase
       .from('professional_profiles')
       .select()
@@ -119,7 +120,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
         final rows = await supabase
             .from('request_assignments')
             .select('status')
-            .eq('professional_id', supabase.auth.currentUser!.id)
+            .eq('professional_id', myUid)
             .inFilter('status', ['pending', 'accepted']);
         for (final r in rows) {
           if (r['status'] == 'pending') pending++;
@@ -140,7 +141,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
           final rows = await supabase
               .from('commerce_bookings')
               .select('id')
-              .eq('commerce_id', supabase.auth.currentUser!.id)
+              .eq('commerce_id', myUid)
               .eq('status', 'pending');
           pendingBookings = (rows as List).length;
         } catch (_) {}
@@ -183,7 +184,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
     setState(() => _coverBusy = true);
     try {
       await supabase.from('professional_profiles').update(
-          {'cover_path': path}).eq('user_id', supabase.auth.currentUser!.id);
+          {'cover_path': path}).eq('user_id', myUid);
       await removeProPhotoQuietly(old);
       await _load();
     } catch (e) {
@@ -657,7 +658,7 @@ class _CommercePoliciesScreenState extends State<CommercePoliciesScreen> {
       final row = await supabase
           .from('commerce_shop_policies')
           .select()
-          .eq('commerce_id', supabase.auth.currentUser!.id)
+          .eq('commerce_id', myUid)
           .maybeSingle();
       if (!mounted) return;
       _returns.text = (row?['returns_policy'] as String?) ?? '';
@@ -777,7 +778,7 @@ class DossierScreen extends StatefulWidget {
 }
 
 class _DossierScreenState extends State<DossierScreen> {
-  final String _uid = supabase.auth.currentUser!.id;
+  final String _uid = myUid;
   final _biz = TextEditingController();
   final _manager = TextEditingController();
   final _phone = TextEditingController();
@@ -1026,7 +1027,7 @@ class _DossierScreenState extends State<DossierScreen> {
       final mime = ext == 'pdf'
           ? 'application/pdf'
           : (ext == 'png' ? 'image/png' : 'image/jpeg');
-      final path = '$_uid/$code/${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final path = '${supabase.auth.currentUser!.id}/$code/${DateTime.now().millisecondsSinceEpoch}.$ext';
       final old = _docFor(code);
       setState(() => _busy = true);
       final light = await shrinkForUpload(bytes, mime);

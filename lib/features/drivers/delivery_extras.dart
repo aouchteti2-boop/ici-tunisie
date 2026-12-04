@@ -1,6 +1,7 @@
 // Livraison avancée : icône selon le véhicule, zone de livraison dessinée, relevé hebdomadaire PDF,
 // lien de suivi partageable.
 import 'dart:typed_data';
+import '../../core/acting_shop.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -62,7 +63,7 @@ class _DeliveryZoneScreenState extends State<DeliveryZoneScreen> {
 
   Future<void> _load() async {
     try {
-      final r = await supabase.rpc('commerce_delivery_zone', params: {'p_commerce': supabase.auth.currentUser!.id});
+      final r = await supabase.rpc('commerce_delivery_zone', params: {'p_commerce': myUid});
       if (r is List) {
         for (final p in r) {
           final x = p as List;

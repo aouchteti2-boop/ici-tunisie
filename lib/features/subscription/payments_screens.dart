@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
+import '../../core/acting_shop.dart';
 import '../../core/history.dart';
 import '../../core/l10n.dart';
 import '../../core/names.dart';
@@ -32,7 +33,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
 
   Future<void> _load() async {
     try {
-      final uid = supabase.auth.currentUser!.id;
+      final uid = myUid;
       final data = await supabase
           .from('payments')
           .select('*, bookings(number, requests(categories(name_fr, name_ar)))')
@@ -350,7 +351,7 @@ class _WalletScreenState extends State<WalletScreen> {
     }
     try {
       await supabase.from('client_budgets').upsert({
-        'user_id': supabase.auth.currentUser!.id,
+        'user_id': myUid,
         'amount': v,
         'period': period,
         'starts_on': DateTime.now().toIso8601String().substring(0, 10),
@@ -365,7 +366,7 @@ class _WalletScreenState extends State<WalletScreen> {
 
   Future<void> _removeBudget() async {
     try {
-      await supabase.from('client_budgets').delete().eq('user_id', supabase.auth.currentUser!.id);
+      await supabase.from('client_budgets').delete().eq('user_id', myUid);
       await _load();
     } catch (_) {}
   }
@@ -403,7 +404,7 @@ class _WalletScreenState extends State<WalletScreen> {
     }
     try {
       await supabase.from('client_expenses').insert({
-        'user_id': supabase.auth.currentUser!.id,
+        'user_id': myUid,
         'label': label.text.trim(),
         'amount': v,
       });

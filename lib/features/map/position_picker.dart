@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import '../../core/acting_shop.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/config.dart';
 import '../../core/l10n.dart';
@@ -82,7 +83,7 @@ class _PositionPickerScreenState extends State<PositionPickerScreen> {
       await supabase.from('professional_profiles').update({
         'latitude': p == null ? null : double.parse(p.latitude.toStringAsFixed(5)),
         'longitude': p == null ? null : double.parse(p.longitude.toStringAsFixed(5)),
-      }).eq('user_id', supabase.auth.currentUser!.id);
+      }).eq('user_id', myUid);
       if (mounted) {
         setState(() => _pos = p);
         showMsg(context, tr('position_saved'));

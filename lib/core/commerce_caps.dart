@@ -1,4 +1,5 @@
 import 'config.dart';
+import 'acting_shop.dart';
 
 /// Ce qu'un commerce peut proposer selon sa catégorie (réglé par l'admin) :
 /// ex. Lavage auto = réservation sans commande ; Café = commande ; Pharmacie = appel + itinéraire.
@@ -31,5 +32,5 @@ class CommerceCaps {
   }
 
   /// Mes propres modules (commerçant connecté).
-  static Future<CommerceCaps> mine() => of(supabase.auth.currentUser!.id, refresh: true);
+  static Future<CommerceCaps> mine() => of(myUid, refresh: true);
 }

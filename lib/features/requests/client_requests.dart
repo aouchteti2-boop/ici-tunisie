@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/category_visual.dart';
+import '../../core/acting_shop.dart';
 import '../../core/config.dart';
 import '../../core/motion.dart';
 import '../../core/history.dart';
@@ -41,7 +42,7 @@ class _RequestsTabState extends State<RequestsTab> {
       final data = await supabase
           .from('requests')
           .select('*, categories(name_fr, name_ar, slug, icon, image_path)')
-          .eq('client_id', supabase.auth.currentUser!.id)
+          .eq('client_id', myUid)
           .order('created_at', ascending: false);
       final offers = await supabase.from('offers').select('request_id, status');
       final counts = <String, int>{};

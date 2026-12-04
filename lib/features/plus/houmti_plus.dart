@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/acting_shop.dart';
 import '../../core/brand.dart';
 import '../../core/commerce_caps.dart';
 import '../../core/config.dart';
@@ -814,7 +815,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
       final rows = await supabase
           .from('flash_offers')
           .select('id, title, details, ends_at, quantity, sold')
-          .eq('owner_id', supabase.auth.currentUser!.id)
+          .eq('owner_id', myUid)
           .gt('ends_at', DateTime.now().toUtc().toIso8601String())
           .order('ends_at');
       if (!mounted) return;
@@ -872,7 +873,7 @@ class _ProNowFlashCardState extends State<ProNowFlashCard> {
       final rows = await supabase
           .from('commerce_products')
           .select('id, title, price, image_path')
-          .eq('commerce_id', supabase.auth.currentUser!.id)
+          .eq('commerce_id', myUid)
           .eq('is_active', true)
           .isFilter('deleted_at', null)
           .order('title');
