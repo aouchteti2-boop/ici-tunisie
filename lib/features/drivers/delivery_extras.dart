@@ -3,6 +3,8 @@
 import 'dart:typed_data';
 import '../../core/acting_shop.dart';
 import 'dart:ui' as ui;
+import 'dart:convert';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
@@ -10,6 +12,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../core/config.dart';
+import '../../core/online_pay.dart';
 import '../../core/contact.dart';
 import '../../core/glass.dart';
 import '../../core/l10n.dart';
@@ -488,21 +491,66 @@ class DriverCashScreen extends StatefulWidget {
 
 class _DriverCashScreenState extends State<DriverCashScreen> {
   Map<String, dynamic>? _c;
+  List<Map<String, dynamic>> _st = [];
+  bool _online = false;
   String? _err;
 
   @override
   void initState() {
     super.initState();
     _load();
+    OnlinePay.enabled().then((v) {
+      if (mounted) setState(() => _online = v);
+    });
   }
 
   Future<void> _load() async {
     try {
-      final r = await supabase.rpc('driver_cash');
-      if (mounted) setState(() => _c = Map<String, dynamic>.from(r as Map));
+      final r = await Future.wait([supabase.rpc('driver_cash'), supabase.rpc('my_driver_statements')]);
+      if (mounted) {
+        setState(() {
+          _c = Map<String, dynamic>.from(r[0] as Map);
+          _st = List<Map<String, dynamic>>.from((r[1] as List).map((e) => Map<String, dynamic>.from(e as Map)));
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _err = proErrMsg(e));
     }
+  }
+
+  /// Relevés hebdomadaires de commission (créés chaque lundi)
+  List<Widget> _statements() {
+    if (_st.isEmpty) return const [];
+    String d(String? iso) {
+      final x = DateTime.tryParse(iso ?? '');
+      return x == null ? '' : '${x.day.toString().padLeft(2, '0')}/${x.month.toString().padLeft(2, '0')}';
+    }
+    return [
+      const SizedBox(height: 18),
+      Text(tr('st_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+      const SizedBox(height: 6),
+      for (final s in _st.take(12))
+        Card(
+          child: ListTile(
+            leading: Icon(s['status'] == 'paid' ? Icons.check_circle_rounded : Icons.receipt_long_rounded,
+                color: s['status'] == 'paid' ? AppColors.green : AppColors.text),
+            title: Text('${tr('st_week')} ${d(s['week_start'] as String?)} · ${_cash((s['commission'] as num?) ?? 0)}',
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text(s['status'] == 'paid'
+                ? '${tr('st_paid')} (${tr('st_m_${s['paid_method'] ?? 'cash'}')})'
+                : '${s['jobs']} ${tr('cash_jobs').toLowerCase()} · ${s['number']}'),
+            trailing: s['status'] == 'due' && _online
+                ? FilledButton(
+                    onPressed: () => OnlinePay.start(context, kind: 'commission', id: '${s['id']}'),
+                    child: Text(tr('st_pay')),
+                  )
+                : null,
+          ),
+        ),
+      if (_st.any((s) => s['status'] == 'due'))
+        Text(_online ? tr('st_hint_online') : tr('st_hint_cash'),
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+    ];
   }
 
   Widget _stat(String label, String value, {bool strong = false}) => Expanded(
@@ -597,6 +645,7 @@ class _DriverCashScreenState extends State<DriverCashScreen> {
                         ),
                       ),
                     ],
+                    ..._statements(),
                   ]),
                 ),
     );
@@ -653,11 +702,47 @@ class _CommerceDriverCashScreenState extends State<CommerceDriverCashScreen> {
     }
   }
 
+  /// Export « Excel » (CSV, s'ouvre dans Excel / Google Sheets) de la caisse d'un mois
+  Future<void> _export() async {
+    final now = DateTime.now();
+    final months = [for (var i = 0; i < 6; i++) DateTime(now.year, now.month - i, 1)];
+    final m = await showDialog<DateTime>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(tr('exp_pick_month')),
+        children: [
+          for (final x in months)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, x),
+              child: Text('${x.month.toString().padLeft(2, '0')}/${x.year}'),
+            ),
+        ],
+      ),
+    );
+    if (m == null || !mounted) return;
+    try {
+      final rows = await supabase.rpc('commerce_cash_export', params: {'p_month': '${m.year}-${m.month.toString().padLeft(2, '0')}-01'}) as List;
+      if (rows.isEmpty) {
+        if (mounted) showMsg(context, tr('exp_empty'));
+        return;
+      }
+      final cols = ['date', 'order', 'driver', 'driver_phone', 'payment', 'order_total', 'driver_price', 'collected', 'to_shop', 'received'];
+      final bytes = csvBytes([for (final c in cols) tr('exp_c_$c')],
+          [for (final r in rows.map((e) => Map<String, dynamic>.from(e as Map))) [for (final c in cols) r[c]]]);
+      final name = 'houmti-caisse-${m.year}-${m.month.toString().padLeft(2, '0')}.csv';
+      await FilePicker.platform.saveFile(fileName: name, bytes: bytes, type: FileType.custom, allowedExtensions: ['csv']);
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = _l;
     return Scaffold(
-      appBar: GlassAppBar(title: Text(tr('cash_shop_title'))),
+      appBar: GlassAppBar(title: Text(tr('cash_shop_title')), actions: [
+        IconButton(tooltip: tr('exp_excel'), onPressed: _export, icon: const Icon(Icons.table_view_rounded)),
+      ]),
       body: _err != null
           ? EmptyState(icon: Icons.error_outline_rounded, message: _err!)
           : l == null
@@ -709,4 +794,18 @@ class _CommerceDriverCashScreenState extends State<CommerceDriverCashScreen> {
                 ),
     );
   }
+}
+
+
+/// Fichier CSV lisible par Excel (point-virgule + BOM UTF-8 pour les accents et l'arabe)
+Uint8List csvBytes(List<String> header, List<List<Object?>> rows) {
+  String cell(Object? v) {
+    final t = v == null ? '' : (v is num ? v.toString().replaceAll('.', ',') : v.toString());
+    return (t.contains(';') || t.contains('"') || t.contains('\n')) ? '"${t.replaceAll('"', '""')}"' : t;
+  }
+  final b = StringBuffer()..writeln(header.map(cell).join(';'));
+  for (final r in rows) {
+    b.writeln(r.map(cell).join(';'));
+  }
+  return Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode(b.toString())]);
 }

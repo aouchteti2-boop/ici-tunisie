@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'order_issue.dart';
 import '../../core/acting_shop.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:file_picker/file_picker.dart';
@@ -1200,116 +1201,6 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
     }
   }
 
-  Future<void> _createSupportCase(String kind) async {
-    final reason = TextEditingController();
-    final description = TextEditingController();
-    final data = await showDialog<Map<String, String>>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr(kind == 'return' ? 'return_request' : 'order_problem')),
-        content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(
-              controller: reason,
-              maxLength: 80,
-              decoration: InputDecoration(labelText: tr('support_reason')),
-            ),
-            TextField(
-              controller: description,
-              minLines: 3,
-              maxLines: 6,
-              maxLength: 1000,
-              decoration: InputDecoration(labelText: tr('support_description')),
-            ),
-            Text(tr('support_offline_notice'),
-                style: TextStyle(color: AppColors.textSecondary)),
-          ]),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
-          FilledButton(
-              onPressed: () {
-                if (reason.text.trim().length < 3 ||
-                    description.text.trim().length < 5) {
-                  showMsg(ctx, tr('support_fields_invalid'), error: true);
-                  return;
-                }
-                Navigator.pop(ctx, {
-                  'reason': reason.text.trim(),
-                  'description': description.text.trim(),
-                });
-              },
-              child: Text(tr('send'))),
-        ],
-      ),
-    );
-    reason.dispose();
-    description.dispose();
-    if (data == null) return;
-    setState(() => _busy = true);
-    try {
-      await supabase.rpc('create_commerce_support_case', params: {
-        'p_order': _order['id'],
-        'p_kind': kind,
-        'p_reason': data['reason'],
-        'p_description': data['description'],
-      });
-      await _loadSupportCase();
-      if (mounted) showMsg(context, tr('support_request_sent'));
-    } catch (e) {
-      if (mounted) showMsg(context, proErrMsg(e), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _supportAction(String action) async {
-    final response = TextEditingController();
-    final value = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('support_merchant_response')),
-        content: TextField(
-          controller: response,
-          minLines: 3,
-          maxLines: 6,
-          maxLength: 1000,
-          decoration: InputDecoration(labelText: tr('support_response')),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
-          FilledButton(
-            onPressed: () {
-              if (response.text.trim().length < 5) {
-                showMsg(ctx, tr('support_response_invalid'), error: true);
-                return;
-              }
-              Navigator.pop(ctx, response.text.trim());
-            },
-            child: Text(tr('save')),
-          ),
-        ],
-      ),
-    );
-    response.dispose();
-    if (value == null || _supportCase == null) return;
-    setState(() => _busy = true);
-    try {
-      await supabase.rpc('commerce_support_case_action', params: {
-        'p_case': _supportCase!['id'],
-        'p_action': action,
-        'p_response': value,
-      });
-      await _loadSupportCase();
-    } catch (e) {
-      if (mounted) showMsg(context, proErrMsg(e), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   Future<void> _act(String action,
       {String? reason, String? driverName, String? driverPhone}) async {
     setState(() => _busy = true);
@@ -1905,48 +1796,13 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
             icon: const Icon(Icons.chat_bubble_rounded),
             label: Text(widget.merchant ? tr('chat_with_client') : tr('chat_with_shop')),
           ),
-          if (_supportCase != null) ...[
-            const Divider(height: 32),
-            Text(
-                '${tr('support_case')} ${_supportCase!['number']} · ${tr('support_status_${_supportCase!['status']}')}',
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(
-                '${_supportCase!['reason']} · ${_supportCase!['description']}'),
-            if ((_supportCase!['merchant_response'] as String?) != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                    '${tr('support_response')}: ${_supportCase!['merchant_response']}'),
-              ),
-            if (widget.merchant &&
-                const ['open', 'merchant_replied']
-                    .contains(_supportCase!['status'])) ...[
-              const SizedBox(height: 8),
-              for (final action in ['reply', 'resolve', 'decline'])
-                TextButton(
-                  onPressed: _busy ? null : () => _supportAction(action),
-                  child: Text(tr('support_action_$action')),
-                ),
-            ],
-          ],
-          if (!widget.merchant &&
-              !const ['cancelled', 'rejected'].contains(status) &&
-              (_supportCase == null ||
-                  const ['resolved', 'declined']
-                      .contains(_supportCase!['status']))) ...[
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : () => _createSupportCase('problem'),
-              icon: const Icon(Icons.help_outline_rounded),
-              label: Text(tr('order_problem')),
-            ),
-            if (status == 'completed')
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => _createSupportCase('return'),
-                icon: const Icon(Icons.assignment_return_outlined),
-                label: Text(tr('return_request')),
-              ),
-          ],
+          // Réclamation / litige : photo, remboursement, arbitrage Houmti, historique
+          OrderIssueSection(
+            orderId: '${_order['id']}',
+            orderTotal: (_order['total'] as num?) ?? 0,
+            orderStatus: status,
+            merchant: widget.merchant,
+          ),
           if (status == 'completed' && (_order['points_earned'] as num) > 0)
             Padding(
                 padding: const EdgeInsets.only(top: 12),

@@ -186,6 +186,13 @@ IconData notificationIcon(String kind) {
     case 'commerce_support_new':
     case 'commerce_support_updated':
       return Icons.support_agent_outlined;
+    case 'commerce_support_escalated':
+    case 'commerce_support_decided':
+    case 'admin_dispute':
+      return Icons.gavel_rounded;
+    case 'driver_statement':
+    case 'driver_statement_paid':
+      return Icons.receipt_long_rounded;
     case 'promo_approved':
     case 'promo_rejected':
       return Icons.campaign_outlined;
@@ -241,6 +248,12 @@ String notificationText(Map<String, dynamic> n) {
   if (kind.startsWith('maintenance_')) return tr('n_$kind').replaceAll('{title}', '${data['title'] ?? ''}');
   if (kind == 'delivery_near') return tr('n_delivery_near').replaceAll('{m}', '${data['minutes'] ?? 2}');
   if (kind == 'delivery_arrived') return tr('n_delivery_arrived').replaceAll('{code}', '${data['code'] ?? ''}');
+  if (kind == 'driver_statement') return tr('n_driver_statement').replaceAll('{amount}', '${data['amount'] ?? ''}');
+  if (kind == 'driver_statement_paid') return tr('n_driver_statement_paid').replaceAll('{amount}', '${data['amount'] ?? ''}');
+  if (kind == 'commerce_support_decided') {
+    final r = (data['refund'] as num?) ?? 0;
+    return tr('n_commerce_support_decided') + (r > 0 ? ' · ${tr('oi_refund')} ${r.toStringAsFixed(3)} DT' : '');
+  }
   if (kind == 'driver_cash_settled') {
     return tr('n_driver_cash_settled').replaceAll('{shop}', '${data['business'] ?? ''}').replaceAll('{amount}', '${data['amount'] ?? ''}');
   }
@@ -787,7 +800,7 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
     }();
     return;
   }
-  if (k.startsWith('driver_cash')) {
+  if (k.startsWith('driver_cash') || k.startsWith('driver_statement')) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverCashScreen()));
     return;
   }
@@ -945,6 +958,12 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
       break;
     case 'commerce_support_updated':
       page = const CommerceOrdersScreen(merchant: false);
+      break;
+    case 'commerce_support_escalated':
+      page = const CommerceOrdersScreen(merchant: true);
+      break;
+    case 'commerce_support_decided':
+      page = CommerceOrdersScreen(merchant: ActingShop.i.active || data['as_shop'] != null || data['for'] == 'shop');
       break;
     case 'promo_approved':
     case 'promo_rejected':

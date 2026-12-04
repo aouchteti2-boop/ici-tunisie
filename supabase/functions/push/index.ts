@@ -91,6 +91,13 @@ const TEXTS: Record<string, [string, string]> = {
   delivery_arrived: ["📍 Votre livreur est arrivé", "📍 الليفرور وصل"],
   driver_cash_settled: ["✅ Une boutique a confirmé avoir reçu votre argent", "✅ حانوت أكّد إنو وصلتو الفلوس"],
   driver_cash_due: ["💰 Pensez à remettre l'argent encaissé à la boutique", "💰 ما تنساش ترجّع الفلوس للحانوت"],
+  driver_statement: ["🧾 Votre relevé de commission de la semaine est prêt", "🧾 كشف العمولة متاع الجمعة جاهز"],
+  driver_statement_paid: ["✅ Commission bien reçue, merci", "✅ العمولة وصلت، يعيشك"],
+  commerce_support_escalated: ["⚖️ Un client a demandé l'arbitrage de Houmti", "⚖️ حريف طلب تحكيم حومتي"],
+  commerce_support_decided: ["⚖️ Houmti a tranché la réclamation", "⚖️ حومتي قرّرت في الشكوى"],
+  admin_dispute: ["⚖️ Nouveau litige à trancher", "⚖️ نزاع جديد لازم يتقرّر"],
+  staff_added: ["👥 Vous faites partie de l'équipe d'une boutique", "👥 ولّيت في فريق حانوت"],
+  role_changed: ["Votre type de compte a changé", "نوع الحساب متاعك تبدّل"],
   delivery_reminder: ["⏰ Course planifiée dans 30 minutes", "⏰ كورسة مبرمجة بعد 30 دقيقة"],
   delivery_message: ["💬 Nouveau message sur votre course", "💬 ميساج جديد على الكورسة"],
   delivery_issue_resolved: ["Votre signalement de course a reçu une réponse", "البلاغ متاعك على الكورسة جاه رد"],
@@ -126,7 +133,7 @@ const EN: Record<string, string> = {
   commerce_order_paid_online: "An order was paid online 💳", offer_nearby: "🔥 New deal in your 7ouma", daily_digest: "🔥 What's new in your 7ouma today",
   care_reminder: "⏰ Reminder: a due date is coming", flash_offer: "⚡ Flash deal at one of your favourites", cbooking_reminder: "⏰ Booking reminder",
   commerce_message: "💬 New message from the shop", live_post: "📣 New post from one of your favourites", live_comment: "💬 New comment on your post",
-  back_in_stock: "📦 A product is back in stock", sos_request: "🆘 URGENT request near you", delivery_new: "🛵 New delivery request", recurring_order_placed: "🔁 Your regular order was placed", recurring_order_failed: "⚠️ Your regular order could not be placed", group_order_joined: "👥 Someone joined your group order", group_order_placed: "✅ Group order placed: see your share", group_order_cancelled: "The group order was cancelled", price_drop: "📉 A product you watch got cheaper", credit_entry: "📒 Your credit book was updated", shop_event: "🗓️ New event at one of your favourites", bundle_proposed: "🤝 A neighbour shop proposes a bundle", bundle_answered: "🤝 Answer to your bundle proposal", maintenance_requested: "🛠️ New maintenance plan request", maintenance_accepted: "✅ Your maintenance plan was accepted", maintenance_declined: "Your maintenance plan was declined", maintenance_cancelled: "A maintenance plan was stopped", maintenance_due: "⏰ Maintenance due in a few days", errand_receipt: "🧾 The driver sent your shopping receipt", delivery_accepted: "🛵 A driver accepted your delivery", delivery_declined: "The driver declined your delivery", delivery_status: "🛵 Your delivery is moving", delivery_cancelled: "Delivery cancelled", delivery_expired: "No driver took your delivery: ask again", delivery_reminder: "⏰ Scheduled delivery in 30 minutes", driver_cash_settled: "✅ A shop confirmed receiving your cash", driver_cash_due: "💰 Remember to hand the collected cash to the shop", delivery_stale: "⏰ A delivery has been open for over 3 h", delivery_near: "🛵 Your driver arrives in 2 minutes", delivery_arrived: "📍 Your driver has arrived", delivery_message: "💬 New message about your delivery", delivery_issue_resolved: "Your delivery report got an answer", driver_license_expiring: "Your licence expires soon: update it", driver_review: "⭐ New review on your deliveries", driver_approved: "Your driver account is approved 🎉", driver_rejected: "Your driver profile was rejected", driver_suspended: "Your driver account is suspended", campaign: "📢 Houmti",
+  back_in_stock: "📦 A product is back in stock", sos_request: "🆘 URGENT request near you", delivery_new: "🛵 New delivery request", recurring_order_placed: "🔁 Your regular order was placed", recurring_order_failed: "⚠️ Your regular order could not be placed", group_order_joined: "👥 Someone joined your group order", group_order_placed: "✅ Group order placed: see your share", group_order_cancelled: "The group order was cancelled", price_drop: "📉 A product you watch got cheaper", credit_entry: "📒 Your credit book was updated", shop_event: "🗓️ New event at one of your favourites", bundle_proposed: "🤝 A neighbour shop proposes a bundle", bundle_answered: "🤝 Answer to your bundle proposal", maintenance_requested: "🛠️ New maintenance plan request", maintenance_accepted: "✅ Your maintenance plan was accepted", maintenance_declined: "Your maintenance plan was declined", maintenance_cancelled: "A maintenance plan was stopped", maintenance_due: "⏰ Maintenance due in a few days", errand_receipt: "🧾 The driver sent your shopping receipt", delivery_accepted: "🛵 A driver accepted your delivery", delivery_declined: "The driver declined your delivery", delivery_status: "🛵 Your delivery is moving", delivery_cancelled: "Delivery cancelled", delivery_expired: "No driver took your delivery: ask again", delivery_reminder: "⏰ Scheduled delivery in 30 minutes", driver_statement: "🧾 Your weekly commission statement is ready", driver_statement_paid: "✅ Commission received, thank you", commerce_support_escalated: "⚖️ A client asked Houmti to decide", commerce_support_decided: "⚖️ Houmti decided on the complaint", admin_dispute: "⚖️ New dispute to decide", staff_added: "👥 You joined a shop team", role_changed: "Your account type changed", driver_cash_settled: "✅ A shop confirmed receiving your cash", driver_cash_due: "💰 Remember to hand the collected cash to the shop", delivery_stale: "⏰ A delivery has been open for over 3 h", delivery_near: "🛵 Your driver arrives in 2 minutes", delivery_arrived: "📍 Your driver has arrived", delivery_message: "💬 New message about your delivery", delivery_issue_resolved: "Your delivery report got an answer", driver_license_expiring: "Your licence expires soon: update it", driver_review: "⭐ New review on your deliveries", driver_approved: "Your driver account is approved 🎉", driver_rejected: "Your driver profile was rejected", driver_suspended: "Your driver account is suspended", campaign: "📢 Houmti",
   reward_redeemed: "🎁 A client requested a reward code", reward_used: "✅ Your reward was used", points_expiring: "⌛ Your points expire soon",
   product_ask: "🔎 A client is looking for a product near you", product_ask_reply: "✅ A shop has your product",
   document_expiring: "📄 A document in your file expires soon",
@@ -185,6 +192,16 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
   }
   if (kind === "driver_cash_due" && d.amount != null) {
     return ar ? `💰 ما تنساش ترجّع ${d.amount} د.ت لـ ${d.business ?? "الحانوت"}` : `💰 Pensez à remettre ${d.amount} DT à ${d.business ?? "la boutique"}`;
+  }
+  if (kind === "driver_statement" && d.amount != null) {
+    return ar ? `🧾 كشف العمولة: ${d.amount} د.ت` : `🧾 Relevé de commission : ${d.amount} DT`;
+  }
+  if (kind === "staff_added" && d.business) {
+    return ar ? `👥 ولّيت في فريق ${d.business}` : `👥 Vous faites partie de l'équipe de ${d.business}`;
+  }
+  if (d.as_shop && d.shop_name) {
+    const base = richText(kind, { ...d, as_shop: undefined }, lang) ?? textFor(kind, lang);
+    return `[${d.shop_name}] ${base}`;
   }
   if (kind === "delivery_message" && d.preview) {
     return `💬 ${String(d.preview)}`;

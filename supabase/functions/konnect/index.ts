@@ -1,6 +1,6 @@
 // Fonction Supabase « konnect » : paiement en ligne tunisien (carte bancaire, e-DINAR, wallet Konnect).
 //
-// POST  (connecté)   { kind: "order" | "subscription", id }  -> { pay_url }
+// POST  (connecté)   { kind: "order" | "subscription" | "commission", id }  -> { pay_url }
 // GET   ?payment_ref=...   appelé par Konnect quand le paiement est fini (webhook) : on revérifie chez Konnect puis on marque payé.
 //
 // Secrets à mettre dans Supabase (Edge Functions -> Secrets) :
@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (!auth.startsWith("Bearer ")) return json({ error: "Connexion requise." }, 401);
     const body = await req.json().catch(() => ({}));
-    const kind = body?.kind === "subscription" ? "subscription" : "order";
+    const kind = body?.kind === "subscription" || body?.kind === "commission" ? String(body.kind) : "order";
     const id = String(body?.id ?? "");
     if (!id) return json({ error: "Paiement inconnu." }, 400);
 

@@ -720,6 +720,56 @@ select e2e.who(e2e.v('C2'));
 select e2e.no('Sécurité', 'Caissier retiré : accès coupé', $$select e2e.act(e2e.v('C2'), e2e.v('S'), 'GET', '/commerce_orders')$$);
 reset role;
 
+-- ═════════ 23. ARGENT & CONFIANCE : relevés de commission, exports, litiges ═════════
+reset role;
+update delivery_jobs set commission = 0.600, commission_settled_at = null, statement_id = null, delivered_at = now() - interval '9 days' where id = e2e.v('J1')::uuid;
+update delivery_jobs set commission = 0.700, commission_settled_at = null, statement_id = null, delivered_at = now() - interval '9 days' where id = e2e.v('JS')::uuid;
+select e2e.ok('Système', 'Lundi : relevés de commission créés', $$select public.driver_statements_tick() >= 2$$);
+select e2e.ok('Livreur', 'Notification « relevé de la semaine »', $$select e2e.notif(e2e.v('D1'), 'driver_statement') >= 1$$);
+insert into app_settings (key, value) values ('online_payment_enabled', 'true'::jsonb) on conflict (key) do update set value = 'true'::jsonb;
+set role authenticated; select e2e.who(e2e.v('D1'));
+select e2e.ok('Livreur', 'Voit son relevé à payer', $$select (x->>'id') from jsonb_array_elements(public.my_driver_statements()) x where x->>'status' = 'due' limit 1$$, 'ST1');
+select e2e.ok('Livreur', 'Démarre le paiement en ligne de la commission', $$select (public.online_payment_prepare('commission', e2e.v('ST1')::uuid))->>'payment_id'$$, 'PAY1');
+select e2e.who(e2e.v('D2'));
+select e2e.no('Sécurité', 'Un autre livreur ne peut PAS payer ce relevé', $$select public.online_payment_prepare('commission', e2e.v('ST1')::uuid)$$);
+reset role;
+select public.online_payment_attach(e2e.v('PAY1')::uuid, 'REF-E2E-1');
+select e2e.ok('Système', 'Konnect confirme le paiement', $$select public.online_payment_confirm('REF-E2E-1', 'completed', 999999) = 'payé'$$);
+select e2e.ok('Livreur', 'Relevé payé + courses réglées', $$select s.status = 'paid' and s.paid_method = 'online' and not exists (select 1 from delivery_jobs j where j.statement_id = s.id and j.commission_settled_at is null) from driver_statements s where s.id = e2e.v('ST1')::uuid$$);
+select e2e.ok('Livreur', 'Notification « commission payée »', $$select e2e.notif(e2e.v('D1'), 'driver_statement_paid') >= 1$$);
+set role authenticated; select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Voit les relevés à encaisser', $$select (x->>'id') from public.admin_driver_statements('due') x limit 1$$, 'ST2');
+select e2e.ok('Admin', 'Marque un relevé payé en espèces', $$select e2e.t((public.admin_statement_mark_paid(e2e.v('ST2')::uuid, 'cash'))::text)$$);
+select e2e.ok('Admin', 'Export Excel de la caisse (30 jours)', $$select count(*) >= 1 from public.admin_cash_export(current_date - 30, current_date)$$);
+select e2e.who(e2e.v('D1'));
+select e2e.no('Sécurité', 'Un livreur ne peut PAS exporter la caisse admin', $$select count(*) from public.admin_cash_export(current_date - 30, current_date)$$);
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Export Excel de sa caisse du mois', $$select jsonb_typeof(public.commerce_cash_export(current_date)) = 'array'$$);
+
+select e2e.who(e2e.v('C3'));
+select e2e.ok('Client', 'Signale un problème (article manquant)', $$select public.create_commerce_support_case(e2e.v('OREF')::uuid, 'problem', 'Article manquant', 'Il manque une bouteille dans le sac')$$, 'CASE');
+select e2e.no('Sécurité', 'Photo inventée refusée', $$select public.commerce_support_case_photo(e2e.v('CASE')::uuid, e2e.v('CASE') || '/fake.jpg')$$);
+reset role;
+insert into storage.objects (bucket_id, name, owner) values ('order-issues', e2e.v('CASE') || '/p1.jpg', e2e.v('C3')::uuid);
+set role authenticated; select e2e.who(e2e.v('C3'));
+select e2e.ok('Client', 'Ajoute une photo', $$select e2e.t((public.commerce_support_case_photo(e2e.v('CASE')::uuid, e2e.v('CASE') || '/p1.jpg'))::text)$$);
+select e2e.no('Client', 'Arbitrage trop tôt (la boutique n''a pas répondu)', $$select public.commerce_support_case_escalate(e2e.v('CASE')::uuid, 'Pas de réponse')$$);
+select e2e.who(e2e.v('S'));
+select e2e.no('Sécurité', 'Remboursement plus grand que la commande refusé', $$select public.commerce_support_case_respond(e2e.v('CASE')::uuid, 'resolve', 'On rembourse tout', 99999)$$);
+select e2e.ok('Commerçant', 'Refuse la réclamation', $$select e2e.t((public.commerce_support_case_respond(e2e.v('CASE')::uuid, 'decline', 'Le sac était complet', null))::text)$$);
+select e2e.who(e2e.v('C1'));
+select e2e.no('Sécurité', 'Un autre client ne peut PAS faire appel', $$select public.commerce_support_case_escalate(e2e.v('CASE')::uuid, 'Je fais appel')$$);
+select e2e.who(e2e.v('C3'));
+select e2e.ok('Client', 'Demande l''arbitrage de Houmti', $$select e2e.t((public.commerce_support_case_escalate(e2e.v('CASE')::uuid, 'Il manquait vraiment une bouteille, voir photo'))::text)$$);
+select e2e.ok('Admin', 'Les admins sont prévenus', $$select e2e.notif(e2e.v('A'), 'admin_dispute') >= 1$$);
+select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Voit le litige en appel avec photo et historique', $$select (x->>'photo_path') is not null and jsonb_array_length(x->'events') >= 3 from public.admin_support_cases('escalated') x where x->>'id' = e2e.v('CASE')$$);
+select e2e.ok('Admin', 'Tranche en faveur du client (remboursement 2 DT)', $$select e2e.t((public.admin_support_case_decide(e2e.v('CASE')::uuid, 'client', 'Photo claire : il manque un article', 2))::text)$$);
+select e2e.no('Admin', 'Ne peut pas trancher deux fois', $$select public.admin_support_case_decide(e2e.v('CASE')::uuid, 'shop', 'Autre décision', 0)$$);
+select e2e.ok('Client', 'Notification de la décision', $$select e2e.notif(e2e.v('C3'), 'commerce_support_decided') = 1$$);
+select e2e.ok('Commerçant', 'Notification de la décision', $$select e2e.notif(e2e.v('S'), 'commerce_support_decided') = 1$$);
+reset role;
+
 -- ═════════ RÉSULTAT ═════════
 select '';
 select '════════ RÉSULTAT ════════';
