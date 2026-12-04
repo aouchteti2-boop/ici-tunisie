@@ -80,7 +80,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
 
   /// Position exacte de livraison + zone dessinée par la boutique (si elle en a une)
   LatLng? _point;
-  List<LatLng>? _zone;
+  List<LatLng>? _area;
   bool? _pointInside;
 
   Future<void> _pickPoint() async {
@@ -88,7 +88,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
         context, MaterialPageRoute(builder: (_) => MapPointPicker(title: tr('dz_my_point'), initial: _point)));
     if (p == null || !mounted) return;
     bool? inside;
-    if (_zone != null) {
+    if (_area != null) {
       try {
         inside = await supabase.rpc('delivery_zone_check',
             params: {'p_commerce': widget.commerceId, 'p_lat': p.latitude, 'p_lng': p.longitude}) as bool?;
@@ -107,7 +107,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
     super.initState();
     _load();
     loadDeliveryZone(widget.commerceId).then((z) {
-      if (mounted) setState(() => _zone = z);
+      if (mounted) setState(() => _area = z);
     });
     OnlinePay.enabled(refresh: true).then((v) {
       if (mounted) setState(() => _onlineOn = v);
@@ -387,7 +387,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
       showMsg(context, tr('delivery_minimum_error'), error: true);
       return;
     }
-    if (_fulfillment == 'delivery' && _zone != null && (_point == null || _pointInside == false)) {
+    if (_fulfillment == 'delivery' && _area != null && (_point == null || _pointInside == false)) {
       showMsg(context, _point == null ? tr('dz_place_required') : tr('dz_outside'), error: true);
       return;
     }
@@ -674,8 +674,8 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                     style: TextStyle(color: AppColors.textSecondary)),
               // Position exacte sur la carte (obligatoire si la boutique a dessiné sa zone)
               const SizedBox(height: 8),
-              if (_zone != null) ...[
-                ZonePreview(zone: _zone!, point: _point),
+              if (_area != null) ...[
+                ZonePreview(zone: _area!, point: _point),
                 const SizedBox(height: 6),
               ],
               OutlinedButton.icon(
@@ -683,7 +683,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                 icon: Icon(_point == null ? Icons.add_location_alt_outlined : Icons.check_circle_rounded,
                     color: _pointInside == false ? AppColors.red : null),
                 label: Text(_point == null
-                    ? (_zone != null ? tr('dz_place_required') : tr('dz_place_optional'))
+                    ? (_area != null ? tr('dz_place_required') : tr('dz_place_optional'))
                     : (_pointInside == false ? tr('dz_outside') : tr('dz_placed'))),
               ),
             ],
