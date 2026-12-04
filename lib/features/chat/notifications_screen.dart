@@ -111,8 +111,8 @@ IconData notificationIcon(String kind) {
   if (kind == 'price_drop') return Icons.trending_down_rounded;
   if (kind == 'credit_entry') return Icons.menu_book_outlined;
   if (kind == 'shop_event') return Icons.event_outlined;
-  if (kind == 'delivery_stale') return tr(data['role'] == 'driver' ? 'n_delivery_stale_driver' : 'n_delivery_stale_requester');
   if (kind == 'errand_receipt') return Icons.receipt_long_outlined;
+  if (kind == 'delivery_stale') return Icons.timer_off_outlined;
   if (kind.startsWith('group_order')) return Icons.groups_rounded;
   switch (kind) {
     case 'message':
@@ -225,6 +225,7 @@ String notificationText(Map<String, dynamic> n) {
     return tr(data['accepted'] == true ? 'n_bundle_accepted' : 'n_bundle_declined').replaceAll('{shop}', '${data['shop'] ?? ''}');
   }
   if (kind.startsWith('maintenance_')) return tr('n_$kind').replaceAll('{title}', '${data['title'] ?? ''}');
+  if (kind == 'delivery_stale') return tr(data['role'] == 'driver' ? 'n_delivery_stale_driver' : 'n_delivery_stale_requester');
   if (kind == 'errand_receipt') return tr('n_errand_receipt').replaceAll('{total}', money(data['total']));
   if (kind == 'delivery_status') return tr('n_delivery_status_${data['status']}');
   if (kind == 'delivery_new') return '🛵 ${tr('n_delivery_new')}';
