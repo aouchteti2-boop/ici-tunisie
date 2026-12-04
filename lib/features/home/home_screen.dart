@@ -349,6 +349,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final scaffold = Scaffold(
       // Le contenu passe sous la barre du bas en verre (effet transparent) ; les listes gardent une marge en bas
       extendBody: true,
+      // … et sous la barre du haut (arrondie, transparente quand on défile)
+      extendBodyBehindAppBar: true,
       appBar: GlassAppBar(
         // Logo Houmti + (client) le petit calendrier du prochain rendez-vous juste dessous
         title: isPro
@@ -387,7 +389,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   .animate(a),
               child: child),
         ),
-        child: KeyedSubtree(key: ValueKey(_tab), child: pages[_tab]),
+        child: KeyedSubtree(
+          key: ValueKey(_tab),
+          // Accueil et Profil défilent sous la barre du haut ; les autres onglets commencent juste dessous
+          child: _tab == 0 || _tab == pages.length - 1
+              ? pages[_tab]
+              : Builder(
+                  builder: (ctx) => Padding(
+                    padding: EdgeInsets.only(top: MediaQuery.paddingOf(ctx).top),
+                    child: MediaQuery.removePadding(context: ctx, removeTop: true, child: pages[_tab]),
+                  ),
+                ),
+        ),
       ),
       // Barre du bas flottante en verre (style iOS)
       bottomNavigationBar: GlassNavBar(
@@ -572,7 +585,8 @@ class _ClientLanding extends StatelessWidget {
       valueListenable: HomeMap.touching,
       builder: (context, lock, _) => ListView(
         physics: lock ? const NeverScrollableScrollPhysics() : null,
-        padding: (const EdgeInsets.fromLTRB(20, 8, 20, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
+        padding: (const EdgeInsets.fromLTRB(20, 8, 20, 28))
+            .add(EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: MediaQuery.paddingOf(context).bottom)),
         children: [
           // 1) Bonjour + ma 7ouma (zone), sobre
           _AnimatedHello(firstName: firstName),
@@ -1701,7 +1715,7 @@ class _ProfileTabState extends State<_ProfileTab> {
   Widget build(BuildContext context) {
     final isPro = widget.profile['role'] == 'professional';
     final isDriver = widget.profile['role'] == 'driver';
-    return ListView(padding: (const EdgeInsets.fromLTRB(16, 6, 16, 32)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
+    return ListView(padding: (const EdgeInsets.fromLTRB(16, 6, 16, 32)).add(EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: MediaQuery.paddingOf(context).bottom)), children: [
       _ProfileHeader(profile: widget.profile),
       // Livreur : sa fiche (véhicule, zone, prix, pièces)
       if (isDriver)

@@ -296,7 +296,7 @@ class ReceiptScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: cardBox(),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr('brand'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.dark)),
+                const LogoMark(),
                 const SizedBox(height: 12),
                 kv(tr('receipt'), invoice['number'] as String),
                 kv('Date', fmtDate(invoice['issued_at'] as String?)),

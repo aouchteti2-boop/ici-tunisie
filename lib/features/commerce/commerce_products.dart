@@ -1055,7 +1055,7 @@ class InvoiceDocumentScreen extends StatelessWidget {
         child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text('Houmti - ${tr('invoice_title')}',
+              pw.Text(tr('invoice_title'),
                   style: pw.TextStyle(
                       fontSize: 22,
                       fontWeight: pw.FontWeight.bold,
@@ -1105,7 +1105,7 @@ class InvoiceDocumentScreen extends StatelessWidget {
     try {
       await Printing.layoutPdf(
         onLayout: (_) => _pdfBytes(),
-        name: 'Houmti-${invoice['number']}.pdf',
+        name: 'facture-${invoice['number']}.pdf',
       );
     } catch (e) {
       if (context.mounted) {
@@ -1118,7 +1118,7 @@ class InvoiceDocumentScreen extends StatelessWidget {
     try {
       await Printing.sharePdf(
           bytes: await _pdfBytes(),
-          filename: 'Houmti-${invoice['number']}.pdf');
+          filename: 'facture-${invoice['number']}.pdf');
     } catch (e) {
       if (context.mounted) {
         showMsg(context, proErrMsg(e), error: true);
@@ -1135,7 +1135,7 @@ class InvoiceDocumentScreen extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         children: [
           Center(
-              child: Text('Houmti',
+              child: Text('${invoice['seller_name'] ?? tr('invoice_title')}',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       color: AppColors.primary, fontWeight: FontWeight.w900))),
           const SizedBox(height: 12),

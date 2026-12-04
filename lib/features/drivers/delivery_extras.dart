@@ -312,7 +312,7 @@ Future<void> showWeekReport(BuildContext context) async {
       margin: const pw.EdgeInsets.all(32),
       textDirection: ar ? pw.TextDirection.rtl : pw.TextDirection.ltr,
       build: (_) => [
-        pw.Text('Houmti - ${tr('wr_pdf_title')}', style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
+        pw.Text(tr('wr_pdf_title'), style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 6),
         pw.Text('${r['driver'] ?? ''} · ${r['vehicle'] ?? ''}'),
         pw.Text(tr('wr_pdf_week').replaceAll('{a}', _d(choice)).replaceAll('{b}', _d(choice.add(const Duration(days: 6))))),
@@ -366,7 +366,7 @@ Future<void> showWeekReport(BuildContext context) async {
       ],
     ));
     final bytes = await doc.save();
-    await Printing.sharePdf(bytes: bytes, filename: 'Houmti-releve-$from.pdf');
+    await Printing.sharePdf(bytes: bytes, filename: 'releve-$from.pdf');
   } catch (e) {
     if (context.mounted) showMsg(context, proErrMsg(e), error: true);
   }
@@ -729,7 +729,7 @@ class _CommerceDriverCashScreenState extends State<CommerceDriverCashScreen> {
       final cols = ['date', 'order', 'driver', 'driver_phone', 'payment', 'order_total', 'driver_price', 'collected', 'to_shop', 'received'];
       final bytes = csvBytes([for (final c in cols) tr('exp_c_$c')],
           [for (final r in rows.map((e) => Map<String, dynamic>.from(e as Map))) [for (final c in cols) r[c]]]);
-      final name = 'houmti-caisse-${m.year}-${m.month.toString().padLeft(2, '0')}.csv';
+      final name = 'caisse-${m.year}-${m.month.toString().padLeft(2, '0')}.csv';
       await FilePicker.platform.saveFile(fileName: name, bytes: bytes, type: FileType.custom, allowedExtensions: ['csv']);
     } catch (e) {
       if (mounted) showMsg(context, proErrMsg(e), error: true);

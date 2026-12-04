@@ -508,7 +508,7 @@ class _WalletScreenState extends State<WalletScreen> {
               dense: true,
               leading: Icon(manual ? Icons.edit_note_rounded : Icons.storefront_rounded, color: AppColors.textSecondary),
               title: Text('${e['label'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text('${e['day'] ?? ''} · ${manual ? tr('budget_manual') : 'Houmti'}'),
+              subtitle: Text('${e['day'] ?? ''} · ${manual ? tr('budget_manual') : tr('budget_in_app')}'),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text(_money(e['amount']), style: const TextStyle(fontWeight: FontWeight.w800)),
                 if (manual) HistoryDeleteButton(onPressed: () => _deleteExpense(e['id'] as String)),

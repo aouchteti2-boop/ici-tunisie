@@ -95,35 +95,76 @@ const brandGradient = LinearGradient(
   colors: [Color(0xFF2C2C2E), Color(0xFF48484A), Color(0xFF636366)],
 );
 
-/// Fond « verre » des barres du haut : flou + voile translucide + liseré fin en bas (comme iOS).
-class GlassBarFill extends StatelessWidget {
+/// Arrondi du bas des barres du haut
+const appBarRadius = BorderRadius.vertical(bottom: Radius.circular(26));
+
+/// Fond « verre » des barres du haut : bord du bas arrondi ; presque opaque en haut de page,
+/// puis transparent (flou) dès que le contenu défile dessous (comme iOS).
+class GlassBarFill extends StatefulWidget {
   const GlassBarFill({super.key});
+  @override
+  State<GlassBarFill> createState() => _GlassBarFillState();
+}
+
+class _GlassBarFillState extends State<GlassBarFill> {
+  ScrollNotificationObserverState? _obs;
+  bool _scrolled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _obs?.removeListener(_onScroll);
+    _obs = ScrollNotificationObserver.maybeOf(context);
+    _obs?.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _obs?.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return;
+    final s = n.metrics.extentBefore > 4;
+    if (s != _scrolled && mounted) setState(() => _scrolled = s);
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = AppTheme.dark;
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: dark
-                  ? [const Color(0xF22C2C2E), const Color(0xD91C1C1E)]
-                  : [const Color(0xF7FFFFFF), const Color(0xE6FFFFFF)],
+    final top = dark ? const Color(0xFF2C2C2E) : const Color(0xFFFFFFFF);
+    final bottom = dark ? const Color(0xFF1C1C1E) : const Color(0xFFFFFFFF);
+    final a = _scrolled ? 0.62 : 0.97;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: appBarRadius,
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: _scrolled ? 0.10 : 0.05), blurRadius: 18, offset: const Offset(0, 4))],
+      ),
+      child: ClipRRect(
+        borderRadius: appBarRadius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            decoration: BoxDecoration(
+              borderRadius: appBarRadius,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [top.withValues(alpha: a), bottom.withValues(alpha: a - 0.06)],
+              ),
+              border: Border.all(color: dark ? Colors.white.withValues(alpha: 0.07) : Colors.black.withValues(alpha: 0.05), width: 0.6),
             ),
-            border: Border(
-                bottom: BorderSide(color: dark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.08), width: 0.6)),
+            child: const SizedBox.expand(),
           ),
-          child: const SizedBox.expand(),
         ),
       ),
     );
   }
 }
 
-/// Barre du haut en verre, utilisée partout à la place d'AppBar.
+/// Barre du haut en verre, utilisée partout à la place d'AppBar : bas arrondi, transparente au défilement.
 class GlassAppBar extends AppBar {
   GlassAppBar({
     super.key,
@@ -133,8 +174,16 @@ class GlassAppBar extends AppBar {
     super.bottom,
     super.titleSpacing,
     super.automaticallyImplyLeading,
-    super.backgroundColor,
+    Color? backgroundColor,
     super.foregroundColor,
     super.leading,
-  }) : super(flexibleSpace: backgroundColor == null ? const GlassBarFill() : null);
+  }) : super(
+          backgroundColor: backgroundColor ?? Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          shape: const RoundedRectangleBorder(borderRadius: appBarRadius),
+          flexibleSpace: backgroundColor == null ? const GlassBarFill() : null,
+        );
 }

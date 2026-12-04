@@ -259,7 +259,7 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                          Text(tr('brand'), style: TextStyle(color: AppColors.onPrimary.withValues(alpha: 0.7), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                          Text(tr('notifications'), style: TextStyle(color: AppColors.onPrimary.withValues(alpha: 0.7), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
                           const SizedBox(height: 2),
                           Text(widget.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.onPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
                         ]),

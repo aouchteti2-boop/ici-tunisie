@@ -99,8 +99,7 @@ class WelcomeScreen extends StatelessWidget {
                     style: title?.copyWith(color: AppColors.text))),
             FadeSlideIn(
                 delayMs: 120,
-                child: Text('${tr('brand')} !',
-                    style: title?.copyWith(color: AppColors.primary))),
+                child: const Align(alignment: AlignmentDirectional.centerStart, child: LogoMark())),
             const SizedBox(height: 10),
             FadeSlideIn(
               delayMs: 220,
