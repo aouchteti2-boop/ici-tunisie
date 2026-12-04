@@ -508,6 +508,13 @@ ok
 
 
 
+
+
+
+
+
+
+
 ════════ RÉSULTAT ════════
 PASS  │ Inscription │ Client : compte créé avec rôle client
 PASS  │ Inscription │ Pro : compte créé avec rôle professional
@@ -866,5 +873,10 @@ PASS  │ Admin       │ Tranche en faveur du client (remboursement 2 DT)
 PASS  │ Admin       │ Ne peut pas trancher deux fois
 PASS  │ Client      │ Notification de la décision
 PASS  │ Commerçant  │ Notification de la décision
+PASS  │ Admin       │ Carte en direct : livreurs, courses, commerces
+PASS  │ Admin       │ Indicateurs : cette semaine et la semaine passée
+PASS  │ Sécurité    │ Un client ne voit PAS la carte admin
+PASS  │ Sécurité    │ Un client ne voit PAS les indicateurs
+PASS  │ Système     │ Lundi : résumé envoyé aux admins
 
-TOTAL : 357 étapes · 357 PASS · 0 FAIL
+TOTAL : 362 étapes · 362 PASS · 0 FAIL

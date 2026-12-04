@@ -768,6 +768,16 @@ select e2e.ok('Client', 'Notification de la décision', $$select e2e.notif(e2e.v
 select e2e.ok('Commerçant', 'Notification de la décision', $$select e2e.notif(e2e.v('S'), 'commerce_support_decided') = 1$$);
 reset role;
 
+-- ═════════ 24. ADMIN : carte en direct + indicateurs de la semaine ═════════
+select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Carte en direct : livreurs, courses, commerces', $$select jsonb_typeof(x->'drivers') = 'array' and jsonb_typeof(x->'jobs') = 'array' and jsonb_array_length(x->'shops') >= 1 from (select public.admin_live_map() x) t$$);
+select e2e.ok('Admin', 'Indicateurs : cette semaine et la semaine passée', $$select (x->'this_week'->>'orders')::int >= 1 and x ? 'last_week' from (select public.admin_weekly_kpi() x) t$$);
+select e2e.who(e2e.v('C1'));
+select e2e.no('Sécurité', 'Un client ne voit PAS la carte admin', $$select public.admin_live_map()$$);
+select e2e.no('Sécurité', 'Un client ne voit PAS les indicateurs', $$select public.admin_weekly_kpi()$$);
+reset role;
+select e2e.ok('Système', 'Lundi : résumé envoyé aux admins', $$select e2e.t((public.admin_weekly_kpi_tick())::text) and e2e.notif(e2e.v('A'), 'admin_weekly_kpi') >= 1$$);
+
 -- ═════════ RÉSULTAT ═════════
 select '';
 select '════════ RÉSULTAT ════════';
