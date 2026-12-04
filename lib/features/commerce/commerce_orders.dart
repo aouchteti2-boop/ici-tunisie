@@ -5,7 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 import '../../core/cart.dart';
 import '../../core/config.dart';
-import '../../core/contact.dart' show callPhone;
+import '../../core/contact.dart' show callPhone, shareText, houmtiSiteUrl;
 import '../../core/history.dart';
 import '../../core/l10n.dart';
 import '../../core/online_pay.dart';
@@ -100,6 +100,78 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
       _pointInside = inside;
     });
     if (inside == false) showMsg(context, tr('dz_outside'), error: true);
+  }
+
+  /// Parrainage : mon code à partager + saisir le code d'un ami (100 points chacun)
+  Widget _referralCard() {
+    final code = '${_loyaltyProfile['referral_code']}';
+    final shop = '${_store['business_name'] ?? ''}';
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.card_giftcard_rounded, color: AppColors.gold),
+            const SizedBox(width: 8),
+            Expanded(child: Text(tr('ref_title'), style: const TextStyle(fontWeight: FontWeight.w900))),
+          ]),
+          const SizedBox(height: 4),
+          Text(tr('ref_hint'), style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              child: SelectableText(code,
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 3)),
+            ),
+            IconButton(
+              tooltip: tr('ref_share'),
+              icon: const Icon(Icons.share_rounded),
+              onPressed: () => shareText(context,
+                  tr('ref_share_text').replaceAll('{code}', code).replaceAll('{shop}', shop).replaceAll('{link}', houmtiSiteUrl)),
+            ),
+          ]),
+          TextButton.icon(
+            onPressed: _enterReferral,
+            icon: const Icon(Icons.vpn_key_rounded),
+            label: Text(tr('ref_enter')),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _enterReferral() async {
+    final c = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('ref_enter')),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          maxLength: 12,
+          textCapitalization: TextCapitalization.characters,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 3),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr('ref_apply'))),
+        ],
+      ),
+    );
+    final v = code?.trim().toUpperCase() ?? '';
+    if (v.isEmpty || !mounted) return;
+    try {
+      final r = '${await supabase.rpc('apply_commerce_referral', params: {'p_commerce': widget.commerceId, 'p_code': v})}';
+      if (!mounted) return;
+      const known = ['ok', 'invalid', 'self', 'already', 'not_new', 'limit'];
+      showMsg(context, tr('ref_${known.contains(r) ? r : 'invalid'}'), error: r != 'ok');
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
   }
 
   @override
@@ -496,6 +568,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                   ),
                 ],
               ),
+              if (_loyaltyProfile['referral_code'] != null) _referralCard(),
             ],
             if (_points > 0) ...[
               const SizedBox(height: 8),

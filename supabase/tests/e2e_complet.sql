@@ -593,6 +593,30 @@ select e2e.ok('Client', 'Position exacte enregistrée sur la commande', $$select
 select e2e.no('Client', 'Position hors zone refusée', $$select public.commerce_order_set_location(e2e.v('OGIFT')::uuid, 36.90, 10.30)$$);
 reset role;
 
+-- ═════════ 19. PARRAINAGE (code ami, points après la 1re commande terminée) ═════════
+reset role;
+select e2e.set('C3', 'a1000000-0000-0000-0000-000000000003');
+insert into auth.users (id, email, raw_user_meta_data) values
+ (e2e.v('C3')::uuid, 'c3@e2e.tn', '{"role":"client","first_name":"Sarra","last_name":"Hamdi","phone":"+21622100009"}');
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Parrain : reçoit son code de parrainage', $$select (public.my_commerce_loyalty_profile(e2e.v('S')::uuid))->>'referral_code'$$, 'REFCODE');
+select e2e.ok('Sécurité', 'Parrain ne peut PAS utiliser son propre code', $$select public.apply_commerce_referral(e2e.v('S')::uuid, e2e.v('REFCODE')) = 'self'$$);
+select e2e.who(e2e.v('C3'));
+select e2e.ok('Sécurité', 'Code inventé refusé', $$select public.apply_commerce_referral(e2e.v('S')::uuid, 'ZZZZZZZZ') = 'invalid'$$);
+select e2e.ok('Client', 'Nouveau client : saisit le code de son ami', $$select public.apply_commerce_referral(e2e.v('S')::uuid, lower(e2e.v('REFCODE'))) = 'ok'$$);
+select e2e.ok('Sécurité', 'Pas de points tout de suite (anti-abus)', $$select coalesce((select points from commerce_loyalty_accounts where commerce_id = e2e.v('S')::uuid and client_id = e2e.v('C3')::uuid), 0) = 0$$);
+select e2e.ok('Sécurité', 'Ne peut PAS être parrainé deux fois', $$select public.apply_commerce_referral(e2e.v('S')::uuid, e2e.v('REFCODE')) = 'already'$$);
+select e2e.ok('Client', 'Voit « parrainage en attente »', $$select (public.my_referral_info(e2e.v('S')::uuid))->>'my_use' = 'pending'$$);
+select e2e.ok('Client', 'Passe sa 1re commande', $$select public.create_commerce_order(e2e.v('S')::uuid, 'pickup', null, null, 'Sarra Hamdi', '+21622100009', jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR1'), 'quantity', 1)), null, 0)$$, 'OREF');
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Accepte et termine la commande', $$select e2e.t((public.commerce_order_action(e2e.v('OREF')::uuid, 'accept', null, null, null))::text) and e2e.t((public.commerce_order_action(e2e.v('OREF')::uuid, 'preparing', null, null, null))::text) and e2e.t((public.commerce_order_action(e2e.v('OREF')::uuid, 'ready', null, null, null))::text) and e2e.t((public.commerce_order_action(e2e.v('OREF')::uuid, 'complete', null, null, null))::text)$$);
+select e2e.ok('Client', 'Filleul : +100 points de parrainage', $$select e2e.notif(e2e.v('C3'), 'loyalty_referral')$$);
+select e2e.ok('Client', 'Parrain : +100 points + notification', $$select e2e.notif(e2e.v('C1'), 'loyalty_referral')$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Parrain : compteur « 1 ami parrainé »', $$select (public.my_referral_info(e2e.v('S')::uuid))->>'rewarded' = '1'$$);
+select e2e.ok('Sécurité', 'Ancien client ne peut PAS saisir un code', $$select public.apply_commerce_referral(e2e.v('S')::uuid, (select code from commerce_referrals where referrer_id = e2e.v('C3')::uuid and commerce_id = e2e.v('S')::uuid)) in ('not_new', 'invalid')$$);
+reset role;
+
 -- ═════════ RÉSULTAT ═════════
 select '';
 select '════════ RÉSULTAT ════════';
