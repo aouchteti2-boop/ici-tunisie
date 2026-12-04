@@ -507,6 +507,24 @@ set role authenticated; select e2e.who(e2e.v('D2'));
 select e2e.ok('Livreur', 'Statistiques du jour (heure de Tunis)', $$select (public.driver_stats())::text$$);
 reset role;
 
+
+-- ═════════ 17. SUIVI EN TEMPS RÉEL (074) ═════════
+set role authenticated;
+select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'Ses courses en cours (canaux à diffuser)', $$select e2e.v('J4')::uuid = any (public.driver_active_jobs())$$);
+select e2e.ok('Livreur', 'Envoie 3 positions (lot)', $$select public.delivery_track_push(e2e.v('J4')::uuid, '[{"lat":36.800,"lng":10.180,"h":90,"s":8},{"lat":36.801,"lng":10.181,"h":90,"s":8},{"lat":36.802,"lng":10.182}]') = 3$$);
+select e2e.ok('Livreur', 'Position hors Tunisie ignorée', $$select public.delivery_track_push(e2e.v('J4')::uuid, '[{"lat":48.85,"lng":2.35}]') = 0$$);
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Voit le trajet réel (3 points)', $$select jsonb_array_length(public.delivery_track_get(e2e.v('J4')::uuid, 0)) = 3$$);
+select e2e.ok('Client', 'Peut suivre le canal en direct', $$select public.delivery_can_watch(e2e.v('J4')::uuid)$$);
+select e2e.ok('Client', 'Position du livreur mise à jour sur la course', $$select (public.delivery_get(e2e.v('J4')::uuid)->>'driver_lat')::numeric = 36.802$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Sécurité', 'Un autre client ne voit pas le trajet', $$select jsonb_array_length(public.delivery_track_get(e2e.v('J4')::uuid, 0)) = 0 and not public.delivery_can_watch(e2e.v('J4')::uuid)$$);
+select e2e.who(e2e.v('D1'));
+select e2e.ok('Sécurité', 'Un autre livreur ne peut pas envoyer de position', $$select public.delivery_track_push(e2e.v('J4')::uuid, '[{"lat":36.8,"lng":10.18}]') = -1$$);
+select e2e.ok('Sécurité', 'Nom de canal invalide refusé', $$select public.delivery_topic_job('delivery:abc') is null and public.delivery_topic_job('chat:' || e2e.v('J4')) is null$$);
+reset role;
+
 -- ═════════ RÉSULTAT ═════════
 select '';
 select '════════ RÉSULTAT ════════';

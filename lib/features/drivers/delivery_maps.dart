@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' hide Path;
 import '../../core/config.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show RealtimeChannel, RealtimeChannelConfig;
 import '../../core/contact.dart';
 import '../../core/glass.dart';
 import '../../core/l10n.dart';
@@ -103,7 +104,10 @@ class _Badge extends StatelessWidget {
 /// Point bleu du livreur, avec un halo qui pulse
 class DriverDot extends StatefulWidget {
   final bool me;
-  const DriverDot({super.key, this.me = false});
+
+  /// Cap en degrés (0 = nord) : la flèche tourne dans le sens de la route
+  final double? heading;
+  const DriverDot({super.key, this.me = false, this.heading});
   @override
   State<DriverDot> createState() => _DriverDotState();
 }
@@ -137,7 +141,11 @@ class _DriverDotState extends State<DriverDot> with SingleTickerProviderStateMix
             border: Border.all(color: Colors.white, width: 3),
             boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6)],
           ),
-          child: Icon(widget.me ? Icons.navigation_rounded : Icons.two_wheeler, color: Colors.white, size: 18),
+          child: widget.heading != null
+              ? Transform.rotate(
+                  angle: widget.heading! * 3.1415926535 / 180,
+                  child: const Icon(Icons.navigation_rounded, color: Colors.white, size: 18))
+              : Icon(widget.me ? Icons.navigation_rounded : Icons.two_wheeler, color: Colors.white, size: 18),
         ),
       );
 }
@@ -160,6 +168,85 @@ Widget _mapButton(IconData icon, String tip, VoidCallback onTap) => Material(
 // ------------------------------------------------------------------ Carte d'une course
 /// Trajet par la route, A (départ) → B (arrivée), livreur en direct et durée estimée.
 /// [status] : pending / accepted / picked_up / delivered … ; [forDriver] : boutons de navigation.
+/// Suivi en direct d'une course côté client / commerçant :
+/// canal temps réel privé « delivery:<id> » (une position par seconde) + trajet réel enregistré,
+/// relu toutes les 4 s si le temps réel ne répond plus.
+class LiveTrack extends ChangeNotifier {
+  final String jobId;
+  LiveTrack(this.jobId);
+
+  final List<LatLng> path = [];
+  LatLng? pos;
+  double? heading;
+  double? speed; // m/s
+  DateTime? at;
+  bool realtime = false;
+  int _lastId = 0;
+  RealtimeChannel? _ch;
+  Timer? _poll;
+  bool _disposed = false;
+
+  Future<void> start() async {
+    await _fetch();
+    _ch = supabase
+        .channel('delivery:$jobId', opts: const RealtimeChannelConfig(private: true))
+        .onBroadcast(event: 'pos', callback: _onMsg)
+        .subscribe();
+    _poll = Timer.periodic(const Duration(seconds: 4), (_) {
+      final a = at;
+      if (a == null || DateTime.now().difference(a) > const Duration(seconds: 4)) {
+        realtime = false;
+        _fetch();
+      }
+    });
+  }
+
+  void _add(LatLng p) {
+    if (path.isEmpty || const Distance().as(LengthUnit.Meter, path.last, p) >= 2) path.add(p);
+  }
+
+  void _onMsg(Map<String, dynamic> m) {
+    final d = m['payload'] is Map ? Map<String, dynamic>.from(m['payload'] as Map) : m;
+    final la = d['lat'], lo = d['lng'];
+    if (la is! num || lo is! num) return;
+    final p = LatLng(la.toDouble(), lo.toDouble());
+    _add(p);
+    pos = p;
+    heading = (d['h'] as num?)?.toDouble();
+    speed = (d['s'] as num?)?.toDouble();
+    at = DateTime.now();
+    realtime = true;
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> _fetch() async {
+    try {
+      final r = await supabase.rpc('delivery_track_get', params: {'p_job': jobId, 'p_after': _lastId});
+      final rows = (r as List? ?? const []);
+      if (rows.isEmpty || _disposed) return;
+      for (final row in rows) {
+        final x = row as List;
+        _lastId = (x[0] as num).toInt();
+        _add(LatLng((x[1] as num).toDouble(), (x[2] as num).toDouble()));
+        heading = (x[3] as num?)?.toDouble();
+        final t = DateTime.fromMillisecondsSinceEpoch((x[4] as num).toInt() * 1000);
+        if (at == null || t.isAfter(at!)) at = t;
+      }
+      pos = path.isEmpty ? pos : path.last;
+      if (!_disposed) notifyListeners();
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _poll?.cancel();
+    final c = _ch;
+    if (c != null) supabase.removeChannel(c);
+    super.dispose();
+  }
+}
+
 class DeliveryMap extends StatefulWidget {
   final LatLng? pickup;
   final LatLng? dropoff;
@@ -168,6 +255,9 @@ class DeliveryMap extends StatefulWidget {
   final bool forDriver;
   final double height;
   final bool fullscreen;
+
+  /// Suivi en direct (client / commerçant) : marqueur animé chaque seconde + trajet réel
+  final LiveTrack? live;
   const DeliveryMap(
       {super.key,
       this.pickup,
@@ -176,35 +266,100 @@ class DeliveryMap extends StatefulWidget {
       this.status = 'pending',
       this.forDriver = false,
       this.height = 240,
-      this.fullscreen = false});
+      this.fullscreen = false,
+      this.live});
   @override
   State<DeliveryMap> createState() => _DeliveryMapState();
 }
 
-class _DeliveryMapState extends State<DeliveryMap> {
+class _DeliveryMapState extends State<DeliveryMap> with SingleTickerProviderStateMixin {
   final _map = MapController();
   RouteInfo? _trip; // A → B
   RouteInfo? _toNext; // livreur → prochaine étape
   bool _ready = false;
 
+  // Animation douce du marqueur entre deux positions (comme Uber / Bolt)
+  late final AnimationController _anim =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 950))..addListener(_onAnim);
+  LatLng? _from, _to, _shown;
+  bool _follow = true;
+  LatLng? _routedFrom;
+  DateTime _routedAt = DateTime.fromMillisecondsSinceEpoch(0);
+  Timer? _clock;
+
   LatLng? get _next => widget.status == 'picked_up' ? widget.dropoff : (widget.pickup ?? widget.dropoff);
+  LatLng? get _driverPos => widget.live != null ? (_shown ?? widget.live!.pos ?? widget.driver) : widget.driver;
 
   @override
   void initState() {
     super.initState();
     _routes();
+    widget.live?.addListener(_onLive);
+    if (widget.live != null) {
+      _shown = widget.live!.pos ?? widget.driver;
+      // « il y a N s » se met à jour chaque seconde
+      _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.live?.removeListener(_onLive);
+    _anim.dispose();
+    _clock?.cancel();
+    super.dispose();
+  }
+
+  void _onLive() {
+    final p = widget.live?.pos;
+    if (p == null || !mounted) return;
+    _from = _shown ?? p;
+    _to = p;
+    _anim.forward(from: 0);
+    // Durée restante recalculée si le livreur a bougé de plus de 150 m ou toutes les 30 s
+    final moved = _routedFrom == null ? 1e9 : const Distance().as(LengthUnit.Meter, _routedFrom!, p);
+    if (moved > 150 || DateTime.now().difference(_routedAt) > const Duration(seconds: 30)) _routes();
+  }
+
+  void _onAnim() {
+    final a = _from, b = _to;
+    if (a == null || b == null) return;
+    final t = Curves.easeInOut.transform(_anim.value);
+    _shown = LatLng(a.latitude + (b.latitude - a.latitude) * t, a.longitude + (b.longitude - a.longitude) * t);
+    if (_follow && _ready) {
+      try {
+        _map.move(_shown!, _map.camera.zoom);
+      } catch (_) {}
+    }
+    setState(() {});
   }
 
   @override
   void didUpdateWidget(DeliveryMap old) {
     super.didUpdateWidget(old);
+    if (old.live != widget.live) {
+      old.live?.removeListener(_onLive);
+      widget.live?.addListener(_onLive);
+    }
     if (old.pickup != widget.pickup || old.dropoff != widget.dropoff || old.driver != widget.driver || old.status != widget.status) {
       _routes();
     }
   }
 
+  String _liveText() {
+    final l = widget.live!;
+    final s = DateTime.now().difference(l.at!).inSeconds;
+    final ago = s <= 1 ? tr('live_now') : (s < 60 ? '${tr('live_ago')} $s s' : '${tr('live_ago')} ${s ~/ 60} min');
+    final v = l.speed;
+    return '${tr('live_badge')} · $ago${v != null && v > 0.8 ? ' · ${(v * 3.6).round()} km/h' : ''}';
+  }
+
   Future<void> _routes() async {
-    final a = widget.pickup, b = widget.dropoff, d = widget.driver, n = _next;
+    final a = widget.pickup, b = widget.dropoff, d = _driverPos, n = _next;
+    _routedFrom = d;
+    _routedAt = DateTime.now();
     final trip = a != null && b != null ? await RouteService.route([a, b]) : null;
     final live = widget.status == 'accepted' || widget.status == 'picked_up';
     final toNext = live && d != null && n != null ? await RouteService.route([d, n]) : null;
@@ -212,7 +367,7 @@ class _DeliveryMapState extends State<DeliveryMap> {
     setState(() { _trip = trip; _toNext = toNext; });
   }
 
-  List<LatLng> get _pts => [widget.pickup, widget.dropoff, widget.driver].whereType<LatLng>().toList();
+  List<LatLng> get _pts => [widget.pickup, widget.dropoff, _driverPos].whereType<LatLng>().toList();
 
   void _fit() {
     final pts = [..._pts, ...?_trip?.line, ...?_toNext?.line];
@@ -235,11 +390,20 @@ class _DeliveryMapState extends State<DeliveryMap> {
             ? CameraFit.coordinates(coordinates: pts, padding: const EdgeInsets.fromLTRB(40, 70, 40, 40), maxZoom: 16)
             : null,
         onMapReady: () => _ready = true,
+        // Si on déplace la carte à la main, elle arrête de suivre le livreur (bouton « Suivre »)
+        onPositionChanged: (_, gesture) {
+          if (gesture && _follow && widget.live != null) setState(() => _follow = false);
+        },
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       ),
       children: [
         const BaseMapLayer(),
         PolylineLayer(polylines: [
+          // Trajet réel du livreur (ce qu'il a vraiment parcouru)
+          if (widget.live != null && widget.live!.path.length > 1) ...[
+            Polyline(points: [...widget.live!.path, if (_shown != null) _shown!], strokeWidth: 9, color: Colors.white),
+            Polyline(points: [...widget.live!.path, if (_shown != null) _shown!], strokeWidth: 5.5, color: const Color(0xFF1A73E8)),
+          ],
           if (_trip != null) ...[
             Polyline(points: _trip!.line, strokeWidth: 8, color: Colors.white),
             Polyline(points: _trip!.line, strokeWidth: 5, color: const Color(0xFF1C1C1E)),
@@ -256,8 +420,12 @@ class _DeliveryMapState extends State<DeliveryMap> {
             Marker(point: widget.pickup!, width: 30, height: 30, child: const _Badge('A', Color(0xFF1C1C1E), Colors.white)),
           if (widget.dropoff != null)
             Marker(point: widget.dropoff!, width: 30, height: 30, child: const _Badge('B', AppColors.red, Colors.white)),
-          if (widget.driver != null)
-            Marker(point: widget.driver!, width: 60, height: 60, child: DriverDot(me: widget.forDriver)),
+          if (_driverPos != null)
+            Marker(
+                point: _driverPos!,
+                width: 60,
+                height: 60,
+                child: DriverDot(me: widget.forDriver, heading: widget.live?.heading)),
         ]),
       ],
     );
@@ -301,14 +469,45 @@ class _DeliveryMapState extends State<DeliveryMap> {
                               status: widget.status,
                               forDriver: widget.forDriver,
                               fullscreen: true,
+                              live: widget.live,
                             ),
                           )));
             }),
             const SizedBox(height: 8),
           ],
           _mapButton(Icons.center_focus_strong_rounded, tr('map_recenter'), _fit),
+          if (widget.live != null) ...[
+            const SizedBox(height: 8),
+            _mapButton(_follow ? Icons.gps_fixed_rounded : Icons.gps_not_fixed_rounded, tr('live_follow'), () {
+              setState(() => _follow = true);
+              final p = _shown;
+              if (p != null && _ready) _map.move(p, _map.camera.zoom < 15 ? 16 : _map.camera.zoom);
+            }),
+          ],
         ]),
       ),
+      // En direct : il y a N s · vitesse
+      if (widget.live != null && widget.live!.at != null && live)
+        Positioned(
+          left: 10,
+          bottom: 10,
+          child: Glass(
+            borderRadius: BorderRadius.circular(14),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: DateTime.now().difference(widget.live!.at!).inSeconds <= 5 ? AppColors.red : AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(_liveText(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.text)),
+            ]),
+          ),
+        ),
       // Navigation (livreur) : ouvrir le GPS vers la prochaine étape
       if (widget.forDriver && live && _next != null)
         Positioned(

@@ -6,11 +6,11 @@ Ces scripts créent des comptes de test et jouent les parcours complets entre cl
 ⚠️ Ne pas les exécuter sur la base de production : ils ajoutent et suppriment des données de test.
 Ils ont été lancés sur une copie locale de la base (migrations 001 à 035) : tous les contrôles passent.
 
-## e2e_complet.sql — vérification de bout en bout (233 étapes)
+## e2e_complet.sql — vérification de bout en bout (242 étapes)
 Joue tous les rôles comme l'application (rôle `authenticated` + identité de l'utilisateur) : inscription, dossier pro,
 validation admin, recherche, sponsorisé, commande retrait / livraison, livreur Houmti (code de remise), course directe,
 annulations, réservation, devis + rendez-vous, avis, messages, SOS, commandes régulières, commande de groupe, abonnement,
 et contrôles de sécurité. Écrit PASS / FAIL pour chaque étape.
 
 Base de test propre : `stubs.sql` + défauts Supabase (grants) + toutes les migrations, puis
-`psql -d <base_test> -f e2e_complet.sql`. Dernier résultat : `e2e_complet_resultat.txt` (233 PASS / 0 FAIL).
+`psql -d <base_test> -f e2e_complet.sql`. Dernier résultat : `e2e_complet_resultat.txt` (242 PASS / 0 FAIL).

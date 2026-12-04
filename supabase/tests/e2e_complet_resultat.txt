@@ -331,6 +331,19 @@ ok
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 ════════ RÉSULTAT ════════
 PASS  │ Inscription │ Client : compte créé avec rôle client
 PASS  │ Inscription │ Pro : compte créé avec rôle professional
@@ -565,5 +578,14 @@ PASS  │ Client      │ Prix conseillé calculé avec la distance (3 + 0,8 × 
 PASS  │ Client      │ Sans prix ni carte : refusé avec un message clair
 PASS  │ Système     │ Course bloquée depuis 3 h : livreur et client prévenus
 PASS  │ Livreur     │ Statistiques du jour (heure de Tunis)
+PASS  │ Livreur     │ Ses courses en cours (canaux à diffuser)
+PASS  │ Livreur     │ Envoie 3 positions (lot)
+PASS  │ Livreur     │ Position hors Tunisie ignorée
+PASS  │ Client      │ Voit le trajet réel (3 points)
+PASS  │ Client      │ Peut suivre le canal en direct
+PASS  │ Client      │ Position du livreur mise à jour sur la course
+PASS  │ Sécurité    │ Un autre client ne voit pas le trajet
+PASS  │ Sécurité    │ Un autre livreur ne peut pas envoyer de position
+PASS  │ Sécurité    │ Nom de canal invalide refusé
 
-TOTAL : 233 étapes · 233 PASS · 0 FAIL
+TOTAL : 242 étapes · 242 PASS · 0 FAIL

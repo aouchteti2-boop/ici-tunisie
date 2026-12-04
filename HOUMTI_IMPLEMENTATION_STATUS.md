@@ -305,3 +305,10 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - Gains « aujourd'hui » du livreur à l'heure de Tunis.
 - App : carte « Activer les notifications » en haut de l'accueil livreur (0 téléphone livreur enregistré en production).
 - Test bout en bout : 233 / 233.
+
+## 074 — Suivi du livreur en temps réel (4 décembre 2026)
+- Le téléphone du livreur lit le GPS en continu et diffuse sa position **chaque seconde** sur un canal Realtime privé `delivery:<course>` (règles sur realtime.messages : envoi = livreur de la course en cours, lecture = livreur, demandeur, client de la commande).
+- Points enregistrés par lots toutes les 5 s (`delivery_track`, `delivery_track_push`) : le trajet réel s'affiche en bleu, même en ouvrant la carte en cours de route ; secours automatique (relecture toutes les 4 s) si le temps réel est coupé. Points effacés après 30 jours (`houmti-track-cleanup`).
+- Client : marqueur animé en douceur entre les positions, flèche tournée dans le sens de la route, caméra qui suit (bouton « Suivre »), bandeau « En direct · à l'instant · 32 km/h », durée restante recalculée tous les 150 m / 30 s.
+- Limite : sur la version web (PWA), le navigateur ne donne pas la position quand l'écran du livreur est éteint ou l'onglet en arrière-plan ; l'APK Android suit tant que l'application est ouverte.
+- Test bout en bout : 242 / 242.

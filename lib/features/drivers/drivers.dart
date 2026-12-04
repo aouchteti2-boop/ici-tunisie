@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -41,11 +42,20 @@ double kmBetween(LatLng a, LatLng b) => const Distance().as(LengthUnit.Meter, a,
 String _two(int v) => v.toString().padLeft(2, '0');
 String _when(DateTime d) => '${_two(d.day)}/${_two(d.month)} ${_two(d.hour)}:${_two(d.minute)}';
 
-/// Envoie la position du livreur toutes les 20 s pendant ses courses en cours (suivi en direct par le client).
+/// Suivi du livreur en temps réel pendant ses courses en cours :
+/// • position GPS en continu, diffusée chaque seconde sur le canal privé « delivery:<course> » (le client voit
+///   le livreur bouger en direct) ;
+/// • points enregistrés par lots toutes les 5 s (trajet réel, et secours si le temps réel est coupé).
 class DriverTracker {
   DriverTracker._();
-  static Timer? _timer;
-  static bool get running => _timer != null;
+  static StreamSubscription<Position>? _sub;
+  static Timer? _tick, _flush, _refresh;
+  static final Map<String, RealtimeChannel> _channels = {};
+  static final List<Map<String, dynamic>> _buffer = [];
+  static Position? _pos;
+  static DateTime _lastSent = DateTime.fromMillisecondsSinceEpoch(0);
+  static Position? _lastBuffered;
+  static bool get running => _sub != null;
 
   /// Dernière position connue du livreur (pour sa carte)
   static final last = ValueNotifier<LatLng?>(null);
@@ -64,8 +74,24 @@ class DriverTracker {
     }
   }
 
+  static LocationSettings _settings() {
+    if (kIsWeb) return const LocationSettings(accuracy: LocationAccuracy.best, distanceFilter: 0);
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return AndroidSettings(
+          accuracy: LocationAccuracy.best, distanceFilter: 0, intervalDuration: const Duration(seconds: 1));
+    }
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return AppleSettings(
+          accuracy: LocationAccuracy.bestForNavigation,
+          distanceFilter: 0,
+          activityType: ActivityType.automotiveNavigation,
+          pauseLocationUpdatesAutomatically: false);
+    }
+    return const LocationSettings(accuracy: LocationAccuracy.best, distanceFilter: 0);
+  }
+
   static Future<void> start() async {
-    if (_timer != null) return;
+    if (_sub != null) return;
     try {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
@@ -73,22 +99,103 @@ class DriverTracker {
     } catch (_) {
       return;
     }
-    await _ping();
-    _timer = Timer.periodic(const Duration(seconds: 20), (_) => _ping());
+    if (_sub != null) return;
+    await _refreshJobs();
+    if (_channels.isEmpty) return;
+    _sub = Geolocator.getPositionStream(locationSettings: _settings()).listen(_onPos, onError: (_) {});
+    // Chaque seconde : diffuser la dernière position (même à l'arrêt, le client voit que c'est « en direct »)
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_pos != null && DateTime.now().difference(_lastSent) >= const Duration(milliseconds: 950)) _broadcast();
+    });
+    _flush = Timer.periodic(const Duration(seconds: 5), (_) => _flushNow());
+    _refresh = Timer.periodic(const Duration(seconds: 30), (_) => _refreshJobs());
   }
 
   static void stop() {
-    _timer?.cancel();
-    _timer = null;
+    _sub?.cancel();
+    _sub = null;
+    _tick?.cancel();
+    _flush?.cancel();
+    _refresh?.cancel();
+    _tick = _flush = _refresh = null;
+    for (final c in _channels.values) {
+      supabase.removeChannel(c);
+    }
+    _channels.clear();
+    _buffer.clear();
   }
 
-  static Future<void> _ping() async {
+  static void _onPos(Position p) {
+    _pos = p;
+    last.value = LatLng(p.latitude, p.longitude);
+    if (DateTime.now().difference(_lastSent) >= const Duration(milliseconds: 900)) _broadcast();
+    // Trajet enregistré : un point tous les 4 m (ou toutes les 5 s à l'arrêt)
+    final b = _lastBuffered;
+    final moved = b == null ? 999.0 : Geolocator.distanceBetween(b.latitude, b.longitude, p.latitude, p.longitude);
+    if (b == null || moved >= 4 || p.timestamp.difference(b.timestamp).inSeconds >= 5) {
+      _lastBuffered = p;
+      _buffer.add({
+        'lat': p.latitude,
+        'lng': p.longitude,
+        'h': p.heading.isFinite && p.heading >= 0 ? p.heading : null,
+        's': p.speed.isFinite && p.speed >= 0 ? p.speed : null,
+        't': p.timestamp.toUtc().toIso8601String(),
+      });
+      if (_buffer.length > 600) _buffer.removeRange(0, _buffer.length - 600);
+    }
+  }
+
+  static void _broadcast() {
+    final p = _pos;
+    if (p == null) return;
+    _lastSent = DateTime.now();
+    final payload = {
+      'lat': p.latitude,
+      'lng': p.longitude,
+      'h': p.heading.isFinite && p.heading >= 0 ? p.heading : null,
+      's': p.speed.isFinite && p.speed >= 0 ? p.speed : null,
+      't': DateTime.now().toUtc().millisecondsSinceEpoch,
+    };
+    for (final c in _channels.values) {
+      c.sendBroadcastMessage(event: 'pos', payload: payload).catchError((_) => ChannelResponse.error);
+    }
+  }
+
+  static Future<void> _flushNow() async {
+    if (_buffer.isEmpty || _channels.isEmpty) return;
+    final points = List<Map<String, dynamic>>.from(_buffer);
+    _buffer.clear();
+    for (final id in _channels.keys.toList()) {
+      try {
+        final n = await supabase.rpc('delivery_track_push', params: {'p_job': id, 'p_points': points});
+        if (n == -1) _close(id);
+      } catch (_) {
+        // pas de réseau : on garde les points pour le prochain envoi
+        if (_buffer.length < 600) _buffer.insertAll(0, points);
+        return;
+      }
+    }
+    if (_channels.isEmpty) stop();
+  }
+
+  static void _close(String id) {
+    final c = _channels.remove(id);
+    if (c != null) supabase.removeChannel(c);
+  }
+
+  static Future<void> _refreshJobs() async {
     try {
-      final pos = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 12)));
-      last.value = LatLng(pos.latitude, pos.longitude);
-      final n = await supabase.rpc('delivery_update_location', params: {'p_lat': pos.latitude, 'p_lng': pos.longitude});
-      if (n == 0) stop(); // plus de course en cours
+      final r = await supabase.rpc('driver_active_jobs');
+      final ids = (r as List? ?? const []).map((e) => '$e').toSet();
+      for (final id in _channels.keys.where((k) => !ids.contains(k)).toList()) {
+        _close(id);
+      }
+      for (final id in ids.where((k) => !_channels.containsKey(k))) {
+        _channels[id] = supabase
+            .channel('delivery:$id', opts: const RealtimeChannelConfig(private: true))
+            .subscribe();
+      }
+      if (ids.isEmpty && _sub != null) stop();
     } catch (_) {}
   }
 }
@@ -1100,6 +1207,9 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
   bool _busy = false;
   Timer? _timer;
 
+  /// Client / commerçant : position du livreur chaque seconde + trajet réel
+  LiveTrack? _live;
+
   @override
   void initState() {
     super.initState();
@@ -1110,6 +1220,10 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    final l = _live;
+    _live = null;
+    // après que la carte a retiré son écouteur
+    WidgetsBinding.instance.addPostFrameCallback((_) => l?.dispose());
     super.dispose();
   }
 
@@ -1117,6 +1231,14 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
     try {
       final r = await supabase.rpc('delivery_get', params: {'p_job': widget.jobId});
       final j = r == null ? null : Map<String, dynamic>.from(r as Map);
+      final moving = j != null && (j['status'] == 'accepted' || j['status'] == 'picked_up');
+      if (j != null && j['mine_as_driver'] != true && moving && _live == null) {
+        _live = LiveTrack(widget.jobId)..start();
+      } else if (!moving && _live != null) {
+        final l = _live;
+        _live = null;
+        WidgetsBinding.instance.addPostFrameCallback((_) => l?.dispose());
+      }
       // Livreur pendant la course : sa position est envoyée au client toutes les 20 s
       if (j != null && j['mine_as_driver'] == true && (j['status'] == 'accepted' || j['status'] == 'picked_up')) {
         DriverTracker.start();
@@ -1444,10 +1566,11 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
                 driver: asDriver ? (s == 'accepted' || s == 'picked_up' ? mePos : null) : _ll(j['driver_lat'], j['driver_lng']),
                 status: s,
                 forDriver: asDriver,
-                height: 280,
+                height: 320,
+                live: asDriver ? null : _live,
               ),
             ),
-            if (!asDriver && j['driver_loc_at'] != null && (s == 'accepted' || s == 'picked_up'))
+            if (!asDriver && _live == null && j['driver_loc_at'] != null && (s == 'accepted' || s == 'picked_up'))
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
