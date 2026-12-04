@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 import '../../core/cart.dart';
@@ -19,8 +20,9 @@ import '../../core/art.dart';
 import '../../core/image_shrink.dart';
 import '../../core/glass.dart';
 import 'group_recurring.dart';
+import '../drivers/delivery_extras.dart' show DeliveryZoneScreen, ZonePreview, loadDeliveryZone;
 import '../plus/quartier_plus.dart' show OrderExtrasValue, OrderExtrasForm, OrderExtrasInfo, saveOrderExtras, applyHappyHour, happyHourPercent;
-import '../drivers/drivers.dart' show DriversScreen, DeliveryDetailScreen;
+import '../drivers/drivers.dart' show DriversScreen, DeliveryDetailScreen, MapPointPicker;
 
 String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
 
@@ -76,10 +78,37 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
   /// Cadeau + heure souhaitée (précommande / iftar)
   final _extras = OrderExtrasValue();
 
+  /// Position exacte de livraison + zone dessinée par la boutique (si elle en a une)
+  LatLng? _point;
+  List<LatLng>? _zone;
+  bool? _pointInside;
+
+  Future<void> _pickPoint() async {
+    final p = await Navigator.push<LatLng>(
+        context, MaterialPageRoute(builder: (_) => MapPointPicker(title: tr('dz_my_point'), initial: _point)));
+    if (p == null || !mounted) return;
+    bool? inside;
+    if (_zone != null) {
+      try {
+        inside = await supabase.rpc('delivery_zone_check',
+            params: {'p_commerce': widget.commerceId, 'p_lat': p.latitude, 'p_lng': p.longitude}) as bool?;
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    setState(() {
+      _point = p;
+      _pointInside = inside;
+    });
+    if (inside == false) showMsg(context, tr('dz_outside'), error: true);
+  }
+
   @override
   void initState() {
     super.initState();
     _load();
+    loadDeliveryZone(widget.commerceId).then((z) {
+      if (mounted) setState(() => _zone = z);
+    });
     OnlinePay.enabled(refresh: true).then((v) {
       if (mounted) setState(() => _onlineOn = v);
     });
@@ -358,6 +387,10 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
       showMsg(context, tr('delivery_minimum_error'), error: true);
       return;
     }
+    if (_fulfillment == 'delivery' && _zone != null && (_point == null || _pointInside == false)) {
+      showMsg(context, _point == null ? tr('dz_place_required') : tr('dz_outside'), error: true);
+      return;
+    }
     setState(() => _saving = true);
     try {
       final orderId = await supabase.rpc('create_commerce_order', params: {
@@ -372,6 +405,12 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
         'p_coupon_code': _appliedCode,
         'p_points_to_redeem': _pointsToRedeem,
       });
+      if (orderId is String && _fulfillment == 'delivery' && _point != null) {
+        try {
+          await supabase.rpc('commerce_order_set_location',
+              params: {'p_order': orderId, 'p_lat': _point!.latitude, 'p_lng': _point!.longitude});
+        } catch (_) {}
+      }
       if (orderId is String && !_extras.isEmpty) {
         if (_extras.gift && _fulfillment != 'delivery') _extras.gift = false;
         try {
@@ -633,6 +672,20 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                 Text(
                     '${tr('delivery_minimum')}: ${_orderMoney(_store['minimum_order'] as num)}',
                     style: TextStyle(color: AppColors.textSecondary)),
+              // Position exacte sur la carte (obligatoire si la boutique a dessiné sa zone)
+              const SizedBox(height: 8),
+              if (_zone != null) ...[
+                ZonePreview(zone: _zone!, point: _point),
+                const SizedBox(height: 6),
+              ],
+              OutlinedButton.icon(
+                onPressed: _pickPoint,
+                icon: Icon(_point == null ? Icons.add_location_alt_outlined : Icons.check_circle_rounded,
+                    color: _pointInside == false ? AppColors.red : null),
+                label: Text(_point == null
+                    ? (_zone != null ? tr('dz_place_required') : tr('dz_place_optional'))
+                    : (_pointInside == false ? tr('dz_outside') : tr('dz_placed'))),
+              ),
             ],
             const SizedBox(height: 12),
             OrderExtrasForm(value: _extras, delivery: _fulfillment == 'delivery'),
@@ -2738,6 +2791,13 @@ class _CommerceDeliverySettingsScreenState
                     maxLines: 6,
                     decoration: InputDecoration(
                         labelText: tr('delivery_zones'), helperText: tr('delivery_zones_hint'))),
+                const SizedBox(height: 8),
+                // Zone dessinée sur la carte : le client doit placer son adresse dedans
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DeliveryZoneScreen())),
+                  icon: const Icon(Icons.draw_rounded),
+                  label: Text(tr('dz_open')),
+                ),
               ],
             ),
           ),

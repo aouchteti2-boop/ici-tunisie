@@ -312,3 +312,16 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - Client : marqueur animé en douceur entre les positions, flèche tournée dans le sens de la route, caméra qui suit (bouton « Suivre »), bandeau « En direct · à l'instant · 32 km/h », durée restante recalculée tous les 150 m / 30 s.
 - Limite : sur la version web (PWA), le navigateur ne donne pas la position quand l'écran du livreur est éteint ou l'onglet en arrière-plan ; l'APK Android suit tant que l'application est ouverte.
 - Test bout en bout : 242 / 242.
+
+## 075 — Livraison avancée (4 décembre 2026)
+1. **Suivi écran verrouillé (APK Android)** : service au premier plan de geolocator (notification permanente « Houmti · course en cours », verrou de veille) ; permissions FOREGROUND_SERVICE, FOREGROUND_SERVICE_LOCATION, WAKE_LOCK ajoutées dans les workflows APK / AAB. La PWA reste limitée par le navigateur.
+2. **Alertes d'approche** : colis récupéré + à 600 m de l'arrivée → « Votre livreur arrive dans ≈ N min » ; à 80 m → « Votre livreur est arrivé · code de remise » (au client de la commande, sinon au demandeur ; une seule fois chacune).
+3. **Lien de suivi partageable** : bouton « Partager le suivi en direct » → `web/track.html?t=…` (carte Leaflet, sans compte, sans téléphone / adresse / code ; position toutes les 2 s, expire 1 h après la livraison).
+4. **Rejeu admin** : Courses → détail → « Rejouer le trajet » (carte, curseur, lecture, vitesse, km, durée).
+5. **Dispatch intelligent** : course immédiate avec point de départ et plus de 3 livreurs en ligne → d'abord les 3 plus proches (position GPS de moins de 15 min, envoyée par le livreur en ligne toutes les 30 s), puis tous les autres après 60 s (tâche `houmti-dispatch` toutes les 15 s) ou dès que les 3 ont refusé. Badge « Vous êtes parmi les plus proches · 800 m de vous ».
+6. **Arrivée selon la vitesse réelle** : moyenne sur les 3 dernières minutes de trajet réel (sinon temps de la route).
+7. **Relevé hebdomadaire PDF** (onglet Courses du livreur) : courses, km du trajet réel, montant, commission, net.
+8. **Zone de livraison dessinée** (Réglages livraison du commerce) : le client place son adresse sur la carte (obligatoire si zone) ; hors zone = refus ; la position est gardée sur la commande et sert d'arrivée au livreur Houmti.
+- **Marqueur selon le véhicule** : moto, voiture, camionnette, vélo, à pied (+ petite flèche qui tourne avec le cap).
+- **Faille corrigée** : un livreur d'un autre gouvernorat pouvait accepter une course diffusée (comparaison NULL dans delivery_respond).
+- Test bout en bout : 268 / 268.

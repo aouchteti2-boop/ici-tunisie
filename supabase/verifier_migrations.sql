@@ -55,3 +55,4 @@ select '070' m, to_regclass('public.recurring_orders') is not null and to_regcla
 select '071' m, to_regprocedure('public.delivery_sync_order(uuid,text)') is not null ok;
 select '072' m, to_regclass('public.credit_accounts') is not null and to_regclass('public.shopping_lists') is not null ok;
 select '074' m, to_regclass('public.delivery_track') is not null ok;
+select '075' m, to_regprocedure('public.delivery_share_get(text)') is not null ok;

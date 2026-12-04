@@ -344,6 +344,45 @@ ok
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ════════ RÉSULTAT ════════
 PASS  │ Inscription │ Client : compte créé avec rôle client
 PASS  │ Inscription │ Pro : compte créé avec rôle professional
@@ -587,5 +626,31 @@ PASS  │ Client      │ Position du livreur mise à jour sur la course
 PASS  │ Sécurité    │ Un autre client ne voit pas le trajet
 PASS  │ Sécurité    │ Un autre livreur ne peut pas envoyer de position
 PASS  │ Sécurité    │ Nom de canal invalide refusé
+PASS  │ Livreur     │ Colis récupéré (course J4)
+PASS  │ Livreur     │ À 500 m de l'arrivée
+PASS  │ Client      │ « Le livreur arrive dans ≈ 2 min »
+PASS  │ Livreur     │ À 30 m de l'arrivée
+PASS  │ Client      │ « Le livreur est arrivé » (une seule fois)
+PASS  │ Client      │ Crée un lien de suivi à partager
+PASS  │ Public      │ Le lien montre la carte sans compte
+PASS  │ Sécurité    │ Le lien ne donne ni téléphone, ni adresse, ni code
+PASS  │ Sécurité    │ Faux lien : rien
+PASS  │ Public      │ Lien expiré 1 h après la livraison
+PASS  │ Admin       │ Rejoue le trajet réel d'une course
+PASS  │ Sécurité    │ Un client ne peut pas utiliser le rejeu admin
+PASS  │ Livreur     │ Relevé de la semaine (courses, km réels)
+PASS  │ Client      │ Course immédiate avec point de départ
+PASS  │ Système     │ 1re vague : les 3 livreurs les plus proches seulement
+PASS  │ Livreur     │ Un livreur loin ne la voit pas encore
+PASS  │ Livreur     │ Ni ne peut l'accepter avant 60 s
+PASS  │ Système     │ 2e vague après 60 s : tous les autres
+PASS  │ Livreur     │ Le livreur loin la voit maintenant
+PASS  │ Client      │ Nouvelle course diffusée à Tunis
+PASS  │ Sécurité    │ Un livreur d'un autre gouvernorat ne peut pas l'accepter
+PASS  │ Commerçant  │ Dessine sa zone de livraison (carré autour du centre)
+PASS  │ Client      │ Adresse dans la zone : acceptée
+PASS  │ Client      │ Adresse hors zone : détectée avant de commander
+PASS  │ Client      │ Position exacte enregistrée sur la commande
+PASS  │ Client      │ Position hors zone refusée
 
-TOTAL : 242 étapes · 242 PASS · 0 FAIL
+TOTAL : 268 étapes · 268 PASS · 0 FAIL

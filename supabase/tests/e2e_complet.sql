@@ -525,6 +525,74 @@ select e2e.ok('Sécurité', 'Un autre livreur ne peut pas envoyer de position', 
 select e2e.ok('Sécurité', 'Nom de canal invalide refusé', $$select public.delivery_topic_job('delivery:abc') is null and public.delivery_topic_job('chat:' || e2e.v('J4')) is null$$);
 reset role;
 
+
+-- ═════════ 18. LIVRAISON AVANCÉE (075) ═════════
+-- Alertes d'approche sur la course J4 (D2, client C2)
+reset role;
+update delivery_jobs set dropoff_lat = 36.8100, dropoff_lng = 10.1900 where id = e2e.v('J4')::uuid;
+set role authenticated; select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'Colis récupéré (course J4)', $$select public.delivery_advance(e2e.v('J4')::uuid, 'picked_up', null, null)$$);
+select e2e.ok('Livreur', 'À 500 m de l''arrivée', $$select public.delivery_track_push(e2e.v('J4')::uuid, '[{"lat":36.8100,"lng":10.1845,"s":6}]') = 1$$);
+select e2e.ok('Client', '« Le livreur arrive dans ≈ 2 min »', $$select e2e.notif(e2e.v('C2'), 'delivery_near') = 1$$);
+select e2e.ok('Livreur', 'À 30 m de l''arrivée', $$select public.delivery_track_push(e2e.v('J4')::uuid, '[{"lat":36.8100,"lng":10.1897}]') = 1$$);
+select e2e.ok('Client', '« Le livreur est arrivé » (une seule fois)', $$select e2e.notif(e2e.v('C2'), 'delivery_arrived') = 1 and public.delivery_track_push(e2e.v('J4')::uuid, '[{"lat":36.8100,"lng":10.1898}]') = 1 and e2e.notif(e2e.v('C2'), 'delivery_arrived') = 1$$);
+-- Lien partageable
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Crée un lien de suivi à partager', $$select public.delivery_share_create(e2e.v('J4')::uuid)$$, 'TOKEN');
+reset role; set role anon; select e2e.who('');
+select e2e.ok('Public', 'Le lien montre la carte sans compte', $$select (public.delivery_share_get(e2e.v('TOKEN'))->'pos') is not null and jsonb_array_length(public.delivery_share_get(e2e.v('TOKEN'))->'path') >= 3$$);
+select e2e.ok('Sécurité', 'Le lien ne donne ni téléphone, ni adresse, ni code', $$select not (public.delivery_share_get(e2e.v('TOKEN')) ?| array['phone', 'contact_phone', 'delivery_code', 'dropoff_address'])$$);
+select e2e.ok('Sécurité', 'Faux lien : rien', $$select public.delivery_share_get('xxxxxxxxxxxxxxxxxxxxxx') is null$$);
+reset role;
+update delivery_jobs set status = 'delivered', delivered_at = now() - interval '2 hours' where id = e2e.v('J4')::uuid;
+set role anon;
+select e2e.ok('Public', 'Lien expiré 1 h après la livraison', $$select (public.delivery_share_get(e2e.v('TOKEN'))->>'expired')::boolean$$);
+reset role; set role authenticated;
+-- Rejeu admin
+select e2e.who(e2e.v('A'));
+select e2e.ok('Admin', 'Rejoue le trajet réel d''une course', $$select jsonb_array_length(public.admin_delivery_track(e2e.v('J4')::uuid)) >= 5$$);
+select e2e.who(e2e.v('C2'));
+select e2e.no('Sécurité', 'Un client ne peut pas utiliser le rejeu admin', $$select public.admin_delivery_track(e2e.v('J4')::uuid)$$);
+-- Relevé hebdomadaire
+select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'Relevé de la semaine (courses, km réels)', $$select (r->>'count')::int >= 1 and (r->>'km')::numeric > 0 from (select public.driver_week_report(current_date - 6) r) x$$);
+-- Dispatch intelligent : 5 livreurs en ligne, 3 proches
+reset role;
+insert into auth.users (id, email, raw_user_meta_data)
+select ('d9000000-0000-0000-0000-00000000001' || g)::uuid, 'dx' || g || '@e2e.tn', '{"role":"driver","first_name":"X"}' from generate_series(1, 4) g;
+update driver_profiles set status = 'approved', governorate_id = 1, is_online = true, online_at = now(), vehicle = 'moto',
+       last_lat = 36.80 + (substr(user_id::text, 36, 1))::int * 0.01, last_lng = 10.18, last_loc_at = now()
+ where user_id::text like 'd9000000-0000-0000-0000-00000000001%';
+update driver_profiles set is_online = true, last_lat = 36.90, last_lng = 10.30, last_loc_at = now() where user_id = e2e.v('D2')::uuid;
+set role authenticated; select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Course immédiate avec point de départ', $$select public.delivery_create(null, 1::smallint, null, 'Rue A', 'Rue B', null, 6, null, null, 36.80, 10.18, 36.83, 10.20, null)$$, 'J6');
+reset role;
+select e2e.ok('Système', '1re vague : les 3 livreurs les plus proches seulement', $$select cardinality(wave1) = 3 and not (e2e.v('D2')::uuid = any (wave1)) from delivery_jobs where id = e2e.v('J6')::uuid$$);
+set role authenticated; select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'Un livreur loin ne la voit pas encore', $$select count(*) = 0 from public.driver_open_jobs() x where x->>'id' = e2e.v('J6')$$);
+select e2e.no('Livreur', 'Ni ne peut l''accepter avant 60 s', $$select public.delivery_respond(e2e.v('J6')::uuid, true)$$);
+reset role;
+update delivery_jobs set exclusive_until = now() - interval '1 second' where id = e2e.v('J6')::uuid;
+select e2e.ok('Système', '2e vague après 60 s : tous les autres', $$select public.delivery_dispatch_tick() = 1$$);
+set role authenticated; select e2e.who(e2e.v('D2'));
+select e2e.ok('Livreur', 'Le livreur loin la voit maintenant', $$select count(*) = 1 from public.driver_open_jobs() x where x->>'id' = e2e.v('J6')$$);
+-- Sécurité : un livreur d'un autre gouvernorat ne peut pas prendre une course diffusée
+reset role;
+update driver_profiles set governorate_id = 3 where user_id = 'd9000000-0000-0000-0000-000000000014';
+set role authenticated; select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Nouvelle course diffusée à Tunis', $$select public.delivery_create(null, 1::smallint, null, 'Rue C', 'Rue D', null, 5, null, null, null, null, null, null, null)$$, 'J7');
+select e2e.who('d9000000-0000-0000-0000-000000000014');
+select e2e.no('Sécurité', 'Un livreur d''un autre gouvernorat ne peut pas l''accepter', $$select public.delivery_respond(e2e.v('J7')::uuid, true)$$);
+-- Zone dessinée
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Dessine sa zone de livraison (carré autour du centre)', $$select e2e.t((public.set_commerce_delivery_zone('[[36.79,10.17],[36.79,10.20],[36.82,10.20],[36.82,10.17]]'))::text)$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Adresse dans la zone : acceptée', $$select public.delivery_zone_check(e2e.v('S')::uuid, 36.80, 10.18)$$);
+select e2e.ok('Client', 'Adresse hors zone : détectée avant de commander', $$select not public.delivery_zone_check(e2e.v('S')::uuid, 36.90, 10.30)$$);
+select e2e.ok('Client', 'Position exacte enregistrée sur la commande', $$select e2e.t((public.commerce_order_set_location(e2e.v('OGIFT')::uuid, 36.805, 10.185))::text)$$);
+select e2e.no('Client', 'Position hors zone refusée', $$select public.commerce_order_set_location(e2e.v('OGIFT')::uuid, 36.90, 10.30)$$);
+reset role;
+
 -- ═════════ RÉSULTAT ═════════
 select '';
 select '════════ RÉSULTAT ════════';

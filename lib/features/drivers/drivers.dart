@@ -22,6 +22,7 @@ import '../geo/location_controller.dart';
 import '../map/base_map.dart';
 import '../map/user_location.dart';
 import 'delivery_maps.dart';
+import 'delivery_extras.dart';
 import '../plus/quartier_plus.dart' show ErrandBox;
 import '../pro/price.dart' show fmtNum;
 
@@ -77,8 +78,17 @@ class DriverTracker {
   static LocationSettings _settings() {
     if (kIsWeb) return const LocationSettings(accuracy: LocationAccuracy.best, distanceFilter: 0);
     if (defaultTargetPlatform == TargetPlatform.android) {
+      // Service au premier plan : le suivi continue écran verrouillé (notification permanente)
       return AndroidSettings(
-          accuracy: LocationAccuracy.best, distanceFilter: 0, intervalDuration: const Duration(seconds: 1));
+          accuracy: LocationAccuracy.best,
+          distanceFilter: 0,
+          intervalDuration: const Duration(seconds: 1),
+          foregroundNotificationConfig: ForegroundNotificationConfig(
+            notificationTitle: tr('bg_track_title'),
+            notificationText: tr('bg_track_text'),
+            enableWakeLock: true,
+            setOngoing: true,
+          ));
     }
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       return AppleSettings(
@@ -1080,6 +1090,16 @@ class _JobCard extends StatelessWidget {
             ]),
             const SizedBox(height: 10),
             _Route(pickup: j['pickup_address'] as String? ?? '', dropoff: j['dropoff_address'] as String? ?? ''),
+            if (j['nearest'] == true || j['dist_m'] != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                  [
+                    if (j['dist_m'] != null)
+                      '📍 ${(j['dist_m'] as num) >= 1000 ? '${((j['dist_m'] as num) / 1000).toStringAsFixed(1)} km' : '${j['dist_m']} m'} ${tr('dispatch_from_you')}',
+                    if (j['nearest'] == true) '⚡ ${tr('dispatch_nearest')}',
+                  ].join(' · '),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+            ],
             if (j['errand'] == true) ...[
               const SizedBox(height: 8),
               Text('🛒 ${tr('er_badge')} : ${j['errand_items'] ?? ''}',
@@ -1568,8 +1588,18 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
                 forDriver: asDriver,
                 height: 320,
                 live: asDriver ? null : _live,
+                vehicle: (j['driver'] is Map ? (j['driver'] as Map)['vehicle'] : null) as String?,
               ),
             ),
+            if (!asDriver && (s == 'accepted' || s == 'picked_up'))
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => shareTracking(context, widget.jobId),
+                  icon: const Icon(Icons.share_location_rounded),
+                  label: Text(tr('share_track')),
+                ),
+              ),
             if (!asDriver && _live == null && j['driver_loc_at'] != null && (s == 'accepted' || s == 'picked_up'))
               Padding(
                 padding: const EdgeInsets.only(top: 6),
@@ -1750,7 +1780,11 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
             .where((j) => j['mine_as_driver'] == true && (j['status'] == 'accepted' || j['status'] == 'picked_up'))
             .toList();
       }
-      if (m?['is_online'] == true) supabase.rpc('driver_heartbeat').catchError((_) {});
+      if (m?['is_online'] == true) {
+        // Position du livreur en ligne : sert à envoyer les courses d'abord aux plus proches
+        DriverTracker.locate().then((p) => supabase.rpc('driver_heartbeat',
+            params: {'p_lat': p?.latitude, 'p_lng': p?.longitude})).catchError((_) {});
+      }
       if (active.isNotEmpty) {
         DriverTracker.start();
       } else {
@@ -1871,6 +1905,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
               open: _jobs!,
               active: _active,
               me: mePos,
+              vehicle: _me?['vehicle'] as String?,
               onOpen: _openJob,
               onLocate: () async {
                 final p = await DriverTracker.locate();
@@ -1997,11 +2032,17 @@ class _DriverCoursesTabState extends State<DriverCoursesTab> {
     if (l == null) return const Center(child: CircularProgressIndicator());
     return RefreshIndicator(
       onRefresh: _load,
-      child: l.isEmpty
-          ? ListView(children: [EmptyState(icon: Icons.receipt_long_outlined, message: tr('dj_none'))])
-          : ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + bottom), children: [
-              for (final j in l) _JobCard(j: j, onChanged: _load),
-            ]),
+      child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + bottom), children: [
+        // Relevé de la semaine (PDF) : courses, kilomètres réels, commission
+        OutlinedButton.icon(
+          onPressed: () => showWeekReport(context),
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          label: Text(tr('wr_title')),
+        ),
+        const SizedBox(height: 10),
+        if (l.isEmpty) EmptyState(icon: Icons.receipt_long_outlined, message: tr('dj_none')),
+        for (final j in l) _JobCard(j: j, onChanged: _load),
+      ]),
     );
   }
 }

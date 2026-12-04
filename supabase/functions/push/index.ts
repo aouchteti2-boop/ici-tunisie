@@ -87,6 +87,8 @@ const TEXTS: Record<string, [string, string]> = {
   delivery_cancelled: ["Course annulée", "الكورسة تبطلت"],
   delivery_expired: ["Aucun livreur n'a pris votre course : redemandez-la", "حتى ليفرور ما خذا الكورسة: عاود اطلبها"],
   delivery_stale: ["⏰ Une course est ouverte depuis plus de 3 h", "⏰ كورسة محلولة من أكثر من 3 سوايع"],
+  delivery_near: ["🛵 Votre livreur arrive dans 2 minutes", "🛵 الليفرور واصل بعد دقيقتين"],
+  delivery_arrived: ["📍 Votre livreur est arrivé", "📍 الليفرور وصل"],
   delivery_reminder: ["⏰ Course planifiée dans 30 minutes", "⏰ كورسة مبرمجة بعد 30 دقيقة"],
   delivery_message: ["💬 Nouveau message sur votre course", "💬 ميساج جديد على الكورسة"],
   delivery_issue_resolved: ["Votre signalement de course a reçu une réponse", "البلاغ متاعك على الكورسة جاه رد"],
@@ -122,7 +124,7 @@ const EN: Record<string, string> = {
   commerce_order_paid_online: "An order was paid online 💳", offer_nearby: "🔥 New deal in your 7ouma", daily_digest: "🔥 What's new in your 7ouma today",
   care_reminder: "⏰ Reminder: a due date is coming", flash_offer: "⚡ Flash deal at one of your favourites", cbooking_reminder: "⏰ Booking reminder",
   commerce_message: "💬 New message from the shop", live_post: "📣 New post from one of your favourites", live_comment: "💬 New comment on your post",
-  back_in_stock: "📦 A product is back in stock", sos_request: "🆘 URGENT request near you", delivery_new: "🛵 New delivery request", recurring_order_placed: "🔁 Your regular order was placed", recurring_order_failed: "⚠️ Your regular order could not be placed", group_order_joined: "👥 Someone joined your group order", group_order_placed: "✅ Group order placed: see your share", group_order_cancelled: "The group order was cancelled", price_drop: "📉 A product you watch got cheaper", credit_entry: "📒 Your credit book was updated", shop_event: "🗓️ New event at one of your favourites", bundle_proposed: "🤝 A neighbour shop proposes a bundle", bundle_answered: "🤝 Answer to your bundle proposal", maintenance_requested: "🛠️ New maintenance plan request", maintenance_accepted: "✅ Your maintenance plan was accepted", maintenance_declined: "Your maintenance plan was declined", maintenance_cancelled: "A maintenance plan was stopped", maintenance_due: "⏰ Maintenance due in a few days", errand_receipt: "🧾 The driver sent your shopping receipt", delivery_accepted: "🛵 A driver accepted your delivery", delivery_declined: "The driver declined your delivery", delivery_status: "🛵 Your delivery is moving", delivery_cancelled: "Delivery cancelled", delivery_expired: "No driver took your delivery: ask again", delivery_reminder: "⏰ Scheduled delivery in 30 minutes", delivery_stale: "⏰ A delivery has been open for over 3 h", delivery_message: "💬 New message about your delivery", delivery_issue_resolved: "Your delivery report got an answer", driver_license_expiring: "Your licence expires soon: update it", driver_review: "⭐ New review on your deliveries", driver_approved: "Your driver account is approved 🎉", driver_rejected: "Your driver profile was rejected", driver_suspended: "Your driver account is suspended", campaign: "📢 Houmti",
+  back_in_stock: "📦 A product is back in stock", sos_request: "🆘 URGENT request near you", delivery_new: "🛵 New delivery request", recurring_order_placed: "🔁 Your regular order was placed", recurring_order_failed: "⚠️ Your regular order could not be placed", group_order_joined: "👥 Someone joined your group order", group_order_placed: "✅ Group order placed: see your share", group_order_cancelled: "The group order was cancelled", price_drop: "📉 A product you watch got cheaper", credit_entry: "📒 Your credit book was updated", shop_event: "🗓️ New event at one of your favourites", bundle_proposed: "🤝 A neighbour shop proposes a bundle", bundle_answered: "🤝 Answer to your bundle proposal", maintenance_requested: "🛠️ New maintenance plan request", maintenance_accepted: "✅ Your maintenance plan was accepted", maintenance_declined: "Your maintenance plan was declined", maintenance_cancelled: "A maintenance plan was stopped", maintenance_due: "⏰ Maintenance due in a few days", errand_receipt: "🧾 The driver sent your shopping receipt", delivery_accepted: "🛵 A driver accepted your delivery", delivery_declined: "The driver declined your delivery", delivery_status: "🛵 Your delivery is moving", delivery_cancelled: "Delivery cancelled", delivery_expired: "No driver took your delivery: ask again", delivery_reminder: "⏰ Scheduled delivery in 30 minutes", delivery_stale: "⏰ A delivery has been open for over 3 h", delivery_near: "🛵 Your driver arrives in 2 minutes", delivery_arrived: "📍 Your driver has arrived", delivery_message: "💬 New message about your delivery", delivery_issue_resolved: "Your delivery report got an answer", driver_license_expiring: "Your licence expires soon: update it", driver_review: "⭐ New review on your deliveries", driver_approved: "Your driver account is approved 🎉", driver_rejected: "Your driver profile was rejected", driver_suspended: "Your driver account is suspended", campaign: "📢 Houmti",
   reward_redeemed: "🎁 A client requested a reward code", reward_used: "✅ Your reward was used", points_expiring: "⌛ Your points expire soon",
   product_ask: "🔎 A client is looking for a product near you", product_ask_reply: "✅ A shop has your product",
   document_expiring: "📄 A document in your file expires soon",
@@ -169,6 +171,12 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
   if (kind === "delivery_status") {
     if (d.status === "delivered") return ar ? "✅ الكورسة متاعك توصلت" : "✅ Votre course est livrée";
     if (d.status === "picked_up") return ar ? "🛵 الليفرور خذا الكوليس" : "🛵 Le livreur a récupéré le colis";
+  }
+  if (kind === "delivery_arrived" && d.code) {
+    return ar ? `📍 الليفرور وصل · كود التسليم: ${d.code}` : `📍 Votre livreur est arrivé · code de remise : ${d.code}`;
+  }
+  if (kind === "delivery_near") {
+    return ar ? `🛵 الليفرور واصل بعد ≈ ${d.minutes ?? 2} دقيقة` : `🛵 Votre livreur arrive dans ≈ ${d.minutes ?? 2} min`;
   }
   if (kind === "delivery_message" && d.preview) {
     return `💬 ${String(d.preview)}`;
@@ -374,7 +382,7 @@ Deno.serve(async (req) => {
       }
     } catch { /* pas grave */ }
     // Nouvelle commande / réservation / demande / SOS / course : vibration longue et notification qui reste affichée
-    const urgent = ["commerce_order_new", "cbooking_new", "booking_created", "request_received", "sos_request", "delivery_new"].includes(String(n.kind));
+    const urgent = ["commerce_order_new", "cbooking_new", "booking_created", "request_received", "sos_request", "delivery_new", "delivery_arrived"].includes(String(n.kind));
     let sent = 0;
     let lastErr = "";
     for (const { token } of tokens) {

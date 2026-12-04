@@ -15,7 +15,7 @@ jobs:
         run: |
           flutter create --platforms=android,ios --org tn.ici --project-name ici_tunisie .
           rm -f test/widget_test.dart
-          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <application#' android/app/src/main/AndroidManifest.xml
           # Identifiant de l'application (Google Play) et icône Houmti
           for f in android/app/build.gradle.kts android/app/build.gradle; do
             if [ -f "$f" ]; then sed -i 's/applicationId = "tn.ici.ici_tunisie"/applicationId = "tn.houmti.app"/; s/applicationId "tn.ici.ici_tunisie"/applicationId "tn.houmti.app"/' "$f"; grep -n "applicationId" "$f" || true; fi

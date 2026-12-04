@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Houmti · Suivi de livraison</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --ink:#0F0F0F; --muted:#6B6B70; --red:#E62117; --card:#fff; --line:#E5E5EA; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#F1F1F1; --muted:#AEAEB2; --card:#2C2C2E; --line:#48484A; } body { background:#1C1C1E; } }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; color: var(--ink); }
+  #map { position:absolute; inset:0; }
+  .top { position:absolute; left:12px; right:12px; top:calc(12px + env(safe-area-inset-top)); z-index:500;
+         background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+         border:1px solid var(--line); border-radius:20px; padding:12px 14px; display:flex; gap:12px; align-items:center; box-shadow:0 8px 30px rgba(0,0,0,.12); }
+  .logo { width:40px; height:40px; border-radius:12px; background:#1C1C1E; color:#fff; display:grid; place-items:center; font-weight:900; font-size:20px; }
+  .t1 { font-weight:900; font-size:16px; }
+  .t2 { color:var(--muted); font-size:13px; margin-top:2px; }
+  .live { margin-left:auto; display:flex; align-items:center; gap:6px; font-size:12px; font-weight:800; white-space:nowrap; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--red); animation: pulse 1.4s infinite; }
+  .dot.off { background: var(--muted); animation:none; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(230,33,23,.5)} 70%{box-shadow:0 0 0 10px rgba(230,33,23,0)} 100%{box-shadow:0 0 0 0 rgba(230,33,23,0)} }
+  .veh { width:44px; height:44px; border-radius:50%; background:#1A73E8; border:3px solid #fff; display:grid; place-items:center;
+         font-size:22px; box-shadow:0 2px 8px rgba(0,0,0,.35); }
+  .pin { width:30px; height:30px; border-radius:50%; color:#fff; display:grid; place-items:center; font-weight:900; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.3); }
+  .msg { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:30px; z-index:600; background:var(--card); }
+  .msg h1 { font-size:22px; margin:12px 0 6px; } .msg p { color:var(--muted); }
+  .foot { position:absolute; left:0; right:0; bottom:calc(10px + env(safe-area-inset-bottom)); text-align:center; z-index:500; font-size:12px; }
+  .foot a { color:var(--ink); background: var(--card); border:1px solid var(--line); padding:8px 14px; border-radius:99px; text-decoration:none; font-weight:800; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="top" id="top" hidden>
+  <div class="logo">H</div>
+  <div><div class="t1" id="t1">Suivi de livraison</div><div class="t2" id="t2"></div></div>
+  <div class="live"><span class="dot" id="dot"></span><span id="ago"></span></div>
+</div>
+<div class="msg" id="msg"><div><div class="logo" style="margin:auto">H</div><h1 id="mt">Chargement…</h1><p id="mp"></p></div></div>
+<div class="foot"><a href="./">Houmti</a></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const SB = 'https://txkycgjddpucjeyluusl.supabase.co';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR4a3ljZ2pkZHB1Y2pleWx1dXNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMDA5NzgsImV4cCI6MjEwOTg3Njk3OH0.eHN6nAF_oXwc3M4KmoZGg0liB97S_W3sQOhV8s0ktLM';
+const token = new URLSearchParams(location.search).get('t') || '';
+const AR = (navigator.language || '').startsWith('ar');
+const T = AR ? {
+  title: 'تتبّع التوصيل', pending: 'في انتظار ليفرور', accepted: 'الليفرور ماشي للانطلاق', picked_up: 'الليفرور في الطريق ليك',
+  delivered: 'توصلت ✅', expired: 'الرابط هذا ما عادش صالح', expired_p: 'الكورسة كملت ولا تبطلت.', notfound: 'رابط غير صالح',
+  now: 'مباشر', ago: 'من', by: 'مع' } : {
+  title: 'Suivi de livraison', pending: 'En attente d’un livreur', accepted: 'Le livreur va au point de départ', picked_up: 'Le livreur arrive chez vous',
+  delivered: 'Livré ✅', expired: 'Ce lien n’est plus valable', expired_p: 'La course est terminée ou annulée.', notfound: 'Lien invalide',
+  now: 'En direct', ago: 'il y a', by: 'avec' };
+if (AR) document.documentElement.dir = 'rtl';
+const EMOJI = { moto: '🛵', voiture: '🚗', camionnette: '🚚', velo: '🚲', pied: '🚶' };
+const $ = (id) => document.getElementById(id);
+
+const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([36.8, 10.18], 13);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+  { maxZoom: 19, attribution: '© OpenStreetMap · © CARTO' }).addTo(map);
+let car = null, path = null, A = null, B = null, shown = null, from = null, to = null, t0 = 0, fitted = false, follow = true, lastAt = null;
+map.on('dragstart', () => { follow = false; });
+
+function icon(html, size) { return L.divIcon({ html, className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2] }); }
+
+function animate(now) {
+  if (from && to) {
+    const k = Math.min(1, (now - t0) / 950), e = k < .5 ? 2 * k * k : -1 + (4 - 2 * k) * k;
+    shown = [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e];
+    car.setLatLng(shown);
+    if (follow) map.panTo(shown, { animate: false });
+  }
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+function tickAgo() {
+  if (!lastAt) return;
+  const s = Math.max(0, Math.round((Date.now() - lastAt) / 1000));
+  $('ago').textContent = s <= 2 ? T.now : `${T.ago} ${s < 60 ? s + ' s' : Math.round(s / 60) + ' min'}`;
+  $('dot').className = s <= 8 ? 'dot' : 'dot off';
+}
+setInterval(tickAgo, 1000);
+
+async function load() {
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/delivery_share_get`, {
+      method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_token: token }) });
+    const d = await r.json();
+    if (!d) { $('mt').textContent = T.notfound; return; }
+    if (d.expired) { $('mt').textContent = d.status === 'delivered' ? T.delivered : T.expired; $('mp').textContent = T.expired_p; $('msg').hidden = false; return; }
+    $('msg').hidden = true; $('top').hidden = false;
+    $('t1').textContent = d.shop ? `${T.title} · ${d.shop}` : T.title;
+    $('t2').textContent = `${T[d.status] || ''}${d.driver ? ` · ${T.by} ${d.driver} ${EMOJI[d.vehicle] || '🛵'}` : ''}`;
+    if (d.pickup && !A) A = L.marker(d.pickup, { icon: icon('<div class="pin" style="background:#1C1C1E">A</div>', 30) }).addTo(map);
+    if (d.dropoff && !B) B = L.marker(d.dropoff, { icon: icon('<div class="pin" style="background:#E62117">B</div>', 30) }).addTo(map);
+    if (d.path && d.path.length > 1) {
+      if (!path) path = L.polyline(d.path, { color: '#1A73E8', weight: 6, opacity: .9 }).addTo(map); else path.setLatLngs(d.path);
+    }
+    if (d.pos) {
+      if (!car) { car = L.marker(d.pos, { icon: icon(`<div class="veh">${EMOJI[d.vehicle] || '🛵'}</div>`, 44), zIndexOffset: 1000 }).addTo(map); shown = d.pos; }
+      if (!to || to[0] !== d.pos[0] || to[1] !== d.pos[1]) { from = shown || d.pos; to = d.pos; t0 = performance.now(); }
+      if (d.at) { lastAt = new Date(d.at).getTime(); tickAgo(); }
+    }
+    if (!fitted) {
+      const pts = [d.pickup, d.dropoff, d.pos].filter(Boolean);
+      if (pts.length > 1) map.fitBounds(pts, { padding: [60, 60], maxZoom: 16 }); else if (pts.length) map.setView(pts[0], 16);
+      fitted = true;
+    }
+    if (d.status === 'delivered') { $('dot').className = 'dot off'; return; }
+  } catch (e) { /* réseau : on réessaie */ }
+  setTimeout(load, 2000);
+}
+if (!token) $('mt').textContent = T.notfound; else load();
+</script>
+</body>
+</html>

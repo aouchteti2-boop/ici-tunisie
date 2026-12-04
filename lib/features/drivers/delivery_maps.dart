@@ -13,6 +13,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart' show showMsg;
 import '../map/base_map.dart';
 import '../map/user_location.dart';
+import 'delivery_extras.dart' show vehicleIcon;
 
 // =====================================================================================
 // Cartes des livraisons : vrai trajet par la route (OSRM, gratuit, sans clé), durée estimée,
@@ -105,9 +106,12 @@ class _Badge extends StatelessWidget {
 class DriverDot extends StatefulWidget {
   final bool me;
 
-  /// Cap en degrés (0 = nord) : la flèche tourne dans le sens de la route
+  /// Cap en degrés (0 = nord) : une petite flèche tourne autour du marqueur dans le sens de la route
   final double? heading;
-  const DriverDot({super.key, this.me = false, this.heading});
+
+  /// Véhicule du livreur : moto, voiture, camionnette, vélo, à pied
+  final String? vehicle;
+  const DriverDot({super.key, this.me = false, this.heading, this.vehicle});
   @override
   State<DriverDot> createState() => _DriverDotState();
 }
@@ -123,13 +127,25 @@ class _DriverDotState extends State<DriverDot> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: _c,
-        builder: (_, child) => Stack(alignment: Alignment.center, children: [
+        builder: (_, child) => Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
           Container(
             width: 18 + 36 * _c.value,
             height: 18 + 36 * _c.value,
             decoration: BoxDecoration(
                 shape: BoxShape.circle, color: const Color(0xFF1A73E8).withValues(alpha: 0.30 * (1 - _c.value))),
           ),
+          if (widget.heading != null)
+            Transform.rotate(
+              angle: widget.heading! * 3.1415926535 / 180,
+              child: const SizedBox(
+                width: 54,
+                height: 54,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Icon(Icons.navigation_rounded, size: 16, color: Color(0xFF1A73E8)),
+                ),
+              ),
+            ),
           child!,
         ]),
         child: Container(
@@ -141,11 +157,7 @@ class _DriverDotState extends State<DriverDot> with SingleTickerProviderStateMix
             border: Border.all(color: Colors.white, width: 3),
             boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6)],
           ),
-          child: widget.heading != null
-              ? Transform.rotate(
-                  angle: widget.heading! * 3.1415926535 / 180,
-                  child: const Icon(Icons.navigation_rounded, color: Colors.white, size: 18))
-              : Icon(widget.me ? Icons.navigation_rounded : Icons.two_wheeler, color: Colors.white, size: 18),
+          child: Icon(vehicleIcon(widget.vehicle), color: Colors.white, size: 18),
         ),
       );
 }
@@ -182,6 +194,26 @@ class LiveTrack extends ChangeNotifier {
   DateTime? at;
   bool realtime = false;
   int _lastId = 0;
+
+  /// Positions des 3 dernières minutes (vitesse réelle moyenne)
+  final List<(DateTime, LatLng)> _recent = [];
+
+  /// Vitesse réelle moyenne sur les dernières minutes (m/s), null si pas assez de données
+  double? get avgSpeed {
+    if (_recent.length < 3) return null;
+    final span = _recent.last.$1.difference(_recent.first.$1).inSeconds;
+    if (span < 45) return null;
+    var m = 0.0;
+    for (var i = 1; i < _recent.length; i++) {
+      m += const Distance().as(LengthUnit.Meter, _recent[i - 1].$2, _recent[i].$2);
+    }
+    return m / span;
+  }
+
+  void _remember(LatLng p, DateTime t) {
+    _recent.add((t, p));
+    _recent.removeWhere((e) => t.difference(e.$1) > const Duration(minutes: 3));
+  }
   RealtimeChannel? _ch;
   Timer? _poll;
   bool _disposed = false;
@@ -215,6 +247,7 @@ class LiveTrack extends ChangeNotifier {
     heading = (d['h'] as num?)?.toDouble();
     speed = (d['s'] as num?)?.toDouble();
     at = DateTime.now();
+    _remember(p, at!);
     realtime = true;
     if (!_disposed) notifyListeners();
   }
@@ -231,6 +264,7 @@ class LiveTrack extends ChangeNotifier {
         heading = (x[3] as num?)?.toDouble();
         final t = DateTime.fromMillisecondsSinceEpoch((x[4] as num).toInt() * 1000);
         if (at == null || t.isAfter(at!)) at = t;
+        _remember(LatLng((x[1] as num).toDouble(), (x[2] as num).toDouble()), t);
       }
       pos = path.isEmpty ? pos : path.last;
       if (!_disposed) notifyListeners();
@@ -258,6 +292,9 @@ class DeliveryMap extends StatefulWidget {
 
   /// Suivi en direct (client / commerçant) : marqueur animé chaque seconde + trajet réel
   final LiveTrack? live;
+
+  /// Véhicule du livreur (icône du marqueur)
+  final String? vehicle;
   const DeliveryMap(
       {super.key,
       this.pickup,
@@ -267,7 +304,8 @@ class DeliveryMap extends StatefulWidget {
       this.forDriver = false,
       this.height = 240,
       this.fullscreen = false,
-      this.live});
+      this.live,
+      this.vehicle});
   @override
   State<DeliveryMap> createState() => _DeliveryMapState();
 }
@@ -348,6 +386,15 @@ class _DeliveryMapState extends State<DeliveryMap> with SingleTickerProviderStat
     }
   }
 
+  /// Durée restante : vitesse réelle du livreur sur les dernières minutes si on l'a, sinon le temps de trajet par la route
+  String _eta(RouteInfo info, bool live) {
+    final v = widget.live?.avgSpeed;
+    if (!live || v == null || v < 1.5) return etaText(info);
+    final m = (info.km * 1000 / v / 60).round().clamp(1, 600);
+    final t = m >= 60 ? '${m ~/ 60} h ${(m % 60).toString().padLeft(2, '0')}' : '$m min';
+    return '≈ $t · ${info.km.toStringAsFixed(1)} km · ${tr('eta_real_speed')}';
+  }
+
   String _liveText() {
     final l = widget.live!;
     final s = DateTime.now().difference(l.at!).inSeconds;
@@ -425,7 +472,7 @@ class _DeliveryMapState extends State<DeliveryMap> with SingleTickerProviderStat
                 point: _driverPos!,
                 width: 60,
                 height: 60,
-                child: DriverDot(me: widget.forDriver, heading: widget.live?.heading)),
+                child: DriverDot(me: widget.forDriver, heading: widget.live?.heading, vehicle: widget.vehicle)),
         ]),
       ],
     );
@@ -443,7 +490,7 @@ class _DeliveryMapState extends State<DeliveryMap> with SingleTickerProviderStat
               Icon(live ? Icons.two_wheeler : Icons.route_outlined, size: 18, color: AppColors.text),
               const SizedBox(width: 6),
               Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(etaText(info), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: AppColors.text)),
+                Text(_eta(info, live), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: AppColors.text)),
                 if (live)
                   Text(widget.status == 'picked_up' ? tr('map_to_dropoff') : tr('map_to_pickup'),
                       style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
@@ -470,6 +517,7 @@ class _DeliveryMapState extends State<DeliveryMap> with SingleTickerProviderStat
                               forDriver: widget.forDriver,
                               fullscreen: true,
                               live: widget.live,
+                              vehicle: widget.vehicle,
                             ),
                           )));
             }),
@@ -539,8 +587,15 @@ class DriverWorkMap extends StatefulWidget {
   final LatLng? me;
   final void Function(DbRow job) onOpen;
   final VoidCallback onLocate;
+  final String? vehicle;
   const DriverWorkMap(
-      {super.key, required this.open, required this.active, required this.me, required this.onOpen, required this.onLocate});
+      {super.key,
+      required this.open,
+      required this.active,
+      required this.me,
+      required this.onOpen,
+      required this.onLocate,
+      this.vehicle});
   @override
   State<DriverWorkMap> createState() => _DriverWorkMapState();
 }
@@ -678,7 +733,8 @@ class _DriverWorkMapState extends State<DriverWorkMap> {
                 for (final j in widget.open)
                   if (_p(j, 'pickup') != null)
                     Marker(point: _p(j, 'pickup')!, width: 90, height: 42, alignment: Alignment.topCenter, child: _pricePin(j)),
-                if (widget.me != null) Marker(point: widget.me!, width: 60, height: 60, child: const DriverDot(me: true)),
+                if (widget.me != null)
+                  Marker(point: widget.me!, width: 60, height: 60, child: DriverDot(me: true, vehicle: widget.vehicle)),
               ]),
             ],
           ),

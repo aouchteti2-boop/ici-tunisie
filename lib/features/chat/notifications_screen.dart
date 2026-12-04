@@ -225,6 +225,8 @@ String notificationText(Map<String, dynamic> n) {
     return tr(data['accepted'] == true ? 'n_bundle_accepted' : 'n_bundle_declined').replaceAll('{shop}', '${data['shop'] ?? ''}');
   }
   if (kind.startsWith('maintenance_')) return tr('n_$kind').replaceAll('{title}', '${data['title'] ?? ''}');
+  if (kind == 'delivery_near') return tr('n_delivery_near').replaceAll('{m}', '${data['minutes'] ?? 2}');
+  if (kind == 'delivery_arrived') return tr('n_delivery_arrived').replaceAll('{code}', '${data['code'] ?? ''}');
   if (kind == 'delivery_stale') return tr(data['role'] == 'driver' ? 'n_delivery_stale_driver' : 'n_delivery_stale_requester');
   if (kind == 'errand_receipt') return tr('n_errand_receipt').replaceAll('{total}', money(data['total']));
   if (kind == 'delivery_status') return tr('n_delivery_status_${data['status']}');
