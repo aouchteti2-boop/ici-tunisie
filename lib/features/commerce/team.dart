@@ -193,7 +193,7 @@ String _when(DateTime? d) {
 String _actionLabel(String a) {
   const known = {
     'commerce_order_action': 'tl_order', 'commerce_order_mark_paid': 'tl_paid', 'set_product_availability': 'tl_avail',
-    'credit_add_entry': 'tl_credit', 'credit_add_customer': 'tl_credit', 'create_commerce_invoice': 'tl_invoice',
+    'create_commerce_invoice': 'tl_invoice',
     'send_commerce_message': 'tl_message', 'commerce_booking_action': 'tl_booking', 'delivery_create': 'tl_delivery',
     'commerce_driver_cash_confirm': 'tl_cash',
   };

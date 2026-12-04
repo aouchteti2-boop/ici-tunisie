@@ -20,7 +20,7 @@ import 'pro_extras.dart' show PortfolioScreen, ZonesScreen, PublicProfileScreen;
 import 'pro_screens.dart' show DossierScreen, CommercePoliciesScreen;
 import '../../core/glass.dart';
 import '../plus/quartier_plus.dart'
-    show HappyHoursScreen, CreditBookScreen, BundlesScreen, MyEventsScreen, MaintenanceScreen;
+    show HappyHoursScreen, BundlesScreen, MyEventsScreen, MaintenanceScreen;
 
 /// Un raccourci possible : où il mène et pour quels comptes.
 class _Shortcut {
@@ -66,7 +66,6 @@ List<_Shortcut> _catalog() => [
       _Shortcut('dossier', Icons.folder_open_outlined, tr('pro_dossier'), () => const DossierScreen()),
       _Shortcut('happy', Icons.local_fire_department_outlined, tr('hh_title'), () => const HappyHoursScreen(),
           only: 'commerce'),
-      _Shortcut('kridi', Icons.menu_book_outlined, tr('kr_title'), () => const CreditBookScreen(), only: 'commerce'),
       _Shortcut('bundles', Icons.handshake_outlined, tr('qp_bundles'), () => const BundlesScreen(), only: 'commerce'),
       _Shortcut('events', Icons.event_outlined, tr('ev_mine'), () => const MyEventsScreen()),
       _Shortcut('maintenance', Icons.build_circle_outlined, tr('qp_maintenance'), () => const MaintenanceScreen(),

@@ -28,7 +28,7 @@ import '../drivers/drivers.dart' show DeliveryDetailScreen, DriverSetupScreen;
 import '../drivers/delivery_extras.dart' show DriverCashScreen;
 import '../commerce/team.dart' show staffRoleLabel;
 import '../commerce/group_recurring.dart' show GroupOrderScreen, RecurringOrdersScreen;
-import '../plus/quartier_plus.dart' show MaintenanceScreen, BundlesScreen, MyCreditsScreen, EventsScreen;
+import '../plus/quartier_plus.dart' show MaintenanceScreen, BundlesScreen, EventsScreen;
 
 /// Messages (discussions devis et boutiques) : ils vont dans « Messages », pas dans les notifications.
 bool isChatNotification(String? kind) => kind == 'message' || kind == 'commerce_message';
@@ -114,7 +114,6 @@ IconData notificationIcon(String kind) {
   if (kind.startsWith('maintenance_')) return Icons.build_circle_outlined;
   if (kind.startsWith('bundle_')) return Icons.handshake_outlined;
   if (kind == 'price_drop') return Icons.trending_down_rounded;
-  if (kind == 'credit_entry') return Icons.menu_book_outlined;
   if (kind == 'shop_event') return Icons.event_outlined;
   if (kind == 'errand_receipt') return Icons.receipt_long_outlined;
   if (kind == 'delivery_stale') return Icons.timer_off_outlined;
@@ -821,10 +820,6 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
   }
   if (k.startsWith('bundle_')) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const BundlesScreen()));
-    return;
-  }
-  if (k == 'credit_entry') {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const MyCreditsScreen()));
     return;
   }
   if (k == 'shop_event') {
