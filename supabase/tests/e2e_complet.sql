@@ -788,6 +788,17 @@ select e2e.no('Sécurité', 'Un commerçant ne voit PAS l''analytique admin', $$
 select e2e.no('Sécurité', 'Un commerçant ne voit PAS les alertes admin', $$select public.admin_alerts()$$);
 reset role;
 
+-- ═════════ 26. MESSAGES : une seule discussion par client et par boutique ═════════
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Discussion depuis la 1re commande', $$select public.open_commerce_conversation(e2e.v('S')::uuid, e2e.v('O1')::uuid)$$, 'CV1');
+select e2e.ok('Client', 'Depuis une autre commande : la MÊME discussion', $$select public.open_commerce_conversation(e2e.v('S')::uuid, e2e.v('O2')::uuid) = e2e.v('CV1')::uuid$$);
+select e2e.ok('Client', 'Depuis la page de la boutique : la MÊME discussion', $$select public.open_commerce_conversation(e2e.v('S')::uuid, null) = e2e.v('CV1')::uuid$$);
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'La boutique ouvre la même discussion depuis la commande', $$select public.open_commerce_conversation(e2e.v('S')::uuid, e2e.v('O2')::uuid) = e2e.v('CV1')::uuid$$);
+select e2e.ok('Commerçant', 'Une seule ligne avec ce client dans la liste', $$select count(*) = 1 from public.my_all_conversations() x where x.kind = 'shop' and x.id = e2e.v('CV1')::uuid$$);
+reset role;
+select e2e.ok('Système', 'Plus aucun doublon client / boutique', $$select count(*) = 0 from (select commerce_id, client_id from commerce_conversations where merged_into is null group by 1, 2 having count(*) > 1) x$$);
+
 -- ═════════ RÉSULTAT ═════════
 select '';
 select '════════ RÉSULTAT ════════';

@@ -522,6 +522,14 @@ ok
 
 
 
+
+
+
+
+
+
+
+
 ════════ RÉSULTAT ════════
 PASS  │ Inscription │ Client : compte créé avec rôle client
 PASS  │ Inscription │ Pro : compte créé avec rôle professional
@@ -890,5 +898,11 @@ PASS  │ Admin       │ Entonnoir, chaleur, paiements, tops, cohortes
 PASS  │ Admin       │ Alertes à traiter
 PASS  │ Sécurité    │ Un commerçant ne voit PAS l'analytique admin
 PASS  │ Sécurité    │ Un commerçant ne voit PAS les alertes admin
+PASS  │ Client      │ Discussion depuis la 1re commande
+PASS  │ Client      │ Depuis une autre commande : la MÊME discussion
+PASS  │ Client      │ Depuis la page de la boutique : la MÊME discussion
+PASS  │ Commerçant  │ La boutique ouvre la même discussion depuis la commande
+PASS  │ Commerçant  │ Une seule ligne avec ce client dans la liste
+PASS  │ Système     │ Plus aucun doublon client / boutique
 
-TOTAL : 367 étapes · 367 PASS · 0 FAIL
+TOTAL : 373 étapes · 373 PASS · 0 FAIL
