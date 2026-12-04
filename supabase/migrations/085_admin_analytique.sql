@@ -96,7 +96,7 @@ begin
     'top_drivers', (select coalesce(jsonb_agg(x order by (x->>'jobs')::int desc), '[]'::jsonb) from (
         select jsonb_build_object('id', j.driver_id, 'name', btrim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')),
           'vehicle', dp.vehicle, 'jobs', count(*), 'earned', coalesce(sum(j.price_offer), 0),
-          'avg_min', round(avg(extract(epoch from (j.delivered_at - coalesce(j.accepted_at, j.created_at))) / 60) filter (where j.delivered_at > coalesce(j.accepted_at, j.created_at)))),
+          'avg_min', round(avg(extract(epoch from (j.delivered_at - coalesce(j.accepted_at, j.created_at))) / 60) filter (where j.delivered_at > coalesce(j.accepted_at, j.created_at))),
           'rating', case when dp.rating_count > 0 then round(dp.rating_sum::numeric / dp.rating_count, 1) end,
           'cash_held', coalesce((select sum(z.cash_to_shop) from delivery_jobs z where z.driver_id = j.driver_id and z.cash_settled_at is null and z.cash_to_shop > 0), 0)) x
           from delivery_jobs j join profiles p on p.id = j.driver_id left join driver_profiles dp on dp.user_id = j.driver_id
