@@ -19,6 +19,7 @@ import '../../core/art.dart';
 import '../../core/image_shrink.dart';
 import '../../core/glass.dart';
 import 'group_recurring.dart';
+import '../plus/quartier_plus.dart' show OrderExtrasValue, OrderExtrasForm, OrderExtrasInfo, saveOrderExtras, applyHappyHour, happyHourPercent;
 import '../drivers/drivers.dart' show DriversScreen, DeliveryDetailScreen;
 
 String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
@@ -72,6 +73,9 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
   bool _onlineOn = false;
   bool _payOnline = false;
 
+  /// Cadeau + heure souhaitée (précommande / iftar)
+  final _extras = OrderExtrasValue();
+
   @override
   void initState() {
     super.initState();
@@ -83,6 +87,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
 
   @override
   void dispose() {
+    _extras.dispose();
     _name.dispose();
     _phone.dispose();
     _address.dispose();
@@ -159,6 +164,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
           }
         }
       } catch (_) {}
+      applyHappyHour(products, await happyHourPercent(widget.commerceId));
       if (!mounted) return;
       final stockByOption = <String, int>{};
       for (final product in products) {
@@ -366,6 +372,14 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
         'p_coupon_code': _appliedCode,
         'p_points_to_redeem': _pointsToRedeem,
       });
+      if (orderId is String && !_extras.isEmpty) {
+        if (_extras.gift && _fulfillment != 'delivery') _extras.gift = false;
+        try {
+          await saveOrderExtras(orderId, _extras);
+        } catch (e) {
+          if (mounted) showMsg(context, proErrMsg(e), error: true);
+        }
+      }
       if (_payOnline && orderId is String) {
         try {
           await supabase.rpc('commerce_order_set_payment',
@@ -621,6 +635,8 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                     style: TextStyle(color: AppColors.textSecondary)),
             ],
             const SizedBox(height: 12),
+            OrderExtrasForm(value: _extras, delivery: _fulfillment == 'delivery'),
+            const SizedBox(height: 4),
             Row(children: [
               Expanded(
                   child: TextField(
@@ -1635,6 +1651,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
               ]),
             ] else
               Text('${_order['seller_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            OrderExtrasInfo(order: _order),
             if (delivery) ...[
               const Divider(height: 20),
               Text('📍 ${_order['delivery_address'] ?? ''}'),

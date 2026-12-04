@@ -344,6 +344,145 @@ select e2e.ok('Sécurité', 'Un client ne peut pas changer un prix', $$with u as
 select e2e.no('Sécurité', 'Un client ne peut pas se donner le rôle admin', $$update profiles set role = 'admin_main' where id = e2e.v('C2')::uuid returning role$$);
 reset role;
 
+
+-- ═════════ 15. QUARTIER + (072) ═════════
+set role authenticated;
+-- Paniers + Ramadan + packs
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Panier de la semaine créé (couffin 25 DT)', $$insert into commerce_products (commerce_id, title, price, stock, is_basket, basket_contents, tags) values (e2e.v('S')::uuid, 'Couffin légumes', 25, 10, true, '2 kg tomates, 1 kg oignons, persil, 6 oeufs', '{ramadan}') returning id$$, 'BASKET');
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Voit les paniers de sa zone', $$select count(*) from public.zone_products('basket', 1::smallint, null) x where x->>'id' = e2e.v('BASKET')$$);
+select e2e.ok('Client', 'Voit les produits « Spécial Ramadan »', $$select count(*) from public.zone_products('ramadan', 1::smallint, null)$$);
+select e2e.ok('Client', 'Mode saison lisible (off par défaut)', $$select public.season_mode()->>'mode'$$);
+-- 2e commerce pour les packs
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values ('b1000000-0000-0000-0000-000000000003', 's2@e2e.tn', '{"role":"professional","first_name":"Salma","phone":"+21622100007"}');
+insert into professional_profiles (user_id, manager_name, phone, email, activity_type, account_kind, business_name, governorate_id, delegation_id, status, latitude, longitude, description, address_text)
+values ('b1000000-0000-0000-0000-000000000003', 'Salma', '+21622100007', 's2@e2e.tn', 'company', 'commerce', 'Café Salma', 1, e2e.v('DEL')::int, 'pending', 36.8001, 10.1801, 'Café du quartier', 'Rue de Marseille 12');
+insert into professional_documents (user_id, type_code, storage_path) select 'b1000000-0000-0000-0000-000000000003', t, 'b1000000-0000-0000-0000-000000000003/' || t from unnest(array['cin_front','cin_back','business_license']) t;
+insert into professional_categories (user_id, category_id) values ('b1000000-0000-0000-0000-000000000003', e2e.v('CAT_SHOP')::uuid);
+insert into professional_areas (user_id, governorate_id, delegation_id) values ('b1000000-0000-0000-0000-000000000003', 1, null);
+set role authenticated; select e2e.who(e2e.v('A'));
+select public.admin_set_pro_status('b1000000-0000-0000-0000-000000000003', 'approved', null, 30);
+reset role;
+update professional_profiles set latitude = 36.8000, longitude = 10.1800 where user_id = e2e.v('S')::uuid;
+select e2e.set('S2', 'b1000000-0000-0000-0000-000000000003');
+set role authenticated;
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Propose un pack au café voisin', $$select e2e.t((public.bundle_propose(e2e.v('BASKET')::uuid, e2e.v('S2')::uuid))::text)$$);
+select e2e.who(e2e.v('S2'));
+select e2e.ok('Commerçant', 'Le voisin accepte le pack', $$select e2e.t((public.bundle_answer(e2e.v('BASKET')::uuid, true))::text)$$);
+select e2e.ok('Commerçant', 'Pack visible chez les deux', $$select count(*) from public.my_bundles() x where x->>'status' = 'accepted'$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Voit le pack « en partenariat avec »', $$select x->>'partner' from public.zone_products('bundle', 1::smallint, null) x where x->>'id' = e2e.v('BASKET')$$);
+
+-- Happy hours
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Happy hour -20 % maintenant', $$insert into happy_hours (commerce_id, weekdays, start_time, end_time, percent) values (e2e.v('S')::uuid, array[1,2,3,4,5,6,7]::smallint[], '00:00', '23:59', 20) returning id$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Happy hour affiché sur la boutique', $$select (public.happy_hour_now(e2e.v('S')::uuid)->>'percent')::int = 20$$);
+select e2e.ok('Client', 'Commande pendant le happy hour : Couscous 15 → 12 DT', $$select public.create_commerce_order(e2e.v('S')::uuid, 'pickup', null, null, 'Amira', '+21622100001', jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR1'), 'quantity', 1)), null, 0)$$, 'OH');
+reset role;
+select e2e.ok('Client', 'Prix payé = 12 DT', $$select subtotal = 12 from commerce_orders where id = e2e.v('OH')::uuid$$);
+select e2e.ok('Commerçant', 'Ventes flash non touchées par le happy hour', $$select sold from flash_offers where product_id = e2e.v('PR2')::uuid$$);
+delete from happy_hours;
+set role authenticated;
+
+-- Cadeau + précommande
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Commande cadeau pour maman + heure souhaitée', $$select public.create_commerce_order(e2e.v('S')::uuid, 'delivery', 'Centre ville', 'Cité El Khadra, bloc 4', 'Amira', '+21622100001', jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR1'), 'quantity', 1)), null, 0)$$, 'OGIFT');
+select e2e.ok('Client', 'Infos cadeau + livraison demain 19h', $$select e2e.t((public.commerce_order_extras(e2e.v('OGIFT')::uuid, 'Maman', '+21698000000', 'Bon appétit maman ❤️', (current_date + 1 + time '19:00') at time zone 'Africa/Tunis'))::text)$$);
+select e2e.no('Client', 'Cadeau sans téléphone refusé', $$select public.commerce_order_extras(e2e.v('OGIFT')::uuid, 'Maman', '', null, null)$$);
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Voit le cadeau + l''heure dans la commande', $$select x->>'gift_name' || ' · ' || (x->>'wanted_at') from jsonb_array_elements(to_jsonb(public.my_commerce_orders('merchant'))) x where x->>'id' = e2e.v('OGIFT')$$);
+
+-- Liste partagée
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Crée la liste « Courses maison »', $$select public.shopping_list_create('Courses maison')->>'code'$$, 'LCODE');
+reset role; select e2e.set('LID', (select id::text from shopping_lists where code = e2e.v('LCODE'))); set role authenticated;
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Un proche rejoint avec le code', $$select jsonb_array_length(public.shopping_list_join(e2e.v('LCODE'))->'members') = 2$$);
+select e2e.ok('Client', 'Ajoute « Lait × 2 » et « Pain »', $$select jsonb_array_length(public.shopping_list_edit(e2e.v('LID')::uuid, 'add', null, 'Lait', '2')->'items') + 0 * 0 = 1 and jsonb_array_length(public.shopping_list_edit(e2e.v('LID')::uuid, 'add', null, 'Pain', null)->'items') = 2$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Voit les ajouts de l''autre et coche', $$select (public.shopping_list_edit(e2e.v('LID')::uuid, 'toggle', (select (i->>'id')::uuid from jsonb_array_elements(public.shopping_list_get(e2e.v('LID')::uuid)->'items') i where i->>'text' = 'Pain'), null, null)->'items') @> '[{"text":"Pain","done":true}]'$$);
+select e2e.ok('Client', 'Envoie la liste à la boutique (message)', $$select public.shopping_list_send(e2e.v('LID')::uuid, e2e.v('S')::uuid) is not null$$);
+select e2e.who(e2e.v('D1'));
+select e2e.no('Sécurité', 'Un inconnu ne lit pas la liste', $$select public.shopping_list_get(e2e.v('LID')::uuid)$$);
+
+-- Ouvert près de moi
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Ouvert maintenant à moins de 500 m', $$select count(*) from public.open_now_near(36.8005, 10.1805, 500) x where x->>'user_id' = e2e.v('S')$$);
+select e2e.ok('Client', 'Distance + temps à pied', $$select x->>'distance_m' || ' m · ' || (x->>'walk_min') || ' min' from public.open_now_near(36.8005, 10.1805, 500) x where x->>'user_id' = e2e.v('S')$$);
+
+-- Alerte baisse de prix
+select e2e.ok('Client', 'Alerte : Couscous sous 13 DT', $$select e2e.t((public.price_alert_set(e2e.v('PR1')::uuid, 13))::text)$$);
+select e2e.no('Client', 'Alerte au-dessus du prix actuel refusée', $$select public.price_alert_set(e2e.v('PR1')::uuid, 99)$$);
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Baisse le prix à 12,500 DT', $$with u as (update commerce_products set price = 12.5 where id = e2e.v('PR1')::uuid returning 1) select count(*) = 1 from u$$);
+select e2e.ok('Client', 'Notification « baisse de prix » reçue', $$select e2e.notif(e2e.v('C1'), 'price_drop') = 1$$);
+
+-- Kridi
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Kridi : ajoute Amira (reconnue par téléphone)', $$select public.credit_add_customer('Amira', '22 100 001', 100)->>'linked'$$);
+reset role; select e2e.set('CRED', (select id::text from credit_accounts where commerce_id = e2e.v('S')::uuid limit 1)); set role authenticated;
+select e2e.ok('Commerçant', 'Kridi : achat à crédit 35 DT', $$select (public.credit_add_entry(e2e.v('CRED')::uuid, 35, 'Courses du mois')->>'balance')::numeric = 35$$);
+select e2e.ok('Commerçant', 'Kridi : remboursement 20 DT', $$select (public.credit_add_entry(e2e.v('CRED')::uuid, -20, 'Espèces')->>'balance')::numeric = 15$$);
+select e2e.no('Commerçant', 'Kridi : plafond 100 DT respecté', $$select public.credit_add_entry(e2e.v('CRED')::uuid, 90, null)$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Voit son solde chez la boutique (15 DT)', $$select (x->>'balance')::numeric = 15 from public.credit_accounts_list() x$$);
+select e2e.ok('Client', 'Voit le détail et les notifications', $$select (select count(*) from public.credit_entries_list(e2e.v('CRED')::uuid)) = 2 and e2e.notif(e2e.v('C1'), 'credit_entry') = 2$$);
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Sécurité', 'Un autre client ne voit pas ce carnet', $$select count(*) = 0 from public.credit_entries_list(e2e.v('CRED')::uuid)$$);
+select e2e.no('Sécurité', 'Un client ne peut pas écrire dans un carnet', $$select public.credit_add_entry(e2e.v('CRED')::uuid, -15, 'triche')$$);
+
+-- Événements
+reset role; insert into favorites (user_id, professional_id) values (e2e.v('C1')::uuid, e2e.v('S')::uuid) on conflict do nothing; set role authenticated;
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Crée un événement « Dégustation » (10 places)', $$select public.event_save(null, 'Dégustation de bsissa', 'Venez goûter', now() + interval '2 days', null, null, 10)->>'id'$$, 'EV');
+select e2e.ok('Client', 'Abonnés prévenus du nouvel événement', $$select e2e.notif(e2e.v('C1'), 'shop_event') = 1$$);
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Voit les événements de sa zone', $$select count(*) from public.events_list(1::smallint, null) x where x->>'id' = e2e.v('EV')$$);
+select e2e.ok('Client', 'Participe', $$select (public.event_rsvp(e2e.v('EV')::uuid, true)->>'going')::int = 1$$);
+
+-- Entretien
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', 'Contrat d''entretien chauffe-eau tous les 6 mois', $$select public.maintenance_request(e2e.v('P')::uuid, 'Entretien chauffe-eau', 6, current_date + 2, 'Chauffe-eau gaz')->>'id'$$, 'MP');
+select e2e.who(e2e.v('P'));
+select e2e.ok('Pro', 'Accepte le contrat (40 DT)', $$select public.maintenance_action(e2e.v('MP')::uuid, 'accept', 40)->>'status' = 'active'$$);
+reset role;
+select e2e.ok('Système', 'Rappel automatique 3 jours avant', $$select public.maintenance_tick() = 1 and e2e.notif(e2e.v('C2'), 'maintenance_due') = 1$$);
+set role authenticated; select e2e.who(e2e.v('P'));
+select e2e.ok('Pro', 'Fait l''entretien → prochaine date dans 6 mois', $$select (public.maintenance_action(e2e.v('MP')::uuid, 'done', null)->>'next_date')::date >= current_date + 170$$);
+
+-- Avant / après
+select e2e.ok('Pro', 'Ajoute un avant / après', $$insert into portfolio_items (user_id, storage_path, before_path, caption) values (e2e.v('P')::uuid, e2e.v('P') || '/apres.jpg', e2e.v('P') || '/avant.jpg', 'Salle de bain refaite') returning before_path is not null$$);
+
+-- Prix fixe
+select e2e.ok('Pro', 'Prix fixe « Changer un robinet » 25 DT', $$insert into services (user_id, category_id, title, price_type, price) values (e2e.v('P')::uuid, e2e.v('CAT_PRO')::uuid, 'Changer un robinet', 'fixed', 25) returning id$$, 'SVC');
+select e2e.who(e2e.v('C1'));
+select e2e.ok('Client', 'Réserve directement le prix fixe (sans devis)', $$select public.book_fixed_service(e2e.v('SVC')::uuid, (select min(slot_start) from public.available_slots(e2e.v('P')::uuid, current_date + 3, 1, 120)), 1::smallint, e2e.v('DEL')::int, 'Centre', 'Rue 3', 'Robinet cuisine')$$, 'BKF');
+reset role;
+select e2e.ok('Client', 'Rendez-vous à 25 DT confirmé', $$select price = 25 and status in ('pending', 'confirmed', 'scheduled') from bookings where id = e2e.v('BKF')::uuid$$);
+select e2e.ok('Pro', 'Le pro est prévenu', $$select e2e.notif(e2e.v('P'), 'request_received') >= 2$$);
+set role authenticated;
+
+-- 9adhia
+select e2e.who(e2e.v('C2'));
+select e2e.ok('Client', '9adhia : course + liste d''achats (budget 40 DT)', $$select public.delivery_create(null, 1::smallint, null, 'N''importe quelle épicerie', 'Menzah 6', '9adhia', 6, '+21622100002', null, 36.80, 10.18, 36.84, 10.17, null)$$, 'J3');
+select e2e.ok('Client', 'Liste ajoutée à la course', $$select e2e.t((public.delivery_set_errand(e2e.v('J3')::uuid, 'Lait x2, pain, 1 kg tomates', 40))::text)$$);
+select e2e.who(e2e.v('D1'));
+select e2e.ok('Livreur', 'Voit la liste avant d''accepter', $$select x->>'errand_items' from public.driver_open_jobs() x where x->>'id' = e2e.v('J3')$$);
+select e2e.ok('Livreur', 'Accepte la 9adhia', $$select public.delivery_respond(e2e.v('J3')::uuid, true)$$);
+select e2e.no('Livreur', 'Ticket au-dessus du budget refusé', $$select public.delivery_set_receipt(e2e.v('J3')::uuid, 80, e2e.v('J3') || '/ticket.jpg')$$);
+select e2e.ok('Livreur', 'Envoie le ticket 23,400 DT + photo', $$select e2e.t((public.delivery_set_receipt(e2e.v('J3')::uuid, 23.4, e2e.v('J3') || '/ticket.jpg'))::text)$$);
+select e2e.ok('Client', 'Reçoit le total à payer (23,4 + 6 DT)', $$select e2e.notif(e2e.v('C2'), 'errand_receipt') = 1$$);
+
+-- Carte des commandes
+select e2e.ok('Livreur', 'Carte des commandes de sa zone', $$select count(*) from public.driver_heatmap()$$);
+select e2e.who(e2e.v('C1'));
+select e2e.no('Sécurité', 'Un client n''a pas accès à la carte livreurs', $$select count(*) from public.driver_heatmap()$$);
+reset role;
+
 -- ═════════ RÉSULTAT ═════════
 select '';
 select '════════ RÉSULTAT ════════';

@@ -43,6 +43,7 @@ import '../../core/glass.dart';
 import '../../core/notif_prompt.dart';
 import '../drivers/drivers.dart';
 import '../commerce/group_recurring.dart' show GroupOrderScreen;
+import '../plus/quartier_plus.dart' show QuartierPlusHome;
 import '../../core/guided_tour.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
@@ -582,6 +583,8 @@ class _ClientLanding extends StatelessWidget {
           ),
           // À la une : commerces / pros mis en avant dans la zone (s'il y en a)
           const _Featured(),
+          // Ramadan / Aïd + raccourcis « Quartier + » (paniers, ouvert maintenant, listes, 9adhia…)
+          const FadeSlideIn(delayMs: 360, child: QuartierPlusHome()),
           const SizedBox(height: 22),
           // 5) Offres du jour dans la 7ouma (flash + promos), sous Commerces / Services
           FadeSlideIn(

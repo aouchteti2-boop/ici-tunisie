@@ -13,6 +13,7 @@ import 'pro_screens.dart';
 import '../../core/art.dart';
 import '../../core/image_shrink.dart';
 import '../../core/glass.dart';
+import '../plus/quartier_plus.dart' show addBeforeAfter;
 
 const _bucket = 'pro-portfolio';
 
@@ -144,6 +145,7 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
       } else {
         await supabase.from('portfolio_items').delete().eq('id', item['id']);
         await _removeQuietly(item['storage_path'] as String);
+        await _removeQuietly(item['before_path'] as String?);
       }
       await _load();
     } catch (e) {
@@ -155,7 +157,17 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
   Widget build(BuildContext context) {
     final items = _items;
     return Scaffold(
-      appBar: GlassAppBar(title: Text(tr('portfolio'))),
+      appBar: GlassAppBar(title: Text(tr('portfolio')), actions: [
+        TextButton.icon(
+          onPressed: _busy
+              ? null
+              : () async {
+                  if (await addBeforeAfter(context)) _load();
+                },
+          icon: const Icon(Icons.compare_rounded),
+          label: Text(tr('ba_add')),
+        ),
+      ]),
       floatingActionButton: FloatingActionButton.extended(onPressed: _busy ? null : _add, icon: const Icon(Icons.photo_camera_outlined), label: Text(tr('add_photo'))),
       body: _failed
           ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))

@@ -289,3 +289,11 @@ Migration **054_phases_3_4_5_7** (prod), testée sur base locale (`supabase/test
 - Test `supabase/tests/e2e_complet.sql` : 165 étapes (client, commerçant, pro, livreur, admin, sécurité) → 165 PASS.
 - Corrigé : une commande livrée par un livreur Houmti restait « acceptée » → suit maintenant la course (récupérée → terminée + points).
 - Corrigé : les pièces d'une offre flash reviennent quand la commande est annulée ou refusée.
+
+## 072 — « Quartier + » : 16 nouveautés (4 décembre 2026)
+- **Client** : paniers de la semaine (couffin), commande cadeau (destinataire + message), précommande / heure souhaitée (iftar, pain du matin), mode Ramadan / Aïd (bandeau + compte à rebours de l'iftar calculé pour la zone + produits « Spécial Ramadan / Aïd », activé par l'admin → Paramètres), liste de courses partagée (code, famille, envoi à une boutique dans Messages), « Ouvert maintenant » (500 m / 1 km / 2 km, temps à pied, heure de fermeture), alertes baisse de prix (📉 sur un produit).
+- **Commerce** : happy hours (remise auto par jours / heures, bandeau rouge, prix réduit au panier et au serveur), packs entre voisins (proposer → le voisin accepte), carnet de crédit « kridi » (clients, achats / remboursements, plafond, le client voit son solde s'il a un compte avec ce numéro), événements (abonnés prévenus, inscriptions, places).
+- **Pro** : contrats d'entretien (demande client → acceptation + prix, rappel 3 jours avant, « visite faite » → prochaine date), avant / après dans les photos (curseur), prestations à prix fixe réservables directement (sans devis).
+- **Livreur** : 9adhia (liste + budget, le livreur envoie le montant + photo du ticket, total = ticket + course), carte des commandes (zones de demande, sans données personnelles).
+- Accès : accueil client → « Quartier + » ; pro / commerçant → Mes raccourcis (+) : Happy hours, Kridi, Packs, Mes événements, Entretien.
+- Tâche planifiée `houmti-maintenance` (07:20). Push v31. Test bout en bout : 224 / 224.

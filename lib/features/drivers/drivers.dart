@@ -20,6 +20,7 @@ import '../geo/location_controller.dart';
 import '../map/base_map.dart';
 import '../map/user_location.dart';
 import 'delivery_maps.dart';
+import '../plus/quartier_plus.dart' show ErrandBox;
 import '../pro/price.dart' show fmtNum;
 
 // =====================================================================================
@@ -585,7 +586,11 @@ class DeliveryRequestScreen extends StatefulWidget {
   final String? pickup;
   final String? dropoff;
   final String? details;
-  const DeliveryRequestScreen({super.key, this.driver, this.orderId, this.pickup, this.dropoff, this.details});
+
+  /// Course « 9adhia » : le livreur achète la liste puis livre.
+  final bool errand;
+  const DeliveryRequestScreen(
+      {super.key, this.driver, this.orderId, this.pickup, this.dropoff, this.details, this.errand = false});
   @override
   State<DeliveryRequestScreen> createState() => _DeliveryRequestScreenState();
 }
@@ -598,6 +603,9 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
   late final _price = TextEditingController(
       text: widget.driver?['base_price'] == null ? '' : fmtNum(widget.driver!['base_price'] as num));
   final _phone = TextEditingController();
+  late bool _errand = widget.errand;
+  final _errandItems = TextEditingController();
+  final _budget = TextEditingController();
   bool _busy = false;
   LatLng? _pickPos;
   LatLng? _dropPos;
@@ -748,6 +756,13 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
         'p_drop_lng': _dropPos?.longitude,
         'p_scheduled_at': _later?.toUtc().toIso8601String(),
       });
+      if (_errand && id is String) {
+        await supabase.rpc('delivery_set_errand', params: {
+          'p_job': id,
+          'p_items': _errandItems.text.trim(),
+          'p_budget': num.tryParse(_budget.text.trim().replaceAll(',', '.')),
+        });
+      }
       if (!mounted) return;
       showMsg(context, widget.driver == null ? tr('dj_sent_all') : tr('dj_sent'));
       Navigator.pop(context, true);
@@ -822,6 +837,35 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
               ]),
             ),
           const SizedBox(height: 4),
+          if (widget.orderId == null) ...[
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              value: _errand,
+              onChanged: (v) => setState(() => _errand = v),
+              title: Text(tr('er_switch'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(tr('er_switch_sub')),
+            ),
+            if (_errand) ...[
+              TextFormField(
+                controller: _errandItems,
+                maxLines: 5,
+                minLines: 3,
+                maxLength: 1500,
+                decoration: InputDecoration(labelText: tr('er_items'), hintText: tr('er_items_hint')),
+                validator: (v) => _errand && (v ?? '').trim().length < 3 ? tr('required') : null,
+              ),
+              TextFormField(
+                controller: _budget,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                    labelText: tr('er_budget'),
+                    helperText: tr('er_budget_help'),
+                    suffixText: tr('tnd'),
+                    prefixIcon: const Icon(Icons.shopping_basket_outlined, size: 20)),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ],
           TextFormField(
             controller: _details,
             maxLines: 3,
@@ -921,6 +965,11 @@ class _JobCard extends StatelessWidget {
             ]),
             const SizedBox(height: 10),
             _Route(pickup: j['pickup_address'] as String? ?? '', dropoff: j['dropoff_address'] as String? ?? ''),
+            if (j['errand'] == true) ...[
+              const SizedBox(height: 8),
+              Text('🛒 ${tr('er_badge')} : ${j['errand_items'] ?? ''}',
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            ],
             const SizedBox(height: 8),
             Row(children: [
               Icon(asDriver ? Icons.person_outline : Icons.two_wheeler_outlined, size: 16, color: AppColors.textSecondary),
@@ -1421,6 +1470,8 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
               label: Text(tr('dj_proof_see')),
             ),
           ],
+          if (j['errand'] == true)
+            ErrandBox(job: j, asDriver: asDriver, onChanged: _load),
           if (((j['details'] as String?) ?? '').isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(tr('dj_details'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),

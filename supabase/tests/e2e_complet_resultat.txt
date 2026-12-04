@@ -226,6 +226,97 @@
 
 
 
+
+
+
+
+
+
+ok
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ════════ RÉSULTAT ════════
 PASS  │ Inscription │ Client : compte créé avec rôle client
 PASS  │ Inscription │ Pro : compte créé avec rôle professional
@@ -392,5 +483,64 @@ PASS  │ Sécurité    │ Un client ne lit pas les notifications des autres
 PASS  │ Sécurité    │ Un client ne lit pas les pièces d'identité des pros
 PASS  │ Sécurité    │ Un client ne peut pas changer un prix
 PASS  │ Sécurité    │ Un client ne peut pas se donner le rôle admin
+PASS  │ Commerçant  │ Panier de la semaine créé (couffin 25 DT)
+PASS  │ Client      │ Voit les paniers de sa zone
+PASS  │ Client      │ Voit les produits « Spécial Ramadan »
+PASS  │ Client      │ Mode saison lisible (off par défaut)
+PASS  │ Commerçant  │ Propose un pack au café voisin
+PASS  │ Commerçant  │ Le voisin accepte le pack
+PASS  │ Commerçant  │ Pack visible chez les deux
+PASS  │ Client      │ Voit le pack « en partenariat avec »
+PASS  │ Commerçant  │ Happy hour -20 % maintenant
+PASS  │ Client      │ Happy hour affiché sur la boutique
+PASS  │ Client      │ Commande pendant le happy hour : Couscous 15 → 12 DT
+PASS  │ Client      │ Prix payé = 12 DT
+PASS  │ Commerçant  │ Ventes flash non touchées par le happy hour
+PASS  │ Client      │ Commande cadeau pour maman + heure souhaitée
+PASS  │ Client      │ Infos cadeau + livraison demain 19h
+PASS  │ Client      │ Cadeau sans téléphone refusé
+PASS  │ Commerçant  │ Voit le cadeau + l'heure dans la commande
+PASS  │ Client      │ Crée la liste « Courses maison »
+PASS  │ Client      │ Un proche rejoint avec le code
+PASS  │ Client      │ Ajoute « Lait × 2 » et « Pain »
+PASS  │ Client      │ Voit les ajouts de l'autre et coche
+PASS  │ Client      │ Envoie la liste à la boutique (message)
+PASS  │ Sécurité    │ Un inconnu ne lit pas la liste
+PASS  │ Client      │ Ouvert maintenant à moins de 500 m
+PASS  │ Client      │ Distance + temps à pied
+PASS  │ Client      │ Alerte : Couscous sous 13 DT
+PASS  │ Client      │ Alerte au-dessus du prix actuel refusée
+PASS  │ Commerçant  │ Baisse le prix à 12,500 DT
+PASS  │ Client      │ Notification « baisse de prix » reçue
+PASS  │ Commerçant  │ Kridi : ajoute Amira (reconnue par téléphone)
+PASS  │ Commerçant  │ Kridi : achat à crédit 35 DT
+PASS  │ Commerçant  │ Kridi : remboursement 20 DT
+PASS  │ Commerçant  │ Kridi : plafond 100 DT respecté
+PASS  │ Client      │ Voit son solde chez la boutique (15 DT)
+PASS  │ Client      │ Voit le détail et les notifications
+PASS  │ Sécurité    │ Un autre client ne voit pas ce carnet
+PASS  │ Sécurité    │ Un client ne peut pas écrire dans un carnet
+PASS  │ Commerçant  │ Crée un événement « Dégustation » (10 places)
+PASS  │ Client      │ Abonnés prévenus du nouvel événement
+PASS  │ Client      │ Voit les événements de sa zone
+PASS  │ Client      │ Participe
+PASS  │ Client      │ Contrat d'entretien chauffe-eau tous les 6 mois
+PASS  │ Pro         │ Accepte le contrat (40 DT)
+PASS  │ Système     │ Rappel automatique 3 jours avant
+PASS  │ Pro         │ Fait l'entretien → prochaine date dans 6 mois
+PASS  │ Pro         │ Ajoute un avant / après
+PASS  │ Pro         │ Prix fixe « Changer un robinet » 25 DT
+PASS  │ Client      │ Réserve directement le prix fixe (sans devis)
+PASS  │ Client      │ Rendez-vous à 25 DT confirmé
+PASS  │ Pro         │ Le pro est prévenu
+PASS  │ Client      │ 9adhia : course + liste d'achats (budget 40 DT)
+PASS  │ Client      │ Liste ajoutée à la course
+PASS  │ Livreur     │ Voit la liste avant d'accepter
+PASS  │ Livreur     │ Accepte la 9adhia
+PASS  │ Livreur     │ Ticket au-dessus du budget refusé
+PASS  │ Livreur     │ Envoie le ticket 23,400 DT + photo
+PASS  │ Client      │ Reçoit le total à payer (23,4 + 6 DT)
+PASS  │ Livreur     │ Carte des commandes de sa zone
+PASS  │ Sécurité    │ Un client n'a pas accès à la carte livreurs
 
-TOTAL : 165 étapes · 165 PASS · 0 FAIL
+TOTAL : 224 étapes · 224 PASS · 0 FAIL

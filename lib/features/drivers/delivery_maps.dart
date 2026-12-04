@@ -9,6 +9,7 @@ import '../../core/contact.dart';
 import '../../core/glass.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../../core/widgets.dart' show showMsg;
 import '../map/base_map.dart';
 import '../map/user_location.dart';
 
@@ -349,6 +350,28 @@ class _DriverWorkMapState extends State<DriverWorkMap> {
   final _map = MapController();
   bool _ready = false;
 
+  /// Carte des commandes : où il y a de la demande dans le gouvernorat (sans données personnelles)
+  bool _heat = false;
+  List<Map<String, dynamic>> _spots = const [];
+
+  Future<void> _toggleHeat() async {
+    if (_heat) {
+      setState(() => _heat = false);
+      return;
+    }
+    try {
+      final r = await supabase.rpc('driver_heatmap');
+      if (!mounted) return;
+      setState(() {
+        _spots = List<Map<String, dynamic>>.from(r as List);
+        _heat = true;
+      });
+      if (_spots.isEmpty) showMsg(context, tr('heat_empty'));
+    } catch (e) {
+      if (mounted) showMsg(context, tr('error_generic'), error: true);
+    }
+  }
+
   static LatLng? _p(DbRow j, String a) =>
       j['${a}_lat'] is num && j['${a}_lng'] is num ? LatLng((j['${a}_lat'] as num).toDouble(), (j['${a}_lng'] as num).toDouble()) : null;
 
@@ -420,6 +443,18 @@ class _DriverWorkMapState extends State<DriverWorkMap> {
             ),
             children: [
               const BaseMapLayer(),
+              if (_heat)
+                CircleLayer(circles: [
+                  for (final h in _spots)
+                    CircleMarker(
+                      point: LatLng((h['lat'] as num).toDouble(), (h['lng'] as num).toDouble()),
+                      radius: 260 + 90.0 * ((h['weight'] as num).toDouble().clamp(1, 12)),
+                      useRadiusInMeter: true,
+                      color: AppColors.red.withValues(alpha: (0.12 + 0.05 * (h['weight'] as num).toDouble()).clamp(0.12, 0.5)),
+                      borderColor: AppColors.red.withValues(alpha: 0.5),
+                      borderStrokeWidth: 1,
+                    ),
+                ]),
               PolylineLayer(polylines: [
                 for (final j in widget.active)
                   if (_p(j, 'pickup') != null && _p(j, 'dropoff') != null)
@@ -455,6 +490,9 @@ class _DriverWorkMapState extends State<DriverWorkMap> {
               _mapButton(Icons.my_location_rounded, tr('my_houma'), widget.onLocate),
               const SizedBox(height: 8),
               _mapButton(Icons.center_focus_strong_rounded, tr('map_recenter'), _fit),
+              const SizedBox(height: 8),
+              _mapButton(_heat ? Icons.local_fire_department_rounded : Icons.local_fire_department_outlined,
+                  tr('heat_title'), _toggleHeat),
             ]),
           ),
           if (widget.open.isNotEmpty && widget.open.every((j) => _p(j, 'pickup') == null))

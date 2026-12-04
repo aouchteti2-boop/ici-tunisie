@@ -70,6 +70,17 @@ const TEXTS: Record<string, [string, string]> = {
   group_order_joined: ["👥 Quelqu'un a rejoint votre commande de groupe", "👥 واحد دخل للطلب الجماعي متاعك"],
   group_order_placed: ["✅ Commande de groupe passée : voyez votre part", "✅ الطلب الجماعي تعدّى: شوف نصيبك"],
   group_order_cancelled: ["La commande de groupe a été annulée", "الطلب الجماعي تلغى"],
+  price_drop: ["📉 Un produit que vous surveillez a baissé", "📉 منتوج تتبع فيه هبط سومو"],
+  credit_entry: ["📒 Votre carnet de crédit a été mis à jour", "📒 دفتر الكريدي متاعك تحدّث"],
+  shop_event: ["🗓️ Nouvel événement chez un de vos favoris", "🗓️ فعالية جديدة عند حانوت من المفضلة"],
+  bundle_proposed: ["🤝 Un commerce voisin vous propose un pack", "🤝 حانوت جار يقترح عليك عرض"],
+  bundle_answered: ["🤝 Réponse à votre proposition de pack", "🤝 جواب على اقتراح العرض"],
+  maintenance_requested: ["🛠️ Nouvelle demande de contrat d'entretien", "🛠️ طلب عقد صيانة جديد"],
+  maintenance_accepted: ["✅ Votre contrat d'entretien est accepté", "✅ عقد الصيانة متاعك تقبل"],
+  maintenance_declined: ["Votre contrat d'entretien a été refusé", "عقد الصيانة ترفض"],
+  maintenance_cancelled: ["Un contrat d'entretien a été arrêté", "عقد صيانة توقف"],
+  maintenance_due: ["⏰ Entretien prévu dans quelques jours", "⏰ صيانة بعد أيام"],
+  errand_receipt: ["🧾 Le livreur a envoyé le ticket de vos achats", "🧾 الليفرور بعث تيكي الشراء"],
   delivery_accepted: ["🛵 Un livreur a accepté votre course", "🛵 ليفرور قبل الكورسة متاعك"],
   delivery_declined: ["Le livreur a refusé votre course", "الليفرور رفض الكورسة"],
   delivery_status: ["🛵 Votre course avance", "🛵 الكورسة متاعك تتقدم"],
@@ -110,7 +121,7 @@ const EN: Record<string, string> = {
   commerce_order_paid_online: "An order was paid online 💳", offer_nearby: "🔥 New deal in your 7ouma", daily_digest: "🔥 What's new in your 7ouma today",
   care_reminder: "⏰ Reminder: a due date is coming", flash_offer: "⚡ Flash deal at one of your favourites", cbooking_reminder: "⏰ Booking reminder",
   commerce_message: "💬 New message from the shop", live_post: "📣 New post from one of your favourites", live_comment: "💬 New comment on your post",
-  back_in_stock: "📦 A product is back in stock", sos_request: "🆘 URGENT request near you", delivery_new: "🛵 New delivery request", recurring_order_placed: "🔁 Your regular order was placed", recurring_order_failed: "⚠️ Your regular order could not be placed", group_order_joined: "👥 Someone joined your group order", group_order_placed: "✅ Group order placed: see your share", group_order_cancelled: "The group order was cancelled", delivery_accepted: "🛵 A driver accepted your delivery", delivery_declined: "The driver declined your delivery", delivery_status: "🛵 Your delivery is moving", delivery_cancelled: "Delivery cancelled", delivery_expired: "No driver took your delivery: ask again", delivery_reminder: "⏰ Scheduled delivery in 30 minutes", delivery_message: "💬 New message about your delivery", delivery_issue_resolved: "Your delivery report got an answer", driver_license_expiring: "Your licence expires soon: update it", driver_review: "⭐ New review on your deliveries", driver_approved: "Your driver account is approved 🎉", driver_rejected: "Your driver profile was rejected", driver_suspended: "Your driver account is suspended", campaign: "📢 Houmti",
+  back_in_stock: "📦 A product is back in stock", sos_request: "🆘 URGENT request near you", delivery_new: "🛵 New delivery request", recurring_order_placed: "🔁 Your regular order was placed", recurring_order_failed: "⚠️ Your regular order could not be placed", group_order_joined: "👥 Someone joined your group order", group_order_placed: "✅ Group order placed: see your share", group_order_cancelled: "The group order was cancelled", price_drop: "📉 A product you watch got cheaper", credit_entry: "📒 Your credit book was updated", shop_event: "🗓️ New event at one of your favourites", bundle_proposed: "🤝 A neighbour shop proposes a bundle", bundle_answered: "🤝 Answer to your bundle proposal", maintenance_requested: "🛠️ New maintenance plan request", maintenance_accepted: "✅ Your maintenance plan was accepted", maintenance_declined: "Your maintenance plan was declined", maintenance_cancelled: "A maintenance plan was stopped", maintenance_due: "⏰ Maintenance due in a few days", errand_receipt: "🧾 The driver sent your shopping receipt", delivery_accepted: "🛵 A driver accepted your delivery", delivery_declined: "The driver declined your delivery", delivery_status: "🛵 Your delivery is moving", delivery_cancelled: "Delivery cancelled", delivery_expired: "No driver took your delivery: ask again", delivery_reminder: "⏰ Scheduled delivery in 30 minutes", delivery_message: "💬 New message about your delivery", delivery_issue_resolved: "Your delivery report got an answer", driver_license_expiring: "Your licence expires soon: update it", driver_review: "⭐ New review on your deliveries", driver_approved: "Your driver account is approved 🎉", driver_rejected: "Your driver profile was rejected", driver_suspended: "Your driver account is suspended", campaign: "📢 Houmti",
   reward_redeemed: "🎁 A client requested a reward code", reward_used: "✅ Your reward was used", points_expiring: "⌛ Your points expire soon",
   product_ask: "🔎 A client is looking for a product near you", product_ask_reply: "✅ A shop has your product",
   document_expiring: "📄 A document in your file expires soon",
@@ -163,6 +174,12 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
   }
   if (kind === "delivery_cancelled" && d.reason) {
     return ar ? `الكورسة تبطلت: ${d.reason}` : `Course annulée : ${d.reason}`;
+  }
+  if (kind === "price_drop" && d.title) {
+    return ar ? `📉 ${d.title} ولّى بـ ${d.price} د.ت` : `📉 ${d.title} est à ${d.price} DT chez ${d.shop ?? ""}`;
+  }
+  if (kind === "shop_event" && d.title) {
+    return `🗓️ ${d.business ?? ""} : ${d.title}`;
   }
   if (kind === "campaign" && d.title) {
     return `📢 ${d.title} : ${String(d.body ?? "")}`;

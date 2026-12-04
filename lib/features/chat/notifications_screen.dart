@@ -25,6 +25,7 @@ import '../commerce/product_asks.dart' show ShopProductAsksScreen, ProductAskScr
 import '../../core/glass.dart';
 import '../drivers/drivers.dart' show DeliveryDetailScreen, DriverSetupScreen;
 import '../commerce/group_recurring.dart' show GroupOrderScreen, RecurringOrdersScreen;
+import '../plus/quartier_plus.dart' show MaintenanceScreen, BundlesScreen, MyCreditsScreen, EventsScreen;
 
 /// Messages (discussions devis et boutiques) : ils vont dans « Messages », pas dans les notifications.
 bool isChatNotification(String? kind) => kind == 'message' || kind == 'commerce_message';
@@ -105,6 +106,12 @@ class _MessagesButtonState extends State<MessagesButton> {
 IconData notificationIcon(String kind) {
   if (kind.startsWith('delivery_') || kind.startsWith('driver_')) return Icons.two_wheeler_outlined;
   if (kind.startsWith('recurring_order')) return Icons.event_repeat_rounded;
+  if (kind.startsWith('maintenance_')) return Icons.build_circle_outlined;
+  if (kind.startsWith('bundle_')) return Icons.handshake_outlined;
+  if (kind == 'price_drop') return Icons.trending_down_rounded;
+  if (kind == 'credit_entry') return Icons.menu_book_outlined;
+  if (kind == 'shop_event') return Icons.event_outlined;
+  if (kind == 'errand_receipt') return Icons.receipt_long_outlined;
   if (kind.startsWith('group_order')) return Icons.groups_rounded;
   switch (kind) {
     case 'message':
@@ -199,6 +206,25 @@ String notificationText(Map<String, dynamic> n) {
     return tr('n_group_order_placed').replaceAll('{share}', '$share ${tr('tnd')}');
   }
   if (kind == 'group_order_cancelled') return tr('n_group_order_cancelled');
+  String money(dynamic v) => '${(v as num?)?.toStringAsFixed(3) ?? ''} ${tr('tnd')}';
+  if (kind == 'price_drop') {
+    return tr('n_price_drop').replaceAll('{title}', '${data['title'] ?? ''}').replaceAll('{price}', money(data['price']));
+  }
+  if (kind == 'credit_entry') {
+    return tr(((data['amount'] as num?) ?? 0) > 0 ? 'n_credit_plus' : 'n_credit_minus')
+        .replaceAll('{shop}', '${data['shop'] ?? ''}')
+        .replaceAll('{amount}', money((data['amount'] as num?)?.abs()))
+        .replaceAll('{balance}', money(data['balance']));
+  }
+  if (kind == 'shop_event') {
+    return tr('n_shop_event').replaceAll('{shop}', '${data['business'] ?? ''}').replaceAll('{title}', '${data['title'] ?? ''}');
+  }
+  if (kind == 'bundle_proposed') return tr('n_bundle_proposed').replaceAll('{shop}', '${data['shop'] ?? ''}');
+  if (kind == 'bundle_answered') {
+    return tr(data['accepted'] == true ? 'n_bundle_accepted' : 'n_bundle_declined').replaceAll('{shop}', '${data['shop'] ?? ''}');
+  }
+  if (kind.startsWith('maintenance_')) return tr('n_$kind').replaceAll('{title}', '${data['title'] ?? ''}');
+  if (kind == 'errand_receipt') return tr('n_errand_receipt').replaceAll('{total}', money(data['total']));
   if (kind == 'delivery_status') return tr('n_delivery_status_${data['status']}');
   if (kind == 'delivery_new') return '🛵 ${tr('n_delivery_new')}';
   if (kind == 'delivery_message' && data['preview'] != null) return '💬 ${data['preview']}';
@@ -734,6 +760,26 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverSetupScreen()));
     return;
   }
+  if (k.startsWith('maintenance_')) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen()));
+    return;
+  }
+  if (k.startsWith('bundle_')) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const BundlesScreen()));
+    return;
+  }
+  if (k == 'credit_entry') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const MyCreditsScreen()));
+    return;
+  }
+  if (k == 'shop_event') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const EventsScreen()));
+    return;
+  }
+  if (k == 'errand_receipt' && data['job_id'] is String) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => DeliveryDetailScreen(jobId: data['job_id'] as String)));
+    return;
+  }
   if (k.startsWith('group_order') && data['group_code'] is String) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => GroupOrderScreen(code: data['group_code'] as String)));
     return;
@@ -839,6 +885,7 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
       page = const DossierScreen();
       break;
     case 'back_in_stock':
+    case 'price_drop':
       if (data['owner_id'] is String) page = ProProfileScreen(proId: data['owner_id'] as String);
       break;
     case 'sos_request':

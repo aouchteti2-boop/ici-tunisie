@@ -15,6 +15,7 @@ import '../../core/cart.dart';
 import 'cart_screen.dart' show AddToCartControl;
 import '../plus/saves.dart' show SaveButton;
 import 'deals.dart' show StockAlertButton, openCompareSheet;
+import '../plus/quartier_plus.dart' show PriceAlertButton, applyHappyHour, happyHourPercent;
 import '../../core/art.dart';
 import '../../core/glass.dart';
 
@@ -71,6 +72,9 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
         text: (product?['stock'] as num?)?.toInt().toString() ?? '0');
     final originalImage = product?['image_path'] as String?;
     var imagePath = originalImage;
+    var isBasket = product?['is_basket'] == true;
+    final basketContents = TextEditingController(text: (product?['basket_contents'] as String?) ?? '');
+    final tags = <String>{...((product?['tags'] as List?) ?? const []).map((e) => '$e')};
     var imageBusy = false;
     final formKey = GlobalKey<FormState>();
     final result = await showDialog<Map<String, dynamic>>(
@@ -163,6 +167,32 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                               : null;
                         },
                       ),
+                      // Panier de la semaine (couffin) + étiquettes de saison
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        value: isBasket,
+                        onChanged: (v) => setDialogState(() => isBasket = v),
+                        title: Text(tr('bk_is_basket'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                        subtitle: Text(tr('bk_is_basket_sub'), style: const TextStyle(fontSize: 12)),
+                      ),
+                      if (isBasket)
+                        TextFormField(
+                          controller: basketContents,
+                          maxLength: 600,
+                          maxLines: 3,
+                          decoration: InputDecoration(labelText: tr('bk_contents'), hintText: tr('bk_contents_hint')),
+                        ),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Wrap(spacing: 6, children: [
+                          for (final t in const ['ramadan', 'aid'])
+                            FilterChip(
+                              label: Text(tr('tag_$t')),
+                              selected: tags.contains(t),
+                              onSelected: (v) => setDialogState(() => v ? tags.add(t) : tags.remove(t)),
+                            ),
+                        ]),
+                      ),
                     ]),
                   ),
                 ),
@@ -181,6 +211,11 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                         'price': double.parse(price.text.replaceAll(',', '.')),
                         'stock': int.parse(stock.text),
                         'image_path': imagePath,
+                        'is_basket': isBasket,
+                        'basket_contents': isBasket && basketContents.text.trim().isNotEmpty
+                            ? basketContents.text.trim()
+                            : null,
+                        'tags': tags.toList(),
                       });
                     },
                     child: Text(tr('save')),
@@ -433,6 +468,8 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
         }
       }
     } catch (_) {}
+    // Happy hour en cours : remise automatique
+    applyHappyHour(products, await happyHourPercent(widget.commerceId));
     // Les produits en vente flash d'abord
     products.sort((a, b) => (b['normal_price'] != null ? 1 : 0) - (a['normal_price'] != null ? 1 : 0));
     return products;
@@ -566,7 +603,7 @@ class _PublicProductTile extends StatelessWidget {
                   margin: const EdgeInsetsDirectional.only(end: 6),
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(8)),
-                  child: Text('⚡ ${tr('flash_word')}',
+                  child: Text(product['happy'] == true ? '🔥 ${tr('hh_short')}' : '⚡ ${tr('flash_word')}',
                       style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: AppColors.onAccent)),
                 ),
               Expanded(
@@ -606,6 +643,7 @@ class _PublicProductTile extends StatelessWidget {
                 icon: const Icon(Icons.compare_arrows_rounded, size: 18),
                 label: Text(tr('compare_btn'), style: const TextStyle(fontSize: 12.5)),
               ),
+              PriceAlertButton(productId: product['id'] as String, price: (normal ?? product['price']) as num),
               const Spacer(),
               state == 'out' || (product['stock'] as num) <= 0
                   ? StockAlertButton(productId: product['id'] as String)

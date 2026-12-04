@@ -26,6 +26,8 @@ import '../reviews/reviews_common.dart';
 import 'favorites_controller.dart';
 import 'search_repo.dart';
 import '../../core/glass.dart';
+import '../plus/quartier_plus.dart'
+    show HappyHourBanner, ShopEventsSection, bookFixedService, requestMaintenance, showBeforeAfter;
 
 // C17 — Profil d'un professionnel : présentation, services et tarifs, zones, horaires, galerie, avis
 class ProProfileScreen extends StatefulWidget {
@@ -153,6 +155,10 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
       );
 
   void _showPhoto(DbRow p) {
+    if (p['before_path'] != null) {
+      showBeforeAfter(context, p);
+      return;
+    }
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
@@ -379,8 +385,10 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             ]),
           ],
           const SizedBox(height: 16),
+          if (pro['account_kind'] == 'commerce') HappyHourBanner(commerceId: widget.proId),
           if (pro['account_kind'] == 'commerce') ShopRewardsSection(commerceId: widget.proId),
           OwnerPromos(ownerId: widget.proId),
+          ShopEventsSection(proId: widget.proId),
           // Produits + panier seulement si la catégorie du commerce permet les commandes
           if (pro['account_kind'] == 'commerce')
             FutureBuilder<CommerceCaps>(
@@ -397,6 +405,15 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                 lng: (pro['longitude'] as num).toDouble()),
           ],
           _section(tr('services')),
+          if (pro['account_kind'] != 'commerce')
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: OutlinedButton.icon(
+                onPressed: () => requestMaintenance(context, pro),
+                icon: const Icon(Icons.build_circle_outlined),
+                label: Text(tr('mt_new')),
+              ),
+            ),
           if (_services.isEmpty)
             Text(tr('no_services_public'),
                 style: TextStyle(color: AppColors.textSecondary)),
@@ -442,6 +459,16 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                             style: TextStyle(
                                 color: AppColors.textSecondary, fontSize: 12))
                       ],
+                      // Prix fixe : réservation directe, sans devis
+                      if (s['price_type'] == 'fixed' && s['price'] != null && pro['account_kind'] != 'commerce')
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: FilledButton.tonalIcon(
+                            onPressed: () => bookFixedService(context, pro, s),
+                            icon: const Icon(Icons.event_available_rounded, size: 18),
+                            label: Text(tr('fx_book_short')),
+                          ),
+                        ),
                     ]),
               ),
             ),
@@ -518,15 +545,28 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
               itemCount: _photos.length,
               itemBuilder: (_, i) => InkWell(
                 onTap: () => _showPhoto(_photos[i]),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.network(
-                      publicPhotoUrl(_photos[i]['storage_path'] as String),
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => ColoredBox(
-                          color: AppColors.border,
-                          child: Icon(Icons.image_outlined))),
-                ),
+                child: Stack(fit: StackFit.expand, children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                        publicPhotoUrl(_photos[i]['storage_path'] as String),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => ColoredBox(
+                            color: AppColors.border,
+                            child: Icon(Icons.image_outlined))),
+                  ),
+                  if (_photos[i]['before_path'] != null)
+                    Positioned(
+                      left: 4,
+                      bottom: 4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(color: AppColors.red, borderRadius: BorderRadius.circular(8)),
+                        child: Text(tr('ba_badge'),
+                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                ]),
               ),
             ),
           ],
