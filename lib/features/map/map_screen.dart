@@ -312,8 +312,8 @@ class _ExploreViewState extends State<ExploreView> {
         final sel = identical(p, selectedPro);
         out.add(Marker(
           point: _pointOf(p)!,
-          width: sel ? 60 : 48,
-          height: sel ? 72 : 58,
+          width: sel ? 44 : 34,
+          height: sel ? 54 : 42,
           alignment: Alignment.topCenter,
           child: GestureDetector(onTap: () => _select(p), child: _BizPin(pro: p, selected: sel)),
         ));
@@ -327,8 +327,8 @@ class _ExploreViewState extends State<ExploreView> {
         final shops = list.where((p) => p['account_kind'] == 'commerce').length;
         out.add(Marker(
           point: center,
-          width: 56,
-          height: 56,
+          width: 38,
+          height: 38,
           child: GestureDetector(
             onTap: () {
               tapFeedback();
@@ -502,7 +502,7 @@ class _ExploreViewState extends State<ExploreView> {
       return _InfoCard(emoji: '🔍', text: tr('no_pros_hint'));
     }
     return SizedBox(
-      height: 148,
+      height: 84,
       child: PageView.builder(
         controller: _pages,
         itemCount: _pros.length,
@@ -572,7 +572,7 @@ class _ExploreViewState extends State<ExploreView> {
             top: 72,
             child: _roundButton(icon: Icons.zoom_out_map_rounded, tooltip: tr('houma_widen'), label: tr('houma_widen'), onTap: _widen),
           ),
-        const Positioned(left: 0, right: 0, bottom: 162, child: MapCredit()),
+        const Positioned(left: 0, right: 0, bottom: 100, child: MapCredit()),
         Positioned(left: 0, right: 0, bottom: 12, child: _bottom()),
       ]);
 }
@@ -591,21 +591,21 @@ class _BizPin extends StatelessWidget {
     final photo = pro['photo_path'] as String?;
     final open = pro['open_now'] == true;
     final head = Container(
-      width: selected ? 52 : 42,
-      height: selected ? 52 : 42,
+      width: selected ? 38 : 30,
+      height: selected ? 38 : 30,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: commerce ? AppColors.primary : AppColors.card,
-        border: Border.all(color: commerce ? Colors.white : AppColors.primary, width: 3),
-        boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
+        border: Border.all(color: commerce ? Colors.white : AppColors.primary, width: 2),
+        boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 4, offset: Offset(0, 2))],
       ),
       alignment: Alignment.center,
       child: !commerce && photo != null
           ? ClipOval(
-              child: Image.network(publicPhotoUrl(photo), width: 40, height: 40, fit: BoxFit.cover,
-                  errorBuilder: (context, error, stack) => Text(emoji, style: const TextStyle(fontSize: 18))),
+              child: Image.network(publicPhotoUrl(photo), width: 28, height: 28, fit: BoxFit.cover,
+                  errorBuilder: (context, error, stack) => Text(emoji, style: const TextStyle(fontSize: 13))),
             )
-          : Text(emoji, style: TextStyle(fontSize: selected ? 24 : 19, height: 1)),
+          : Text(emoji, style: TextStyle(fontSize: selected ? 18 : 14, height: 1)),
     );
     return AnimatedScale(
       scale: 1,
@@ -615,12 +615,12 @@ class _BizPin extends StatelessWidget {
           head,
           if (_ExploreViewState.hasOffer(pro))
             Positioned(
-              left: -4,
-              top: -4,
+              left: -3,
+              top: -3,
               child: Container(
-                padding: const EdgeInsets.all(2),
+                padding: const EdgeInsets.all(1),
                 decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
-                child: Text(pro['_flash'] != null ? '⚡' : '🔥', style: const TextStyle(fontSize: 10, height: 1)),
+                child: Text(pro['_flash'] != null ? '⚡' : '🔥', style: const TextStyle(fontSize: 8, height: 1)),
               ),
             ),
           if (commerce)
@@ -628,13 +628,13 @@ class _BizPin extends StatelessWidget {
               right: -1,
               top: -1,
               child: Container(
-                width: 13,
-                height: 13,
-                decoration: BoxDecoration(color: open ? AppColors.green : const Color(0xFF9CA3AF), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(color: open ? AppColors.green : const Color(0xFF9CA3AF), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)),
               ),
             ),
         ]),
-        CustomPaint(size: const Size(14, 9), painter: _TailPainter(commerce ? AppColors.primary : AppColors.primary)),
+        CustomPaint(size: const Size(10, 6), painter: _TailPainter(commerce ? AppColors.primary : AppColors.primary)),
       ]),
     );
   }
@@ -666,11 +666,11 @@ class _ClusterPin extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: AppColors.primary,
-          border: Border.all(color: Colors.white, width: 3),
-          boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
+          border: Border.all(color: Colors.white, width: 2),
+          boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 4, offset: Offset(0, 2))],
         ),
         alignment: Alignment.center,
-        child: Text('$count', style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w900, fontSize: 18)),
+        child: Text('$count', style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w900, fontSize: 13)),
       );
 }
 
@@ -710,8 +710,8 @@ class _MiniCard extends StatelessWidget {
     final flash = pro['_flash'] is Map ? Map<String, dynamic>.from(pro['_flash'] as Map) : null;
     final flashPrice = flash?['flash_price'] as num?;
     final fallback = mainCat == null
-        ? Container(width: 104, height: 112, color: AppColors.soft, alignment: Alignment.center, child: Text(commerce ? '🏪' : '🛠️', style: const TextStyle(fontSize: 34)))
-        : CategoryVisual(category: mainCat, size: 104, radius: 0);
+        ? Container(width: 72, height: 84, color: AppColors.soft, alignment: Alignment.center, child: Text(commerce ? '🏪' : '🛠️', style: const TextStyle(fontSize: 24)))
+        : CategoryVisual(category: mainCat, size: 72, radius: 0);
     return AnimatedScale(
       scale: selected ? 1 : 0.96,
       duration: const Duration(milliseconds: 220),
@@ -721,7 +721,7 @@ class _MiniCard extends StatelessWidget {
           color: AppColors.card,
           elevation: selected ? 8 : 3,
           shadowColor: Colors.black38,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () {
@@ -730,43 +730,35 @@ class _MiniCard extends StatelessWidget {
             },
             child: Row(children: [
               SizedBox(
-                width: 104,
-                height: 148,
+                width: 72,
+                height: 84,
                 child: img == null
                     ? fallback
                     : Image.network(publicPhotoUrl(img), fit: BoxFit.cover, errorBuilder: (context, error, stack) => fallback),
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                     Row(children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(color: commerce ? AppColors.primary : AppColors.surface, borderRadius: BorderRadius.circular(20)),
-                        child: Text(commerce ? tr('kind_commerce') : tr('kind_pro'),
-                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: commerce ? AppColors.onPrimary : AppColors.text)),
+                      Flexible(
+                        child: Text((pro['business_name'] as String?) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
                       ),
-                      const SizedBox(width: 6),
-                      Tooltip(message: tr('verified'), child: const Icon(Icons.verified_rounded, size: 16, color: Color(0xFFE62117))),
-                      if (promos > 0) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(20)),
-                          child: Text('🔥 ${tr('promo_word')}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.goldDark)),
-                        ),
-                      ],
+                      const SizedBox(width: 4),
+                      const Icon(Icons.verified_rounded, size: 13, color: Color(0xFFE62117)),
+                      if (promos > 0 || flash != null) const Text(' 🔥', style: TextStyle(fontSize: 12)),
                     ]),
-                    const SizedBox(height: 6),
-                    Text((pro['business_name'] as String?) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                     const SizedBox(height: 2),
                     Text(
-                      [if (mainCat != null) nameOf(mainCat), if (dist != null) '${dist.toStringAsFixed(dist < 10 ? 1 : 0)} ${tr('km')}'].join(' · '),
+                      [
+                        commerce ? tr('kind_commerce') : tr('kind_pro'),
+                        if (mainCat != null) nameOf(mainCat),
+                        if (dist != null) '${dist.toStringAsFixed(dist < 10 ? 1 : 0)} ${tr('km')}',
+                      ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
                     ),
                     if (flash != null)
                       InkWell(
@@ -775,21 +767,16 @@ class _MiniCard extends StatelessWidget {
                           '⚡ ${flash['product_title'] ?? flash['title'] ?? ''}${flashPrice == null ? '' : ' · ${flashPrice.toStringAsFixed(3)} ${tr('tnd')}'}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: AppColors.green),
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: AppColors.green),
                         ),
                       ),
-                    if (flash != null || promos > 0)
-                      Text('⚠️ ${tr('radar_unconfirmed')}',
-                          maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: AppColors.textSecondary, fontSize: 10.5)),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 3),
                     Row(children: [
-                      if (commerce) OpenBadge(open: pro['open_now'] == true),
-                      if (commerce && rated) const SizedBox(width: 8),
+                      if (commerce) Transform.scale(scale: 0.85, alignment: AlignmentDirectional.centerStart, child: OpenBadge(open: pro['open_now'] == true)),
                       if (rated) ...[
-                        const Icon(Icons.star_rounded, size: 16, color: AppColors.gold),
+                        const Icon(Icons.star_rounded, size: 14, color: AppColors.gold),
                         const SizedBox(width: 2),
-                        Text('${pro['rating_avg']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
+                        Text('${pro['rating_avg']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5)),
                       ],
                       const Spacer(),
                       Icon(Icons.chevron_right_rounded, size: 14, color: AppColors.textSecondary),
