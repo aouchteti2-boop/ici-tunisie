@@ -83,6 +83,7 @@ jobs:
           retention-days: 30
       - name: Envoyer sur l'hébergement Ooredoo (FTP), si configuré
         if: ${{ env.HAS_FTP == 'yes' }}
+        continue-on-error: true
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
