@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /app/
+Allow: /app/$
+
+Sitemap: https://lena.tn/sitemap.xml
