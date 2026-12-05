@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="/app/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Lena - les commerces, les pros et la livraison de votre quartier.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!--
+    Uncomment the tag below to lay the app out underneath the parts of the
+    screen that the device obstructs, such as a display cutout, the rounded
+    corners of the screen, or a home indicator.
+
+    Without it, the browser keeps the app clear of them, and `SafeArea` and
+    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
+    screen, and it is up to the app to keep its own content out of the way,
+    which is what `SafeArea` is for.
+  -->
+  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Lena">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/lena-apple.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="icons/lena-favicon.png"/>
+
+  <meta name="theme-color" content="#0F0F0F">
+  <!-- Connexions préparées à l'avance (ouverture plus rapide) -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://txkycgjddpucjeyluusl.supabase.co" crossorigin>
+  <!-- Écran d'ouverture immédiat (affiché pendant le chargement de l'application) -->
+  <style>
+    html,body{margin:0;background:#0F0F0F}
+    #houmti-splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0F0F0F;z-index:9999;transition:opacity .3s ease}
+    #houmti-splash img{width:132px;height:132px;border-radius:30px}
+    #houmti-splash .bar{margin-top:28px;width:120px;height:4px;border-radius:4px;background:rgba(255,248,232,.25);overflow:hidden}
+    #houmti-splash .bar i{display:block;width:40%;height:100%;background:#FFFFFF;border-radius:4px;animation:houmti-load 1s ease-in-out infinite}
+    @keyframes houmti-pop{from{transform:scale(.94)}to{transform:scale(1.04)}}
+    @keyframes houmti-load{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+  </style>
+  <title>Lena</title>
+  <link rel="manifest" href="manifest.json?v=6">
+</head>
+<body>
+  <div id="houmti-splash"><img src="icons/lena-512.png" alt="Lena" width="132" height="132" style="animation:houmti-pop 1.2s ease-in-out infinite alternate"><div class="bar"><i></i></div></div>
+  <script>
+    // Le logo disparaît dès que l'application affiche son premier écran
+    function houmtiHideSplash() {
+      var s = document.getElementById('houmti-splash');
+      if (s) { s.style.opacity = '0'; setTimeout(function () { s.remove(); }, 320); }
+    }
+    window.addEventListener('flutter-first-frame', houmtiHideSplash);
+    setTimeout(houmtiHideSplash, 12000); // sécurité
+
+  </script>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <!-- Bandeau « Installer Lena » (PWA) : Android / ordinateur = bouton Installer ; iPhone = explication -->
+  <style>
+    #houmti-install{position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;display:none;
+      background:#0F0F0F;color:#FFFFFF;border:2px solid #FFFFFF;border-radius:16px;padding:12px 14px;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.35;
+      box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:520px;margin:0 auto}
+    #houmti-install b{color:#fff}
+    #houmti-install .row{display:flex;gap:10px;align-items:center}
+    #houmti-install img{width:40px;height:40px;border-radius:10px}
+    #houmti-install button{border:0;border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px;cursor:pointer}
+    #houmti-install .go{background:#FFFFFF;color:#0F0F0F}
+    #houmti-install .no{background:transparent;color:#f0dcc0}
+  </style>
+  <div id="houmti-install" role="dialog" aria-label="Installer Lena">
+    <div class="row">
+      <img src="icons/lena-192.png" alt="">
+      <div style="flex:1" id="houmti-install-text"><b>Installer Lena</b><br>Accès en un geste et notifications des commandes.</div>
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:8px">
+      <button class="no" id="houmti-install-no">Plus tard</button>
+      <button class="go" id="houmti-install-go">Installer</button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var box = document.getElementById('houmti-install');
+      var go = document.getElementById('houmti-install-go');
+      var no = document.getElementById('houmti-install-no');
+      var txt = document.getElementById('houmti-install-text');
+      var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      var later = false;
+      try { later = Date.now() - Number(localStorage.getItem('houmti_install_later') || 0) < 3 * 24 * 3600 * 1000; } catch (e) {}
+      if (standalone || later) return;
+      var deferred = null;
+      no.onclick = function () {
+        box.style.display = 'none';
+        try { localStorage.setItem('houmti_install_later', String(Date.now())); } catch (e) {}
+      };
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferred = e;
+        setTimeout(function () { box.style.display = 'block'; }, 4000);
+      });
+      go.onclick = function () {
+        if (!deferred) { box.style.display = 'none'; return; }
+        deferred.prompt();
+        deferred.userChoice.finally(function () { deferred = null; box.style.display = 'none'; });
+      };
+      window.addEventListener('appinstalled', function () { box.style.display = 'none'; });
+      var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (ios) {
+        txt.innerHTML = '<b>Installer Lena sur iPhone</b><br>Touchez <b>Partager</b> \u2191 puis <b>« Sur l\u2019écran d\u2019accueil »</b>. Ouvrez ensuite Lena depuis l\u2019icône pour recevoir les notifications.';
+        go.textContent = 'Compris';
+        setTimeout(function () { box.style.display = 'block'; }, 4000);
+      }
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

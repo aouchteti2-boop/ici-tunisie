@@ -1,0 +1,49 @@
+# Lena - configuration pour un hébergement Apache (Ooredoo / cPanel).
+# Le HTTPS se force dans la console de l'hébergeur (« Forcer HTTPS ») : pas de règle ici, pour éviter les boucles de redirection.
+Options -MultiViews -Indexes
+DirectoryIndex index.html
+
+AddType application/manifest+json .webmanifest
+AddType application/wasm .wasm
+AddType application/vnd.android.package-archive .apk
+AddType image/webp .webp
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # www.lena.tn -> lena.tn
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+
+  # Dossiers sans « / » final : /app -> /app/ , /admin -> /admin/
+  RewriteRule ^(app|admin)$ /$1/ [L,R=301]
+
+  # APK : dernier fichier publié (stockage Supabase)
+  RewriteRule ^download/lena\.apk$ https://txkycgjddpucjeyluusl.supabase.co/storage/v1/object/public/downloads/lena.apk?download=Lena.apk [L,R=302]
+  RewriteRule ^download/lena-armv7\.apk$ https://txkycgjddpucjeyluusl.supabase.co/storage/v1/object/public/downloads/lena-armv7.apk?download=Lena.apk [L,R=302]
+  RewriteRule ^download/?$ /#download [L,R=302,NE]
+
+  # Application web : toute adresse sous /app/ qui n'est pas un fichier -> /app/index.html
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^app/ app/index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  <FilesMatch "\.(html|js|json|wasm)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(png|jpg|webp|gif|svg|ico|otf|ttf|woff2|wav|mp3)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  <Files "firebase-messaging-sw.js">
+    Header set Service-Worker-Allowed "/"
+  </Files>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml application/wasm
+</IfModule>
