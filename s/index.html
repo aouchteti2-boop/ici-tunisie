@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Boutique sur Lena</title>
 <meta name="description" content="Commandez auprès des commerces de votre quartier sur Lena.">
-<meta name="theme-color" content="#F7F7F8">
+<meta name="theme-color" content="#1565D8">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/assets/icon-apple.png">
 <meta property="og:type" content="website">
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://txkycgjddpucjeyluusl.supabase.co">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F7F7F8;--card:#fff;--surface:#EFEFF1;--line:#E4E4E7;--text:#0F0F0F;--mute:#6B6B70;--dim:#8E8E93;--ink:#0F0F0F;--r:20px;--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.06)}
+:root{--bg:#F7F7F8;--card:#fff;--surface:#EFEFF1;--line:#E4E4E7;--text:#0F0F0F;--mute:#6B6B70;--dim:#8E8E93;--ink:#1565D8;--navy:#0B1F3A;--orange:#F2551D;--r:20px;--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.06)}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5;-webkit-text-size-adjust:100%}
 html[dir=rtl] body{font-family:Cairo,Inter,system-ui,sans-serif}
@@ -37,7 +37,7 @@ header.top .wrap{display:flex;align-items:center;gap:12px;height:60px}
 .btn-main{background:var(--ink);color:#fff}
 .btn-ghost{background:#fff;border:1px solid var(--line);color:var(--text)}
 .btn-sm{padding:9px 14px;font-size:13.5px;border-radius:12px}
-.cover{height:220px;border-radius:0 0 28px 28px;background:#0F0F0F center/cover no-repeat;position:relative}
+.cover{height:220px;border-radius:0 0 28px 28px;background:linear-gradient(120deg,#0B1F3A,#1565D8) center/cover no-repeat;position:relative}
 .cover::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.35))}
 .head{margin-top:-56px;position:relative;z-index:2}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px}
@@ -48,6 +48,7 @@ h1{font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:-.02em;line-hei
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
 .chip.dark{background:var(--ink);color:#fff}
+.chip.hot{background:#FEEDE6;color:#C2410C}
 .desc{margin-top:14px;color:#3A3A3C;font-size:15px;white-space:pre-line}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .actions .btn-main{flex:1 1 220px}
@@ -65,9 +66,9 @@ h2{font-size:20px;font-weight:800;margin:30px 0 14px}
 .stars{letter-spacing:2px}
 .rv p{margin-top:6px;font-size:14.5px;color:#3A3A3C}
 .rv small{color:var(--dim)}
-.join{margin:36px 0;background:#0F0F0F;color:#fff;border-radius:24px;padding:26px;display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.join{margin:36px 0;background:var(--navy);color:#fff;border-radius:24px;padding:26px;display:flex;flex-wrap:wrap;gap:16px;align-items:center}
 .join p{color:#b4b4ba;font-size:14.5px;margin-top:4px}
-.join .btn{background:#fff;color:#0F0F0F;margin-inline-start:auto}
+.join .btn{background:var(--orange);color:#fff;margin-inline-start:auto}
 footer{color:var(--dim);font-size:13px;text-align:center;padding:26px 0 40px}
 .state{min-height:60vh;display:grid;place-items:center;text-align:center;padding:40px 20px;color:var(--mute)}
 .state h1{color:var(--text);margin-bottom:8px}
@@ -149,7 +150,7 @@ async function load() {
   const photo = IMG(s.photo_path);
   const chips = [
     `<span class="chip dark">✓ ${L.verified}</span>`,
-    s.rating ? `<span class="chip">★ ${s.rating} (${s.reviews_count})</span>` : '',
+    s.rating ? `<span class="chip hot">★ ${s.rating} (${s.reviews_count})</span>` : '',
     s.delivery ? `<span class="chip">🛵 ${L.delivery}</span>` : `<span class="chip">🛍️ ${L.pickup}</span>`,
     s.accepts_bookings ? `<span class="chip">📅 ${L.bookings}</span>` : ''
   ].join('');
