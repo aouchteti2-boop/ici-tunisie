@@ -1817,7 +1817,7 @@ const Map<String, String> enStrings = {
   'n_dispute_resolved': 'A dispute was resolved',
   'today': 'Today',
   'tagline': 'Your whole neighbourhood, at your fingertips',
-  'brand': 'Houmti',
+  'brand': 'Lena',
   'delete_account': 'Delete my account',
   'delete_account_text': 'Your account will be closed: you won\'t be able to log in and you won\'t be visible anymore. The history of your orders, bookings and payments is kept for tracking. To also erase your personal data, write to aouchteti2@gmail.com.',
   'delete_forever': 'Close my account',

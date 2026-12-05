@@ -1,24 +1,24 @@
 {
     "id": "/",
-    "name": "Houmti - حومتي",
-    "short_name": "Houmti",
+    "name": "Lena",
+    "short_name": "Lena",
     "start_url": "/",
     "scope": "/",
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#0F0F0F",
-    "description": "Les commerces et les professionnels de votre 7ouma.",
+    "description": "Les commerces, les pros et la livraison de votre quartier.",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
-            "src": "icons/houmti-v6-192.png",
+            "src": "icons/lena-192.png",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "icons/houmti-v6-512.png",
+            "src": "icons/lena-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any"
@@ -31,7 +31,7 @@
             "url": "/?go=drivers",
             "icons": [
                 {
-                    "src": "icons/houmti-v6-192.png",
+                    "src": "icons/lena-192.png",
                     "sizes": "192x192"
                 }
             ]
@@ -42,7 +42,7 @@
             "url": "/?go=orders",
             "icons": [
                 {
-                    "src": "icons/houmti-v6-192.png",
+                    "src": "icons/lena-192.png",
                     "sizes": "192x192"
                 }
             ]
@@ -53,7 +53,7 @@
             "url": "/?go=deliveries",
             "icons": [
                 {
-                    "src": "icons/houmti-v6-192.png",
+                    "src": "icons/lena-192.png",
                     "sizes": "192x192"
                 }
             ]

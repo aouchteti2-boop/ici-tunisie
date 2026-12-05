@@ -2,6 +2,17 @@
   "projects": {
     "Houmti": "houmti-d71f3"
   },
-  "targets": {},
+  "targets": {
+    "houmti-d71f3": {
+      "hosting": {
+        "app": [
+          "houmti-d71f3"
+        ],
+        "landing": [
+          "lena-tn"
+        ]
+      }
+    }
+  },
   "etags": {}
 }

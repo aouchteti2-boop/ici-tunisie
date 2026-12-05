@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lena — Tout ton quartier, dans une seule app</title>
+<meta name="description" content="Lena relie les clients aux commerces, aux professionnels et aux livreurs de leur quartier en Tunisie : commander, réserver, demander un pro, suivre la livraison et payer, au même endroit.">
+<meta name="theme-color" content="#060607">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/assets/icon-apple.png">
+<link rel="canonical" href="https://lena.tn/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lena">
+<meta property="og:title" content="Lena — Tout ton quartier, dans une seule app">
+<meta property="og:description" content="Commerces, professionnels et livraison de ton quartier, en Tunisie.">
+<meta property="og:image" content="https://lena.tn/assets/og.jpg">
+<meta property="og:url" content="https://lena.tn/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Organization","name":"Lena","url":"https://lena.tn","logo":"https://lena.tn/assets/icon-512.png","areaServed":"TN"}
+</script>
+<style>
+:root{
+  --bg:#060607;--bg2:#0d0d0f;--card:rgba(255,255,255,.035);--line:rgba(255,255,255,.09);
+  --text:#f4f4f5;--mute:#a1a1aa;--dim:#71717a;
+  --silver:linear-gradient(180deg,#ffffff 0%,#d9d9de 45%,#8e8e96 100%);
+  --r:22px;--max:1160px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.55;overflow-x:hidden}
+html[dir=rtl] body{font-family:Cairo,Inter,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
+.silver{background:var(--silver);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- nav ---------- */
+nav{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .3s,border-color .3s,backdrop-filter .3s;border-bottom:1px solid transparent}
+nav.scrolled{background:rgba(6,6,7,.72);backdrop-filter:saturate(160%) blur(18px);-webkit-backdrop-filter:saturate(160%) blur(18px);border-color:var(--line)}
+nav .wrap{display:flex;align-items:center;gap:18px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:21px;letter-spacing:.06em}
+.brand img{width:34px;height:34px}
+.links{display:flex;gap:26px;margin-inline-start:auto;font-size:14.5px;color:var(--mute);font-weight:500}
+.links a:hover{color:var(--text)}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.lang button{background:none;border:0;color:var(--mute);font:600 12.5px Inter,sans-serif;padding:6px 10px;border-radius:999px;cursor:pointer}
+.lang button.on{background:#fff;color:#000}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:700;font-size:15px;border-radius:14px;padding:14px 22px;transition:transform .15s,box-shadow .2s,background .2s;cursor:pointer;border:0;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn-main{background:linear-gradient(180deg,#fff,#d4d4d8);color:#09090b;box-shadow:0 8px 30px rgba(255,255,255,.12)}
+.btn-main:hover{box-shadow:0 10px 40px rgba(255,255,255,.22)}
+.btn-ghost{border:1px solid var(--line);color:var(--text);background:rgba(255,255,255,.03)}
+.btn-ghost:hover{background:rgba(255,255,255,.07)}
+.btn-sm{padding:10px 16px;font-size:14px;border-radius:12px}
+.burger{display:none;background:none;border:0;color:#fff;font-size:24px;cursor:pointer}
+
+/* ---------- hero ---------- */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:110px 0 70px;overflow:hidden;background:#000}
+.hero::before{content:"";position:absolute;left:50%;top:58%;width:1100px;height:600px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,255,255,.08),transparent 70%);pointer-events:none}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--mute);background:rgba(255,255,255,.03)}
+.eyebrow i{width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+h1{font-size:clamp(40px,6.4vw,76px);line-height:1.02;font-weight:900;letter-spacing:-.035em;margin:22px 0 20px}
+html[dir=rtl] h1{letter-spacing:0;line-height:1.25}
+.lead{font-size:clamp(16px,1.6vw,19px);color:var(--mute);max-width:560px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.stats{display:flex;gap:34px;margin-top:44px;flex-wrap:wrap}
+.stats b{display:block;font-size:26px;font-weight:800;direction:ltr;unicode-bidi:isolate}
+.stats span{font-size:13px;color:var(--dim)}
+.logo-stage{position:relative;display:grid;place-items:center}
+.logo-stage img{width:min(440px,90%);height:auto;image-rendering:auto}
+.logo-stage .halo{position:absolute;bottom:4%;width:70%;height:30px;background:radial-gradient(closest-side,rgba(255,255,255,.45),transparent);filter:blur(6px)}
+.scroll-hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);color:var(--dim);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+
+/* ---------- sections ---------- */
+section{padding:110px 0;position:relative}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+html[dir=rtl] .kicker{letter-spacing:0}
+h2{font-size:clamp(30px,4.2vw,50px);line-height:1.08;font-weight:850;letter-spacing:-.025em;margin:12px 0 16px}
+html[dir=rtl] h2{letter-spacing:0;line-height:1.35}
+.sub{color:var(--mute);font-size:17px;max-width:640px}
+.center{text-align:center}.center .sub{margin:0 auto}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px}
+.pillar{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:30px;position:relative;overflow:hidden;transition:transform .3s,border-color .3s}
+.pillar:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.2)}
+.pillar::after{content:"";position:absolute;inset:-1px;background:radial-gradient(400px 160px at 20% 0%,rgba(255,255,255,.07),transparent 60%);pointer-events:none}
+.ico{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(180deg,#2a2a2e,#111113);border:1px solid var(--line);margin-bottom:20px}
+.ico svg{width:26px;height:26px;stroke:#e4e4e7;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pillar h3{font-size:21px;font-weight:800;margin-bottom:8px}
+.pillar p{color:var(--mute);font-size:15px}
+
+/* split blocks */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.split.rev .media{order:2}
+.feat{list-style:none;margin-top:26px;display:grid;gap:14px}
+.feat li{display:flex;gap:14px;align-items:flex-start;font-size:15.5px;color:#d4d4d8}
+.feat li::before{content:"";flex:none;width:22px;height:22px;margin-top:1px;border-radius:7px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/14px no-repeat}
+.feat b{color:#fff}
+
+/* phone mock */
+.phone{width:300px;height:610px;margin:0 auto;border-radius:46px;background:#0b0b0c;border:1px solid rgba(255,255,255,.14);box-shadow:0 40px 120px rgba(0,0,0,.8),0 0 0 8px #141416,0 0 0 9px rgba(255,255,255,.08);position:relative;overflow:hidden}
+.phone .notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:96px;height:26px;border-radius:20px;background:#000;z-index:3}
+.screen{position:absolute;inset:0;padding:50px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.map{position:relative;flex:1;border-radius:22px;overflow:hidden;background:
+  linear-gradient(90deg,transparent 48%,rgba(255,255,255,.05) 48% 52%,transparent 52%) 0 0/90px 90px,
+  linear-gradient(0deg,transparent 48%,rgba(255,255,255,.05) 48% 52%,transparent 52%) 0 0/90px 90px,
+  linear-gradient(35deg,transparent 46%,rgba(255,255,255,.08) 46% 49%,transparent 49%),
+  #151518}
+.pin{position:absolute;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#fff;display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.6);animation:drop .9s cubic-bezier(.2,.8,.3,1.3) both}
+.pin span{transform:rotate(45deg);font-size:15px}
+.pin.dk{background:#2b2b30;border:1px solid rgba(255,255,255,.25)}
+@keyframes drop{from{opacity:0;transform:translateY(-30px) rotate(-45deg)}to{opacity:1}}
+.me{position:absolute;left:46%;top:52%;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 0 8px rgba(255,255,255,.15),0 0 0 18px rgba(255,255,255,.06)}
+.route{position:absolute;inset:0}
+.route path{stroke:#fff;stroke-width:3;fill:none;stroke-dasharray:6 8;animation:dash 2s linear infinite;opacity:.8}
+@keyframes dash{to{stroke-dashoffset:-56}}
+.rider{position:absolute;font-size:20px;offset-path:path("M60 330 C 100 260, 160 280, 140 200 S 190 120, 220 90");animation:ride 6s ease-in-out infinite alternate}
+@keyframes ride{from{offset-distance:0%}to{offset-distance:100%}}
+.sheet{background:#1a1a1d;border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;gap:12px;align-items:center}
+.sheet .th{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#3a3a40,#1b1b1f);display:grid;place-items:center;font-size:22px}
+.sheet b{font-size:14px;display:block}.sheet small{color:var(--mute);font-size:12px}
+.sheet .tag{margin-inline-start:auto;background:#fff;color:#000;font-weight:800;font-size:11px;border-radius:999px;padding:5px 9px}
+.steps-mini{display:flex;gap:6px}.steps-mini i{flex:1;height:4px;border-radius:4px;background:#2c2c31}.steps-mini i.on{background:#fff}
+
+/* audience cards */
+.aud{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:56px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:32px}
+.card h3{font-size:22px;font-weight:800;margin:4px 0 6px;display:flex;align-items:center;gap:12px}
+.card .ico{margin-bottom:16px}
+.card p.d{color:var(--mute);font-size:15px}
+.card .feat li{font-size:14.5px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:56px;counter-reset:s}
+.step{border-top:1px solid var(--line);padding-top:24px}
+.step::before{counter-increment:s;content:"0" counter(s);font-weight:800;font-size:14px;color:var(--dim);letter-spacing:.1em}
+.step h4{font-size:19px;margin:10px 0 6px;font-weight:800}
+.step p{color:var(--mute);font-size:15px}
+
+/* trust */
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:56px}
+.trust .card{padding:28px}
+.trust h4{font-size:18px;font-weight:800;margin-bottom:6px}
+.trust p{color:var(--mute);font-size:14.5px}
+
+/* final cta */
+.final{padding:120px 0;text-align:center;background:radial-gradient(800px 400px at 50% 100%,rgba(255,255,255,.08),transparent 70%)}
+.final img{width:120px;margin:0 auto 26px}
+.final .cta{justify-content:center}
+.badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px;color:var(--dim);font-size:13px}
+.badges span{border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+
+footer{border-top:1px solid var(--line);padding:38px 0;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+footer .brand{font-size:17px;color:var(--text)}
+footer .brand img{width:26px;height:26px}
+footer nav,footer .fl{position:static;display:flex;gap:20px;margin-inline-start:auto;background:none;border:0}
+
+/* responsive */
+@media (max-width:960px){
+  .hero .wrap,.split{grid-template-columns:1fr}
+  .logo-stage{order:-1}.logo-stage img{width:min(300px,72%)}
+  .hero{padding-top:96px;text-align:center}.hero .lead{margin:0 auto}.cta,.stats{justify-content:center}
+  .split.rev .media{order:0}
+  .pillars,.trust{grid-template-columns:1fr}
+  .aud{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .links{display:none}
+  .links.open{display:flex;position:absolute;top:68px;left:0;right:0;flex-direction:column;gap:0;background:rgba(6,6,7,.96);backdrop-filter:blur(18px);border-bottom:1px solid var(--line);padding:8px 22px 18px}
+  .links.open a{padding:13px 0;border-bottom:1px solid var(--line);font-size:16px}
+  .burger{display:block}
+  nav .btn-sm{display:none}
+  section{padding:80px 0}
+}
+@media (max-width:520px){.steps{grid-template-columns:1fr}.phone{transform:scale(.9)}.stats{gap:22px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Lena"><img src="/assets/lena-mark.webp" alt="" width="34" height="34"><span class="silver">LENA</span></a>
+    <div class="links" id="links">
+      <a href="#how" data-t="nav_how">Comment ça marche</a>
+      <a href="#clients" data-t="nav_clients">Clients</a>
+      <a href="#partners" data-t="nav_partners">Commerces & pros</a>
+      <a href="#drivers" data-t="nav_drivers">Livreurs</a>
+    </div>
+    <div class="lang" role="group" aria-label="Langue">
+      <button data-l="fr">FR</button><button data-l="ar">ع</button><button data-l="en">EN</button>
+    </div>
+    <a class="btn btn-main btn-sm app-link" href="#" data-t="open_app">Ouvrir Lena</a>
+    <button class="burger" id="burger" aria-label="Menu">☰</button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow"><i></i><span data-t="eyebrow">Disponible partout en Tunisie</span></span>
+      <h1><span data-t="h1a">Tout ton quartier,</span><br><span class="silver" data-t="h1b">dans une seule app.</span></h1>
+      <p class="lead" data-t="lead">Lena réunit les commerces, les professionnels et les livreurs de ton quartier. Commande, réserve, demande un pro, suis ta livraison et paie : tout au même endroit.</p>
+      <div class="cta">
+        <a class="btn btn-main app-link" href="#" data-t="cta_start">Commencer maintenant</a>
+        <a class="btn btn-ghost" href="#partners" data-t="cta_partner">Je suis commerçant ou pro</a>
+      </div>
+      <div class="stats">
+        <div><b class="silver">3 en 1</b><span data-t="st1">commerces · pros · livraison</span></div>
+        <div><b class="silver">24/24</b><span data-t="st2">commandes et demandes</span></div>
+        <div><b class="silver">FR · ع · EN</b><span data-t="st3">dans ta langue</span></div>
+      </div>
+    </div>
+    <div class="logo-stage">
+      <img id="hero-logo" src="/assets/lena-intro.gif" alt="Lena" width="436" height="387">
+    </div>
+  </div>
+  <div class="scroll-hint" data-t="scroll">Découvrir</div>
+</header>
+
+<section id="what">
+  <div class="wrap center reveal">
+    <div class="kicker" data-t="k_what">Ce que fait Lena</div>
+    <h2 data-t="h_what">Trois services. Une seule app.</h2>
+    <p class="sub" data-t="s_what">Plus besoin de chercher des numéros, d'attendre une réponse ou de te déplacer : ton quartier vient à toi.</p>
+  </div>
+  <div class="wrap">
+    <div class="pillars">
+      <div class="pillar reveal">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></div>
+        <h3 data-t="p1h">Commerces</h3>
+        <p data-t="p1p">Épiceries, boulangeries, cafés, boucheries, fruits et légumes… Commande en ligne, en livraison ou à retirer.</p>
+      </div>
+      <div class="pillar reveal">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4 2.5-2.5z"/></svg></div>
+        <h3 data-t="p2h">Professionnels</h3>
+        <p data-t="p2p">Plombier, électricien, coiffeur, lavage auto… Demande un devis, réserve un créneau, ou lance un SOS en urgence.</p>
+      </div>
+      <div class="pillar reveal">
+        <div class="ico"><svg viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-3-7h4l2 7M6 14l3-6h3"/></svg></div>
+        <h3 data-t="p3h">Livraison</h3>
+        <p data-t="p3p">Des livreurs de ton quartier, suivis en direct sur la carte, avec photo ou signature à la remise.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="clients">
+  <div class="wrap split">
+    <div class="media reveal">
+      <div class="phone" aria-hidden="true">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="map">
+            <svg class="route" viewBox="0 0 268 420" preserveAspectRatio="none"><path d="M60 330 C 100 260, 160 280, 140 200 S 190 120, 220 90"/></svg>
+            <div class="pin" style="left:200px;top:60px;animation-delay:.1s"><span>🛍️</span></div>
+            <div class="pin dk" style="left:40px;top:110px;animation-delay:.3s"><span>🔧</span></div>
+            <div class="pin dk" style="left:170px;top:250px;animation-delay:.5s"><span>☕</span></div>
+            <div class="pin dk" style="left:30px;top:220px;animation-delay:.7s"><span>🥖</span></div>
+            <div class="me" style="left:44px;top:318px"></div>
+            <div class="rider">🛵</div>
+          </div>
+          <div class="sheet">
+            <div class="th">🛍️</div>
+            <div><b data-t="m_title">Ta commande arrive</b><small data-t="m_sub">Le livreur est à 2 min</small></div>
+            <span class="tag" data-t="m_tag">En route</span>
+          </div>
+          <div class="steps-mini"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="kicker" data-t="k_clients">Pour les clients</div>
+      <h2 data-t="h_clients">Ton quartier, à portée de main.</h2>
+      <p class="sub" data-t="s_clients">Trouve ce qu'il te faut autour de toi, commande en quelques secondes et suis tout en direct.</p>
+      <ul class="feat">
+        <li data-t="c1"><span><b>Carte du quartier</b> : tous les commerces et pros autour de toi, ouverts maintenant.</span></li>
+        <li data-t="c2"><span><b>Commande et paie</b> en ligne, à la livraison ou au retrait.</span></li>
+        <li data-t="c3"><span><b>Suivi en direct</b> du livreur, avec preuve de livraison.</span></li>
+        <li data-t="c4"><span><b>« Qui a ce produit ? »</b> : demande à tous les commerces du quartier en un geste.</span></li>
+        <li data-t="c5"><span><b>Listes de courses en famille</b> et commandes groupées.</span></li>
+        <li data-t="c6"><span><b>Points de fidélité</b>, offres flash et parrainage.</span></li>
+        <li data-t="c7"><span><b>Factures automatiques</b> et suivi de tes dépenses.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="partners">
+  <div class="wrap center reveal">
+    <div class="kicker" data-t="k_partners">Pour les partenaires</div>
+    <h2 data-t="h_partners">Fais grandir ton activité dans ton quartier.</h2>
+    <p class="sub" data-t="s_partners">Une boutique en ligne, des clients proches et tous tes outils de gestion, dans une seule app.</p>
+  </div>
+  <div class="wrap aud">
+    <div class="card reveal">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9h18M9 20v-6h6v6"/></svg></div>
+      <h3 data-t="sh">Commerces</h3>
+      <p class="d" data-t="sd">Reçois des commandes de tes voisins, avec un abonnement simple.</p>
+      <ul class="feat">
+        <li data-t="s1"><span><b>Catalogue rapide</b> : colle ta liste, tes produits sont en ligne.</span></li>
+        <li data-t="s2"><span><b>Commandes et réservations</b> en temps réel, avec son.</span></li>
+        <li data-t="s3"><span><b>Équipe</b> : propriétaire, gérant et caissier, chacun son accès.</span></li>
+        <li data-t="s4"><span><b>Revenus, fidélité et promos</b> au même endroit.</span></li>
+        <li data-t="s5"><span><b>Tes livreurs</b> et l'argent qu'ils encaissent, suivis au dinar près.</span></li>
+      </ul>
+    </div>
+    <div class="card reveal">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4 2.5-2.5z"/></svg></div>
+      <h3 data-t="ph">Professionnels</h3>
+      <p class="d" data-t="pd">Des demandes de clients de ton secteur, directement sur ton téléphone.</p>
+      <ul class="feat">
+        <li data-t="q1"><span><b>Profil pro</b> avec photos, prix et zone d'intervention.</span></li>
+        <li data-t="q2"><span><b>Demandes et SOS</b> des clients proches de toi.</span></li>
+        <li data-t="q3"><span><b>Agenda et réservations</b> sans appels perdus.</span></li>
+        <li data-t="q4"><span><b>Avis clients</b> pour gagner la confiance.</span></li>
+        <li data-t="q5"><span><b>Promos</b> visibles par tout le quartier.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="drivers">
+  <div class="wrap split rev">
+    <div class="media reveal" style="display:grid;place-items:center">
+      <img src="/assets/lena-logo.webp" alt="Lena" width="420" height="414" style="width:min(380px,80%);filter:drop-shadow(0 30px 60px rgba(255,255,255,.08))" loading="lazy">
+    </div>
+    <div class="reveal">
+      <div class="kicker" data-t="k_drivers">Pour les livreurs</div>
+      <h2 data-t="h_drivers">Roule pour ton quartier.</h2>
+      <p class="sub" data-t="s_drivers">Accepte les courses autour de toi et garde le contrôle de ton argent.</p>
+      <ul class="feat">
+        <li data-t="d1"><span><b>Courses à proximité</b>, avec itinéraire sur la carte.</span></li>
+        <li data-t="d2"><span><b>Preuve de livraison</b> par photo ou signature du client.</span></li>
+        <li data-t="d3"><span><b>Ma caisse</b> : argent encaissé, à remettre et commission, clairs.</span></li>
+        <li data-t="d4"><span><b>Relevé chaque semaine</b>, paiement de la commission en ligne.</span></li>
+      </ul>
+      <div class="cta"><a class="btn btn-ghost app-link" href="#" data-t="d_cta">Devenir livreur</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap center reveal">
+    <div class="kicker" data-t="k_how">Comment ça marche</div>
+    <h2 data-t="h_how">Simple, du premier clic à la livraison.</h2>
+  </div>
+  <div class="wrap steps">
+    <div class="step reveal"><h4 data-t="w1h">Ouvre Lena</h4><p data-t="w1p">Sur ton téléphone ou ton ordinateur. Installe-la en un geste, sans passer par un store.</p></div>
+    <div class="step reveal"><h4 data-t="w2h">Choisis</h4><p data-t="w2p">Un commerce, un produit ou un pro autour de toi, sur la carte ou par la recherche.</p></div>
+    <div class="step reveal"><h4 data-t="w3h">Commande ou réserve</h4><p data-t="w3p">Paie en ligne ou en espèces. Discute directement avec le commerçant ou le pro.</p></div>
+    <div class="step reveal"><h4 data-t="w4h">Suis en direct</h4><p data-t="w4p">Notifications à chaque étape et livreur visible sur la carte jusqu'à ta porte.</p></div>
+  </div>
+</section>
+
+<section id="trust" style="padding-top:40px">
+  <div class="wrap center reveal">
+    <div class="kicker" data-t="k_trust">Confiance</div>
+    <h2 data-t="h_trust">Pensée pour la sécurité de chacun.</h2>
+  </div>
+  <div class="wrap trust">
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg></div><h4 data-t="t1h">Paiement sécurisé</h4><p data-t="t1p">Carte bancaire via une passerelle tunisienne, ou espèces à la livraison ou au retrait.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg></div><h4 data-t="t2h">Partenaires vérifiés</h4><p data-t="t2p">Chaque professionnel et chaque livreur est validé par notre équipe avant d'apparaître.</p></div>
+    <div class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 7l-3 6a3 3 0 0 0 6 0L5 7zM19 7l-3 6a3 3 0 0 0 6 0l-3-6z"/></svg></div><h4 data-t="t3h">Médiation</h4><p data-t="t3p">Un souci avec une commande ? Signale-le avec une photo : la boutique répond, et notre équipe tranche si besoin.</p></div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap reveal">
+    <img src="/assets/icon-512.png" alt="" width="120" height="120" style="border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.1)">
+    <h2 data-t="f_h">Ton quartier t'attend.</h2>
+    <p class="sub" style="margin:0 auto" data-t="f_s">Gratuit pour les clients. Ouvre Lena et découvre ce qu'il y a autour de toi.</p>
+    <div class="cta">
+      <a class="btn btn-main app-link" href="#" data-t="open_app">Ouvrir Lena</a>
+      <a class="btn btn-ghost app-link" href="#" data-t="f_partner">Inscrire mon commerce</a>
+    </div>
+    <div class="badges"><span data-t="b1">Android</span><span data-t="b2">iPhone</span><span data-t="b3">Ordinateur</span></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="/assets/lena-mark.webp" alt="" width="26" height="26"><span class="silver">LENA</span></a>
+    <span>© <span id="yr"></span> Lena · <span data-t="made">Fait en Tunisie</span></span>
+    <div class="fl">
+      <a href="/privacy.html" data-t="privacy">Confidentialité</a>
+      <a class="app-link" href="#" data-t="open_app">Ouvrir Lena</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Adresse de l'application web (sera app.lena.tn quand le domaine sera relié)
+const APP_URL = 'https://houmti-d71f3.web.app';
+document.querySelectorAll('.app-link').forEach(a => a.href = APP_URL);
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+// Logo : l'animation joue une fois, puis le logo fixe reste
+const hl = document.getElementById('hero-logo');
+const still = new Image(); still.src = '/assets/lena-logo.webp';
+setTimeout(() => { hl.style.transition = 'opacity .25s'; hl.src = still.src; hl.width = 640; hl.style.padding = '6% 9% 9%'; }, 1650);
+
+// Barre du haut
+const nav = document.getElementById('nav');
+const onScroll = () => nav.classList.toggle('scrolled', scrollY > 20);
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+const links = document.getElementById('links');
+document.getElementById('burger').onclick = () => links.classList.toggle('open');
+links.querySelectorAll('a').forEach(a => a.onclick = () => links.classList.remove('open'));
+
+// Apparition au défilement
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+// Langues
+const T = {
+ar: {
+  nav_how:'كيفاش تخدم', nav_clients:'الحرفاء', nav_partners:'الحوانت والمهنيين', nav_drivers:'الليفرورية', open_app:'حلّ Lena',
+  eyebrow:'متوفّرة في تونس الكل', h1a:'حومتك الكل،', h1b:'في تطبيق واحد.',
+  lead:'Lena تجمع الحوانت، المهنيين والليفرورية متاع حومتك. أطلب، احجز، اطلب صنايعي، تبّع التوصيل وخلّص: كل شي في بلاصة وحدة.',
+  cta_start:'ابدا توّا', cta_partner:'عندي حانوت ولا خدمة', st1:'حوانت · مهنيين · توصيل', st2:'طلبيات وطلبات', st3:'باللغة اللي تحبها', scroll:'اكتشف',
+  k_what:'شنوّة تعمل Lena', h_what:'ثلاثة خدمات. تطبيق واحد.', s_what:'ما عادش تلوّج على نوامر، ولا تستنّى جواب ولا تتنقّل: حومتك تجيك لعندك.',
+  p1h:'الحوانت', p1p:'عطّار، كوشة، قهوة، جزّار، خضّار… أطلب أونلاين، بالتوصيل ولا تهزّها بروحك.',
+  p2h:'المهنيين', p2p:'بلومبي، تريسيان، حجّام، غسيل كراهب… اطلب ديفي، احجز موعد ولا ابعث SOS في الحالات المستعجلة.',
+  p3h:'التوصيل', p3p:'ليفرورية من حومتك، تتبّعهم مباشرة على الخريطة، بتصويرة ولا إمضاء عند التسليم.',
+  m_title:'طلبيتك جاية', m_sub:'الليفرور على 2 دقايق', m_tag:'في الطريق',
+  k_clients:'للحرفاء', h_clients:'حومتك في يدّك.', s_clients:'لقى اللي تحتاجو قريب منك، أطلب في ثواني وتبّع كل شي مباشرة.',
+  c1:'<span><b>خريطة الحومة</b>: الحوانت والمهنيين الكل اللي حذاك، المحلولين توّا.</span>',
+  c2:'<span><b>أطلب وخلّص</b> أونلاين، عند التوصيل ولا عند الاستلام.</span>',
+  c3:'<span><b>تتبّع مباشر</b> لليفرور، مع إثبات التسليم.</span>',
+  c4:'<span><b>« شكون عندو المنتوج هذا؟ »</b>: اسأل حوانت الحومة الكل بضغطة.</span>',
+  c5:'<span><b>قوائم شراء للعايلة</b> وطلبيات مشتركة.</span>',
+  c6:'<span><b>نقاط وفاء</b>، عروض فلاش وكود دعوة.</span>',
+  c7:'<span><b>فواتير أوتوماتيك</b> وتتبّع مصاريفك.</span>',
+  k_partners:'للشركاء', h_partners:'كبّر خدمتك في حومتك.', s_partners:'حانوت أونلاين، حرفاء قراب وكل أدوات التصرّف، في تطبيق واحد.',
+  sh:'الحوانت', sd:'استقبل طلبيات جيرانك، باشتراك بسيط.',
+  s1:'<span><b>كتالوج سريع</b>: لصّق القائمة متاعك، ومنتوجاتك تولّي أونلاين.</span>',
+  s2:'<span><b>طلبيات وحجوزات</b> في الوقت الحقيقي، بالصوت.</span>',
+  s3:'<span><b>الفريق</b>: المولى، الجيران والكاسيي، كل واحد بحسابو.</span>',
+  s4:'<span><b>المداخيل، الوفاء والعروض</b> في بلاصة وحدة.</span>',
+  s5:'<span><b>الليفرورية متاعك</b> والفلوس اللي يقبضوها، بالمليم.</span>',
+  ph:'المهنيين', pd:'طلبات حرفاء من منطقتك، مباشرة على تليفونك.',
+  q1:'<span><b>بروفيل مهني</b> بالتصاور، الأسوام ومنطقة الخدمة.</span>',
+  q2:'<span><b>طلبات و SOS</b> من الحرفاء القراب منك.</span>',
+  q3:'<span><b>أجندة وحجوزات</b> بلا مكالمات ضايعة.</span>',
+  q4:'<span><b>تقييمات الحرفاء</b> باش تربح الثقة.</span>',
+  q5:'<span><b>عروض</b> تبان للحومة الكل.</span>',
+  k_drivers:'لليفرورية', h_drivers:'سوق لحومتك.', s_drivers:'اقبل الكورسات اللي حذاك وخلّي فلوسك تحت السيطرة.',
+  d1:'<span><b>كورسات قريبة</b>، بالطريق على الخريطة.</span>',
+  d2:'<span><b>إثبات التسليم</b> بتصويرة ولا إمضاء الحريف.</span>',
+  d3:'<span><b>كاستي</b>: الفلوس المقبوضة، اللي ترجع والعمولة، واضحين.</span>',
+  d4:'<span><b>كشف كل جمعة</b> وخلاص العمولة أونلاين.</span>',
+  d_cta:'ولّي ليفرور',
+  k_how:'كيفاش تخدم', h_how:'ساهلة، من أول ضغطة حتى للتوصيل.',
+  w1h:'حلّ Lena', w1p:'على تليفونك ولا الكمبيوتر. ركّبها بضغطة، بلا ستور.',
+  w2h:'اختار', w2p:'حانوت، منتوج ولا مهني حذاك، على الخريطة ولا بالبحث.',
+  w3h:'أطلب ولا احجز', w3p:'خلّص أونلاين ولا كاش. احكي مباشرة مع مول الحانوت ولا المهني.',
+  w4h:'تبّع مباشرة', w4p:'إشعار في كل مرحلة والليفرور يبان على الخريطة حتى لباب دارك.',
+  k_trust:'الثقة', h_trust:'مصمّمة لأمان الجميع.',
+  t1h:'خلاص آمن', t1p:'بالكارطة عبر منصّة تونسية، ولا كاش عند التوصيل ولا الاستلام.',
+  t2h:'شركاء موثوقين', t2p:'كل مهني وكل ليفرور يتثبّت فيه فريقنا قبل ما يبان.',
+  t3h:'وساطة', t3p:'مشكلة في طلبية؟ بلّغ بتصويرة: الحانوت يجاوب، وفريقنا يقرّر كان لزم.',
+  f_h:'حومتك تستنّى فيك.', f_s:'بلاش للحرفاء. حلّ Lena واكتشف شنوّة فمّا حذاك.', f_partner:'سجّل حانوتي',
+  b1:'أندرويد', b2:'آيفون', b3:'كمبيوتر', made:'صُنع في تونس', privacy:'الخصوصية'
+},
+en: {
+  nav_how:'How it works', nav_clients:'Clients', nav_partners:'Shops & pros', nav_drivers:'Drivers', open_app:'Open Lena',
+  eyebrow:'Available across Tunisia', h1a:'Your whole neighbourhood,', h1b:'in one app.',
+  lead:'Lena brings together the shops, service pros and drivers around you. Order, book, request a pro, track your delivery and pay, all in one place.',
+  cta_start:'Get started', cta_partner:'I run a shop or a service', st1:'shops · pros · delivery', st2:'orders and requests', st3:'in your language', scroll:'Discover',
+  k_what:'What Lena does', h_what:'Three services. One app.', s_what:'No more hunting for phone numbers, waiting for answers or going out: your neighbourhood comes to you.',
+  p1h:'Shops', p1p:'Groceries, bakeries, cafés, butchers, fruit and veg… Order online for delivery or pickup.',
+  p2h:'Pros', p2p:'Plumber, electrician, hairdresser, car wash… Get a quote, book a slot, or send an SOS when it is urgent.',
+  p3h:'Delivery', p3p:'Local drivers you can follow live on the map, with a photo or signature on handover.',
+  m_title:'Your order is coming', m_sub:'Driver is 2 min away', m_tag:'On the way',
+  k_clients:'For clients', h_clients:'Your neighbourhood, at your fingertips.', s_clients:'Find what you need nearby, order in seconds and follow everything live.',
+  c1:'<span><b>Neighbourhood map</b>: every shop and pro around you, open right now.</span>',
+  c2:'<span><b>Order and pay</b> online, on delivery or at pickup.</span>',
+  c3:'<span><b>Live tracking</b> of your driver, with proof of delivery.</span>',
+  c4:'<span><b>"Who has this product?"</b>: ask every shop nearby in one tap.</span>',
+  c5:'<span><b>Family shopping lists</b> and group orders.</span>',
+  c6:'<span><b>Loyalty points</b>, flash deals and referrals.</span>',
+  c7:'<span><b>Automatic invoices</b> and spending history.</span>',
+  k_partners:'For partners', h_partners:'Grow your business in your neighbourhood.', s_partners:'An online shop, nearby customers and all your management tools, in one app.',
+  sh:'Shops', sd:'Get orders from your neighbours, with one simple subscription.',
+  s1:'<span><b>Quick catalogue</b>: paste your list and your products go live.</span>',
+  s2:'<span><b>Orders and bookings</b> in real time, with sound alerts.</span>',
+  s3:'<span><b>Team</b>: owner, manager and cashier, each with their own access.</span>',
+  s4:'<span><b>Revenue, loyalty and promos</b> in one place.</span>',
+  s5:'<span><b>Your drivers</b> and the cash they collect, tracked to the dinar.</span>',
+  ph:'Pros', pd:'Requests from clients in your area, straight to your phone.',
+  q1:'<span><b>Pro profile</b> with photos, prices and service area.</span>',
+  q2:'<span><b>Requests and SOS</b> from clients near you.</span>',
+  q3:'<span><b>Schedule and bookings</b> with no missed calls.</span>',
+  q4:'<span><b>Client reviews</b> to build trust.</span>',
+  q5:'<span><b>Promos</b> seen by the whole neighbourhood.</span>',
+  k_drivers:'For drivers', h_drivers:'Ride for your neighbourhood.', s_drivers:'Accept jobs around you and stay in control of your money.',
+  d1:'<span><b>Nearby jobs</b>, with the route on the map.</span>',
+  d2:'<span><b>Proof of delivery</b> by photo or client signature.</span>',
+  d3:'<span><b>My cash</b>: collected, to hand over and commission, all clear.</span>',
+  d4:'<span><b>Weekly statement</b> and online commission payment.</span>',
+  d_cta:'Become a driver',
+  k_how:'How it works', h_how:'Simple, from first tap to delivery.',
+  w1h:'Open Lena', w1p:'On your phone or computer. Install it in one tap, no store needed.',
+  w2h:'Choose', w2p:'A shop, a product or a pro near you, on the map or by search.',
+  w3h:'Order or book', w3p:'Pay online or in cash. Chat directly with the shop or the pro.',
+  w4h:'Track it live', w4p:'Notifications at every step and your driver on the map to your door.',
+  k_trust:'Trust', h_trust:'Built for everyone\'s safety.',
+  t1h:'Secure payment', t1p:'Bank card through a Tunisian payment gateway, or cash on delivery or pickup.',
+  t2h:'Verified partners', t2p:'Every pro and every driver is checked by our team before going live.',
+  t3h:'Mediation', t3p:'A problem with an order? Report it with a photo: the shop answers, and our team decides if needed.',
+  f_h:'Your neighbourhood is waiting.', f_s:'Free for clients. Open Lena and see what is around you.', f_partner:'List my shop',
+  b1:'Android', b2:'iPhone', b3:'Computer', made:'Made in Tunisia', privacy:'Privacy'
+}};
+const FR = {}; document.querySelectorAll('[data-t]').forEach(el => FR[el.dataset.t] = el.innerHTML);
+T.fr = FR;
+const TITLES = { fr:'Lena — Tout ton quartier, dans une seule app', ar:'Lena — حومتك الكل في تطبيق واحد', en:'Lena — Your whole neighbourhood, in one app' };
+function setLang(l) {
+  const d = T[l] || FR;
+  document.querySelectorAll('[data-t]').forEach(el => { const v = d[el.dataset.t]; if (v != null) el.innerHTML = v; });
+  document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+  document.title = TITLES[l];
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
+  try { localStorage.setItem('lena_lang', l); } catch (e) {}
+}
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => setLang(b.dataset.l));
+let start = 'fr';
+try { start = localStorage.getItem('lena_lang') || ((navigator.language || '').startsWith('ar') ? 'ar' : (navigator.language || '').startsWith('en') ? 'en' : 'fr'); } catch (e) {}
+setLang(start);
+</script>
+</body>
+</html>

@@ -240,7 +240,7 @@ const Map<String, List<String>> _s = {
   'notif_turn_on': ['Activer', 'فعّل'],
   'notif_enabled_ok': ['Notifications activées ✔️', 'الإشعارات تفعّلت ✔️'],
   'notif_blocked': ['Notifications bloquées : autorisez-les dans les réglages du navigateur.', 'الإشعارات مسكّرة: حلّها من إعدادات المتصفح.'],
-  'notif_ios_install': ['Sur iPhone : touchez Partager puis « Sur l\'écran d\'accueil », ouvrez l\'application depuis l\'icône, puis activez les notifications.', 'في iPhone: إضغط Partager ومبعد « Sur l\'écran d\'accueil »، حلّ Houmti من الأيقونة ومبعد فعّل الإشعارات.'],
+  'notif_ios_install': ['Sur iPhone : touchez Partager puis « Sur l\'écran d\'accueil », ouvrez l\'application depuis l\'icône, puis activez les notifications.', 'في iPhone: إضغط Partager ومبعد « Sur l\'écran d\'accueil »، حلّ Lena من الأيقونة ومبعد فعّل الإشعارات.'],
   'my_wallet': ['Mon portefeuille', 'محفظتي'],
   'my_wallet_sub': ['Ce que vous avez payé et ce qu\'il reste à payer', 'شنوة خلّصت وشنوة باقي'],
   'wallet_total_paid': ['Total payé', 'المجموع المخلّص'],
@@ -410,7 +410,7 @@ const Map<String, List<String>> _s = {
   "n_driver_approved": ["Votre compte livreur est validé 🎉", "حسابك كليفرور تصادق 🎉"],
   "n_driver_rejected": ["Votre dossier livreur est refusé", "ملفك كليفرور مرفوض"],
   "n_driver_suspended": ["Votre compte livreur est suspendu", "حسابك كليفرور موقوف"],
-  "notif_browser": ["Ce navigateur bloque les notifications (navigation privée, Brave, bloqueur de pub…). Ouvrez l'application dans Chrome ou Safari, ou ajoutez-la à l’écran d’accueil, puis réessayez.", "المتصفح هذا يسكّر الإشعارات (تصفح خاص، Brave، بلوكور…). حلّ حومتي في Chrome ولا Safari ولا زيدها للشاشة الرئيسية وعاود."],
+  "notif_browser": ["Ce navigateur bloque les notifications (navigation privée, Brave, bloqueur de pub…). Ouvrez l'application dans Chrome ou Safari, ou ajoutez-la à l’écran d’accueil, puis réessayez.", "المتصفح هذا يسكّر الإشعارات (تصفح خاص، Brave، بلوكور…). حلّ Lena في Chrome ولا Safari ولا زيدها للشاشة الرئيسية وعاود."],
   "dj_use_point": ["Choisir ce point", "اختار النقطة هذي"],
   "dj_on_map": ["Placer sur la carte", "حطّ على الخريطة"],
   "dj_on_map_set": ["Placé sur la carte (modifier)", "محطوط على الخريطة (بدّل)"],
@@ -2277,7 +2277,7 @@ const Map<String, List<String>> _s = {
     'Tout votre quartier, à portée de main',
     'كل حومتك في متناول يدك'
   ],
-  'brand': ['Houmti', 'حومتي'],
+  'brand': ['Lena', 'لينا'],
   'delete_account': ['Supprimer mon compte', 'حذف حسابي'],
   'delete_account_text': [
     'Votre compte sera fermé : vous ne pourrez plus vous connecter et vous ne serez plus visible. L\'historique de vos commandes, réservations et paiements est gardé pour le suivi. Pour effacer aussi vos données personnelles, écrivez à aouchteti2@gmail.com.',

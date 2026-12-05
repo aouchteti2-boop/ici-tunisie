@@ -65,3 +65,38 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: houmti-d71f3
           channelId: live
+          target: app
+
+  landing:
+    # Site vitrine lena.tn (dossier landing/) : second site Firebase « lena-tn », créé automatiquement s'il n'existe pas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Publier le site vitrine
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npm i -g firebase-tools@13 >/dev/null 2>&1
+          P=houmti-d71f3
+          SITES=$(firebase hosting:sites:list --project $P --json | python3 -c "import sys,json; print(' '.join(s['name'].split('/')[-1] for s in json.load(sys.stdin).get('result',[])))")
+          echo "Sites existants : $SITES"
+          SITE=""
+          for s in lena-tn lena-tn-site lena-tn-web; do
+            if echo " $SITES " | grep -q " $s "; then SITE=$s; break; fi
+          done
+          if [ -z "$SITE" ]; then
+            for s in lena-tn lena-tn-site lena-tn-web; do
+              if firebase hosting:sites:create $s --project $P --non-interactive; then SITE=$s; break; fi
+            done
+          fi
+          [ -n "$SITE" ] || { echo "Impossible de créer le site vitrine"; exit 1; }
+          echo "Site vitrine : $SITE (https://$SITE.web.app)"
+          firebase target:clear hosting landing --project $P || true
+          firebase target:apply hosting landing $SITE --project $P
+          firebase deploy --only hosting:landing --project $P --non-interactive --message "lena.tn ${GITHUB_SHA::7}"
+          echo "### Site vitrine publié : https://$SITE.web.app" >> $GITHUB_STEP_SUMMARY

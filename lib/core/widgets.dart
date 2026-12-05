@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'houmti_logo.dart';
+import 'lena_logo.dart';
 import 'art.dart' show appleGlyph;
 import 'brand.dart';
 import 'l10n.dart';
@@ -287,13 +287,12 @@ IconData appleIcon(IconData i) {
 }
 
 
-/// Logo Houmti animé : il « respire » doucement et un reflet lumineux le traverse toutes les quelques secondes.
-/// Logo animé (nouveau logo Houmti : H qui monte, maison qui tombe, fenêtres, swoosh, puis respiration)
+/// Logo Lena animé : apparition puis un reflet lumineux qui le traverse de temps en temps.
 class ShinyLogo extends StatelessWidget {
   final double size;
   final Color color;
   const ShinyLogo({super.key, this.size = 32, this.color = AppColors.accent});
   @override
   Widget build(BuildContext context) =>
-      HoumtiLogo(size: size, withBg: color.computeLuminance() <= 0.5, animate: true);
+      LenaLogo(size: size, withBg: color.computeLuminance() <= 0.5, animate: true);
 }

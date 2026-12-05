@@ -40,7 +40,7 @@ class IciApp extends StatelessWidget {
         builder: (_, __) => MaterialApp(
           // Changer d'apparence (noir / blanc) reconstruit toute l'application avec les nouvelles couleurs
           key: ValueKey(AppTheme.dark),
-          title: 'Houmti',
+          title: 'Lena',
           navigatorKey: appNavigatorKey,
           debugShowCheckedModeBanner: false,
           locale: L10n.i.locale,

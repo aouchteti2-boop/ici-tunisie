@@ -108,7 +108,7 @@ class AppColors {
   static Color get text => _d ? const Color(0xFFF1F1F1) : const Color(0xFF0F0F0F);
   static Color get textSecondary => _d ? const Color(0xFFAEAEB2) : const Color(0xFF6B6B70);
   static Color get border => _d ? const Color(0xFF48484A) : const Color(0xFFE4E4E7);
-  static const error = Color(0xFFB3261E); // rouge foncé, distinct du rouge Houmti
+  static const error = Color(0xFFB3261E); // rouge foncé, distinct du rouge de la marque
   static const warning = Color(0xFF8E8E93); // en attente (gris)
 }
 

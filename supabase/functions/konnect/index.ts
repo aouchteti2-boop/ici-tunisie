@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
         token: "TND",
         amount: Math.round(Number(prep.amount) * 1000), // millimes
         type: "immediate",
-        description: String(prep.description ?? "Houmti").slice(0, 250),
+        description: String(prep.description ?? "Lena").slice(0, 250),
         acceptedPaymentMethods: ["wallet", "bank_card", "e-DINAR"],
         lifespan: 30,
         checkoutForm: false,

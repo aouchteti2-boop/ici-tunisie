@@ -27,7 +27,7 @@ try {
     firebase.messaging();
   }
 } catch (e) {
-  console.warn('Houmti notifications :', e);
+  console.warn('Lena notifications :', e);
 }
 
 // Toucher la notification ouvre (ou ramène) Houmti
