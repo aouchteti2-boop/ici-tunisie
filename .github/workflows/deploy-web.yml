@@ -15,6 +15,10 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      checks: write
+      pull-requests: write
     env:
       HAS_FTP: ${{ secrets.FTP_SERVER != '' && 'yes' || 'no' }}
     steps:
@@ -81,6 +85,32 @@ jobs:
           path: public/
           include-hidden-files: true
           retention-days: 30
+      - name: Publier le site sur la branche « site » (récupérée par Ooredoo / cPanel)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          rm -rf "$RUNNER_TEMP/site"
+          if ! git clone -q --depth 1 -b site "$URL" "$RUNNER_TEMP/site" 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/site" && cd "$RUNNER_TEMP/site" && git init -q -b site && git remote add origin "$URL" && cd -
+          fi
+          rsync -a --delete --exclude .git public/ "$RUNNER_TEMP/site/"
+          cat > "$RUNNER_TEMP/site/.cpanel.yml" <<'YML'
+          ---
+          deployment:
+            tasks:
+              - export DEPLOYPATH=$HOME/public_html/
+              - /usr/bin/rsync -a --exclude=.git --exclude=.cpanel.yml ./ $DEPLOYPATH
+          YML
+          sed -i 's/^          //' "$RUNNER_TEMP/site/.cpanel.yml"
+          cd "$RUNNER_TEMP/site"
+          git config user.name "lena-deploy"; git config user.email "deploy@lena.tn"
+          git add -A
+          if git diff --cached --quiet; then echo "Site inchangé"; exit 0; fi
+          git commit -qm "site ${GITHUB_SHA::7}"
+          git push -q origin site
+          echo "Branche site à jour"
       - name: Envoyer sur l'hébergement Ooredoo (FTP), si configuré
         if: ${{ env.HAS_FTP == 'yes' }}
         continue-on-error: true
