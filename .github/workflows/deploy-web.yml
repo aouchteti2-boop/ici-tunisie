@@ -3,21 +3,12 @@ name: Deploy Web (Firebase)
 #   /         site vitrine (dossier landing/)
 #   /app/     application web (Flutter)
 #   /admin/   administration
-#   /download/lena.apk  dernier APK Android
+#   /download/lena.apk  redirige vers le dernier APK (stocké dans Supabase : Firebase gratuit refuse les .apk)
 # L'application installée depuis le navigateur se met à jour toute seule à la prochaine ouverture.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-  # Quand un nouvel APK est prêt, on republie le site pour que lena.tn/download/lena.apk soit à jour
-  workflow_run:
-    workflows: ["Build APK"]
-    types: [completed]
-permissions:
-  contents: read
-  actions: read
-  checks: write
-  pull-requests: write
 concurrency:
   group: deploy-web
   cancel-in-progress: true
@@ -72,24 +63,14 @@ jobs:
           --dart-define=FIREBASE_WEB_APP_ID=$FB_WEB_APP_ID
           --dart-define=FIREBASE_VAPID_KEY=$FB_VAPID_KEY
       - name: Assembler le site (vitrine + application + admin + APK)
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          rm -rf public && mkdir -p public/download
+          rm -rf public && mkdir -p public
           cp -r landing/. public/
           cp -r build/web public/app
           mv public/app/admin public/admin
           # Notifications web : le service worker doit être à la racine du domaine
           cp public/app/firebase-messaging-sw.js public/
           if [ -d public/app/firebase ]; then cp -r public/app/firebase public/firebase; fi
-          # Dernier APK réussi
-          RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "Build APK" --branch main --status success -L 1 --json databaseId -q '.[0].databaseId' || true)
-          if [ -n "$RUN" ] && gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n ici-tunisie-apk -D "$RUNNER_TEMP/apk"; then
-            cp "$RUNNER_TEMP/apk/app-release.apk" public/download/lena.apk
-            echo "APK ajouté (build $RUN) : $(du -h public/download/lena.apk | cut -f1)"
-          else
-            echo "::warning::Aucun APK disponible : le bouton de téléchargement sera indisponible jusqu'au prochain build"
-          fi
           find public -maxdepth 2 | sort | head -40
       - name: Publier sur Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
