@@ -375,7 +375,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
   }
 
   // ---------------------------------------------------------------- Tableaux de bord
-  EdgeInsets _pad(BuildContext context) => (const EdgeInsets.fromLTRB(20, 4, 20, 28))
+  EdgeInsetsGeometry _pad(BuildContext context) => (const EdgeInsets.fromLTRB(20, 4, 20, 28))
       .add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom));
 
   String _dt(Object? v) => fmtNum(((v as num?) ?? 0));
