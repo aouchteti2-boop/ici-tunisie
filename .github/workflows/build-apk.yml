@@ -40,6 +40,46 @@ jobs:
               grep -n "minSdk" "$f" || true
             fi
           done
+      - name: Signature stable (même clé à chaque version, si configurée)
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE_BASE64" ]; then echo "::warning::Secret UPLOAD_KEYSTORE_BASE64 absent : APK signé avec une clé temporaire (il faudra désinstaller avant chaque mise à jour)"; exit 0; fi
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
+          python3 - <<'PY'
+          import os, re
+          for f in ['android/app/build.gradle.kts', 'android/app/build.gradle']:
+              if not os.path.exists(f):
+                  continue
+              t = open(f).read()
+              if f.endswith('.kts'):
+                  block = """
+              signingConfigs {
+                  create("release") {
+                      storeFile = file("upload.jks")
+                      storePassword = System.getenv("UPLOAD_STORE_PASSWORD")
+                      keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
+                      keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+                  }
+              }
+          """
+                  t = t.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+              else:
+                  block = """
+              signingConfigs {
+                  release {
+                      storeFile file("upload.jks")
+                      storePassword System.getenv("UPLOAD_STORE_PASSWORD")
+                      keyAlias System.getenv("UPLOAD_KEY_ALIAS")
+                      keyPassword System.getenv("UPLOAD_KEY_PASSWORD")
+                  }
+              }
+          """
+                  t = t.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
+              t = re.sub(r'android\s*\{', 'android {' + block, t, count=1)
+              open(f, 'w').write(t)
+              print('signature stable configurée dans', f)
+          PY
       - run: flutter pub get
       - name: Nettoyer les clés Firebase
         # Enlève espaces, guillemets, virgules et points-virgules collés par erreur autour des clés
@@ -63,6 +103,10 @@ jobs:
         run: flutter test
         continue-on-error: true
       - name: Construire l'APK
+        env:
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
         run: >-
           flutter build apk --release
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
@@ -75,5 +119,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ici-tunisie-apk
-          retention-days: 3
+          retention-days: 90
           path: build/app/outputs/flutter-apk/app-release.apk

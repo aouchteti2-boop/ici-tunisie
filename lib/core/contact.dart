@@ -33,7 +33,8 @@ Future<void> openWhatsApp(BuildContext context, String? phone) async {
   if (!ok && context.mounted) showMsg(context, tr('error_generic'), error: true);
 }
 
-const houmtiSiteUrl = 'https://houmti-d71f3.web.app';
+/// Adresse publique de l'application web (site vitrine sur lena.tn, application sur /app).
+const houmtiSiteUrl = 'https://lena.tn/app';
 
 /// Partager un texte (offre, boutique) : WhatsApp ou copier le texte. Sans paquet supplémentaire.
 Future<void> shareText(BuildContext context, String text) async {

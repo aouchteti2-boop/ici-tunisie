@@ -614,7 +614,7 @@ const Map<String, List<String>> _s = {
   "sl_send_shop": ["Envoyer à un commerce", "ابعثها لحانوت"],
   "sl_sent": ["Liste envoyée à {shop} dans Messages", "القائمة مشات لـ{shop} في الرسائل"],
   "sl_share": ["Inviter la famille", "استدعي العايلة"],
-  "sl_share_text": ["Rejoins ma liste de courses « {title} » 🧾\nCode : {code}\nhttps://houmti-d71f3.web.app", "ادخل لقائمة الشراء « {title} » 🧾\nالكود: {code}\nhttps://houmti-d71f3.web.app"],
+  "sl_share_text": ["Rejoins ma liste de courses « {title} » 🧾\nCode : {code}\nhttps://lena.tn/app", "ادخل لقائمة الشراء « {title} » 🧾\nالكود: {code}\nhttps://lena.tn/app"],
   "sl_clear_done": ["Retirer les articles cochés", "نحّي اللي تشراو"],
   "sl_delete": ["Supprimer la liste", "افسخ القائمة"],
   "sl_leave": ["Quitter la liste", "اخرج من القائمة"],

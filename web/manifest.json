@@ -1,9 +1,9 @@
 {
-    "id": "/",
+    "id": "/app/",
     "name": "Lena",
     "short_name": "Lena",
-    "start_url": "/",
-    "scope": "/",
+    "start_url": "/app/",
+    "scope": "/app/",
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#0F0F0F",
@@ -28,7 +28,7 @@
         {
             "name": "Appeler un livreur",
             "short_name": "Livreur",
-            "url": "/?go=drivers",
+            "url": "/app/?go=drivers",
             "icons": [
                 {
                     "src": "icons/lena-192.png",
@@ -39,7 +39,7 @@
         {
             "name": "Mes commandes",
             "short_name": "Commandes",
-            "url": "/?go=orders",
+            "url": "/app/?go=orders",
             "icons": [
                 {
                     "src": "icons/lena-192.png",
@@ -50,7 +50,7 @@
         {
             "name": "Mes courses",
             "short_name": "Courses",
-            "url": "/?go=deliveries",
+            "url": "/app/?go=deliveries",
             "icons": [
                 {
                     "src": "icons/lena-192.png",

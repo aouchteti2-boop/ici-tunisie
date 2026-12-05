@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" type="image/png" href="/icons/lena-favicon.png">
+<link rel="icon" type="image/png" href="/app/icons/lena-favicon.png">
 <title>Lena · Administration</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
@@ -1022,7 +1022,7 @@ function cleanUrl(u) {
   if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
   try { return new URL(u).origin; } catch (e) { return u.replace(/\/+$/, ''); }
 }
-const ICI_MARK = '<img src="/icons/lena-192.png" alt="Lena" width="34" height="34" style="display:block;border-radius:9px">';
+const ICI_MARK = '<img src="/app/icons/lena-192.png" alt="Lena" width="34" height="34" style="display:block;border-radius:9px">';
 function brand() {
   return `<div class="brand"><div class="brand-pin" style="background:transparent;padding:0">${ICI_MARK}</div>
           <div class="brand-name">Lena<span>لينا</span></div></div>`;

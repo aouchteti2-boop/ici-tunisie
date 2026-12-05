@@ -38,6 +38,6 @@ self.addEventListener('notificationclick', (event) => {
     for (const c of all) {
       if ('focus' in c) return c.focus();
     }
-    return clients.openWindow('/');
+    return clients.openWindow('/app/');
   })());
 });

@@ -574,7 +574,7 @@ const Map<String, String> enStrings = {
   "sl_send_shop": "Send to a shop",
   "sl_sent": "List sent to {shop} in Messages",
   "sl_share": "Invite family",
-  "sl_share_text": "Join my shopping list “{title}” 🧾\nCode: {code}\nhttps://houmti-d71f3.web.app",
+  "sl_share_text": "Join my shopping list “{title}” 🧾\nCode: {code}\nhttps://lena.tn/app",
   "sl_clear_done": "Remove checked items",
   "sl_delete": "Delete the list",
   "sl_leave": "Leave the list",

@@ -1,10 +1,23 @@
 name: Deploy Web (Firebase)
-# À chaque envoi sur main : construit la version web de Houmti et la publie sur Firebase Hosting.
+# À chaque envoi sur main : construit Lena et publie sur Firebase Hosting (lena.tn) :
+#   /         site vitrine (dossier landing/)
+#   /app/     application web (Flutter)
+#   /admin/   administration
+#   /download/lena.apk  dernier APK Android
 # L'application installée depuis le navigateur se met à jour toute seule à la prochaine ouverture.
 on:
   workflow_dispatch:
   push:
     branches: [main]
+  # Quand un nouvel APK est prêt, on republie le site pour que lena.tn/download/lena.apk soit à jour
+  workflow_run:
+    workflows: ["Build APK"]
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+  checks: write
+  pull-requests: write
 concurrency:
   group: deploy-web
   cancel-in-progress: true
@@ -49,7 +62,7 @@ jobs:
           done
       - name: Construire la version web
         run: >-
-          flutter build web --release
+          flutter build web --release --base-href /app/
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
           --dart-define=CARTO_KEY=${{ secrets.CARTO_KEY }}
@@ -58,6 +71,26 @@ jobs:
           --dart-define=FIREBASE_WEB_API_KEY=$FB_WEB_API_KEY
           --dart-define=FIREBASE_WEB_APP_ID=$FB_WEB_APP_ID
           --dart-define=FIREBASE_VAPID_KEY=$FB_VAPID_KEY
+      - name: Assembler le site (vitrine + application + admin + APK)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf public && mkdir -p public/download
+          cp -r landing/. public/
+          cp -r build/web public/app
+          mv public/app/admin public/admin
+          # Notifications web : le service worker doit être à la racine du domaine
+          cp public/app/firebase-messaging-sw.js public/
+          if [ -d public/app/firebase ]; then cp -r public/app/firebase public/firebase; fi
+          # Dernier APK réussi
+          RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "Build APK" --branch main --status success -L 1 --json databaseId -q '.[0].databaseId' || true)
+          if [ -n "$RUN" ] && gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n ici-tunisie-apk -D "$RUNNER_TEMP/apk"; then
+            cp "$RUNNER_TEMP/apk/app-release.apk" public/download/lena.apk
+            echo "APK ajouté (build $RUN) : $(du -h public/download/lena.apk | cut -f1)"
+          else
+            echo "::warning::Aucun APK disponible : le bouton de téléchargement sera indisponible jusqu'au prochain build"
+          fi
+          find public -maxdepth 2 | sort | head -40
       - name: Publier sur Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
@@ -65,38 +98,4 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: houmti-d71f3
           channelId: live
-          target: app
 
-  landing:
-    # Site vitrine lena.tn (dossier landing/) : second site Firebase « lena-tn », créé automatiquement s'il n'existe pas
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Publier le site vitrine
-        env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          echo "$SA" > "$RUNNER_TEMP/sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npm i -g firebase-tools@13 >/dev/null 2>&1
-          P=houmti-d71f3
-          SITES=$(firebase hosting:sites:list --project $P --json | grep -o 'sites/[a-z0-9-]*' | cut -d/ -f2 | sort -u | tr '\n' ' ')
-          echo "Sites existants : $SITES"
-          SITE=""
-          for s in lena-tn lena-tn-site lena-tn-web; do
-            if echo " $SITES " | grep -q " $s "; then SITE=$s; break; fi
-          done
-          if [ -z "$SITE" ]; then
-            for s in lena-tn lena-tn-site lena-tn-web; do
-              if firebase hosting:sites:create $s --project $P --non-interactive; then SITE=$s; break; fi
-            done
-          fi
-          [ -n "$SITE" ] || { echo "Impossible de créer le site vitrine"; exit 1; }
-          echo "Site vitrine : $SITE (https://$SITE.web.app)"
-          firebase target:clear hosting landing --project $P || true
-          firebase target:apply hosting landing $SITE --project $P
-          firebase deploy --only hosting:landing --project $P --non-interactive --message "lena.tn ${GITHUB_SHA::7}"
-          echo "### Site vitrine publié : https://$SITE.web.app" >> $GITHUB_STEP_SUMMARY
