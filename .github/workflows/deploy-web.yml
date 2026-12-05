@@ -15,6 +15,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      HAS_FTP: ${{ secrets.FTP_SERVER != '' && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -72,6 +74,22 @@ jobs:
           cp public/app/firebase-messaging-sw.js public/
           if [ -d public/app/firebase ]; then cp -r public/app/firebase public/firebase; fi
           find public -maxdepth 2 | sort | head -40
+      - name: Paquet du site (pour un hébergement Apache / Ooredoo)
+        uses: actions/upload-artifact@v4
+        with:
+          name: lena-site
+          path: public/
+          include-hidden-files: true
+          retention-days: 30
+      - name: Envoyer sur l'hébergement Ooredoo (FTP), si configuré
+        if: ${{ env.HAS_FTP == 'yes' }}
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: public/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || './public_html/' }}
       - name: Publier sur Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:

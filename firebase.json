@@ -15,16 +15,6 @@
     ],
     "redirects": [
       {
-        "source": "/app",
-        "destination": "/app/",
-        "type": 301
-      },
-      {
-        "source": "/admin",
-        "destination": "/admin/",
-        "type": 301
-      },
-      {
         "source": "/download/lena.apk",
         "destination": "https://txkycgjddpucjeyluusl.supabase.co/storage/v1/object/public/downloads/lena.apk?download=Lena.apk",
         "type": 302
