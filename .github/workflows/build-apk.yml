@@ -3,6 +3,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -122,17 +126,17 @@ jobs:
           retention-days: 30
           path: build/app/outputs/flutter-apk/app-*-release.apk
       - name: Publier l'APK sur lena.tn (lena.tn/download/lena.apk)
+        if: github.ref == 'refs/heads/main'
         env:
-          APK_UPLOAD_SECRET: ${{ secrets.APK_UPLOAD_SECRET }}
-          SB_URL: ${{ secrets.SUPABASE_URL }}
+          SB_URL: https://txkycgjddpucjeyluusl.supabase.co
         run: |
-          if [ -z "$APK_UPLOAD_SECRET" ]; then echo "::warning::Secret APK_UPLOAD_SECRET absent : APK non publié sur lena.tn"; exit 0; fi
-          SB_URL=$(echo "$SB_URL" | tr -d ' \r\n"' | sed 's#/*$##')
+          # Jeton d'identité GitHub (OIDC) : prouve que l'envoi vient de ce dépôt, sans mot secret
+          TOKEN=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lena-apk-upload" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
           up() {
             f="build/app/outputs/flutter-apk/$1"; name="$2"
             [ -f "$f" ] || { echo "absent : $f"; return 0; }
             echo "$1 : $(du -h "$f" | cut -f1)"
-            URL=$(curl -sf -X POST "$SB_URL/functions/v1/apk-upload" -H "x-upload-secret: $APK_UPLOAD_SECRET" -H "Content-Type: application/json" -d "{\"name\":\"$name\"}" | python3 -c "import sys,json;print(json.load(sys.stdin)['upload_url'])")
+            URL=$(curl -sf -X POST "$SB_URL/functions/v1/apk-upload" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"name\":\"$name\"}" | python3 -c "import sys,json;print(json.load(sys.stdin)['upload_url'])")
             curl -sf -X PUT "$URL" -H "Content-Type: application/vnd.android.package-archive" -H "x-upsert: true" --data-binary "@$f" >/dev/null
             echo "publié : $SB_URL/storage/v1/object/public/downloads/$name"
           }
