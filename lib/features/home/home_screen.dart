@@ -48,6 +48,7 @@ import '../drivers/drivers.dart';
 import '../commerce/group_recurring.dart' show GroupOrderScreen;
 import '../plus/quartier_plus.dart' show QuartierPlusHome;
 import '../../core/guided_tour.dart';
+import '../../core/home_hero.dart';
 
 /// Navigation adaptée au rôle : le client voit Accueil / Catégories / Profil, le professionnel Accueil / Profil.
 /// Le rôle vient du serveur (table profiles).
@@ -68,16 +69,41 @@ class _HomeScreenState extends State<HomeScreen> {
   final _tourBell = GlobalKey();
   bool _tourAsked = false;
 
-  List<TourStep> _tourSteps(bool isPro) => [
-        TourStep(emoji: '👋', title: tr('tour_welcome_t'), body: tr(isPro ? 'tour_welcome_pro_b' : 'tour_welcome_b')),
-        TourStep(target: _tourNav, navIndex: 0, emoji: '🏠', title: tr('home'), body: tr(isPro ? 'tour_home_pro_b' : 'tour_home_b')),
-        if (isPro) TourStep(target: _tourNav, navIndex: 1, emoji: '📥', title: tr('requests_tab'), body: tr('tour_req_pro_b')),
-        TourStep(target: _tourNav, navIndex: isPro ? 2 : 1, emoji: '📣', title: tr('live_tab'), body: tr(isPro ? 'tour_live_pro_b' : 'tour_live_b')),
-        if (!isPro) TourStep(target: _tourNav, navIndex: 2, emoji: '🧾', title: tr('my_requests_tab'), body: tr('tour_req_b')),
-        TourStep(target: _tourNav, navIndex: 3, emoji: '👤', title: tr('profile'), body: tr(isPro ? 'tour_profile_pro_b' : 'tour_profile_b')),
-        TourStep(target: _tourMsg, emoji: '💬', title: tr('messages'), body: tr('tour_msg_b')),
+  List<TourStep> _tourSteps(String role) {
+    if (role == 'driver') {
+      return [
+        TourStep(emoji: '🛵', title: tr('tour2_drv_welcome_t'), body: tr('tour2_drv_welcome_b')),
+        TourStep(target: HomeTourKeys.drvSwitch, emoji: '🟢', title: tr('tour2_drv_switch_t'), body: tr('tour2_drv_switch_b')),
+        TourStep(target: HomeTourKeys.drvMap, emoji: '🗺️', title: tr('tour2_drv_map_t'), body: tr('tour2_drv_map_b')),
+        TourStep(target: HomeTourKeys.drvStats, emoji: '💰', title: tr('tour2_drv_stats_t'), body: tr('tour2_drv_stats_b')),
+        TourStep(target: _tourNav, navIndex: 1, navCount: 3, emoji: '🧾', title: tr('dj_mine'), body: tr('tour2_drv_mine_b')),
+        TourStep(target: _tourNav, navIndex: 2, navCount: 3, emoji: '👤', title: tr('profile'), body: tr('tour2_drv_profile_b')),
+        TourStep(target: _tourBell, emoji: '🔔', title: tr('notifications'), body: tr('tour2_drv_bell_b')),
+      ];
+    }
+    final isPro = role == 'professional';
+    if (isPro) {
+      return [
+        TourStep(emoji: '👋', title: tr('tour_welcome_t'), body: tr('tour2_pro_welcome_b')),
+        TourStep(target: HomeTourKeys.proTodo, emoji: '🔥', title: tr('todo_now'), body: tr('tour2_pro_todo_b')),
+        TourStep(target: HomeTourKeys.proTools, emoji: '🧰', title: tr('activity'), body: tr('tour2_pro_tools_b')),
+        TourStep(target: _tourNav, navIndex: 1, emoji: '📥', title: tr('requests_tab'), body: tr('tour_req_pro_b')),
+        TourStep(target: _tourNav, navIndex: 2, emoji: '📣', title: tr('live_tab'), body: tr('tour_live_pro_b')),
+        TourStep(target: _tourNav, navIndex: 3, emoji: '👤', title: tr('profile'), body: tr('tour_profile_pro_b')),
         TourStep(target: _tourBell, emoji: '🔔', title: tr('notifications'), body: tr('tour_notif_b')),
       ];
+    }
+    return [
+      TourStep(emoji: '👋', title: tr('tour_welcome_t'), body: tr('tour_welcome_b')),
+      TourStep(target: HomeTourKeys.choices, emoji: '🛍️', title: tr('tour2_choices_t'), body: tr('tour2_choices_b')),
+      TourStep(target: HomeTourKeys.offers, emoji: '🔥', title: tr('today_offers_title'), body: tr('tour2_offers_b')),
+      TourStep(target: HomeTourKeys.map, emoji: '🗺️', title: tr('hero_map_title'), body: tr('tour2_map_b')),
+      TourStep(target: _tourNav, navIndex: 1, emoji: '📣', title: tr('live_tab'), body: tr('tour_live_b')),
+      TourStep(target: _tourNav, navIndex: 2, emoji: '🧾', title: tr('my_requests_tab'), body: tr('tour_req_b')),
+      TourStep(target: _tourNav, navIndex: 3, emoji: '👤', title: tr('profile'), body: tr('tour_profile_b')),
+      TourStep(target: _tourBell, emoji: '🔔', title: tr('notifications'), body: tr('tour_notif_b')),
+    ];
+  }
 
   /// Visite guidée : automatiquement à la première connexion, ou depuis le Profil (« Revoir la visite »)
   void _startTour({bool force = false}) {
@@ -87,8 +113,9 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (force) setState(() => _tab = 0);
-      Future.delayed(const Duration(milliseconds: 500), () {
-        if (mounted) GuidedTour.maybeShow(context, uid, _tourSteps(p['role'] == 'professional'), force: force);
+      // On laisse la page d'accueil charger ses données avant d'éclairer ses éléments
+      Future.delayed(const Duration(milliseconds: 1400), () {
+        if (mounted) GuidedTour.maybeShow(context, uid, _tourSteps((p['role'] as String?) ?? 'client'), force: force);
       });
     });
   }
@@ -234,8 +261,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final pages = <Widget>[
       const DriverHomeTab(),
       const DriverCoursesTab(),
-      _ProfileTab(profile: p, onSaved: _load, onTour: () {}),
+      _ProfileTab(profile: p, onSaved: _load, onTour: () => _startTour(force: true)),
     ];
+    if (!_tourAsked) {
+      _tourAsked = true;
+      _startTour();
+    }
     return Scaffold(
       extendBody: true,
       appBar: GlassAppBar(
@@ -250,6 +281,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: KeyedSubtree(key: ValueKey('drv$tab'), child: pages[tab]),
       bottomNavigationBar: GlassNavBar(
         child: NavigationBar(
+          key: _tourNav,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           selectedIndex: tab,
           onDestinationSelected: (i) {
@@ -521,21 +553,21 @@ class _ClientLanding extends StatelessWidget {
           {required String emoji,
           required String title,
           required String sub,
-          required bool lime,
-          required VoidCallback onTap}) =>
+          required Gradient gradient,
+          required Color glow,
+          required VoidCallback onTap}) {
+    const lime = true;
+    return
       Expanded(
         child: Pressable(
           scale: 0.97,
           child: DecoratedBox(
             // Dégradé bordeaux + ombre douce : la carte « Commerces » attire l'œil
             decoration: BoxDecoration(
-              gradient: lime ? brandGradient : null,
+              gradient: gradient,
               borderRadius: BorderRadius.circular(28),
               boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withValues(alpha: lime ? 0.22 : 0.06),
-                    blurRadius: 22,
-                    offset: const Offset(0, 10)),
+                BoxShadow(color: glow.withValues(alpha: 0.30), blurRadius: 22, offset: const Offset(0, 10)),
               ],
             ),
             child: Material(
@@ -588,6 +620,7 @@ class _ClientLanding extends StatelessWidget {
           ),
         ),
       );
+  }
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
@@ -598,65 +631,78 @@ class _ClientLanding extends StatelessWidget {
         padding: (const EdgeInsets.fromLTRB(20, 8, 20, 28))
             .add(EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: MediaQuery.paddingOf(context).bottom)),
         children: [
-          // 1) Bonjour + ma 7ouma (zone), sobre
-          _AnimatedHello(firstName: firstName),
-          const SizedBox(height: 16),
-          // 3 bis) La carte de la 7ouma, grande, directement sur l'accueil
-          const FadeSlideIn(delayMs: 200, child: HomeMap()),
-          const SizedBox(height: 22),
-          // 4) Commerces ou Services, côte à côte
-          FadeSlideIn(
-            delayMs: 250,
-            child: Text(tr('landing_question'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          // 1) En-tête vivant : bonjour + la question du jour
+          LenaHero(
+            title: '${helloWord()}${firstName.isEmpty ? '' : ', $firstName'}',
+            subtitle: tr('hero_client_sub'),
+            bottom: const LocationChip(big: true),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
+          // 2) Commerces, Services ou Livraison : trois grandes cartes de couleur
           FadeSlideIn(
-            delayMs: 320,
-            child: IntrinsicHeight(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _choice(
-                    emoji: 'autres-commerces',
-                    title: tr('commerces_word'),
-                    sub: tr('landing_shops_sub'),
-                    lime: true,
-                    onTap: () => onOpenHub('commerce')),
-                const SizedBox(width: 10),
-                _choice(
-                    emoji: 'reparation-bricolage',
-                    title: tr('services_word'),
-                    sub: tr('landing_services_sub'),
-                    lime: false,
-                    onTap: () => onOpenHub('service')),
-                const SizedBox(width: 10),
-                // Livreurs, à côté de Commerces et Services
-                _choice(
-                    emoji: 'transport-livraison',
-                    title: tr('drv_title'),
-                    sub: tr('home_delivery_sub'),
-                    lime: false,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DriversScreen()))),
+            delayMs: 120,
+            child: KeyedSubtree(
+              key: HomeTourKeys.choices,
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _choice(
+                      emoji: 'autres-commerces',
+                      title: tr('commerces_word'),
+                      sub: tr('landing_shops_sub'),
+                      gradient: brandGradient,
+                      glow: const Color(0xFF1565D8),
+                      onTap: () => onOpenHub('commerce')),
+                  const SizedBox(width: 10),
+                  _choice(
+                      emoji: 'reparation-bricolage',
+                      title: tr('services_word'),
+                      sub: tr('landing_services_sub'),
+                      gradient: warmGradient,
+                      glow: const Color(0xFFF2551D),
+                      onTap: () => onOpenHub('service')),
+                  const SizedBox(width: 10),
+                  _choice(
+                      emoji: 'transport-livraison',
+                      title: tr('drv_title'),
+                      sub: tr('home_delivery_sub'),
+                      gradient: nightGradient,
+                      glow: const Color(0xFF0B1F3A),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DriversScreen()))),
+                ]),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          // 3) Offres du jour dans la 7ouma
+          FadeSlideIn(
+            delayMs: 200,
+            child: KeyedSubtree(
+              key: HomeTourKeys.offers,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                HomeSectionHeader(title: tr('today_offers_title'), subtitle: tr('today_offers_sub')),
+                const SizedBox(height: 10),
+                HomeOfferBanner(onOpenPromos: onOpenPromos),
               ]),
             ),
           ),
           // À la une : commerces / pros mis en avant dans la zone (s'il y en a)
           const _Featured(),
-          // Ramadan / Aïd + raccourcis « Quartier + » (paniers, ouvert maintenant, listes, 9adhia…)
-          const FadeSlideIn(delayMs: 360, child: QuartierPlusHome()),
-          const SizedBox(height: 22),
-          // 5) Offres du jour dans la 7ouma (flash + promos), sous Commerces / Services
+          const SizedBox(height: 18),
+          // 4) La carte de la 7ouma
           FadeSlideIn(
-            delayMs: 380,
+            delayMs: 260,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const NotifPrompt(card: true),
-              HomeSectionHeader(title: tr('today_offers_title'), subtitle: tr('today_offers_sub')),
+              HomeSectionHeader(title: tr('hero_map_title'), subtitle: tr('hero_map_sub')),
               const SizedBox(height: 10),
-              HomeOfferBanner(onOpenPromos: onOpenPromos),
-              const SizedBox(height: 16),
-              const HomeShortcuts(),
+              KeyedSubtree(key: HomeTourKeys.map, child: const HomeMap()),
             ]),
           ),
-          // 6) Explication de l'application
-          const FadeSlideIn(delayMs: 420, child: _HowItWorks(dismissible: false)),
+          const SizedBox(height: 22),
+          // 5) Raccourcis du quartier (paniers, ouvert maintenant, listes…) et notifications
+          const FadeSlideIn(delayMs: 320, child: QuartierPlusHome()),
+          const SizedBox(height: 12),
+          const NotifPrompt(card: true),
+          const HomeShortcuts(),
         ],
       ),
     );

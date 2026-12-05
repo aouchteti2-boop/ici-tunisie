@@ -11,7 +11,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/art.dart';
 import '../../core/config.dart';
 import '../../core/contact.dart';
+import '../../core/doc_pick.dart';
 import '../../core/glass.dart';
+import '../../core/home_hero.dart';
 import '../../core/image_shrink.dart';
 import '../../core/l10n.dart';
 import '../../core/motion.dart';
@@ -1856,6 +1858,30 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + bottom), children: [
+        // En-tête vivant : bonjour + où on en est aujourd'hui
+        LenaHero(
+          title: helloWord(),
+          wave: online ? '🛵' : '👋',
+          gradient: online ? warmGradient : brandGradient,
+          subtitle: status != 'approved' || !setupDone
+              ? tr('hero_drv_sub_setup')
+              : online
+                  ? tr('hero_drv_sub_on')
+                  : tr('hero_drv_sub_off'),
+          bottom: status == 'approved' && setupDone
+              ? Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(16)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.payments_rounded, color: Colors.white, size: 20),
+                    const SizedBox(width: 8),
+                    Text('${tr('today')} : ${_money(_stats?['today_amount'] ?? 0)} · ${_stats?['today_count'] ?? 0} ${tr('drv_deliveries')}',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                  ]),
+                )
+              : null,
+        ),
+        const SizedBox(height: 14),
         // Sans notifications, le livreur ne reçoit aucune course quand l'application est fermée
         const NotifPrompt(card: true),
         if (status != 'approved' || !setupDone)
@@ -1893,6 +1919,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
         if (status == 'approved' && setupDone) ...[
           // Grand interrupteur en ligne / hors ligne
           FadeSlideIn(
+            key: HomeTourKeys.drvSwitch,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               padding: const EdgeInsets.all(18),
@@ -1923,6 +1950,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
           const SizedBox(height: 14),
           // Carte de travail : ma position, les courses disponibles (prix) et mes courses en cours
           ValueListenableBuilder<LatLng?>(
+            key: HomeTourKeys.drvMap,
             valueListenable: DriverTracker.last,
             builder: (_, mePos, __) => DriverWorkMap(
               open: _jobs!,
@@ -1937,7 +1965,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
             ),
           ),
           const SizedBox(height: 14),
-          Row(children: [
+          Row(key: HomeTourKeys.drvStats, children: [
             _stat(tr('today'), _stats?['today_count'], _stats?['today_amount']),
             const SizedBox(width: 8),
             _stat(tr('drv_week'), _stats?['week_count'], _stats?['week_amount']),
@@ -2126,19 +2154,16 @@ class _DriverSetupScreenState extends State<DriverSetupScreen> {
 
   Future<void> _upload(String kind) async {
     try {
-      final res = await FilePicker.platform.pickFiles(
-          type: FileType.custom, allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'], withData: true);
-      if (res == null || res.files.isEmpty || !mounted) return;
-      final f = res.files.first;
-      final bytes = f.bytes;
-      final ext = (f.extension ?? '').toLowerCase();
-      if (bytes == null || !['jpg', 'jpeg', 'png', 'pdf'].contains(ext)) {
-        showMsg(context, tr('file_type'), error: true);
+      // PDF, PNG, JPG ou JPEG (photo de la galerie / de l'appareil, ou fichier)
+      final doc = await pickDocument(context);
+      if (doc == null || !mounted) return;
+      if (doc.bytes.length > 10 * 1024 * 1024) {
+        showMsg(context, tr('file_too_big'), error: true);
         return;
       }
       setState(() => _busy = true);
-      final mime = ext == 'pdf' ? 'application/pdf' : (ext == 'png' ? 'image/png' : 'image/jpeg');
-      final light = await shrinkForUpload(bytes, mime);
+      final ext = doc.ext;
+      final light = await shrinkForUpload(doc.bytes, doc.mime);
       final uid = supabase.auth.currentUser!.id;
       final path = '$uid/$kind-${DateTime.now().millisecondsSinceEpoch}.${light.$2 == 'image/jpeg' ? 'jpg' : ext}';
       await supabase.storage

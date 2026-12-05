@@ -88,11 +88,25 @@ class GlassNavBar extends StatelessWidget {
       );
 }
 
-/// Dégradé de la marque (noir → graphite) pour les en-têtes : toujours sombre, texte blanc dessus.
+/// Dégradé de la marque (bleu → bleu nuit) pour les en-têtes : toujours foncé, texte blanc dessus.
 const brandGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF2C2C2E), Color(0xFF48484A), Color(0xFF636366)],
+  colors: [Color(0xFF2B7BEA), Color(0xFF1565D8), Color(0xFF0B1F3A)],
+);
+
+/// Dégradé orange (harissa) pour les cartes d'appel à l'action
+const warmGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFFFF7A45), Color(0xFFF2551D), Color(0xFFC2410C)],
+);
+
+/// Dégradé bleu nuit
+const nightGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF1B3358), Color(0xFF0B1F3A)],
 );
 
 /// Arrondi du bas des barres du haut

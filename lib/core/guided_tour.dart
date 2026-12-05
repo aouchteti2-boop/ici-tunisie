@@ -23,7 +23,8 @@ class TourStep {
 class GuidedTour {
   GuidedTour._();
 
-  static String _key(String uid) => 'houmti_tour_done_$uid';
+  // v2 : nouvelle visite des pages d'accueil, montrée une fois à tout le monde
+  static String _key(String uid) => 'lena_tour_v2_done_$uid';
 
   /// Montre la visite si elle n'a jamais été vue par ce compte sur ce téléphone (ou si [force]).
   static Future<void> maybeShow(BuildContext context, String uid, List<TourStep> steps, {bool force = false}) async {
@@ -41,7 +42,9 @@ class GuidedTour {
       barrierColor: Colors.transparent,
       barrierLabel: 'tour',
       transitionDuration: const Duration(milliseconds: 280),
-      pageBuilder: (_, __, ___) => _TourView(steps: steps),
+      // Les éléments absents de l'écran (ex. : boutique pas encore validée) sont sautés
+      pageBuilder: (_, __, ___) => _TourView(
+          steps: [for (final s in steps) if (s.target == null || s.target!.currentContext != null) s]),
       transitionBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
     );
   }
@@ -72,6 +75,18 @@ class _TourViewState extends State<_TourView> {
     tapFeedback();
     if (_i >= widget.steps.length - 1) {
       Navigator.of(context).pop();
+      return;
+    }
+    final s = widget.steps[_i + 1];
+    final ctx = s.target?.currentContext;
+    // Élément plus bas dans la page : on fait défiler pour l'amener à l'écran, puis on l'éclaire
+    if (ctx != null && s.navIndex == null) {
+      Scrollable.ensureVisible(ctx,
+          alignment: 0.3, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic)
+          .catchError((_) {});
+      Future.delayed(const Duration(milliseconds: 380), () {
+        if (mounted) setState(() => _i++);
+      });
     } else {
       setState(() => _i++);
     }

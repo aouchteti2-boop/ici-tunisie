@@ -1,5 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../core/doc_pick.dart';
+import '../../core/home_hero.dart';
 import '../../core/acting_shop.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../commerce/rewards.dart' show MerchantRewardsScreen;
@@ -212,8 +214,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                     ColoredBox(color: AppColors.ink))
           else
             Container(
-              decoration: BoxDecoration(
-                  color: AppColors.ink),
+              decoration: const BoxDecoration(gradient: brandGradient),
               alignment: const Alignment(0, -0.35),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(commerce ? '🏪' : '🛠️',
@@ -410,159 +411,90 @@ class _ProHomeTabState extends State<ProHomeTab> {
       child: ListView(
           padding: (const EdgeInsets.fromLTRB(20, 4, 20, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
           children: [
+            // Petit bonjour au-dessus de la photo du local
+            FadeSlideIn(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 12, top: 4),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${helloWord()} 👋',
+                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -0.6, color: AppColors.text)),
+                  const SizedBox(height: 2),
+                  Text(tr(commerce ? 'hero_shop_sub' : 'hero_pro_sub'),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                ]),
+              ),
+            ),
             // En-tête : la photo du local / du pro en grand, son nom et son statut
             FadeSlideIn(child: _hero(pro, s)),
             const SizedBox(height: 20),
             if (s == 'approved') ...[
-              // 1) Ce qui attend une réponse : un appui ouvre l'onglet Demandes
+              // 1) Ce qui attend une réponse : deux grandes cartes, orange quand quelque chose attend
               _section(tr('todo_now')),
-              if (commerce)
-                Row(children: [
-                  if (_caps.orders)
-                    _tile(
-                        emoji: '🛒',
-                        value: '$_newOrders',
-                        label: tr('new_orders'),
-                        hot: _newOrders > 0,
-                        onTap: widget.onOpenRequests),
-                  if (_caps.orders && _caps.bookings) const SizedBox(width: 12),
-                  if (_caps.bookings)
-                    _tile(
-                        emoji: '📅',
-                        value: '$_pendingBookings',
-                        label: tr('pending_bookings'),
-                        hot: _pendingBookings > 0,
-                        onTap: widget.onOpenRequests),
-                  if (!_caps.any)
-                    _tile(
-                        emoji: '📞',
-                        value: '',
-                        label: tr('calls_only'),
-                        hot: false,
-                        onTap: () => _push(const PublicProfileScreen())),
-                ])
-              else
-                Row(children: [
-                  _tile(
-                      emoji: '📥',
-                      value: '$_newRequests',
-                      label: tr('new_requests'),
-                      hot: _newRequests > 0,
-                      onTap: widget.onOpenRequests),
-                  const SizedBox(width: 12),
-                  _tile(
-                      emoji: '✔️',
-                      value: '$_toAnswer',
-                      label: tr('accepted_requests'),
-                      hot: false,
-                      onTap: widget.onOpenRequests),
-                ]),
-              const SizedBox(height: 22),
-              // 2) Mon activité : ce que je vends et ce que ça rapporte
+              KeyedSubtree(
+                key: HomeTourKeys.proTodo,
+                child: commerce
+                    ? Row(children: [
+                        if (_caps.orders)
+                          HomeCountCard(
+                              icon: Icons.shopping_bag_rounded,
+                              count: _newOrders,
+                              label: tr('new_orders'),
+                              onTap: widget.onOpenRequests),
+                        if (_caps.orders && _caps.bookings) const SizedBox(width: 12),
+                        if (_caps.bookings)
+                          HomeCountCard(
+                              icon: Icons.calendar_month_rounded,
+                              count: _pendingBookings,
+                              label: tr('pending_bookings'),
+                              onTap: widget.onOpenRequests),
+                        if (!_caps.any)
+                          _tile(
+                              emoji: '📞',
+                              value: '',
+                              label: tr('calls_only'),
+                              hot: false,
+                              onTap: () => _push(const PublicProfileScreen())),
+                      ])
+                    : Row(children: [
+                        HomeCountCard(
+                            icon: Icons.inbox_rounded,
+                            count: _newRequests,
+                            label: tr('new_requests'),
+                            onTap: widget.onOpenRequests),
+                        const SizedBox(width: 12),
+                        HomeCountCard(
+                            icon: Icons.check_circle_rounded,
+                            count: _toAnswer,
+                            label: tr('accepted_requests'),
+                            onTap: widget.onOpenRequests),
+                      ]),
+              ),
+              const SizedBox(height: 24),
+              // 2) Mes outils : une grille compacte au lieu d'une longue liste de cartes
               _section(tr('activity')),
-              Row(children: [
-                commerce && _caps.orders
-                    ? _tile(
-                        emoji: '🛍️',
-                        value: '',
-                        label: tr('products_title'),
-                        hot: false,
-                        onTap: () => _push(const CommerceProductsScreen()))
-                    : commerce && _caps.bookings
-                    ? _tile(
-                        emoji: '✂️',
-                        value: '',
-                        label: tr('my_prestations'),
-                        hot: false,
-                        onTap: () => _push(const ServicesScreen()))
-                    : commerce
-                    ? _tile(
-                        emoji: '🕘',
-                        value: '',
-                        label: tr('my_hours'),
-                        hot: false,
-                        onTap: () => _push(const AvailabilityScreen()))
-                    : _tile(
-                        emoji: '🧰',
-                        value: '',
-                        label: tr('services'),
-                        hot: false,
-                        onTap: () => _push(const ServicesScreen())),
-                const SizedBox(width: 12),
-                commerce
-                    ? _tile(
-                        emoji: '🧾',
-                        value: '',
-                        label: tr('sales_invoices'),
-                        hot: false,
-                        onTap: () => _push(const CommerceInvoiceScreen()))
-                    : _tile(
-                        emoji: '🗓️',
-                        value: '',
-                        label: tr('calendar'),
-                        hot: false,
-                        onTap: () => _push(const AvailabilityScreen())),
-              ]),
-              if (commerce && _caps.orders && _caps.bookings) ...[
-                const SizedBox(height: 12),
-                Row(children: [
-                  _tile(
-                      emoji: '✂️',
-                      value: '',
-                      label: tr('my_prestations'),
-                      hot: false,
-                      onTap: () => _push(const ServicesScreen())),
-                  const SizedBox(width: 12),
-                  _tile(
-                      emoji: '📅',
-                      value: '',
-                      label: tr('cb_settings'),
-                      hot: false,
-                      onTap: () => _push(const BookingSettingsScreen())),
+              KeyedSubtree(
+                key: HomeTourKeys.proTools,
+                child: HomeActionGrid(actions: [
+                  if (commerce && _caps.orders)
+                    HomeAction(emoji: '🛍️', icon: Icons.shopping_bag_rounded, color: IosColors.blue, label: tr('products_title'), onTap: () => _push(const CommerceProductsScreen())),
+                  if (!commerce || _caps.bookings)
+                    HomeAction(emoji: '✂️', icon: commerce ? Icons.content_cut_rounded : Icons.handyman_rounded, color: IosColors.purple, label: commerce ? tr('my_prestations') : tr('services'), onTap: () => _push(const ServicesScreen())),
+                  if (commerce && _caps.bookings)
+                    HomeAction(emoji: '📅', icon: Icons.event_available_rounded, color: IosColors.pink, label: tr('cb_settings'), onTap: () => _push(const BookingSettingsScreen())),
+                  HomeAction(emoji: '🕘', icon: Icons.schedule_rounded, color: IosColors.orange, label: commerce ? tr('my_hours') : tr('calendar'), onTap: () => _push(const AvailabilityScreen())),
+                  if (commerce)
+                    HomeAction(emoji: '🧾', icon: Icons.receipt_long_rounded, color: IosColors.brown, label: tr('sales_invoices'), onTap: () => _push(const CommerceInvoiceScreen())),
+                  if (commerce)
+                    HomeAction(emoji: '📊', icon: Icons.bar_chart_rounded, color: IosColors.indigo, label: tr('commerce_insights'), onTap: () => _push(const CommerceInsightsScreen()))
+                  else
+                    HomeAction(emoji: '⭐', icon: Icons.star_rounded, color: IosColors.yellow, label: tr('reviews'), onTap: () => _push(const ProReviewsScreen())),
+                  HomeAction(emoji: '💰', icon: Icons.payments_rounded, color: IosColors.teal, label: tr('revenue'), onTap: () => _push(const PaymentsScreen(asPro: true))),
+                  if (commerce)
+                    HomeAction(emoji: '🔎', icon: Icons.search_rounded, color: IosColors.blue, label: tr('pa_shop_title'), badge: _openAsks > 0 ? '$_openAsks' : null, onTap: () => _push(const ShopProductAsksScreen())),
+                  if (commerce)
+                    HomeAction(emoji: '🎁', icon: Icons.card_giftcard_rounded, color: IosColors.pink, label: tr('rw_merchant_title'), onTap: () => _push(const MerchantRewardsScreen())),
                 ]),
-              ],
-              const SizedBox(height: 12),
-              Row(children: [
-                commerce
-                    ? _tile(
-                        emoji: '📊',
-                        value: '',
-                        label: tr('commerce_insights'),
-                        hot: false,
-                        onTap: () => _push(const CommerceInsightsScreen()))
-                    : _tile(
-                        emoji: '⭐',
-                        value: '',
-                        label: tr('reviews'),
-                        hot: false,
-                        onTap: () => _push(const ProReviewsScreen())),
-                const SizedBox(width: 12),
-                _tile(
-                    emoji: '💰',
-                    value: '',
-                    label: tr('revenue'),
-                    hot: false,
-                    onTap: () => _push(const PaymentsScreen(asPro: true))),
-              ]),
-              // Questions des clients (« Qui a ce produit ? ») + récompenses fidélité
-              if (commerce) ...[
-                const SizedBox(height: 12),
-                Row(children: [
-                  _tile(
-                      emoji: '🔎',
-                      value: _openAsks > 0 ? '$_openAsks' : '',
-                      label: tr('pa_shop_title'),
-                      hot: _openAsks > 0,
-                      onTap: () => _push(const ShopProductAsksScreen())),
-                  const SizedBox(width: 12),
-                  _tile(
-                      emoji: '🎁',
-                      value: '',
-                      label: tr('rw_merchant_title'),
-                      hot: false,
-                      onTap: () => _push(const MerchantRewardsScreen())),
-                ]),
-              ],
+              ),
               const SizedBox(height: 22),
               const NotifPrompt(card: true),
               // Mes raccourcis (sous Mon activité) : le petit + ajoute ce que le pro veut (Livraison, Horaires…)
@@ -1004,33 +936,21 @@ class _DossierScreenState extends State<DossierScreen> {
 
   Future<void> _upload(String code) async {
     try {
-      final res = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
-        allowMultiple: false,
-        withData: true,
-      );
-      if (!mounted) return;
-      if (res == null || res.files.isEmpty) return;
-      final f = res.files.first;
-      final bytes = f.bytes;
-      final nameExtension = f.name.contains('.') ? f.name.split('.').last : '';
-      final ext = (f.extension ?? nameExtension).toLowerCase();
-      if (bytes == null || !['jpg', 'jpeg', 'png', 'pdf'].contains(ext)) {
-        showMsg(context, tr('file_type'), error: true);
-        return;
-      }
+      // PDF, PNG, JPG ou JPEG (photo de la galerie / de l'appareil, ou fichier)
+      final doc = await pickDocument(context);
+      if (!mounted || doc == null) return;
+      final bytes = doc.bytes;
       if (bytes.length > 10 * 1024 * 1024) {
         showMsg(context, tr('file_too_big'), error: true);
         return;
       }
-      final mime = ext == 'pdf'
-          ? 'application/pdf'
-          : (ext == 'png' ? 'image/png' : 'image/jpeg');
-      final path = '${supabase.auth.currentUser!.id}/$code/${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final ext = doc.ext;
+      final mime = doc.mime;
+      final f = doc;
       final old = _docFor(code);
       setState(() => _busy = true);
       final light = await shrinkForUpload(bytes, mime);
+      final path = '${supabase.auth.currentUser!.id}/$code/${DateTime.now().millisecondsSinceEpoch}.${light.$2 == 'image/jpeg' ? 'jpg' : ext}';
       await supabase.storage.from('pro-documents').uploadBinary(path, light.$1,
           fileOptions: FileOptions(contentType: light.$2));
       await supabase.from('professional_documents').upsert({
@@ -1038,8 +958,8 @@ class _DossierScreenState extends State<DossierScreen> {
         'type_code': code,
         'storage_path': path,
         'file_name': f.name,
-        'mime_type': mime,
-        'size_bytes': bytes.length,
+        'mime_type': light.$2,
+        'size_bytes': light.$1.length,
       }, onConflict: 'user_id,type_code');
       if (old != null) {
         try {

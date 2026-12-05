@@ -6,21 +6,21 @@ String artPath(String a) => a.contains('/') ? 'assets/$a.png' : 'assets/categori
 
 /// Couleurs « système » façon iOS pour les tuiles d'icônes (pas de vert : la marque est bordeaux)
 class IosColors {
-  // Marque Houmti : seulement rouge, noir et blanc.
-  static const blue = Color(0xFF1C1C1E);
-  static const indigo = Color(0xFF1C1C1E);
-  static const purple = Color(0xFF1C1C1E);
-  static const pink = alert;
+  // Palette Lena : bleu Sidi Bou Saïd, orange harissa, bleu nuit, et quelques teintes d'appoint.
+  static const blue = Color(0xFF1565D8);
+  static const indigo = Color(0xFF4F46E5);
+  static const purple = Color(0xFF7C3AED);
+  static const pink = Color(0xFFDB2777);
   static const red = alert;
-  static const orange = Color(0xFF1C1C1E);
-  static const yellow = Color(0xFF1C1C1E);
-  /// La touche de rouge (SOS, favoris, alertes)
+  static const orange = Color(0xFFF2551D);
+  static const yellow = Color(0xFFE59E0B);
+  /// L'orange de la marque (SOS, favoris, alertes)
   static const alert = Color(0xFFF2551D);
-  static const teal = Color(0xFF1C1C1E);
-  static const gray = Color(0xFF1C1C1E);
-  static const brown = Color(0xFF1C1C1E);
-  static const brand = Color(0xFF1C1C1E);
-  static const black = Color(0xFF1C1C1E);
+  static const teal = Color(0xFF0E9F8E);
+  static const gray = Color(0xFF64748B);
+  static const brown = Color(0xFFB7791F);
+  static const brand = Color(0xFF1565D8);
+  static const black = Color(0xFF0B1F3A);
 }
 
 /// Icône de bouton « style Apple » : symbole blanc fin sur un carré arrondi coloré (comme les Réglages de l'iPhone).
@@ -160,10 +160,10 @@ class IosTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Style « pro » : tuile claire et sobre, symbole fin de la couleur de la marque (rouge) ou noir / blanc.
-    final red = color == IosColors.alert;
-    final fg = red ? AppColors.red : AppColors.text;
-    final bg = red ? AppColors.softRed : AppColors.surface;
+    // Tuile teintée : fond léger de la couleur, symbole de la couleur (bleu nuit → couleur du texte en mode sombre)
+    final navy = color == IosColors.black;
+    final fg = navy ? AppColors.text : color;
+    final bg = navy ? AppColors.surface : color.withValues(alpha: AppTheme.dark ? 0.24 : 0.12);
     return Container(
       width: size,
       height: size,
