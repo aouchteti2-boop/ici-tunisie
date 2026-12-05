@@ -331,7 +331,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             Tooltip(
                 message: tr('verified'),
                 child: const Icon(Icons.verified_rounded,
-                    color: Color(0xFFE62117), size: 24)),
+                    color: Color(0xFFF2551D), size: 24)),
             if (pro['account_kind'] == 'commerce') ...[
               const SizedBox(width: 8),
               OpenBadge(open: pro['open_now'] == true)
@@ -483,7 +483,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                     Wrap(spacing: 8, runSpacing: 4, children: [
                       Chip(
                         avatar: const Icon(Icons.verified_rounded,
-                            color: Color(0xFFE62117), size: 18),
+                            color: Color(0xFFF2551D), size: 18),
                         label: Text(tr('merchant_verified')),
                       ),
                       if (_trust!['response_hours'] != null)

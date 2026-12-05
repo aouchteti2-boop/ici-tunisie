@@ -746,7 +746,7 @@ class _MiniCard extends StatelessWidget {
                             style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.verified_rounded, size: 13, color: Color(0xFFE62117)),
+                      const Icon(Icons.verified_rounded, size: 13, color: Color(0xFF1565D8)),
                       if (promos > 0 || flash != null) const Text(' 🔥', style: TextStyle(fontSize: 12)),
                     ]),
                     const SizedBox(height: 2),

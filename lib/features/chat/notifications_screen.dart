@@ -387,7 +387,7 @@ String notificationGroup(String kind) {
 Color _groupColor(String g) => switch (g) {
       'messages' => const Color(0xFF1C1C1E),
       'orders' => AppColors.green,
-      'bookings' => const Color(0xFFE62117),
+      'bookings' => const Color(0xFFF2551D),
       'offers' => AppColors.accent,
       'requests' => const Color(0xFF1C1C1E),
       _ => AppColors.textSecondary,

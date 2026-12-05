@@ -186,7 +186,9 @@ class _ShopPageScreenState extends State<ShopPageScreen> {
     final arabicBold = await PdfGoogleFonts.notoSansArabicBold();
     final name = '${_l?['name'] ?? ''}';
     final doc = pw.Document();
-    const ink = PdfColor.fromInt(0xFF0F0F0F);
+    const ink = PdfColor.fromInt(0xFF0B1F3A);
+    const blue = PdfColor.fromInt(0xFF1565D8);
+    const orange = PdfColor.fromInt(0xFFF2551D);
     const grey = PdfColor.fromInt(0xFF6B6B70);
     doc.addPage(pw.Page(
       pageFormat: PdfPageFormat.a4,
@@ -213,7 +215,7 @@ class _ShopPageScreenState extends State<ShopPageScreen> {
         pw.SizedBox(height: 30),
         pw.Container(
           padding: const pw.EdgeInsets.all(18),
-          decoration: pw.BoxDecoration(border: pw.Border.all(color: ink, width: 3), borderRadius: pw.BorderRadius.circular(24)),
+          decoration: pw.BoxDecoration(border: pw.Border.all(color: blue, width: 4), borderRadius: pw.BorderRadius.circular(24)),
           child: pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: _url, width: 250, height: 250, color: ink),
         ),
         pw.SizedBox(height: 22),
@@ -235,7 +237,7 @@ class _ShopPageScreenState extends State<ShopPageScreen> {
                   width: 34,
                   height: 34,
                   alignment: pw.Alignment.center,
-                  decoration: const pw.BoxDecoration(color: ink, shape: pw.BoxShape.circle),
+                  decoration: const pw.BoxDecoration(color: orange, shape: pw.BoxShape.circle),
                   child: pw.Text(s[0], style: pw.TextStyle(color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
                 ),
                 pw.SizedBox(height: 6),

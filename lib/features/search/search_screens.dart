@@ -867,7 +867,7 @@ class ProCard extends StatelessWidget {
                               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(Icons.verified_rounded, size: 16, color: Color(0xFFE62117)),
+                        const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF1565D8)),
                       ]),
                       // Mise en avant payée : toujours signalée clairement
                       if (pro['sponsored'] == true)

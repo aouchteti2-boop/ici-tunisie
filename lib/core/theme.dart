@@ -71,36 +71,36 @@ class MonoColor extends Color {
   int get hashCode => Object.hash(light, dark);
 }
 
-/// Identité Houmti : monochrome (noir, blanc, gris) avec une petite touche de rouge #E62117
-/// (pastilles, SOS, LIVE, erreurs, détail du logo). Clair ou sombre selon le téléphone.
+/// Identité Lena : bleu Sidi Bou Saïd #1565D8 (boutons, liens, éléments actifs), touche orange harissa #F2551D
+/// (promos, offres flash, LIVE, pastilles), base blanc / noir / gris. Clair ou sombre selon le téléphone.
 class AppColors {
   static bool get _d => AppTheme.dark;
   /// Encre principale (texte fort, icônes actives) : noir sur blanc, blanc sur noir
-  static Color get primary => _d ? const Color(0xFFF1F1F1) : const Color(0xFF0F0F0F);
+  static Color get primary => _d ? const Color(0xFF3B82F6) : const Color(0xFF1565D8);
   /// Texte / icône posé SUR la couleur principale
-  static Color get onPrimary => _d ? const Color(0xFF0F0F0F) : Colors.white;
+  static Color get onPrimary => Colors.white;
   /// Titres très contrastés
   static Color get dark => _d ? Colors.white : Colors.black;
   /// Fonds d'icônes (rouge très clair / rouge très sombre)
-  static Color get soft => _d ? const Color(0xFF3A3A3C) : const Color(0xFFF4F4F5);
+  static Color get soft => _d ? const Color(0xFF17263F) : const Color(0xFFEAF2FD);
   /// Noir Houmti fixe (blocs sombres avec texte blanc, dans les deux apparences)
-  static const ink = Color(0xFF0F0F0F);
+  static const ink = Color(0xFF0B1F3A);
   /// Couleur principale (boutons, mise en valeur) : noir en clair, blanc en sombre
-  static const accent = MonoColor(Color(0xFF1C1C1E), Color(0xFFF5F5F5));
+  static const accent = MonoColor(Color(0xFF1565D8), Color(0xFF3B82F6));
   /// Texte / icône posé SUR la couleur principale
-  static const onAccent = MonoColor(Color(0xFFFFFFFF), Color(0xFF0F0F0F));
+  static const onAccent = MonoColor(Color(0xFFFFFFFF), Color(0xFFFFFFFF));
   /// La petite touche de rouge Houmti (pastilles, SOS, LIVE, logo)
-  static const red = Color(0xFFE62117);
-  static const softRed = MonoColor(Color(0xFFFDECEA), Color(0xFF3A1A18));
+  static const red = Color(0xFFF2551D);
+  static const softRed = MonoColor(Color(0xFFFEEDE6), Color(0xFF3A2218));
   /// Blanc (texte clair sur rouge / sur noir)
   static const cream = Color(0xFFFFFFFF);
   /// Gris Houmti
   static const grey = Color(0xFF606060);
   /// Rouge lisible sur le fond (liens, icônes)
-  static Color get accentDark => _d ? const Color(0xFFF5F5F5) : const Color(0xFF0F0F0F);
+  static Color get accentDark => _d ? const Color(0xFF7FB0FF) : const Color(0xFF1565D8);
   static const green = accent; // succès / disponible (monochrome)
-  static const gold = MonoColor(Color(0xFF0F0F0F), Color(0xFFF5F5F5)); // étoiles
-  static const goldDark = MonoColor(Color(0xFF3A3A3C), Color(0xFFD1D1D6));
+  static const gold = MonoColor(Color(0xFFF2551D), Color(0xFFFF8A57)); // étoiles (orange)
+  static const goldDark = MonoColor(Color(0xFFC2410C), Color(0xFFFDBA94));
   static Color get bg => _d ? const Color(0xFF1C1C1E) : const Color(0xFFF7F7F8);
   /// Cartes, listes, barres
   static Color get card => _d ? const Color(0xFF2C2C2E) : Colors.white;

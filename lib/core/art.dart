@@ -15,7 +15,7 @@ class IosColors {
   static const orange = Color(0xFF1C1C1E);
   static const yellow = Color(0xFF1C1C1E);
   /// La touche de rouge (SOS, favoris, alertes)
-  static const alert = Color(0xFFE62117);
+  static const alert = Color(0xFFF2551D);
   static const teal = Color(0xFF1C1C1E);
   static const gray = Color(0xFF1C1C1E);
   static const brown = Color(0xFF1C1C1E);
