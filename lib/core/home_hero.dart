@@ -183,7 +183,7 @@ class HomeActionGrid extends StatelessWidget {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Stack(clipBehavior: Clip.none, children: [
                         Builder(builder: (_) {
-                          final m = a.icon != null ? (a.icon!, a.color ?? IosColors.blue) : ArtIcon.lookEmoji(a.emoji);
+                          final m = a.icon != null ? (a.icon!, a.color ?? IosColors.black) : ArtIcon.lookEmoji(a.emoji);
                           return m == null
                               ? SizedBox(
                                   width: 54,

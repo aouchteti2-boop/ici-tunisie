@@ -6,21 +6,23 @@ String artPath(String a) => a.contains('/') ? 'assets/$a.png' : 'assets/categori
 
 /// Couleurs « système » façon iOS pour les tuiles d'icônes (pas de vert : la marque est bordeaux)
 class IosColors {
-  // Palette Lena : bleu Sidi Bou Saïd, orange harissa, bleu nuit, et quelques teintes d'appoint.
-  static const blue = Color(0xFF1565D8);
-  static const indigo = Color(0xFF4F46E5);
-  static const purple = Color(0xFF7C3AED);
-  static const pink = Color(0xFFDB2777);
+  // Palette Lena, sobre : symboles bleu nuit ; orange seulement pour l'urgent (SOS, alertes) ; bleu pour l'action principale.
+  static const blue = black;
+  static const indigo = black;
+  static const purple = black;
+  static const pink = alert;
   static const red = alert;
-  static const orange = Color(0xFFF2551D);
-  static const yellow = Color(0xFFE59E0B);
+  static const orange = black;
+  static const yellow = black;
   /// L'orange de la marque (SOS, favoris, alertes)
   static const alert = Color(0xFFF2551D);
-  static const teal = Color(0xFF0E9F8E);
-  static const gray = Color(0xFF64748B);
-  static const brown = Color(0xFFB7791F);
-  static const brand = Color(0xFF1565D8);
+  static const teal = black;
+  static const gray = black;
+  static const brown = black;
+  static const brand = black;
   static const black = Color(0xFF0B1F3A);
+  /// Bleu Lena, à utiliser exprès pour l'action principale
+  static const action = Color(0xFF1565D8);
 }
 
 /// Icône de bouton « style Apple » : symbole blanc fin sur un carré arrondi coloré (comme les Réglages de l'iPhone).
@@ -160,10 +162,12 @@ class IosTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Tuile teintée : fond léger de la couleur, symbole de la couleur (bleu nuit → couleur du texte en mode sombre)
-    final navy = color == IosColors.black;
-    final fg = navy ? AppColors.text : color;
-    final bg = navy ? AppColors.surface : color.withValues(alpha: AppTheme.dark ? 0.24 : 0.12);
+    // Tuile sobre : fond blanc bordé, symbole bleu nuit (couleur du texte en mode sombre) ;
+    // orange doux pour l'urgent, bleu doux pour l'action principale.
+    final alert = color == IosColors.alert;
+    final action = color == IosColors.action;
+    final fg = alert ? AppColors.red : action ? AppColors.primary : AppColors.text;
+    final bg = alert ? AppColors.softRed : action ? AppColors.soft : AppColors.card;
     return Container(
       width: size,
       height: size,
@@ -171,7 +175,7 @@ class IosTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(size * 0.28),
-        border: Border.all(color: fg.withValues(alpha: 0.10), width: 1),
+        border: Border.all(color: alert || action ? fg.withValues(alpha: 0.12) : AppColors.border, width: 1),
       ),
       child: Icon(icon, size: size * 0.5, color: fg),
     );

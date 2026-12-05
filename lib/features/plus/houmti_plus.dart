@@ -217,9 +217,10 @@ class _OfferSlide extends StatelessWidget {
   Widget build(BuildContext context) {
     final flash = offer['_flash'] == true;
     // Offre flash : vert citron + texte noir ; promo : bloc « encre » (noir en mode blanc, blanc en mode noir)
-    final bg = flash ? AppColors.accent : AppColors.primary;
-    final fg = flash ? AppColors.onAccent : AppColors.onPrimary;
-    final logoColor = flash ? AppColors.onAccent : (AppTheme.dark ? AppColors.accent : Colors.white);
+    // Carte bleu nuit pour toutes les offres ; l'offre flash se reconnaît à son étiquette orange
+    const bg = AppColors.ink;
+    const fg = Colors.white;
+    const logoColor = Colors.white;
     final img = (offer['image_path'] as String?) ?? (offer['cover_path'] as String?) ?? (offer['photo_path'] as String?);
     final details = (flash ? offer['details'] : offer['body']) as String?;
     return Pressable(
@@ -238,13 +239,13 @@ class _OfferSlide extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                     decoration: BoxDecoration(
-                      color: flash ? AppColors.ink : AppColors.accent,
+                      color: flash ? AppColors.red : Colors.white.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                         flash ? '⚡ ${tr('flash_word')} · ${timeLeft(offer['ends_at'] as String?)}' : '🔥 ${tr('promo_word')}',
-                        style: TextStyle(
-                            color: flash ? AppColors.accent : AppColors.onAccent,
+                        style: const TextStyle(
+                            color: Colors.white,
                             fontWeight: FontWeight.w800,
                             fontSize: 11)),
                   ),
@@ -289,7 +290,7 @@ class _WelcomeOffer extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
         scale: 0.98,
         child: Material(
-          color: AppColors.accent,
+          color: AppColors.ink,
           borderRadius: BorderRadius.circular(22),
           child: InkWell(
             borderRadius: BorderRadius.circular(22),

@@ -1761,6 +1761,7 @@ class DriverHomeTab extends StatefulWidget {
 }
 
 class _DriverHomeTabState extends State<DriverHomeTab> {
+  String _firstName = '';
   DbRow? _me;
   DbRow? _stats;
   List<DbRow>? _jobs;
@@ -1792,6 +1793,12 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
 
   Future<void> _load() async {
     try {
+      if (_firstName.isEmpty) {
+        try {
+          final p = await supabase.from('profiles').select('first_name').eq('id', supabase.auth.currentUser!.id).maybeSingle();
+          _firstName = ((p?['first_name'] as String?) ?? '').trim();
+        } catch (_) {}
+      }
       final me = await supabase.rpc('my_driver_profile');
       final m = me == null ? null : Map<String, dynamic>.from(me as Map);
       List<DbRow> jobs = [];
@@ -1858,30 +1865,53 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + bottom), children: [
-        // En-tête vivant : bonjour + où on en est aujourd'hui
-        LenaHero(
-          title: helloWord(),
-          wave: online ? '🛵' : '👋',
-          gradient: online ? warmGradient : brandGradient,
-          subtitle: status != 'approved' || !setupDone
-              ? tr('hero_drv_sub_setup')
-              : online
-                  ? tr('hero_drv_sub_on')
-                  : tr('hero_drv_sub_off'),
-          bottom: status == 'approved' && setupDone
-              ? Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(16)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.payments_rounded, color: Colors.white, size: 20),
-                    const SizedBox(width: 8),
-                    Text('${tr('today')} : ${_money(_stats?['today_amount'] ?? 0)} · ${_stats?['today_count'] ?? 0} ${tr('drv_deliveries')}',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
-                  ]),
-                )
-              : null,
+        // Bonjour, simplement
+        FadeSlideIn(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 14),
+            child: Text('${tr('drv_hi')}${_firstName.isEmpty ? '' : ' $_firstName'}',
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -0.7, color: AppColors.text)),
+          ),
         ),
-        const SizedBox(height: 14),
+        if (status == 'approved' && setupDone) ...[
+          // Gains du jour, en grand
+          FadeSlideIn(
+            key: HomeTourKeys.drvStats,
+            child: Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                  color: AppColors.card, borderRadius: BorderRadius.circular(24), border: Border.all(color: AppColors.border)),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(tr('drv_earned_today'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(_money(_stats?['today_amount'] ?? 0),
+                          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: -1)),
+                    ),
+                    Text('${_stats?['today_count'] ?? 0} ${tr('drv_deliveries')} · ${tr('drv_week')} ${_money(_stats?['week_amount'] ?? 0)}',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                  ]),
+                ),
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(18)),
+                  child: Icon(Icons.payments_outlined, color: AppColors.primary, size: 30),
+                ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 14),
+          // Course en cours : grosse carte, gros boutons
+          if (_active.isNotEmpty) ...[
+            _CurrentJobCard(job: _active.first, onOpen: () => _openJob(_active.first)),
+            const SizedBox(height: 14),
+          ],
+        ],
         // Sans notifications, le livreur ne reçoit aucune course quand l'application est fermée
         const NotifPrompt(card: true),
         if (status != 'approved' || !setupDone)
@@ -1924,21 +1954,20 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
               duration: const Duration(milliseconds: 250),
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                gradient: online ? brandGradient : null,
-                color: online ? null : AppColors.surface,
+                color: AppColors.card,
                 borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: online ? const Color(0xFF16A34A) : AppColors.border, width: online ? 1.6 : 1),
               ),
               child: Row(children: [
                 Icon(online ? Icons.wifi_tethering_rounded : Icons.wifi_tethering_off_rounded,
-                    color: online ? Colors.white : AppColors.text, size: 30),
+                    color: online ? const Color(0xFF16A34A) : AppColors.textSecondary, size: 30),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(online ? tr('drv_you_online') : tr('drv_you_offline'),
-                        style: TextStyle(
-                            fontWeight: FontWeight.w900, fontSize: 17, color: online ? Colors.white : AppColors.text)),
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AppColors.text)),
                     Text(online ? tr('drv_you_online_sub') : tr('drv_you_offline_sub'),
-                        style: TextStyle(fontSize: 12.5, color: online ? Colors.white70 : AppColors.textSecondary)),
+                        style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
                   ]),
                 ),
                 _switching
@@ -1965,7 +1994,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
             ),
           ),
           const SizedBox(height: 14),
-          Row(key: HomeTourKeys.drvStats, children: [
+          Row(children: [
             _stat(tr('today'), _stats?['today_count'], _stats?['today_amount']),
             const SizedBox(width: 8),
             _stat(tr('drv_week'), _stats?['week_count'], _stats?['week_amount']),
@@ -1986,7 +2015,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
             Text('${tr('drv_commission_due')} : ${_money(_stats?['commission_due'])} (${_stats?['commission_pct']} %)',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
           ],
-          if (_active.isNotEmpty) ...[
+          if (_active.length > 1 || DriverTracker.running) ...[
             const SizedBox(height: 20),
             if (DriverTracker.running)
               Padding(
@@ -1999,7 +2028,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
               ),
             Text(tr('drv_in_progress'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
             const SizedBox(height: 10),
-            for (final j in _active) _JobCard(j: j, onChanged: _load),
+            for (final j in _active.skip(1)) _JobCard(j: j, onChanged: _load),
           ],
           const SizedBox(height: 20),
           Row(children: [
@@ -2465,4 +2494,167 @@ Future<void> reportDeliveryIssue(BuildContext context, String jobId) async {
   } catch (e) {
     if (context.mounted) showMsg(context, _errText(e), error: true);
   }
+}
+
+
+/// Course en cours sur l'accueil du livreur : départ → arrivée, appeler, itinéraire, et « glisser » pour la suite.
+class _CurrentJobCard extends StatelessWidget {
+  final DbRow job;
+  final VoidCallback onOpen;
+  const _CurrentJobCard({required this.job, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final picked = job['status'] == 'picked_up';
+    const muted = Color(0xFF9DB7DD);
+    Widget place(String label, String? addr) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: muted)),
+          Text(addr ?? '—',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white)),
+        ]);
+    return Column(children: [
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(24)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+              child: Text(tr('drv_in_progress').toUpperCase(),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.2, color: muted)),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(color: const Color(0xFF1E3A63), borderRadius: BorderRadius.circular(8)),
+              child: Text(tr('dj_${job['status']}'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+            ),
+          ]),
+          const SizedBox(height: 14),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Column(children: [
+                Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: muted, width: 3))),
+                Container(width: 2, height: 34, color: const Color(0xFF2B4A75)),
+                Container(width: 12, height: 12, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.red)),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                place((job['shop_name'] as String?) ?? tr('dj_pickup'), job['pickup_address'] as String?),
+                const SizedBox(height: 14),
+                place('${tr('client')} · ${(job['requester_name'] as String?) ?? ''}', job['dropoff_address'] as String?),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          Row(children: [
+            SizedBox(
+              width: 62,
+              height: 58,
+              child: Material(
+                color: const Color(0xFF1E3A63),
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => callPhone(context, job['requester_phone'] as String?),
+                  child: const Icon(Icons.call_rounded, color: Colors.white, size: 26),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: SizedBox(
+                height: 58,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  onPressed: () => openDirections(
+                    context,
+                    (picked ? job['dropoff_lat'] : job['pickup_lat']) as num?,
+                    (picked ? job['dropoff_lng'] : job['pickup_lng']) as num?,
+                  ),
+                  icon: const Icon(Icons.navigation_rounded, size: 24),
+                  label: Text(tr('directions'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ),
+          ]),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      SlideToConfirm(label: tr(picked ? 'drv_slide_deliver' : 'drv_slide_pickup'), onDone: onOpen),
+    ]);
+  }
+}
+
+/// Gros bouton à glisser (évite les appuis par erreur en roulant)
+class SlideToConfirm extends StatefulWidget {
+  final String label;
+  final VoidCallback onDone;
+  const SlideToConfirm({super.key, required this.label, required this.onDone});
+  @override
+  State<SlideToConfirm> createState() => _SlideToConfirmState();
+}
+
+class _SlideToConfirmState extends State<SlideToConfirm> {
+  double _x = 0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        const h = 66.0, knob = 56.0;
+        final max = c.maxWidth - knob - 10;
+        final p = max <= 0 ? 0.0 : (_x / max).clamp(0.0, 1.0);
+        return Container(
+          height: h,
+          decoration: BoxDecoration(
+            color: AppColors.red,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [BoxShadow(color: AppColors.red.withValues(alpha: 0.30), blurRadius: 18, offset: const Offset(0, 8))],
+          ),
+          child: Stack(alignment: Alignment.center, children: [
+            Opacity(
+              opacity: 1 - p,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(start: knob),
+                child: Text(widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+              ),
+            ),
+            PositionedDirectional(
+              start: 5 + _x,
+              child: GestureDetector(
+                onHorizontalDragUpdate: (d) {
+                  final rtl = Directionality.of(context) == TextDirection.rtl;
+                  setState(() => _x = (_x + (rtl ? -d.delta.dx : d.delta.dx)).clamp(0.0, max));
+                },
+                onHorizontalDragEnd: (_) {
+                  if (_x >= max * 0.85) {
+                    tapFeedback();
+                    widget.onDone();
+                  }
+                  setState(() => _x = 0);
+                },
+                child: Container(
+                  width: knob,
+                  height: knob,
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                  child: const Icon(Icons.double_arrow_rounded, color: AppColors.red, size: 28),
+                ),
+              ),
+            ),
+          ]),
+        );
+      });
 }

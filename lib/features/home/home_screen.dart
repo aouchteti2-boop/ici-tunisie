@@ -549,78 +549,34 @@ class _ClientLanding extends StatelessWidget {
   final VoidCallback onOpenPromos;
   const _ClientLanding({required this.firstName, required this.onOpenHub, required this.onOpenPromos});
 
-  Widget _choice(
-          {required String emoji,
-          required String title,
-          required String sub,
-          required Gradient gradient,
-          required Color glow,
-          required VoidCallback onTap}) {
-    const lime = true;
-    return
-      Expanded(
+  /// Tuile simple : symbole dans un carré, nom dessous (la première en bleu Lena)
+  Widget _choice(IconData icon, String title, bool main, VoidCallback onTap) => Expanded(
         child: Pressable(
           scale: 0.97,
-          child: DecoratedBox(
-            // Dégradé bordeaux + ombre douce : la carte « Commerces » attire l'œil
-            decoration: BoxDecoration(
-              gradient: gradient,
-              borderRadius: BorderRadius.circular(28),
-              boxShadow: [
-                BoxShadow(color: glow.withValues(alpha: 0.30), blurRadius: 22, offset: const Offset(0, 10)),
-              ],
-            ),
-            child: Material(
-            color: lime ? Colors.transparent : AppColors.card,
-            shape: lime
-                ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))
-                : RoundedRectangleBorder(borderRadius: BorderRadius.circular(28), side: BorderSide(color: AppColors.border)),
+          child: Material(
+            color: AppColors.card,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.border)),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: onTap,
+              onTap: () {
+                tapFeedback();
+                onTap();
+              },
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: Image.asset('assets/categories/$emoji.png', width: 52, height: 52, fit: BoxFit.cover),
-                  ),
-                  const SizedBox(height: 14),
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+                child: Column(children: [
+                  IosTile(icon: icon, color: main ? IosColors.action : IosColors.black, size: 44),
+                  const SizedBox(height: 8),
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(title,
-                        maxLines: 1,
-                        style: TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.w900, color: lime ? Colors.white : AppColors.text)),
+                    child: Text(title, maxLines: 1, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
                   ),
-                  const SizedBox(height: 4),
-                  Text(sub,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 11.5,
-                          height: 1.25,
-                          fontWeight: FontWeight.w600,
-                          color: lime ? Colors.white70 : AppColors.textSecondary)),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Text(tr('landing_enter'),
-                        style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13,
-                            color: lime ? Colors.white : AppColors.text)),
-                    const SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_rounded, size: 18, color: lime ? Colors.white : AppColors.text),
-                  ]),
                 ]),
               ),
             ),
           ),
-          ),
         ),
       );
-  }
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
@@ -631,66 +587,78 @@ class _ClientLanding extends StatelessWidget {
         padding: (const EdgeInsets.fromLTRB(20, 8, 20, 28))
             .add(EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: MediaQuery.paddingOf(context).bottom)),
         children: [
-          // 1) En-tête vivant : bonjour + la question du jour
-          LenaHero(
-            title: '${helloWord()}${firstName.isEmpty ? '' : ', $firstName'}',
-            subtitle: tr('hero_client_sub'),
-            bottom: const LocationChip(big: true),
-          ),
-          const SizedBox(height: 18),
-          // 2) Commerces, Services ou Livraison : trois grandes cartes de couleur
+          // 1) Bonjour + ma zone, sobre
           FadeSlideIn(
-            delayMs: 120,
-            child: KeyedSubtree(
-              key: HomeTourKeys.choices,
-              child: IntrinsicHeight(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  _choice(
-                      emoji: 'autres-commerces',
-                      title: tr('commerces_word'),
-                      sub: tr('landing_shops_sub'),
-                      gradient: brandGradient,
-                      glow: const Color(0xFF1565D8),
-                      onTap: () => onOpenHub('commerce')),
-                  const SizedBox(width: 10),
-                  _choice(
-                      emoji: 'reparation-bricolage',
-                      title: tr('services_word'),
-                      sub: tr('landing_services_sub'),
-                      gradient: warmGradient,
-                      glow: const Color(0xFFF2551D),
-                      onTap: () => onOpenHub('service')),
-                  const SizedBox(width: 10),
-                  _choice(
-                      emoji: 'transport-livraison',
-                      title: tr('drv_title'),
-                      sub: tr('home_delivery_sub'),
-                      gradient: nightGradient,
-                      glow: const Color(0xFF0B1F3A),
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DriversScreen()))),
-                ]),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const LocationChip(),
+              const SizedBox(height: 4),
+              Text('${helloWord()}${firstName.isEmpty ? '' : ', $firstName'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900, letterSpacing: -0.8, color: AppColors.text)),
+            ]),
+          ),
+          const SizedBox(height: 14),
+          // 2) Grande barre de recherche
+          FadeSlideIn(
+            delayMs: 60,
+            child: Pressable(
+              scale: 0.98,
+              child: Material(
+                color: AppColors.card,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16), side: BorderSide(color: AppColors.border)),
+                child: InkWell(
+                  customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  onTap: () {
+                    tapFeedback();
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen(initial: '')));
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                    child: Row(children: [
+                      Icon(Icons.search_rounded, color: AppColors.textSecondary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(tr('home_search_hint'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 15, color: AppColors.textSecondary, fontWeight: FontWeight.w500)),
+                      ),
+                    ]),
+                  ),
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 24),
-          // 3) Offres du jour dans la 7ouma
+          const SizedBox(height: 16),
+          // 3) L'offre du jour dans la 7ouma
           FadeSlideIn(
-            delayMs: 200,
+            delayMs: 120,
+            child: KeyedSubtree(key: HomeTourKeys.offers, child: HomeOfferBanner(onOpenPromos: onOpenPromos)),
+          ),
+          const SizedBox(height: 16),
+          // 4) Commerces, Services ou Livraison : trois tuiles simples
+          FadeSlideIn(
+            delayMs: 180,
             child: KeyedSubtree(
-              key: HomeTourKeys.offers,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                HomeSectionHeader(title: tr('today_offers_title'), subtitle: tr('today_offers_sub')),
-                const SizedBox(height: 10),
-                HomeOfferBanner(onOpenPromos: onOpenPromos),
+              key: HomeTourKeys.choices,
+              child: Row(children: [
+                _choice(Icons.shopping_bag_outlined, tr('commerces_word'), true, () => onOpenHub('commerce')),
+                const SizedBox(width: 10),
+                _choice(Icons.handyman_outlined, tr('services_word'), false, () => onOpenHub('service')),
+                const SizedBox(width: 10),
+                _choice(Icons.two_wheeler_rounded, tr('drv_title'), false,
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DriversScreen()))),
               ]),
             ),
           ),
-          // À la une : commerces / pros mis en avant dans la zone (s'il y en a)
+          // 5) Près de toi : commerces et pros mis en avant dans la zone
           const _Featured(),
-          const SizedBox(height: 18),
-          // 4) La carte de la 7ouma
+          const SizedBox(height: 22),
+          // 6) La carte de la 7ouma
           FadeSlideIn(
-            delayMs: 260,
+            delayMs: 240,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               HomeSectionHeader(title: tr('hero_map_title'), subtitle: tr('hero_map_sub')),
               const SizedBox(height: 10),
@@ -698,8 +666,7 @@ class _ClientLanding extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 22),
-          // 5) Raccourcis du quartier (paniers, ouvert maintenant, listes…) et notifications
-          const FadeSlideIn(delayMs: 320, child: QuartierPlusHome()),
+          const FadeSlideIn(delayMs: 300, child: QuartierPlusHome()),
           const SizedBox(height: 12),
           const NotifPrompt(card: true),
           const HomeShortcuts(),
