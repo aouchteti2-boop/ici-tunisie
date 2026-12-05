@@ -83,7 +83,7 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           npm i -g firebase-tools@13 >/dev/null 2>&1
           P=houmti-d71f3
-          SITES=$(firebase hosting:sites:list --project $P --json | python3 -c "import sys,json; print(' '.join(s['name'].split('/')[-1] for s in json.load(sys.stdin).get('result',[])))")
+          SITES=$(firebase hosting:sites:list --project $P --json | grep -o 'sites/[a-z0-9-]*' | cut -d/ -f2 | sort -u | tr '\n' ' ')
           echo "Sites existants : $SITES"
           SITE=""
           for s in lena-tn lena-tn-site lena-tn-web; do
