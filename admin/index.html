@@ -363,7 +363,7 @@ const T = {
     icon_hint: 'plumbing, electrical_services, ac_unit, cleaning_services, build, format_paint, carpenter, lock, yard, local_shipping, delivery_dining, computer, kitchen, spa, photo_camera, school, directions_car, home_repair_service, construction',
     required_docs: 'Documents exigés en plus (CIN toujours exigée)', pros_count: 'pros', subcategories: 'Sous-catégories',
     cache_note: 'Les changements apparaissent dans l’application au prochain lancement.',
-    role: 'Rôle', ro_client: 'Client', ro_driver: 'Livreur', role_revalidate: 'Le compte passe « en attente » : vérifiez ses documents avant de le valider.', role_hidden: 'Son ancienne fiche est masquée mais gardée (historique, avis).', ro_professional: 'Professionnel', ro_admin_main: 'Super admin', ro_admin_validation: 'Admin validation',
+    role: 'Rôle', ro_client: 'Client', ro_driver: 'Livreur', ro_service: 'Pro (services)', ro_commerce: 'Commerçant', role_revalidate: 'Le compte passe « en attente » : vérifiez ses documents avant de le valider.', role_hidden: 'Son ancienne fiche est masquée mais gardée (historique, avis).', ro_professional: 'Professionnel', ro_admin_main: 'Super admin', ro_admin_validation: 'Admin validation',
     ro_admin_ops: 'Admin opérations', ro_admin_finance: 'Admin finance', ro_support: 'Support', admins: 'Administrateurs',
     deactivate: 'Désactiver', activate: 'Activer', inactive: 'Désactivé', change_role: 'Changer le rôle',
     role_note: 'Pour ajouter un administrateur : créez d’abord son compte (Supabase > Authentication > Add user), puis donnez-lui un rôle ici.',
@@ -461,7 +461,7 @@ const T = {
     icon_hint: 'plumbing, electrical_services, ac_unit, cleaning_services, build, format_paint, carpenter, lock, yard, local_shipping, delivery_dining, computer, kitchen, spa, photo_camera, school, directions_car, home_repair_service, construction',
     required_docs: 'وثائق إضافية مطلوبة (بطاقة التعريف دائما مطلوبة)', pros_count: 'مهني', subcategories: 'الأصناف الفرعية',
     cache_note: 'تظهر التغييرات في التطبيق عند الفتح القادم.',
-    role: 'الدور', ro_client: 'حريف', ro_driver: 'ليفرور', role_revalidate: 'الحساب يولّي « في الانتظار »: ثبّت الوثائق قبل ما تصادق.', role_hidden: 'الفيشة القديمة تتخبّى أما تبقى (التاريخ، التقييمات).', ro_professional: 'مهني', ro_admin_main: 'مشرف عام', ro_admin_validation: 'مشرف المصادقة',
+    role: 'الدور', ro_client: 'حريف', ro_driver: 'ليفرور', ro_service: 'مهني (خدمات)', ro_commerce: 'تاجر', role_revalidate: 'الحساب يولّي « في الانتظار »: ثبّت الوثائق قبل ما تصادق.', role_hidden: 'الفيشة القديمة تتخبّى أما تبقى (التاريخ، التقييمات).', ro_professional: 'مهني', ro_admin_main: 'مشرف عام', ro_admin_validation: 'مشرف المصادقة',
     ro_admin_ops: 'مشرف العمليات', ro_admin_finance: 'مشرف المالية', ro_support: 'الدعم', admins: 'المشرفون',
     deactivate: 'تعطيل', activate: 'تفعيل', inactive: 'معطّل', change_role: 'تغيير الدور',
     role_note: 'لإضافة مشرف: أنشئ حسابه أولا (Supabase > Authentication > Add user)، ثم أعطه دورا هنا.',
@@ -820,7 +820,7 @@ const T = {
     subcategories: "Subcategories",
     cache_note: "Changes show in the app at the next launch.",
     role: "Role",
-    ro_client: "Client", ro_driver: "Driver", role_revalidate: "The account becomes \"pending\": check their documents before approving.", role_hidden: "Their old profile is hidden but kept (history, reviews).",
+    ro_client: "Client", ro_driver: "Driver", ro_service: "Pro (services)", ro_commerce: "Shop owner", role_revalidate: "The account becomes \"pending\": check their documents before approving.", role_hidden: "Their old profile is hidden but kept (history, reviews).",
     ro_professional: "Professional",
     ro_admin_main: "Super admin",
     ro_admin_validation: "Validation admin",
@@ -2476,11 +2476,14 @@ async function viewCatalog(main) {
 let usFilter = { role: '', q: '' };
 const ROLES = ['client', 'professional', 'admin_main', 'admin_validation', 'admin_ops', 'admin_finance', 'support'];
 const ADMIN_ROLES = ['client', 'driver', 'professional', 'admin_main', 'admin_validation', 'admin_ops', 'admin_finance', 'support'];
-const rolesFor = (r) => r === 'professional' ? ['professional', 'client', 'driver'] : ADMIN_ROLES;
+const ACCOUNT_TYPES = ['client', 'service', 'commerce', 'driver'];
+// Type affiché : client, livreur, pro (services) ou commerçant ; sinon le rôle d'administration
+const typeOf = (u) => u.role === 'professional' ? (u.account_kind || 'service') : u.role;
+const rolesFor = (r) => ['client', 'driver', 'professional'].includes(r) ? ACCOUNT_TYPES : ADMIN_ROLES;
 async function viewUsers(main) {
   const list = await rpc('admin_list_users', { p_role: usFilter.role || null, p_q: usFilter.q || null, p_offset: 0 });
   const isMain = ME.role === 'admin_main';
-  const tabs = [['', t('all')], ['client', t('ro_client')], ['professional', t('ro_professional')], ['admins', t('admins')]];
+  const tabs = [['', t('all')], ['client', t('ro_client')], ['service', t('ro_service')], ['commerce', t('ro_commerce')], ['driver', t('ro_driver')], ['admins', t('admins')]];
   main.innerHTML = head('users', 'users') + `
     ${isMain ? `<div class="info-box">${t('role_note')}</div>` : ''}
     <div class="toolbar"><div class="tabs">${tabs.map(([s, l]) => `<button class="tab ${usFilter.role === s ? 'active' : ''}" data-s="${s}">${esc(l)}</button>`).join('')}</div>
@@ -2495,8 +2498,8 @@ async function viewUsers(main) {
           ${u.pro_status ? `<div class="cell-sub">${esc(t('st_' + u.pro_status))}</div>` : ''}</div></div></td>
         <td><div>${esc(u.email || '—')}</div><div class="cell-sub">${esc(u.phone || '')}</div></td>
         <td>${isMain && u.id !== ME.id
-          ? `<select data-role="${u.id}" style="width:auto">${rolesFor(u.role).map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${esc(t('ro_' + r))}</option>`).join('')}</select>`
-          : pill(t('ro_' + u.role), isAdmin ? 'gold' : 'grey')}</td>
+          ? `<select data-role="${u.id}" style="width:auto">${rolesFor(u.role).map((r) => `<option value="${r}" ${typeOf(u) === r ? 'selected' : ''}>${esc(t('ro_' + r))}</option>`).join('')}</select>`
+          : pill(t('ro_' + typeOf(u)), isAdmin ? 'gold' : 'grey')}</td>
         <td>${u.is_active ? pill(t('active'), 'green') : pill(t('inactive'), 'red')}<div class="cell-sub">${t('last_login')} : ${fmtDate(u.last_sign_in_at)}</div></td>
         <td class="cell-sub">${fmtDate(u.created_at)}</td>
         <td><div class="btn-row">
@@ -2516,10 +2519,15 @@ async function viewUsers(main) {
     if (await act(() => rpc('admin_set_user_active', { p_user: b.dataset.on, p_active: true, p_note: null }))) renderView();
   });
   main.querySelectorAll('[data-role]').forEach((s) => s.onchange = async () => {
-    const before = list.find((u) => u.id === s.dataset.role).role;
-    const note = ['driver', 'professional'].includes(s.value) ? t('role_revalidate') : (['driver', 'professional'].includes(before) ? t('role_hidden') : '');
+    const before = typeOf(list.find((u) => u.id === s.dataset.role));
+    const typed = ACCOUNT_TYPES.includes(s.value);
+    const worker = (r) => ['driver', 'service', 'commerce', 'professional'].includes(r);
+    const note = worker(s.value) ? t('role_revalidate') : (worker(before) ? t('role_hidden') : '');
     const v = await ask({ title: t('change_role'), text: `${esc(t('ro_' + before))} → <b>${esc(t('ro_' + s.value))}</b><br>${note ? esc(note) + '<br>' : ''}${esc(t('are_you_sure'))}` });
-    if (!v || !(await act(() => rpc('admin_set_user_role', { p_user: s.dataset.role, p_role: s.value })))) { s.value = before; return; }
+    const ok = v && await act(() => typed
+      ? rpc('admin_set_account_type', { p_user: s.dataset.role, p_type: s.value })
+      : rpc('admin_set_user_role', { p_user: s.dataset.role, p_role: s.value }));
+    if (!ok) { s.value = before; return; }
     renderView();
   });
 }
