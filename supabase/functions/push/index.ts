@@ -106,7 +106,7 @@ const TEXTS: Record<string, [string, string]> = {
   driver_approved: ["Votre compte livreur est validé 🎉", "حسابك كليفرور تصادق 🎉"],
   driver_rejected: ["Votre dossier livreur est refusé", "ملفك كليفرور مرفوض"],
   driver_suspended: ["Votre compte livreur est suspendu", "حسابك كليفرور موقوف"],
-  campaign: ["📢 Lena", "📢 لينا"],
+  campaign: ["📢 Lena", "📢 لنا"],
   reward_redeemed: ["🎁 Un client a demandé un code récompense", "🎁 حريف طلب كود هدية"],
   reward_used: ["✅ Votre récompense a été utilisée", "✅ الهدية متاعك تستعملت"],
   points_expiring: ["⌛ Vos points vont bientôt expirer", "⌛ نقاطك باش يوفاو قريب"],
@@ -256,7 +256,7 @@ function sourceKey(n: { id: string; data?: Record<string, unknown> | null }): st
 }
 
 // Adresse de l'application web (pour ouvrir Houmti quand on touche la notification sur ordinateur / PWA)
-const SITE_URL = Deno.env.get("SITE_URL") ?? "https://houmti-d71f3.web.app";
+const SITE_URL = Deno.env.get("SITE_URL") ?? "https://lena.tn/app";
 
 function textFor(kind: string, lang: Lang): string {
   if (lang === "en") return EN[kind] ?? (TEXTS[kind]?.[0] ?? "New notification");
@@ -432,11 +432,11 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           message: {
             token,
-            notification: { title: lang === "ar" ? "لينا" : "Lena", body },
+            notification: { title: lang === "ar" ? "لنا" : "Lena", body },
             data: { id: String(n.id), kind: String(n.kind), data: JSON.stringify(n.data ?? {}) },
             android: {
               priority: "HIGH",
-              notification: { channel_id: "houmti_alerts", sound: "default", color: "#0F0F0F", notification_priority: urgent ? "PRIORITY_MAX" : "PRIORITY_HIGH", visibility: "PUBLIC", tag, notification_count: others + 1,
+              notification: { channel_id: "houmti_alerts", sound: "default", color: "#1565D8", notification_priority: urgent ? "PRIORITY_MAX" : "PRIORITY_HIGH", visibility: "PUBLIC", tag, notification_count: others + 1,
                 ...(urgent ? { default_vibrate_timings: false, vibrate_timings: ["0s", "0.6s", "0.3s", "0.6s", "0.3s", "0.6s", "0.3s", "0.6s"] } : { default_vibrate_timings: true }) },
             },
             apns: { headers: { "apns-collapse-id": tag }, payload: { aps: { sound: "default", "thread-id": tag, badge: others + 1 } } },

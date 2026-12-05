@@ -2379,7 +2379,7 @@ const Map<String, List<String>> _s = {
     'Tout votre quartier, à portée de main',
     'كل حومتك في متناول يدك'
   ],
-  'brand': ['Lena', 'لينا'],
+  'brand': ['Lena', 'لنا'],
   'delete_account': ['Supprimer mon compte', 'حذف حسابي'],
   'delete_account_text': [
     'Votre compte sera fermé : vous ne pourrez plus vous connecter et vous ne serez plus visible. L\'historique de vos commandes, réservations et paiements est gardé pour le suivi. Pour effacer aussi vos données personnelles, écrivez à aouchteti2@gmail.com.',
