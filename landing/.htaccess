@@ -24,6 +24,11 @@ AddType image/webp .webp
   RewriteRule ^download/lena-armv7\.apk$ https://txkycgjddpucjeyluusl.supabase.co/storage/v1/object/public/downloads/lena-armv7.apk?download=Lena.apk [L,R=302]
   RewriteRule ^download/?$ /#download [L,R=302,NE]
 
+  # Pages publiques des boutiques : /s/<adresse> sans page générée -> page générique
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^s/[^/]+/?$ s/index.html [L]
+
   # Application web : toute adresse sous /app/ qui n'est pas un fichier -> /app/index.html
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d

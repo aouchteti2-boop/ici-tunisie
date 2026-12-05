@@ -9,6 +9,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+  # Chaque nuit : pages des nouvelles boutiques et plan du site à jour
+  schedule:
+    - cron: '15 2 * * *'
 concurrency:
   group: deploy-web
   cancel-in-progress: true
@@ -77,6 +80,8 @@ jobs:
           # Notifications web : le service worker doit être à la racine du domaine
           cp public/app/firebase-messaging-sw.js public/
           if [ -d public/app/firebase ]; then cp -r public/app/firebase public/firebase; fi
+          # Pages des boutiques (aperçus WhatsApp / Facebook), plan du site et robots.txt
+          python3 scripts/gen_site_pages.py public
           find public -maxdepth 2 | sort | head -40
       - name: Paquet du site (pour un hébergement Apache / Ooredoo)
         uses: actions/upload-artifact@v4

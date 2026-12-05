@@ -9,6 +9,10 @@
     "cleanUrls": false,
     "rewrites": [
       {
+        "source": "/s/**",
+        "destination": "/s/index.html"
+      },
+      {
         "source": "/app/**",
         "destination": "/app/index.html"
       }

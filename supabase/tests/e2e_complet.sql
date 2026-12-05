@@ -799,6 +799,74 @@ select e2e.ok('Commerçant', 'Une seule ligne avec ce client dans la liste', $$s
 reset role;
 select e2e.ok('Système', 'Plus aucun doublon client / boutique', $$select count(*) = 0 from (select commerce_id, client_id from commerce_conversations where merged_into is null group by 1, 2 having count(*) > 1) x$$);
 
+-- ═════════ 27. PAGE PUBLIQUE DE LA BOUTIQUE ═════════
+reset role;
+select e2e.ok('Système', 'Chaque boutique reçoit une adresse courte', $$select slug is not null and slug ~ '^[a-z0-9-]{3,40}$' from professional_profiles where user_id = e2e.v('S')::uuid$$);
+select e2e.set('SLUG', (select slug from professional_profiles where user_id = e2e.v('S')::uuid));
+select set_config('request.jwt.claims', '', false), set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select e2e.ok('Visiteur', 'Page publique sans compte : nom, produits, note', $$select x->>'name' is not null and jsonb_array_length(x->'products') >= 1 and x ? 'rating' from (select public.public_shop(e2e.v('SLUG')) x) t$$);
+select e2e.ok('Visiteur', 'Pas de téléphone ni de client sur la page publique', $$select not (x ? 'phone') and not (x::text ilike '%+216%') from (select public.public_shop(e2e.v('SLUG')) x) t$$);
+select e2e.ok('Visiteur', 'Adresse inconnue : rien', $$select public.public_shop('adresse-qui-n-existe-pas') is null$$);
+select e2e.ok('Visiteur', 'Liste des boutiques publiques (plan du site)', $$select count(*) >= 1 from public.public_shops_index() where slug = e2e.v('SLUG')$$);
+select e2e.no('Sécurité', 'Un visiteur ne peut PAS lire les réglages d''une boutique', $$select public.my_shop_link()$$);
+select e2e.no('Sécurité', 'Un visiteur ne peut PAS changer une adresse', $$select public.commerce_set_slug('pirate')$$);
+reset role;
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Voit son lien public', $$select (public.my_shop_link())->>'url' like 'https://lena.tn/s/%'$$);
+select e2e.ok('Commerçant', 'Choisit son adresse : « Chez Test Lena »', $$select (public.commerce_set_slug('Chez Test Lena'))->>'slug' = 'chez-test-lena'$$);
+select e2e.no('Sécurité', 'Adresse réservée refusée (admin)', $$select public.commerce_set_slug('admin')$$);
+reset role;
+select e2e.who(e2e.v('C1'));
+select e2e.no('Sécurité', 'Un client ne peut PAS prendre une adresse de boutique', $$select public.commerce_set_slug('ma-boutique')$$);
+reset role;
+select e2e.ok('Système', 'L''ancienne adresse ne marche plus, la nouvelle oui', $$select public.public_shop(e2e.v('SLUG')) is null and public.public_shop('chez-test-lena') is not null$$);
+
+-- ═════════ 28. RECONQUÊTE DES CLIENTS ═════════
+select e2e.who(e2e.v('S'));
+select e2e.no('Commerçant', 'Activer sans message : refusé', $$select public.commerce_winback_set(true, 30, '', null)$$);
+select e2e.no('Commerçant', 'Code promo d''une autre boutique : refusé', $$select public.commerce_winback_set(true, 30, 'Vous nous manquez !', 'CODEINCONNU')$$);
+select e2e.ok('Commerçant', 'Active : 30 jours, message + code BIENVENUE', $$select (public.commerce_winback_set(true, 30, 'Vous nous manquez ! -10 % avec ce code', 'bienvenue'))->>'coupon_code' = 'BIENVENUE'$$);
+reset role;
+update commerce_orders set created_at = created_at - interval '40 days' where commerce_id = e2e.v('S')::uuid and client_id = e2e.v('C1')::uuid;
+update commerce_orders set status = 'completed' where commerce_id = e2e.v('S')::uuid and client_id = e2e.v('C1')::uuid and status not in ('completed', 'cancelled', 'rejected');
+select e2e.ok('Système', 'Client sans commande depuis 40 jours : message envoyé', $$select public.winback_tick() >= 1 and e2e.notif(e2e.v('C1'), 'winback') >= 1$$);
+select e2e.ok('Système', 'Le lendemain : pas de 2e message au même client', $$select public.winback_tick() = 0$$);
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Suivi : messages envoyés ce mois', $$select ((public.commerce_winback_get())->>'sent_30d')::int >= 1$$);
+reset role;
+
+-- ═════════ 29. OUTILS DU QUOTIDIEN : stock bas, comptoir, bilan du jour ═════════
+select e2e.who(e2e.v('S'));
+select e2e.ok('Commerçant', 'Seuil de stock bas : 5', $$select ((public.commerce_tools_set(true, 5))->>'low_stock_threshold')::int = 5$$);
+reset role;
+update commerce_products set stock = 8 where id = e2e.v('PR1')::uuid;
+select e2e.set('LS0', (select e2e.notif(e2e.v('S'), 'low_stock')::text));
+select e2e.who(e2e.v('S'));
+select e2e.ok('Caisse', 'Vente au comptoir : 4 Couscous en espèces', $$select (public.commerce_counter_sale(jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR1'), 'quantity', 4)), 'cash'))->>'id'$$, 'CS1');
+select e2e.ok('Caisse', 'Stock enlevé : 8 → 4', $$select stock = 4 from commerce_products where id = e2e.v('PR1')::uuid$$);
+reset role;
+select e2e.ok('Système', 'Stock passé sous 5 : alerte envoyée à la boutique', $$select e2e.notif(e2e.v('S'), 'low_stock') = e2e.v('LS0')::int + 1$$);
+select e2e.who(e2e.v('S'));
+select e2e.ok('Caisse', 'Encore une vente : pas de 2e alerte', $$select (public.commerce_counter_sale(jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR1'), 'quantity', 1)), 'card'))->>'id'$$, 'CS2');
+select e2e.ok('Caisse', 'Ticket numéroté (C + date)', $$select number like 'C%-002' from commerce_counter_sales where id = e2e.v('CS2')::uuid$$);
+select e2e.no('Caisse', 'Plus que le stock : refusé', $$select public.commerce_counter_sale(jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR1'), 'quantity', 50)), 'cash')$$);
+select e2e.ok('Caisse', 'Annulation de la 2e vente', $$select e2e.t(public.commerce_counter_sale_cancel(e2e.v('CS2')::uuid)::text)$$);
+select e2e.ok('Caisse', 'Le stock revient : 3 → 4', $$select stock = 4 from commerce_products where id = e2e.v('PR1')::uuid$$);
+select e2e.ok('Commerçant', 'Bilan du jour : la vente comptoir est comptée, pas l''annulée', $$select (x->>'counter_count')::int = 1 and (x->>'counter_total')::numeric = (select total from commerce_counter_sales where id = e2e.v('CS1')::uuid) and jsonb_array_length(x->'top_products') >= 1 from (select public.commerce_daily_report() x) t$$);
+reset role;
+select e2e.ok('Système', 'Bilan du soir envoyé à la boutique', $$select public.shop_daily_report_tick() >= 1 and e2e.notif(e2e.v('S'), 'shop_daily_report') >= 1$$);
+delete from commerce_staff where commerce_id = e2e.v('S')::uuid and user_id = e2e.v('C2')::uuid;
+insert into commerce_staff (commerce_id, user_id, role) values (e2e.v('S')::uuid, e2e.v('C2')::uuid, 'cashier');
+select e2e.ok('Caissier', 'Peut encaisser au comptoir', $$select e2e.act(e2e.v('C2'), e2e.v('S'), 'POST', '/rpc/commerce_counter_sale') = e2e.v('S')$$);
+select e2e.no('Sécurité', 'Caissier : ne peut PAS changer l''adresse publique', $$select e2e.act(e2e.v('C2'), e2e.v('S'), 'POST', '/rpc/commerce_set_slug')$$);
+select e2e.no('Sécurité', 'Caissier : ne peut PAS lancer la reconquête', $$select e2e.act(e2e.v('C2'), e2e.v('S'), 'POST', '/rpc/commerce_winback_set')$$);
+reset role;
+select e2e.who(e2e.v('C1'));
+select e2e.no('Sécurité', 'Un client ne peut PAS faire une vente comptoir', $$select public.commerce_counter_sale(jsonb_build_array(jsonb_build_object('product_id', e2e.v('PR1'), 'quantity', 1)), 'cash')$$);
+select e2e.no('Sécurité', 'Un client ne voit PAS le bilan d''une boutique', $$select public.commerce_daily_report()$$);
+reset role;
+
 -- ═════════ RÉSULTAT ═════════
 select '';
 select '════════ RÉSULTAT ════════';

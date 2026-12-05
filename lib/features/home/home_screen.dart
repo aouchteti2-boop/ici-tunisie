@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/acting_shop.dart';
 import '../commerce/team.dart';
+import '../commerce/shop_growth.dart' show ShopGrowthSection;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException;
 import '../../core/config.dart';
@@ -198,6 +199,15 @@ class _HomeScreenState extends State<HomeScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         Navigator.push(context, MaterialPageRoute(builder: (_) => GroupOrderScreen(code: group.trim())));
+      });
+      return;
+    }
+    // Lien d'une page boutique publique (lena.tn/s/…) : ouvrir la boutique
+    final shop = Uri.base.queryParameters['shop'];
+    if (shop != null && RegExp(r'^[0-9a-f-]{36}$').hasMatch(shop)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: shop)));
       });
       return;
     }
@@ -1742,6 +1752,8 @@ class _ProfileTabState extends State<_ProfileTab> {
       if (!isPro) MyShopsCard(onEntered: () {}),
       // Pro / commerçant : tous les réglages de la fiche et de la boutique ici
       if (isPro) ...[const SizedBox(height: 18), const ProSettingsSection()],
+      // Boutique : caisse, bilan du jour, page publique, reconquête des clients
+      if (isPro) const ShopGrowthSection(),
       // Propriétaire : son équipe (gérants, caissiers)
       if (isPro && !ActingShop.i.active)
         _group(tr('team_title'), [

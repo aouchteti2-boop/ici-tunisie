@@ -27,6 +27,8 @@ import '../../core/glass.dart';
 import '../drivers/drivers.dart' show DeliveryDetailScreen, DriverSetupScreen;
 import '../drivers/delivery_extras.dart' show DriverCashScreen;
 import '../commerce/team.dart' show staffRoleLabel;
+import '../commerce/shop_growth.dart' show DailyReportScreen;
+import '../commerce/commerce_products.dart' show CommerceProductsScreen;
 import '../commerce/group_recurring.dart' show GroupOrderScreen, RecurringOrdersScreen;
 import '../plus/quartier_plus.dart' show MaintenanceScreen, BundlesScreen, EventsScreen;
 
@@ -192,6 +194,12 @@ IconData notificationIcon(String kind) {
     case 'driver_statement':
     case 'driver_statement_paid':
       return Icons.receipt_long_rounded;
+    case 'winback':
+      return Icons.favorite_border_rounded;
+    case 'shop_daily_report':
+      return Icons.insights_rounded;
+    case 'low_stock':
+      return Icons.inventory_2_outlined;
     case 'promo_approved':
     case 'promo_rejected':
       return Icons.campaign_outlined;
@@ -211,6 +219,19 @@ String notificationText(Map<String, dynamic> n) {
       : <String, dynamic>{};
   if (kind == 'staff_added') {
     return tr('n_staff_added').replaceAll('{shop}', '${data['business'] ?? ''}').replaceAll('{role}', staffRoleLabel(data['role'] as String?));
+  }
+  if (kind == 'winback') {
+    final code = data['coupon_code'] as String?;
+    return tr('n_winback').replaceAll('{shop}', '${data['business'] ?? ''}').replaceAll('{message}', '${data['message'] ?? ''}') +
+        (code == null || code.isEmpty ? '' : ' · ${tr('n_winback_code').replaceAll('{code}', code)}');
+  }
+  if (kind == 'shop_daily_report') {
+    return tr('n_shop_daily_report')
+        .replaceAll('{revenue}', '${((data['revenue'] as num?) ?? 0).toStringAsFixed(3)} ${tr('tnd')}')
+        .replaceAll('{orders}', '${data['orders'] ?? 0}');
+  }
+  if (kind == 'low_stock') {
+    return tr('n_low_stock').replaceAll('{title}', '${data['title'] ?? ''}').replaceAll('{stock}', '${data['stock'] ?? 0}');
   }
   if (kind == 'role_changed') return tr('n_role_changed').replaceAll('{role}', tr('role_${data['to']}'));
   final shopPrefix = data['as_shop'] != null && data['shop_name'] != null ? '[${data['shop_name']}] ' : '';
@@ -832,6 +853,19 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
   }
   if (k.startsWith('group_order') && data['group_code'] is String) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => GroupOrderScreen(code: data['group_code'] as String)));
+    return;
+  }
+  if (k == 'winback' && data['owner_id'] is String) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: data['owner_id'] as String)));
+    return;
+  }
+  if (k == 'shop_daily_report') {
+    final d = DateTime.tryParse('${data['date']}');
+    Navigator.push(context, MaterialPageRoute(builder: (_) => DailyReportScreen(date: d)));
+    return;
+  }
+  if (k == 'low_stock') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const CommerceProductsScreen()));
     return;
   }
   if (k == 'recurring_order_failed') {

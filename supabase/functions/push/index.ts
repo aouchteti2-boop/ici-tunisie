@@ -113,6 +113,9 @@ const TEXTS: Record<string, [string, string]> = {
   product_ask: ["🔎 Un client cherche un produit près de chez vous", "🔎 حريف يلوّج على منتج قريب منك"],
   product_ask_reply: ["✅ Un commerce a votre produit", "✅ حانوت عندو المنتج اللي تلوّج عليه"],
   document_expiring: ["📄 Un document de votre dossier expire bientôt", "📄 وثيقة في ملفك باش توفى قريب"],
+  winback: ["🎁 Une boutique pense à vous", "🎁 حانوت يفكّر فيك"],
+  shop_daily_report: ["📊 Votre bilan du jour est prêt", "📊 حصيلة النهار جاهزة"],
+  low_stock: ["📦 Un produit arrive en rupture de stock", "📦 منتوج قرب يوفى من الستوك"],
 };
 
 // Anglais : textes simples (les textes détaillés restent en français / arabe)
@@ -137,6 +140,7 @@ const EN: Record<string, string> = {
   reward_redeemed: "🎁 A client requested a reward code", reward_used: "✅ Your reward was used", points_expiring: "⌛ Your points expire soon",
   product_ask: "🔎 A client is looking for a product near you", product_ask_reply: "✅ A shop has your product",
   document_expiring: "📄 A document in your file expires soon",
+  winback: "🎁 A shop is thinking of you", shop_daily_report: "📊 Your daily report is ready", low_stock: "📦 A product is running low",
 };
 
 // Texte précis (heure du rendez-vous, nom de la boutique, début du message…)
@@ -195,6 +199,17 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
   }
   if (kind === "driver_statement" && d.amount != null) {
     return ar ? `🧾 كشف العمولة: ${d.amount} د.ت` : `🧾 Relevé de commission : ${d.amount} DT`;
+  }
+  if (kind === "winback" && d.message) {
+    const code = d.coupon_code ? (ar ? ` · الكود: ${d.coupon_code}` : ` · Code : ${d.coupon_code}`) : "";
+    return `🎁 ${d.business ?? ""} : ${d.message}${code}`;
+  }
+  if (kind === "shop_daily_report") {
+    const rev = Number(d.revenue ?? 0).toFixed(3);
+    return ar ? `📊 حصيلة النهار: ${rev} د.ت · ${d.orders ?? 0} طلبية` : `📊 Bilan du jour : ${rev} DT · ${d.orders ?? 0} commande(s)`;
+  }
+  if (kind === "low_stock" && d.title) {
+    return ar ? `📦 الستوك قليل: ${d.title} (${d.stock ?? 0} باقي)` : `📦 Stock bas : ${d.title} (${d.stock ?? 0} restant)`;
   }
   if (kind === "staff_added" && d.business) {
     return ar ? `👥 ولّيت في فريق ${d.business}` : `👥 Vous faites partie de l'équipe de ${d.business}`;
