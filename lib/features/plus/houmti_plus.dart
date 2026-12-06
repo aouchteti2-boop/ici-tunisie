@@ -1194,7 +1194,9 @@ class _OneRequestCardState extends State<OneRequestCard> {
             maxLength: 300,
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _go(),
-            style: const TextStyle(color: AppColors.onAccent),
+            // Texte bleu nuit sur fond blanc (le blanc sur blanc rendait la saisie invisible)
+            style: const TextStyle(color: AppColors.ink, fontSize: 15.5, fontWeight: FontWeight.w600),
+            cursorColor: AppColors.ink,
             decoration: InputDecoration(
               counterText: '',
               filled: true,
