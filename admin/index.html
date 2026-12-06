@@ -1664,13 +1664,19 @@ async function viewDeliveries(main) {
 }
 /* Rejeu du trajet réel d'une course (litiges : « il n'est jamais venu ») */
 function loadLeaflet() {
-  if (window.L) return Promise.resolve();
-  return new Promise((ok, ko) => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-    document.head.appendChild(css);
-    const js = document.createElement('script'); js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-    js.onload = ok; js.onerror = ko; document.head.appendChild(js);
-  });
+  if (window.L && L.maplibreGL) return Promise.resolve();
+  const css = (href) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); };
+  const js = (src) => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+  css('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
+  css('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css');
+  return (window.L ? Promise.resolve() : js('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'))
+    .then(() => js('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'))
+    .then(() => js('https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js'));
+}
+/* Fond de carte : OpenFreeMap (gratuit, sans clé, même fond que l'application) */
+function baseLayer(map) {
+  L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/liberty',
+    attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' }).addTo(map);
 }
 async function replayTrack(box, id, d) {
   box.innerHTML = '<div class="spinner"></div>';
@@ -1686,7 +1692,7 @@ async function replayTrack(box, id, d) {
     <div style="display:flex;gap:8px;align-items:center"><button class="btn btn-primary btn-sm" id="dl-play">▶ ${t('dl_play')}</button>
     <input type="range" id="dl-pos" min="0" max="${pts.length - 1}" value="0" style="flex:1"><span id="dl-time" class="cell-sub"></span></div>`;
   const map = L.map(box.querySelector('#dl-map'));
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap · © CARTO' }).addTo(map);
+  baseLayer(map);
   const line = pts.map((p) => [p[0], p[1]]);
   L.polyline(line, { color: '#1A73E8', weight: 5 }).addTo(map);
   if (d.pickup_lat) L.circleMarker([d.pickup_lat, d.pickup_lng], { radius: 9, color: '#1C1C1E', fillOpacity: 1 }).addTo(map).bindTooltip('A');
@@ -2069,7 +2075,7 @@ async function viewLiveMap(main) {
     <div class="cell-sub" id="lm-legend" style="margin-top:8px"></div>`;
   await loadLeaflet();
   const map = L.map('lm-map').setView([36.81, 10.18], 12);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap · © CARTO' }).addTo(map);
+  baseLayer(map);
   const layer = L.layerGroup().addTo(map);
   const dot = (color, size, text) => L.divIcon({ className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2],
     html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px #0006;display:flex;align-items:center;justify-content:center;font-size:${Math.round(size * 0.55)}px">${text || ''}</div>` });
