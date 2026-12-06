@@ -2069,7 +2069,7 @@ async function viewLiveMap(main) {
     <div class="cell-sub" id="lm-legend" style="margin-top:8px"></div>`;
   await loadLeaflet();
   const map = L.map('lm-map').setView([36.81, 10.18], 12);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap · © CARTO' }).addTo(map);
   const layer = L.layerGroup().addTo(map);
   const dot = (color, size, text) => L.divIcon({ className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2],
     html: `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px #0006;display:flex;align-items:center;justify-content:center;font-size:${Math.round(size * 0.55)}px">${text || ''}</div>` });
