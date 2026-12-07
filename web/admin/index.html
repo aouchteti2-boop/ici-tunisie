@@ -286,7 +286,7 @@ const T = {
     nav_disputes: 'Litiges', nav_reports: 'Signalements', nav_reviews: 'Avis', nav_catalog: 'Catégories',
     nav_users: 'Utilisateurs', nav_settings: 'Paramètres', nav_audit: 'Journal',
     nav_promos: 'Promos', d_promos: 'Vérifier les publicités des commerces et des pros avant qu’elles soient visibles.',
-    nav_commerce: 'Commerces', d_commerce: 'Commandes, livraisons, fidélité, avis vérifiés et stocks des boutiques.',
+    cat_tab: 'Catalogues', cat_title: 'Produits des boutiques', cat_hint: 'Relancez les boutiques qui n’ont pas (ou peu) de produits : notification dans l’app (1 fois par 24 h), WhatsApp ou appel.', cat_products: 'Produits', cat_last_nudge: 'Dernière relance', cat_last_login: 'Dernière connexion', cat_notify: 'Notifier', cat_notify_all: 'Notifier les boutiques à moins de 5 produits', cat_call: 'Appeler', cat_confirm: 'Envoyer « Ajoute tes produits » à {n} boutique(s) ?', cat_message_opt: 'Message (facultatif, sinon le message par défaut)', cat_sent: '{n} notification(s) envoyée(s).', cat_wa_hello: 'Salam', cat_wa_body: 'ena men Lena 👋 Boutiquek « {shop} » wallet fi Lena, ama mazel ma fihech produits. Zid produitek w as3arhom bech yjiwek les commandes : app Lena → Ma boutique → Produits. Ken t7eb, ab3athli tsawer w el as3ar w n3awnek.', nav_commerce: 'Commerces', d_commerce: 'Commandes, livraisons, fidélité, avis vérifiés et stocks des boutiques.',
     co_stores: 'Boutiques approuvées', co_pending: 'Commandes en cours', co_completed: 'Commandes terminées',
     co_cancelled: 'Commandes annulées', co_sales_month: 'Ventes du mois', co_review_count: 'Avis visibles',
     co_average_rating: 'Note moyenne', co_points_redeemed: 'Points échangés', co_points_restored: 'Points restitués',
@@ -384,7 +384,7 @@ const T = {
     nav_disputes: 'النزاعات', nav_reports: 'البلاغات', nav_reviews: 'التقييمات', nav_catalog: 'الأصناف',
     nav_users: 'المستخدمون', nav_settings: 'الإعدادات', nav_audit: 'السجلّ',
     nav_promos: 'العروض', d_promos: 'التثبت من إشهارات المحلات والمهنيين قبل ظهورها.',
-    nav_commerce: 'المتاجر', d_commerce: 'الطلبات والتوصيل والولاء والتقييمات والمخزون.',
+    cat_tab: 'الكاتالوغ', cat_title: 'منتوجات الحوانت', cat_hint: 'ذكّر الحوانت اللي ما عندهمش (ولا عندهم شوية) منتوجات: إشعار في التطبيق (مرة كل 24 ساعة)، واتساب ولا تليفون.', cat_products: 'المنتوجات', cat_last_nudge: 'آخر تذكير', cat_last_login: 'آخر دخول', cat_notify: 'إشعار', cat_notify_all: 'إشعار الحوانت اللي عندهم أقل من 5 منتوجات', cat_call: 'تليفون', cat_confirm: 'نبعثو « زيد منتوجاتك » لـ {n} حانوت؟', cat_message_opt: 'رسالة (اختيارية)', cat_sent: 'تبعثو {n} إشعار.', cat_wa_hello: 'سلام', cat_wa_body: 'أنا من لنا 👋 الحانوت متاعك « {shop} » ولّى في لنا، أما مازال ما فيهش منتوجات. زيد منتوجاتك وأسعارهم باش يجيوك الكوموندات: تطبيق لنا ← حانوتي ← المنتوجات. كان تحب، ابعثلي التصاور والأسوام ونعاونك.', nav_commerce: 'المتاجر', d_commerce: 'الطلبات والتوصيل والولاء والتقييمات والمخزون.',
     co_stores: 'متاجر مصادق عليها', co_pending: 'طلبات جارية', co_completed: 'طلبات مكتملة',
     co_cancelled: 'طلبات ملغاة', co_sales_month: 'مبيعات الشهر', co_review_count: 'تقييمات ظاهرة',
     co_average_rating: 'متوسط التقييم', co_points_redeemed: 'نقاط مستعملة', co_points_restored: 'نقاط مسترجعة',
@@ -501,7 +501,7 @@ const T = {
     nav_audit: "Log",
     nav_promos: "Promos",
     d_promos: "Review ads from shops and pros before they go live.",
-    nav_commerce: "Shops",
+    cat_tab: "Catalogues", cat_title: "Shop products", cat_hint: "Nudge shops with no (or few) products: in-app notification (once per 24 h), WhatsApp or call.", cat_products: "Products", cat_last_nudge: "Last nudge", cat_last_login: "Last login", cat_notify: "Notify", cat_notify_all: "Notify shops with fewer than 5 products", cat_call: "Call", cat_confirm: "Send “Add your products” to {n} shop(s)?", cat_message_opt: "Message (optional, default otherwise)", cat_sent: "{n} notification(s) sent.", cat_wa_hello: "Salam", cat_wa_body: "ena men Lena 👋 Boutiquek « {shop} » wallet fi Lena, ama mazel ma fihech produits. Zid produitek w as3arhom bech yjiwek les commandes : app Lena → Ma boutique → Produits. Ken t7eb, ab3athli tsawer w el as3ar w n3awnek.", nav_commerce: "Shops",
     d_commerce: "Orders, deliveries, loyalty, verified reviews and shop stock.",
     co_stores: "Approved shops",
     co_pending: "Ongoing orders",
@@ -1310,7 +1310,7 @@ function commerceStatusLabel(status) {
 
 function commerceTabs() {
   return `<div class="toolbar"><div class="tabs">
-    ${[['overview', t('nav_dashboard')], ['orders', t('co_orders')], ['reviews', t('co_reviews')], ['reports', t('co_reports')]].map(([key, label]) =>
+    ${[['overview', t('nav_dashboard')], ['catalogs', t('cat_tab')], ['orders', t('co_orders')], ['reviews', t('co_reviews')], ['reports', t('co_reports')]].map(([key, label]) =>
       `<button class="tab ${commerceSubView === key ? 'active' : ''}" data-commerce-view="${key}">${esc(label)}</button>`).join('')}
   </div></div>`;
 }
@@ -1360,6 +1360,45 @@ async function viewCommerce(main) {
           ${r.comment ? `<div class="quote">${esc(r.comment)}</div>` : ''}
         </div>`).join('') : `<p class="muted">${t('nothing')}</p>`}
       </div>`;
+  } else if (commerceSubView === 'catalogs') {
+    // Relancer les boutiques pour qu'elles ajoutent leurs produits : notification dans l'app, WhatsApp ou appel
+    const shops = await rpc('admin_shop_catalogs') || [];
+    const wa = (s) => {
+      let d = String(s.phone || '').replace(/\D/g, '');
+      if (d.length === 8) d = '216' + d;
+      const who = (s.manager_name || '').trim();
+      const msg = `${t('cat_wa_hello')}${who ? ' ' + who : ''}, ${t('cat_wa_body').replace('{shop}', s.business_name || '')}${s.slug ? ' https://lena.tn/s/' + s.slug : ''}`;
+      return d ? `https://wa.me/${d}?text=${encodeURIComponent(msg)}` : '';
+    };
+    const few = shops.filter((s) => Number(s.products) < 5);
+    main.innerHTML = head('commerce', 'commerce') + commerceTabs() + `
+      <div class="card">
+        <div class="toolbar" style="justify-content:space-between;align-items:center">
+          <div><h3 style="margin:0">${t('cat_title')}</h3><div class="hint">${t('cat_hint')}</div></div>
+          <button class="btn btn-primary" id="cat-all" ${few.length ? '' : 'disabled'}>${t('cat_notify_all')} (${few.length})</button>
+        </div>
+        ${shops.length ? `<div class="table-wrap"><table><thead><tr><th>${t('co_store')}</th><th>${t('cat_products')}</th><th>${t('cat_last_nudge')}</th><th>${t('cat_last_login')}</th><th></th></tr></thead><tbody>
+          ${shops.map((s) => `<tr>
+            <td><b>${esc(s.business_name || '—')}</b><div class="cell-sub">${esc([s.manager_name, s.phone, s.email].filter(Boolean).join(' · '))}</div></td>
+            <td>${Number(s.products) === 0 ? pill('0', 'red') : Number(s.products) < 5 ? pill(String(s.products), 'orange') : pill(String(s.products), 'green')}</td>
+            <td>${s.last_nudge ? fmtDate(s.last_nudge, true) : '—'}</td>
+            <td>${s.last_sign_in_at ? fmtDate(s.last_sign_in_at, true) : '—'}</td>
+            <td style="white-space:nowrap">
+              <button class="btn btn-sm" data-nudge="${esc(s.id)}">${t('cat_notify')}</button>
+              ${wa(s) ? `<a class="btn btn-sm" target="_blank" rel="noopener" href="${esc(wa(s))}">WhatsApp</a>` : ''}
+              ${s.phone ? `<a class="btn btn-sm" href="tel:${esc(String(s.phone).replace(/\s/g, ''))}">${t('cat_call')}</a>` : ''}
+            </td></tr>`).join('')}
+        </tbody></table></div>` : `<p class="muted">${t('nothing')}</p>`}
+      </div>`;
+    const send = async (ids) => {
+      const v = await ask({ title: t('cat_notify'), text: esc(t('cat_confirm').replace('{n}', ids.length)), field: t('cat_message_opt') });
+      if (!v) return;
+      const n = await act(() => rpc('admin_nudge_products', { p_shops: ids, p_message: (v.text || '').trim() || null }));
+      if (typeof n === 'number') toast(t('cat_sent').replace('{n}', n));
+      renderView();
+    };
+    main.querySelectorAll('[data-nudge]').forEach((b) => b.onclick = () => send([b.dataset.nudge]));
+    const all = main.querySelector('#cat-all'); if (all) all.onclick = () => send(few.map((s) => s.id));
   } else if (commerceSubView === 'orders') {
     const orders = await rpc('admin_list_commerce_orders', {
       p_status: commerceOrderFilter.status || null,

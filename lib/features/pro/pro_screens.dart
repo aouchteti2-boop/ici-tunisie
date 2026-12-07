@@ -111,6 +111,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
   bool _failed = false;
   // Tableau de bord : chiffres du jour, commandes à traiter (boutique) ; demande la plus récente et agenda (pro)
   DbRow? _report;
+  int? _productCount;
   List<DbRow> _queue = [];
   DbRow? _nextReq;
   List<DbRow> _agenda = [];
@@ -141,6 +142,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
       var newOrders = 0, pendingBookings = 0, openAsks = 0;
       var caps = const CommerceCaps();
       DbRow? report;
+      int? productCount;
       var queue = <DbRow>[];
       DbRow? nextReq;
       var agenda = <DbRow>[];
@@ -158,6 +160,10 @@ class _ProHomeTabState extends State<ProHomeTab> {
         } catch (_) {}
         try {
           report = Map<String, dynamic>.from(await supabase.rpc('commerce_daily_report') as Map);
+        } catch (_) {}
+        try {
+          final rows = await supabase.from('commerce_products').select('id').eq('commerce_id', myUid).eq('is_active', true).limit(5);
+          productCount = (rows as List).length;
         } catch (_) {}
         try {
           final rows = await supabase
@@ -209,6 +215,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
           _openAsks = openAsks;
           _caps = caps;
           _report = report;
+          _productCount = productCount;
           _queue = queue;
           _nextReq = nextReq;
           _agenda = agenda;
@@ -466,6 +473,42 @@ class _ProHomeTabState extends State<ProHomeTab> {
           ),
         ]),
       ),
+      // Peu ou pas de produits : rien à commander → on le dit clairement, avec le bouton
+      if (_caps.orders && _productCount != null && _productCount! < 5) ...[
+        const SizedBox(height: 16),
+        FadeSlideIn(
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(color: AppColors.softRed, borderRadius: BorderRadius.circular(20)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Icon(Icons.inventory_2_outlined, color: AppColors.red),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(_productCount == 0 ? tr('dash_no_products') : tr('dash_few_products').replaceAll('{n}', '$_productCount'),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              Text(tr('dash_products_why'), style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary, height: 1.35)),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.red,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  onPressed: () => _push(const CommerceProductsScreen()),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(tr('dash_add_products'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ],
       const SizedBox(height: 16),
       FadeSlideIn(
         delayMs: 80,

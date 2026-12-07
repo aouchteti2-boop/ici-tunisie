@@ -820,6 +820,11 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
     }();
     return;
   }
+  // Relance de l'équipe Lena : « Ajoute tes produits » → la page Produits de la boutique
+  if (k == 'campaign' && data['action'] == 'add_products') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const CommerceProductsScreen()));
+    return;
+  }
   if (k.startsWith('driver_cash') || k.startsWith('driver_statement')) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverCashScreen()));
     return;
