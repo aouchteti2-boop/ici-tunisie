@@ -73,6 +73,28 @@
   .nav button svg { width: 20px; height: 20px; flex-shrink: 0; }
   .nav button:hover { background: rgba(255,255,255,.08); color: #fff; }
   .nav button.active { background: var(--primary); color: #fff; font-weight: 700; }
+  .nav-group { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.45); padding: 16px 12px 6px; }
+  .nav button.nav-fold { color: rgba(255,255,255,.55); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 16px 12px 6px; background: none; }
+  .nav button.nav-fold .caret { margin-inline-start: auto; }
+  .gsearch { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; margin-bottom: 18px; max-width: 640px; }
+  .gsearch svg { width: 18px; height: 18px; opacity: .55; flex-shrink: 0; }
+  .gsearch input { flex: 1; min-width: 0; border: none !important; box-shadow: none !important; padding: 10px 0 !important; background: transparent; }
+  .gsearch kbd { font: 600 11px/1 inherit; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; color: var(--muted, #6b7280); }
+  .todo { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .todo button { display: flex; align-items: center; gap: 14px; text-align: start; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font: inherit; color: inherit; }
+  .todo button:hover { border-color: var(--primary); }
+  .todo .n { font-size: 28px; font-weight: 900; min-width: 44px; color: var(--accent, #F2551D); }
+  .todo .lbl { font-weight: 700; line-height: 1.3; }
+  .allgood { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 16px; background: #ECFDF3; color: #166534; font-weight: 800; margin-bottom: 22px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .kpi .v { font-size: 26px; font-weight: 900; letter-spacing: -.5px; margin: 4px 0 2px; }
+  .kpi .l { font-size: 13px; font-weight: 700; color: var(--muted, #6b7280); }
+  .quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 22px; }
+  .quick button { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font: inherit; font-weight: 700; color: inherit; text-align: start; }
+  .quick button:hover { border-color: var(--primary); color: var(--primary); }
+  .quick svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .sec { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #6b7280); margin: 6px 0 10px; display: flex; align-items: center; gap: 10px; }
   .nav .badge { margin-inline-start: auto; background: var(--gold); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
   .sidebar-foot { padding: 14px 18px; border-top: 1px solid rgba(255,255,255,.1); font-size: 12px; }
   .sidebar-foot .who { color: #fff; font-weight: 600; word-break: break-all; }
@@ -286,7 +308,7 @@ const T = {
     nav_disputes: 'Litiges', nav_reports: 'Signalements', nav_reviews: 'Avis', nav_catalog: 'Catégories',
     nav_users: 'Utilisateurs', nav_settings: 'Paramètres', nav_audit: 'Journal',
     nav_promos: 'Promos', d_promos: 'Vérifier les publicités des commerces et des pros avant qu’elles soient visibles.',
-    cat_tab: 'Catalogues', cat_title: 'Produits des boutiques', cat_hint: 'Relancez les boutiques qui n’ont pas (ou peu) de produits : notification dans l’app (1 fois par 24 h), WhatsApp ou appel.', cat_products: 'Produits', cat_last_nudge: 'Dernière relance', cat_last_login: 'Dernière connexion', cat_notify: 'Notifier', cat_notify_all: 'Notifier les boutiques à moins de 5 produits', cat_call: 'Appeler', cat_confirm: 'Envoyer « Ajoute tes produits » à {n} boutique(s) ?', cat_message_opt: 'Message (facultatif, sinon le message par défaut)', cat_sent: '{n} notification(s) envoyée(s).', cat_wa_hello: 'Salam', cat_wa_body: 'ena men Lena 👋 Boutiquek « {shop} » wallet fi Lena, ama mazel ma fihech produits. Zid produitek w as3arhom bech yjiwek les commandes : app Lena → Ma boutique → Produits. Ken t7eb, ab3athli tsawer w el as3ar w n3awnek.', nav_commerce: 'Commerces', d_commerce: 'Commandes, livraisons, fidélité, avis vérifiés et stocks des boutiques.',
+    cat_tab: 'Catalogues', cat_title: 'Produits des boutiques', cat_hint: 'Relancez les boutiques qui n’ont pas (ou peu) de produits : notification dans l’app (1 fois par 24 h), WhatsApp ou appel.', cat_products: 'Produits', cat_last_nudge: 'Dernière relance', cat_last_login: 'Dernière connexion', cat_notify: 'Notifier', cat_notify_all: 'Notifier les boutiques à moins de 5 produits', cat_call: 'Appeler', cat_confirm: 'Envoyer « Ajoute tes produits » à {n} boutique(s) ?', cat_message_opt: 'Message (facultatif, sinon le message par défaut)', cat_sent: '{n} notification(s) envoyée(s).', cat_wa_hello: 'Salam', cat_wa_body: 'ena men Lena 👋 Boutiquek « {shop} » wallet fi Lena, ama mazel ma fihech produits. Zid produitek w as3arhom bech yjiwek les commandes : app Lena → Ma boutique → Produits. Ken t7eb, ab3athli tsawer w el as3ar w n3awnek.', grp_validate: 'À valider', grp_activity: 'Activité', grp_problems: 'Problèmes', grp_people: 'Clients & argent', grp_more: 'Plus', gsearch_ph: 'Rechercher un nom, un e-mail, un téléphone, une boutique…', hello_admin: 'Bonjour', dash_todo: 'À faire maintenant', dash_week: 'Cette semaine', dash_quick: 'Accès rapide', dash_more: 'Voir le détail de la semaine', dash_vs_last: 'vs sem. passée', qa_pros: 'Valider les dossiers', qa_catalogs: 'Relancer les boutiques', qa_livemap: 'Carte en direct', qa_campaign: 'Envoyer une notification', qa_users: 'Gérer les comptes', qa_stats: 'Statistiques', nav_commerce: 'Commerces', d_commerce: 'Commandes, livraisons, fidélité, avis vérifiés et stocks des boutiques.',
     co_stores: 'Boutiques approuvées', co_pending: 'Commandes en cours', co_completed: 'Commandes terminées',
     co_cancelled: 'Commandes annulées', co_sales_month: 'Ventes du mois', co_review_count: 'Avis visibles',
     co_average_rating: 'Note moyenne', co_points_redeemed: 'Points échangés', co_points_restored: 'Points restitués',
@@ -384,7 +406,7 @@ const T = {
     nav_disputes: 'النزاعات', nav_reports: 'البلاغات', nav_reviews: 'التقييمات', nav_catalog: 'الأصناف',
     nav_users: 'المستخدمون', nav_settings: 'الإعدادات', nav_audit: 'السجلّ',
     nav_promos: 'العروض', d_promos: 'التثبت من إشهارات المحلات والمهنيين قبل ظهورها.',
-    cat_tab: 'الكاتالوغ', cat_title: 'منتوجات الحوانت', cat_hint: 'ذكّر الحوانت اللي ما عندهمش (ولا عندهم شوية) منتوجات: إشعار في التطبيق (مرة كل 24 ساعة)، واتساب ولا تليفون.', cat_products: 'المنتوجات', cat_last_nudge: 'آخر تذكير', cat_last_login: 'آخر دخول', cat_notify: 'إشعار', cat_notify_all: 'إشعار الحوانت اللي عندهم أقل من 5 منتوجات', cat_call: 'تليفون', cat_confirm: 'نبعثو « زيد منتوجاتك » لـ {n} حانوت؟', cat_message_opt: 'رسالة (اختيارية)', cat_sent: 'تبعثو {n} إشعار.', cat_wa_hello: 'سلام', cat_wa_body: 'أنا من لنا 👋 الحانوت متاعك « {shop} » ولّى في لنا، أما مازال ما فيهش منتوجات. زيد منتوجاتك وأسعارهم باش يجيوك الكوموندات: تطبيق لنا ← حانوتي ← المنتوجات. كان تحب، ابعثلي التصاور والأسوام ونعاونك.', nav_commerce: 'المتاجر', d_commerce: 'الطلبات والتوصيل والولاء والتقييمات والمخزون.',
+    cat_tab: 'الكاتالوغ', cat_title: 'منتوجات الحوانت', cat_hint: 'ذكّر الحوانت اللي ما عندهمش (ولا عندهم شوية) منتوجات: إشعار في التطبيق (مرة كل 24 ساعة)، واتساب ولا تليفون.', cat_products: 'المنتوجات', cat_last_nudge: 'آخر تذكير', cat_last_login: 'آخر دخول', cat_notify: 'إشعار', cat_notify_all: 'إشعار الحوانت اللي عندهم أقل من 5 منتوجات', cat_call: 'تليفون', cat_confirm: 'نبعثو « زيد منتوجاتك » لـ {n} حانوت؟', cat_message_opt: 'رسالة (اختيارية)', cat_sent: 'تبعثو {n} إشعار.', cat_wa_hello: 'سلام', cat_wa_body: 'أنا من لنا 👋 الحانوت متاعك « {shop} » ولّى في لنا، أما مازال ما فيهش منتوجات. زيد منتوجاتك وأسعارهم باش يجيوك الكوموندات: تطبيق لنا ← حانوتي ← المنتوجات. كان تحب، ابعثلي التصاور والأسوام ونعاونك.', grp_validate: 'للمصادقة', grp_activity: 'النشاط', grp_problems: 'المشاكل', grp_people: 'الحرفاء والفلوس', grp_more: 'أكثر', gsearch_ph: 'لوّج على اسم، إيميل، تليفون، حانوت…', hello_admin: 'صباح الخير', dash_todo: 'لازم يتعمل توّا', dash_week: 'هالجمعة', dash_quick: 'وصول سريع', dash_more: 'تفاصيل الجمعة', dash_vs_last: 'مقارنة بالجمعة اللي فاتت', qa_pros: 'صادق على الملفات', qa_catalogs: 'ذكّر الحوانت', qa_livemap: 'الخريطة المباشرة', qa_campaign: 'ابعث إشعار', qa_users: 'تصرّف في الحسابات', qa_stats: 'الإحصائيات', nav_commerce: 'المتاجر', d_commerce: 'الطلبات والتوصيل والولاء والتقييمات والمخزون.',
     co_stores: 'متاجر مصادق عليها', co_pending: 'طلبات جارية', co_completed: 'طلبات مكتملة',
     co_cancelled: 'طلبات ملغاة', co_sales_month: 'مبيعات الشهر', co_review_count: 'تقييمات ظاهرة',
     co_average_rating: 'متوسط التقييم', co_points_redeemed: 'نقاط مستعملة', co_points_restored: 'نقاط مسترجعة',
@@ -501,7 +523,7 @@ const T = {
     nav_audit: "Log",
     nav_promos: "Promos",
     d_promos: "Review ads from shops and pros before they go live.",
-    cat_tab: "Catalogues", cat_title: "Shop products", cat_hint: "Nudge shops with no (or few) products: in-app notification (once per 24 h), WhatsApp or call.", cat_products: "Products", cat_last_nudge: "Last nudge", cat_last_login: "Last login", cat_notify: "Notify", cat_notify_all: "Notify shops with fewer than 5 products", cat_call: "Call", cat_confirm: "Send “Add your products” to {n} shop(s)?", cat_message_opt: "Message (optional, default otherwise)", cat_sent: "{n} notification(s) sent.", cat_wa_hello: "Salam", cat_wa_body: "ena men Lena 👋 Boutiquek « {shop} » wallet fi Lena, ama mazel ma fihech produits. Zid produitek w as3arhom bech yjiwek les commandes : app Lena → Ma boutique → Produits. Ken t7eb, ab3athli tsawer w el as3ar w n3awnek.", nav_commerce: "Shops",
+    cat_tab: "Catalogues", cat_title: "Shop products", cat_hint: "Nudge shops with no (or few) products: in-app notification (once per 24 h), WhatsApp or call.", cat_products: "Products", cat_last_nudge: "Last nudge", cat_last_login: "Last login", cat_notify: "Notify", cat_notify_all: "Notify shops with fewer than 5 products", cat_call: "Call", cat_confirm: "Send “Add your products” to {n} shop(s)?", cat_message_opt: "Message (optional, default otherwise)", cat_sent: "{n} notification(s) sent.", cat_wa_hello: "Salam", cat_wa_body: "ena men Lena 👋 Boutiquek « {shop} » wallet fi Lena, ama mazel ma fihech produits. Zid produitek w as3arhom bech yjiwek les commandes : app Lena → Ma boutique → Produits. Ken t7eb, ab3athli tsawer w el as3ar w n3awnek.", grp_validate: "To approve", grp_activity: "Activity", grp_problems: "Problems", grp_people: "Customers & money", grp_more: "More", gsearch_ph: "Search a name, email, phone, shop…", hello_admin: "Hello", dash_todo: "To do now", dash_week: "This week", dash_quick: "Quick access", dash_more: "See this week in detail", dash_vs_last: "vs last week", qa_pros: "Approve files", qa_catalogs: "Nudge shops", qa_livemap: "Live map", qa_campaign: "Send a notification", qa_users: "Manage accounts", qa_stats: "Statistics", nav_commerce: "Shops",
     d_commerce: "Orders, deliveries, loyalty, verified reviews and shop stock.",
     co_stores: "Approved shops",
     co_pending: "Ongoing orders",
@@ -992,6 +1014,11 @@ async function act(fn, okMsg) {
 /* ----------------------------------- Démarrage ----------------------------------- */
 let sb = null, sbUrl = '', ME = null, VIEW = 'dashboard', BADGES = {};
 const app = document.getElementById('app');
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && !/input|textarea|select/i.test((document.activeElement || {}).tagName || '')) {
+    const i = document.querySelector('.gsearch input'); if (i) { e.preventDefault(); i.focus(); }
+  }
+});
 
 function applyDir() {
   document.documentElement.lang = LANG;
@@ -1172,6 +1199,17 @@ const NAV = [
   ['dashboard', 'dashboard'], ['stats', 'chart'], ['pros', 'pros'], ['drivers', 'pin'], ['deliveries', 'flag'], ['livemap', 'pin'], ['subs', 'card'], ['plans', 'tag'], ['disputes', 'gavel'], ['reports', 'flag'], ['live', 'chat'],
   ['reviews', 'star'], ['commerce', 'commerce'], ['promos', 'tag'], ['catalog', 'grid'], ['users', 'users'], ['campaigns', 'megaphone'], ['settings', 'settings'], ['audit', 'history'],
 ];
+// Menu rangé par usage : l'essentiel en haut, le reste replié dans « Plus »
+const NAV_GROUPS = [
+  ['', ['dashboard', 'livemap']],
+  ['grp_validate', ['pros', 'drivers', 'promos', 'reviews']],
+  ['grp_activity', ['commerce', 'deliveries', 'live']],
+  ['grp_problems', ['disputes', 'reports']],
+  ['grp_people', ['users', 'subs', 'campaigns']],
+  ['grp_more', ['stats', 'catalog', 'plans', 'settings', 'audit'], true],
+];
+let navMoreOpen = false;
+try { navMoreOpen = localStorage.getItem('lena_nav_more') === '1'; } catch (e) {}
 const can = (area) => (AREAS[ME.role] || []).includes(area);
 const canWritePros = () => ['admin_main', 'admin_validation'].includes(ME.role);
 
@@ -1184,7 +1222,7 @@ function renderShell() {
     <div class="layout">
       <aside class="sidebar" id="sidebar">
         ${brand()}
-        <nav class="nav">${items.map(([k, ic]) => `<button data-view="${k}" class="${VIEW === k ? 'active' : ''}">${icon(ic)}<span>${t('nav_' + k)}</span>${BADGES[k] ? `<span class="badge">${BADGES[k]}</span>` : ''}</button>`).join('')}</nav>
+        <nav class="nav">${navHtml()}</nav>
         <div class="sidebar-foot">
           <div class="who">${esc(who)}</div><div class="role">${esc(t('ro_' + ME.role))}</div>
           ${langSwitch().replace('lang-btn', 'btn btn-sm')}
@@ -1193,10 +1231,31 @@ function renderShell() {
       </aside>
       <main class="main" id="main"></main>
     </div>`;
-  document.querySelectorAll('.nav button').forEach((b) => b.onclick = () => go(b.dataset.view));
+  document.querySelectorAll('.nav button[data-view]').forEach((b) => b.onclick = () => go(b.dataset.view));
+  const more = document.getElementById('nav-more');
+  if (more) more.onclick = () => { navMoreOpen = !navMoreOpen; try { localStorage.setItem('lena_nav_more', navMoreOpen ? '1' : '0'); } catch (e) {} renderShell(); };
   document.getElementById('logout').onclick = () => signOut();
   document.getElementById('menu-btn').onclick = () => document.getElementById('sidebar').classList.toggle('open');
   renderView();
+}
+function navHtml() {
+  const btn = (k) => { const ic = (NAV.find((n) => n[0] === k) || [k, 'grid'])[1];
+    return `<button data-view="${k}" class="${VIEW === k ? 'active' : ''}">${icon(ic)}<span>${t('nav_' + k)}</span>${BADGES[k] ? `<span class="badge">${BADGES[k]}</span>` : ''}</button>`; };
+  return NAV_GROUPS.map(([g, keys, foldable]) => {
+    const mine = keys.filter((k) => can(k));
+    if (!mine.length) return '';
+    if (foldable) {
+      const open = navMoreOpen || mine.includes(VIEW);
+      return `<button id="nav-more" class="nav-group nav-fold">${t(g)} <span class="caret">${open ? '▾' : '▸'}</span></button>${open ? mine.map(btn).join('') : ''}`;
+    }
+    return (g ? `<div class="nav-group">${t(g)}</div>` : '') + mine.map(btn).join('');
+  }).join('');
+}
+/* Recherche globale : un nom, un e-mail, un téléphone ou une boutique → Utilisateurs */
+function globalSearch(q) {
+  q = (q || '').trim(); if (!q || !can('users')) return;
+  usFilter.q = q; usFilter.role = '';
+  go('users');
 }
 function go(v) {
   VIEW = v;
@@ -1205,7 +1264,7 @@ function go(v) {
   renderView();
 }
 function head(key, ic, extra) {
-  return `<div class="page-head"><div><h2>${icon(ic)}${t('nav_' + key)}</h2><p class="desc">${t('d_' + key)}</p></div>
+  return (can('users') ? `<form class="gsearch" onsubmit="event.preventDefault();globalSearch(this.q.value)">${icon('search')}<input name="q" type="search" placeholder="${esc(t('gsearch_ph'))}" autocomplete="off"><kbd>/</kbd></form>` : '') + `<div class="page-head"><div><h2>${icon(ic)}${t('nav_' + key)}</h2><p class="desc">${t('d_' + key)}</p></div>
           <div class="btn-row">${extra || ''}<button class="btn btn-outline btn-sm" onclick="renderView()">${icon('refresh')} ${t('refresh')}</button></div></div>`;
 }
 function renderView() {
@@ -1234,61 +1293,63 @@ function paintBadges() {
 async function viewDashboard(main) {
   const d = await rpc('admin_dashboard');
   updateBadges(d);
-  const stat = (k, n, ic, tone, view, alert) =>
-    `<${view && can(view) ? `button onclick="go('${view}')"` : 'div'} class="stat ${alert ? 'alert' : ''}">
-       <div class="ic tone-${tone}">${icon(ic)}</div><div><div class="num">${n}</div><div class="lbl">${t(k)}</div></div>
-     </${view && can(view) ? 'button' : 'div'}>`;
-  main.innerHTML = head('dashboard', 'dashboard') + `
-    <div id="alerts-box"></div>
-    <div class="stats">
-      ${stat('s_pending', d.pros_pending, 'pros', 'orange', 'pros', d.pros_pending > 0)}
-      ${stat('s_subs_pending', d.subs_pending, 'money', 'gold', 'subs', d.subs_pending > 0)}
-      ${stat('s_disputes', d.disputes_open, 'gavel', 'red', 'disputes', d.disputes_open > 0)}
-      ${stat('s_reports', d.reports_open, 'flag', 'red', 'reports', d.reports_open > 0)}
-    </div>
-    <div class="stats">
-      ${stat('s_visible', d.pros_visible, 'eye', 'green', 'pros')}
-      ${stat('s_clients', d.clients, 'users', 'blue', 'users')}
-      ${stat('s_revenue_month', fmtMoney(d.revenue_month), 'money', 'green', 'subs')}
-      ${stat('s_revenue_total', fmtMoney(d.revenue_total), 'money', 'grey', 'subs')}
-      ${stat('s_bookings_month', d.bookings_month, 'clock', 'blue')}
-      ${stat('s_requests_month', d.requests_month, 'inbox', 'blue')}
-      ${stat('s_expiring', d.subs_expiring_7d, 'alert', 'orange', 'subs')}
-      ${stat('s_new_users', d.new_users_7d, 'plus', 'grey', 'users')}
-    </div>
-    <div id="kpi-week"></div>
-    <div class="card"><h3>${t('waiting_list')}</h3>
-      ${(d.latest_pending || []).length ? `<ul class="sub-list">${d.latest_pending.map((p) => `
-        <li><span><b>${esc(p.business_name || '—')}</b> <span class="muted">· ${fmtDate(p.submitted_at, true)}</span></span>
-        <button class="btn btn-primary btn-sm" onclick="openPro('${p.user_id}')">${t('open')}</button></li>`).join('')}</ul>
-        <div style="margin-top:10px"><button class="btn btn-outline btn-sm" onclick="go('pros')">${t('see_all')}</button></div>`
-      : `<p class="muted">${t('nothing')}</p>`}
-    </div>`;
-  // Alertes : tout ce qui demande une action maintenant
+  const who = (ME.first_name || '').trim();
+  const today = new Date().toLocaleDateString(LANG === 'ar' ? 'ar-TN' : LANG === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const quick = [['pros', 'pros', 'qa_pros'], ['commerce', 'commerce', 'qa_catalogs', () => { commerceSubView = 'catalogs'; }], ['livemap', 'pin', 'qa_livemap'],
+    ['campaigns', 'megaphone', 'qa_campaign'], ['users', 'users', 'qa_users'], ['stats', 'chart', 'qa_stats']].filter((q) => can(q[0]));
+  main.innerHTML = (can('users') ? `<form class="gsearch" onsubmit="event.preventDefault();globalSearch(this.q.value)">${icon('search')}<input name="q" type="search" placeholder="${esc(t('gsearch_ph'))}" autocomplete="off"><kbd>/</kbd></form>` : '') + `
+    <div class="page-head"><div><h2>${esc(t('hello_admin'))}${who ? ', ' + esc(who) : ''}</h2><p class="desc">${esc(today)}</p></div>
+      <div class="btn-row"><span class="pill tone-blue" id="online-chip">🛵 …</span><button class="btn btn-outline btn-sm" onclick="renderView()">${icon('refresh')} ${t('refresh')}</button></div></div>
+    <div class="sec">${t('dash_todo')}</div>
+    <div id="todo-box"><div class="spinner"></div></div>
+    <div class="sec">${t('dash_week')}</div>
+    <div id="kpi-box" class="kpis"></div>
+    <div class="sec">${t('dash_quick')}</div>
+    <div class="quick">${quick.map(([v, ic, k], i) => `<button data-q="${i}">${icon(ic)}<span>${t(k)}</span></button>`).join('')}</div>
+    <details class="card" id="week-details"><summary style="cursor:pointer;font-weight:800">${t('dash_more')}</summary><div id="kpi-week" style="margin-top:12px"></div></details>`;
+  main.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => { const q = quick[+b.dataset.q]; if (q[3]) q[3](); go(q[0]); });
+
+  // À faire : uniquement ce qui attend une action, en grosses tuiles cliquables
   rpc('admin_alerts').then((x) => {
-    const box = main.querySelector('#alerts-box'); if (!box || !x) return;
-    const items = [['al_pros', x.pros_pending, 'pros'], ['al_drivers', x.drivers_pending, 'drivers'], ['al_escalated', x.disputes_escalated, 'disputes'],
-      ['al_support48', x.support_open_48h, 'commerce'], ['al_orders_waiting', x.orders_waiting, 'commerce'], ['al_unassigned', x.jobs_unassigned, 'livemap'],
-      ['al_stuck', x.jobs_stuck, 'deliveries'], ['al_cash48', x.cash_held_48h, 'drivers', fmtMoney(x.cash_held_amount)], ['al_statements', x.statements_due, 'drivers', fmtMoney(x.statements_due_amount)],
+    x = x || {};
+    const chip = main.querySelector('#online-chip'); if (chip) chip.textContent = `🛵 ${x.drivers_online || 0} ${t('al_online')}`;
+    const items = [['al_pros', d.pros_pending, 'pros'], ['al_drivers', x.drivers_pending, 'drivers'], ['s_subs_pending', d.subs_pending, 'subs'],
+      ['al_escalated', x.disputes_escalated, 'disputes'], ['s_disputes', d.disputes_open, 'disputes'], ['s_reports', d.reports_open, 'reports'],
+      ['al_orders_waiting', x.orders_waiting, 'commerce'], ['al_unassigned', x.jobs_unassigned, 'livemap'], ['al_stuck', x.jobs_stuck, 'deliveries'],
+      ['al_support48', x.support_open_48h, 'commerce'], ['al_cash48', x.cash_held_48h, 'drivers', fmtMoney(x.cash_held_amount)],
+      ['al_statements', x.statements_due, 'drivers', fmtMoney(x.statements_due_amount)], ['s_expiring', d.subs_expiring_7d, 'subs'],
       ['al_no_push', x.drivers_no_push, 'drivers'], ['al_docs', x.docs_expiring, 'drivers']].filter((i) => Number(i[1]) > 0);
-    box.innerHTML = `<div class="section-title">${t('al_title')} · <span class="cell-sub">🛵 ${x.drivers_online} ${t('al_online')}</span></div>` + (items.length
-      ? `<div class="alerts">${items.map(([k, n, v, extra]) => `<button class="alert-item" ${can(v) ? `onclick="go('${v}')"` : ''}><span class="n">${n}</span><span>${t(k)}${extra ? `<br><span class="cell-sub">${extra}</span>` : ''}</span></button>`).join('')}</div>`
-      : `<div class="alerts"><div class="alert-item ok"><span class="n">✓</span><span>${t('al_none')}</span></div></div>`);
-  }).catch(() => {});
-  // Indicateurs de la semaine (cette semaine vs la semaine passée)
+    const box = main.querySelector('#todo-box'); if (!box) return;
+    box.innerHTML = items.length
+      ? `<div class="todo">${items.map(([k, n, v, extra]) => `<button ${can(v) ? `onclick="go('${v}')"` : 'disabled'}><span class="n">${n}</span><span class="lbl">${t(k)}${extra ? `<br><span class="cell-sub">${extra}</span>` : ''}</span></button>`).join('')}</div>`
+      : `<div class="allgood">✓ ${t('al_none')}</div>`;
+  }).catch(() => { const box = main.querySelector('#todo-box'); if (box) box.innerHTML = ''; });
+
+  // La semaine en 4 chiffres (détail complet replié dessous)
   rpc('admin_weekly_kpi').then((w) => {
-    const box = main.querySelector('#kpi-week'); if (!box || !w) return;
+    if (!w) return;
     const a = w.this_week, b = w.last_week;
-    const delta = (x, y) => { x = Number(x || 0); y = Number(y || 0); if (!y) return x ? '<span class="cell-sub">▲ ' + t('kpi_new') + '</span>' : '';
-      const p = Math.round((x - y) / y * 100); return `<span class="cell-sub" style="color:${p >= 0 ? 'var(--green,#16a34a)' : 'var(--red,#dc2626)'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)} %</span>`; };
+    const delta = (x, y) => { x = Number(x || 0); y = Number(y || 0); if (!y) return x ? `<span class="cell-sub">▲ ${t('kpi_new')}</span>` : `<span class="cell-sub">—</span>`;
+      const p = Math.round((x - y) / y * 100); return `<span class="cell-sub" style="color:${p >= 0 ? '#16a34a' : '#dc2626'};font-weight:700">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)} % ${t('dash_vs_last')}</span>`; };
+    const kb = main.querySelector('#kpi-box');
+    if (kb) kb.innerHTML = [['kpi_orders', a.orders, a.orders, b.orders], ['kpi_revenue', fmtMoney(a.revenue), a.revenue, b.revenue],
+      ['kpi_deliveries', a.deliveries, a.deliveries, b.deliveries], ['kpi_new_clients', a.new_clients, a.new_clients, b.new_clients]]
+      .map(([k, shown, x, y]) => `<div class="kpi"><div class="l">${t(k)}</div><div class="v">${shown ?? 0}</div>${delta(x, y)}</div>`).join('');
     const rows = [['kpi_orders', a.orders, b.orders], ['kpi_done', a.orders_done, b.orders_done], ['kpi_revenue', fmtMoney(a.revenue), b.revenue, a.revenue],
       ['kpi_deliveries', a.deliveries, b.deliveries], ['kpi_delivery_min', a.delivery_min == null ? '—' : a.delivery_min + ' min', b.delivery_min, a.delivery_min],
       ['kpi_new_clients', a.new_clients, b.new_clients], ['kpi_active', a.active_users, b.active_users], ['kpi_cancelled', a.orders_cancelled, b.orders_cancelled],
       ['kpi_disputes', a.disputes, b.disputes], ['kpi_commission', fmtMoney(a.commission), b.commission, a.commission]];
-    box.innerHTML = `<div class="card"><h3>${t('kpi_title')}</h3><p class="cell-sub">${t('kpi_hint')}</p>
+    const box = main.querySelector('#kpi-week');
+    if (box) box.innerHTML = `<p class="cell-sub">${t('kpi_hint')}</p>
       <div class="table-wrap"><table><thead><tr><th></th><th>${t('kpi_this')}</th><th>${t('kpi_last')}</th><th></th></tr></thead><tbody>
       ${rows.map(([k, shown, prev, raw]) => `<tr><td>${t(k)}</td><td><b>${shown}</b></td><td>${k.includes('revenue') || k.includes('commission') ? fmtMoney(prev) : (prev ?? '—')}</td><td>${delta(raw ?? shown, prev)}</td></tr>`).join('')}
-      </tbody></table></div>${a.escalated ? `<div class="warn-box" style="margin-top:8px">${a.escalated} ${t('kpi_escalated')}</div>` : ''}</div>`;
+      </tbody></table></div>
+      <div class="stats" style="margin-top:14px">
+        <div class="stat"><div><div class="num">${d.pros_visible ?? 0}</div><div class="lbl">${t('s_visible')}</div></div></div>
+        <div class="stat"><div><div class="num">${d.clients ?? 0}</div><div class="lbl">${t('s_clients')}</div></div></div>
+        <div class="stat"><div><div class="num">${fmtMoney(d.revenue_month)}</div><div class="lbl">${t('s_revenue_month')}</div></div></div>
+        <div class="stat"><div><div class="num">${d.new_users_7d ?? 0}</div><div class="lbl">${t('s_new_users')}</div></div></div>
+      </div>`;
   }).catch(() => {});
 }
 
