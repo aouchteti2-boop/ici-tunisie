@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../chat/lena_chat.dart';
 import '../../core/acting_shop.dart';
 import '../commerce/team.dart';
 import '../commerce/shop_growth.dart' show ShopGrowthSection;
@@ -1775,6 +1776,10 @@ class _ProfileTabState extends State<_ProfileTab> {
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeamScreen()))),
         ]),
       _group(tr('profile_section_account'), [
+        // Discuter avec l'équipe Lena (réponses aux messages du tableau de bord)
+        _row(Icons.support_agent_rounded, tr('lc_title'),
+            sub: tr('lc_tile_sub'),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LenaChatScreen()))),
         _row(Icons.person_outline, tr('profile_personal'), sub: tr('profile_personal_sub'), onTap: _editPersonal),
         if (isPro)
           _row(Icons.location_on_outlined, tr('my_addresses'),

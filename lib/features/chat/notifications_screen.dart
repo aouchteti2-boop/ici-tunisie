@@ -29,6 +29,7 @@ import '../drivers/delivery_extras.dart' show DriverCashScreen;
 import '../commerce/team.dart' show staffRoleLabel;
 import '../commerce/shop_growth.dart' show DailyReportScreen;
 import '../commerce/commerce_products.dart' show CommerceProductsScreen;
+import 'lena_chat.dart';
 import '../commerce/group_recurring.dart' show GroupOrderScreen, RecurringOrdersScreen;
 import '../plus/quartier_plus.dart' show MaintenanceScreen, BundlesScreen, EventsScreen;
 
@@ -821,6 +822,10 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
     return;
   }
   // Relance de l'équipe Lena : « Ajoute tes produits » → la page Produits de la boutique
+  if (k == 'campaign' && data['action'] == 'lena_chat') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const LenaChatScreen()));
+    return;
+  }
   if (k == 'campaign' && data['action'] == 'add_products') {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const CommerceProductsScreen()));
     return;
