@@ -443,6 +443,84 @@ class _ProHomeTabState extends State<ProHomeTab> {
   }
 
   /// Boutique : tableau de bord sobre (chiffres du jour, commandes à traiter, gestion)
+  /// Ouvert / Fermé à la main (en plus des horaires) : fermer 1 h, jusqu'à demain matin, ou jusqu'à ce que je rouvre
+  Widget _openSwitch(DbRow pro) {
+    final until = DateTime.tryParse('${pro['closed_until'] ?? ''}')?.toLocal();
+    final closed = until != null && until.isAfter(DateTime.now());
+    return GestureDetector(
+      onTap: () => _toggleClosed(pro, closed),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(tr(closed ? 'closed_now' : 'open_now'),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+        const SizedBox(width: 6),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: 46,
+          height: 26,
+          padding: const EdgeInsets.all(3),
+          alignment: closed ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
+          decoration: BoxDecoration(
+            color: closed ? Colors.white.withValues(alpha: 0.30) : Colors.white,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: closed ? Colors.white : const Color(0xFF16A34A),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Future<void> _toggleClosed(DbRow pro, bool closed) async {
+    tapFeedback();
+    DateTime? until;
+    if (!closed) {
+      final now = DateTime.now();
+      final choice = await showModalBottomSheet<int>(
+        context: context,
+        backgroundColor: AppColors.card,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('cm_close_title'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.text)),
+              const SizedBox(height: 4),
+              Text(tr('cm_close_sub'), style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary)),
+              const SizedBox(height: 8),
+              for (final (i, k) in const [(1, 'cm_close_1h'), (2, 'cm_close_tomorrow'), (3, 'cm_close_until')].indexed)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(i == 0 ? Icons.timer_outlined : (i == 1 ? Icons.wb_twilight_rounded : Icons.lock_clock_outlined),
+                      color: const Color(0xFFF2551D)),
+                  title: Text(tr(k.$2), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  onTap: () => Navigator.pop(ctx, k.$1),
+                ),
+            ]),
+          ),
+        ),
+      );
+      if (choice == null) return;
+      until = switch (choice) {
+        1 => now.add(const Duration(hours: 1)),
+        2 => DateTime(now.year, now.month, now.day + 1, 8),
+        _ => now.add(const Duration(days: 29)),
+      };
+    }
+    try {
+      await supabase.rpc('set_shop_closed', params: {'p_until': until?.toUtc().toIso8601String()});
+      if (mounted) showMsg(context, tr(closed ? 'cm_reopened' : 'cm_closed_done'));
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
+  }
+
   /// Accepter / refuser une commande directement depuis l'accueil
   Future<void> _orderAct(DbRow o, String action) async {
     tapFeedback();
@@ -616,6 +694,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
           Row(children: [
             if (!ActingShop.i.active) ClientModePill(dark: true, shopName: name, myName: ''),
             const Spacer(),
+            _openSwitch(pro),
             IconButton(
               tooltip: tr('sg_page'),
               onPressed: () => _push(const ShopPageScreen()),

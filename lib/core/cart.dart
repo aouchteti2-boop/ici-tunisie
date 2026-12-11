@@ -1,5 +1,6 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'l10n.dart';
 import 'acting_shop.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'config.dart';
@@ -108,6 +109,11 @@ class Cart extends ChangeNotifier {
 
   /// Ajoute (ou met à jour le prix si une vente flash commence / se termine).
   void add(CartItem item, {int quantity = 1}) {
+    // Mode client : pas d'achat dans sa propre boutique
+    if (item.commerceId == myUidOrNull) {
+      rootMessenger.currentState?.showSnackBar(SnackBar(content: Text(tr('cm_own_shop'))));
+      return;
+    }
     final i = _items.indexWhere((e) => e.productId == item.productId);
     if (i >= 0) {
       final old = _items[i];

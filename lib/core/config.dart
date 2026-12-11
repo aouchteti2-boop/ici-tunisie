@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 typedef DbRow = Map<String, dynamic>;
@@ -9,3 +10,6 @@ class Config {
 }
 
 SupabaseClient get supabase => Supabase.instance.client;
+
+/// Pour afficher un message sans contexte (ex. le panier refuse un produit de sa propre boutique)
+final rootMessenger = GlobalKey<ScaffoldMessengerState>();

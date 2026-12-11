@@ -38,6 +38,7 @@ class IciApp extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: Listenable.merge([L10n.i, AppTheme.mode]),
         builder: (_, __) => MaterialApp(
+          scaffoldMessengerKey: rootMessenger,
           // Changer d'apparence (noir / blanc) reconstruit toute l'application avec les nouvelles couleurs
           key: ValueKey(AppTheme.dark),
           title: 'Lena',
