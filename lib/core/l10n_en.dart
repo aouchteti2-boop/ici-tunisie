@@ -1528,6 +1528,7 @@ const Map<String, String> enStrings = {
   'tour3_near_b': 'Shops and pros around you. Tap one to order.',
   'tour3_map_b': 'Your whole neighbourhood on the map.',
   'tour3_orders_b': 'Your orders, bookings and requests in one place.',
+  'ch_more': 'Show more',
   'tour_welcome_b': 'In 30 seconds, here\'s how to find the shops and pros of your 7ouma.',
   'tour_welcome_pro_b': 'In 30 seconds, here\'s how to run your business and get clients.',
   'tour_home_b': 'Search for a product or service, pick your area, open Maps, and find Daily, SOS and “Who has this product?”.',

@@ -1752,6 +1752,7 @@ const Map<String, List<String>> _s = {
   'tour3_near_b': ['Les commerces et pros autour de toi. Touche-en un pour commander.', 'الحوانت والصنايعية اللي قريب منك. اضغط على واحد باش تطلب.'],
   'tour3_map_b': ['Tout ton quartier sur la carte.', 'حومتك الكل على الخريطة.'],
   'tour3_orders_b': ['Tes commandes, réservations et demandes, au même endroit.', 'الكوموندات، الحجوزات والطلبات متاعك في بلاصة وحدة.'],
+  'ch_more': ['Voir plus', 'شوف أكثر'],
   'tour_welcome_b': ['En 30 secondes, voici comment trouver les commerces et les pros de votre 7ouma.', 'في 30 ثانية: كيفاش تلقى الحوانت والصنايعية متاع حومتك.'],
   'tour_welcome_pro_b': ['En 30 secondes, voici comment gérer votre activité et recevoir des clients.', 'في 30 ثانية: كيفاش تتصرّف في نشاطك وتجيك الحرفاء.'],
   'tour_home_b': ['Cherchez un produit ou un service, choisissez votre zone, ouvrez Maps, et retrouvez Daily, SOS et « Qui a ce produit ? ».', 'لوّج على منتج ولا خدمة، اختار زونك، حلّ Maps، ولقّى Daily وSOS و« شكون عندو المنتج؟ ».'],

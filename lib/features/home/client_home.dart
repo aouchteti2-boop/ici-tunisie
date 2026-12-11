@@ -37,6 +37,28 @@ class _ClientHomeState extends State<ClientHome> {
   Map<String, DbRow> _cats = {};
   List<DbRow>? _near;
   bool _far = false;
+  bool _showAll = false;
+
+  static bool _hasPic(DbRow p) => ((p['photo_path'] ?? p['cover_path']) as String?)?.isNotEmpty == true;
+
+  /// Ordre « vitrine » : commerces avec photo, puis pros avec photo, puis ceux sans photo (derrière « Voir plus »).
+  /// À l'intérieur de chaque groupe on garde l'ordre de distance. Ça pousse chacun à compléter sa fiche.
+  (List<DbRow>, List<DbRow>) _ranked(List<DbRow> rows) {
+    final shopsPic = <DbRow>[], prosPic = <DbRow>[], rest = <DbRow>[];
+    for (final p in rows) {
+      if (!_hasPic(p)) {
+        rest.add(p);
+      } else if (p['account_kind'] == 'commerce') {
+        shopsPic.add(p);
+      } else {
+        prosPic.add(p);
+      }
+    }
+    final top = [...shopsPic, ...prosPic];
+    // Personne n'a de photo : on montre quand même les 5 premiers pour ne pas avoir une page vide
+    if (top.isEmpty) return (rest.take(5).toList(), rest.skip(5).toList());
+    return (top, rest);
+  }
 
   @override
   void initState() {
@@ -62,19 +84,20 @@ class _ClientHomeState extends State<ClientHome> {
         ..lat = c?.latitude
         ..lng = c?.longitude
         ..sort = c == null ? 'recommended' : 'distance';
-      var rows = await SearchRepo.search(f, limit: 20);
+      var rows = await SearchRepo.search(f, limit: 40);
       var far = false;
       // Rien dans la zone choisie : on montre les plus proches ailleurs, en le disant
       if (rows.isEmpty) {
         f
           ..governorateId = null
           ..delegationId = null;
-        rows = await SearchRepo.search(f, limit: 20);
+        rows = await SearchRepo.search(f, limit: 40);
         far = rows.isNotEmpty;
       }
       if (mounted) setState(() {
         _near = rows;
         _far = far;
+        _showAll = false;
       });
     } catch (_) {
       if (mounted) setState(() => _near = const []);
@@ -192,7 +215,33 @@ class _ClientHomeState extends State<ClientHome> {
                         child: Text(tr('ch_none'),
                             textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
                       )
-                    : Column(children: [for (final p in _near!) ShopRow(pro: p)]),
+                    : Builder(builder: (context) {
+                        final (top, rest) = _ranked(_near!);
+                        return Column(children: [
+                          for (final p in top) ShopRow(pro: p),
+                          if (_showAll) for (final p in rest) ShopRow(pro: p),
+                          if (rest.isNotEmpty && !_showAll)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: SizedBox(
+                                width: double.infinity,
+                                height: 48,
+                                child: OutlinedButton(
+                                  onPressed: () {
+                                    tapFeedback();
+                                    setState(() => _showAll = true);
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                                    side: BorderSide(color: AppColors.border),
+                                  ),
+                                  child: Text('${tr('ch_more')} (${rest.length})',
+                                      style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.text)),
+                                ),
+                              ),
+                            ),
+                        ]);
+                      }),
           ),
         ],
       ),
