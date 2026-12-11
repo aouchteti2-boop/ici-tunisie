@@ -17,66 +17,113 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://lena.tn/s/boutique">
 <link rel="preconnect" href="https://txkycgjddpucjeyluusl.supabase.co">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F7F7F8;--card:#fff;--surface:#EFEFF1;--line:#E4E4E7;--text:#0F0F0F;--mute:#6B6B70;--dim:#8E8E93;--ink:#1565D8;--navy:#0B1F3A;--orange:#F2551D;--r:20px;--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.06)}
+:root{--bg:#F5F7FA;--card:#fff;--surface:#EEF2F7;--line:#E3E8EF;--text:#0B1F3A;--mute:#5F6B7A;--dim:#8A94A3;--blue:#1565D8;--blue2:#0E4FB0;--navy:#0B1F3A;--orange:#F2551D;--green:#16A34A;--r:22px;--shadow:0 1px 2px rgba(11,31,58,.04),0 10px 30px rgba(11,31,58,.07)}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5;-webkit-text-size-adjust:100%}
 html[dir=rtl] body{font-family:Cairo,Inter,system-ui,sans-serif}
 a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
 img{display:block;max-width:100%}
-.wrap{max-width:980px;margin:0 auto;padding:0 18px}
-header.top{position:sticky;top:0;z-index:20;background:rgba(247,247,248,.85);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid var(--line)}
-header.top .wrap{display:flex;align-items:center;gap:12px;height:60px}
-.brand{display:flex;align-items:center;gap:9px;font-weight:900;letter-spacing:.06em}
-.brand img{width:30px;height:30px;border-radius:8px}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header.top{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.86);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;height:62px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:900;letter-spacing:.08em;color:var(--navy)}
+.brand img{width:32px;height:32px;border-radius:9px}
 .sp{flex:1}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;border-radius:14px;padding:13px 18px;border:0;cursor:pointer;white-space:nowrap;transition:transform .12s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:15px;border-radius:16px;padding:14px 20px;border:0;cursor:pointer;white-space:nowrap;transition:transform .12s,box-shadow .2s}
 .btn:active{transform:scale(.97)}
-.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.btn-main{background:var(--ink);color:#fff}
-.btn-ghost{background:#fff;border:1px solid var(--line);color:var(--text)}
+.btn-blue{background:var(--blue);color:#fff;box-shadow:0 10px 24px rgba(21,101,216,.28)}
+.btn-blue:hover{background:var(--blue2)}
+.btn-line{background:#fff;border:1.5px solid var(--line);color:var(--text)}
 .btn-sm{padding:9px 14px;font-size:13.5px;border-radius:12px}
-.cover{height:220px;border-radius:0 0 28px 28px;background:linear-gradient(120deg,#0B1F3A,#1565D8) center/cover no-repeat;position:relative}
-.cover::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.35))}
-.head{margin-top:-56px;position:relative;z-index:2}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px}
-.id{display:flex;gap:16px;align-items:flex-start}
-.avatar{width:84px;height:84px;border-radius:22px;background:var(--surface) center/cover no-repeat;flex:none;border:3px solid #fff;box-shadow:0 6px 20px rgba(0,0,0,.12);margin-top:-48px;display:grid;place-items:center;font-size:32px;font-weight:900}
-h1{font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:-.02em;line-height:1.15}
-.meta{color:var(--mute);font-size:14.5px;margin-top:4px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
-.chip.dark{background:var(--ink);color:#fff}
-.chip.hot{background:#FEEDE6;color:#C2410C}
-.desc{margin-top:14px;color:#3A3A3C;font-size:15px;white-space:pre-line}
-.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-.actions .btn-main{flex:1 1 220px}
-h2{font-size:20px;font-weight:800;margin:30px 0 14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-.p{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
-.p .im{aspect-ratio:1/1;background:var(--surface) center/cover no-repeat;display:grid;place-items:center;color:var(--dim);font-size:28px}
-.p .b{padding:10px 12px}
-.p .t{font-weight:600;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
-.p .pr{font-weight:800;margin-top:6px}
+/* Héros */
+.hero{position:relative;height:300px;background:linear-gradient(135deg,#2F7BEA 0%,#1565D8 45%,#0B1F3A 100%) center/cover no-repeat;overflow:hidden}
+.hero.pattern::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 15% 30%,rgba(255,255,255,.18) 0 90px,transparent 91px),radial-gradient(circle at 85% 10%,rgba(242,85,29,.55) 0 70px,transparent 71px),radial-gradient(circle at 70% 90%,rgba(255,255,255,.10) 0 130px,transparent 131px)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,31,58,0) 40%,rgba(11,31,58,.55))}
+.head{position:relative;z-index:2;margin-top:-110px}
+.idcard{background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:24px}
+.id{display:flex;gap:18px;align-items:flex-end}
+.avatar{width:108px;height:108px;border-radius:30px;background:var(--blue) center/cover no-repeat;flex:none;border:5px solid #fff;box-shadow:0 10px 28px rgba(11,31,58,.22);margin-top:-70px;display:grid;place-items:center;font-size:44px;font-weight:900;color:#fff}
+h1{font-size:clamp(24px,4vw,36px);font-weight:900;letter-spacing:-.025em;line-height:1.1}
+.meta{color:var(--mute);font-size:15px;margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.status{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:14px;border-radius:999px;padding:6px 12px}
+.status.on{background:#E7F7EC;color:var(--green)}
+.status.off{background:var(--surface);color:var(--mute)}
+.status .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.rating{display:inline-flex;align-items:center;gap:5px;font-weight:800;color:var(--orange)}
+.desc{margin-top:16px;color:#33404F;font-size:15.5px;white-space:pre-line;max-width:70ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center}
+.acts .btn-blue{flex:1 1 240px;max-width:360px;font-size:16px;padding:16px 22px}
+.round{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--mute);min-width:64px;background:none;border:0;cursor:pointer}
+.round span.c{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 8px 18px rgba(11,31,58,.14);transition:transform .12s}
+.round:hover span.c{transform:translateY(-2px)}
+.c.b{background:var(--blue)}.c.o{background:var(--orange)}.c.n{background:var(--navy)}.c.g{background:#25D366}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:700;color:var(--text)}
+.chip svg{width:16px;height:16px}
+.chip.blue{background:#E8F0FC;color:var(--blue)}
+.chip.orange{background:#FEEDE6;color:#C2410C}
+/* Colonnes */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;margin-top:24px;align-items:start}
+.side{display:grid;gap:16px;position:sticky;top:80px}
+.box{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:20px}
+.box h3{font-size:16px;font-weight:900;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.box h3 svg{color:var(--blue)}
+.hours div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+.hours div:last-child{border-bottom:0}
+.hours .today{font-weight:900;color:var(--blue)}
+.hours .closed{color:var(--dim)}
+.map{border-radius:16px;overflow:hidden;height:190px;background:var(--surface)}
+.map iframe{width:100%;height:100%;border:0}
+.addr{font-size:14.5px;color:var(--mute);margin-top:10px}
+h2{font-size:22px;font-weight:900;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;margin:0 0 14px}
+h2::before{content:"";width:5px;height:22px;border-radius:3px;background:var(--orange)}
+section{margin-bottom:30px}
+.promos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.promo{background:linear-gradient(135deg,#FF7A45,#F2551D 60%,#C2410C);color:#fff;border-radius:20px;padding:18px;position:relative;overflow:hidden;min-height:120px}
+.promo::after{content:"";position:absolute;right:-30px;bottom:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.14)}
+.promo b{font-size:17px;display:block;position:relative}
+.promo p{font-size:13.5px;opacity:.92;margin-top:4px;position:relative}
+.promo small{display:inline-block;margin-top:10px;background:rgba(255,255,255,.2);border-radius:999px;padding:3px 10px;font-weight:700;position:relative}
+.search{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #CFDDF3;border-radius:16px;padding:0 16px;height:50px;margin-bottom:14px;box-shadow:0 4px 14px rgba(21,101,216,.07)}
+.search svg{color:var(--blue)}
+.search input{flex:1;border:0;outline:0;font:inherit;font-size:15px;background:none;color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.p{background:#fff;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
+.p:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(11,31,58,.12)}
+.p .im{aspect-ratio:1/1;background:var(--surface) center/cover no-repeat;display:grid;place-items:center;color:#fff;font-size:40px;font-weight:900;position:relative}
+.p .b{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.p .t{font-weight:700;font-size:14.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:38px}
+.p .row{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:6px}
+.p .pr{font-weight:900;color:var(--blue);font-size:15.5px}
+.p .add{width:36px;height:36px;border-radius:50%;background:var(--orange);color:#fff;display:grid;place-items:center;box-shadow:0 6px 14px rgba(242,85,29,.35)}
 .p.out{opacity:.55}
-.p .oos{font-size:12px;color:var(--mute);font-weight:600}
-.rev{display:grid;gap:10px}
-.rv{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
-.stars{letter-spacing:2px}
-.rv p{margin-top:6px;font-size:14.5px;color:#3A3A3C}
+.p .oos{position:absolute;left:10px;top:10px;background:rgba(11,31,58,.8);color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px}
+.empty{background:#fff;border-radius:20px;padding:26px;text-align:center;color:var(--mute);box-shadow:var(--shadow)}
+.rev{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.rv{background:#fff;border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.stars{color:var(--orange);letter-spacing:2px;font-size:15px}
+.rv p{margin-top:6px;font-size:14.5px;color:#33404F}
 .rv small{color:var(--dim)}
-.join{margin:36px 0;background:var(--navy);color:#fff;border-radius:24px;padding:26px;display:flex;flex-wrap:wrap;gap:16px;align-items:center}
-.join p{color:#b4b4ba;font-size:14.5px;margin-top:4px}
+.join{margin:10px 0 36px;background:var(--navy);color:#fff;border-radius:28px;padding:28px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;position:relative;overflow:hidden}
+.join::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:rgba(21,101,216,.45)}
+.join>*{position:relative;z-index:1}
+.join p{color:#B9C3D3;font-size:15px;margin-top:4px}
 .join .btn{background:var(--orange);color:#fff;margin-inline-start:auto}
-footer{color:var(--dim);font-size:13px;text-align:center;padding:26px 0 40px}
+footer{color:var(--dim);font-size:13px;text-align:center;padding:10px 0 40px}
 .state{min-height:60vh;display:grid;place-items:center;text-align:center;padding:40px 20px;color:var(--mute)}
 .state h1{color:var(--text);margin-bottom:8px}
-.skel{background:linear-gradient(90deg,#ececef 25%,#f5f5f7 50%,#ececef 75%);background-size:200% 100%;animation:sh 1.2s infinite}
+.skel{background:linear-gradient(90deg,#e8edf3 25%,#f3f6f9 50%,#e8edf3 75%);background-size:200% 100%;animation:sh 1.2s infinite}
 @keyframes sh{to{background-position:-200% 0}}
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:none}
-.bar .btn{width:100%}
-@media (max-width:640px){.cover{height:170px}.bar{display:block}body{padding-bottom:84px}.grid{grid-template-columns:repeat(2,1fr)}}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:none;gap:10px}
+.bar .btn-blue{flex:1}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;opacity:0;transition:opacity .2s;z-index:50;pointer-events:none}
+.toast.on{opacity:1}
+@media (max-width:900px){.cols{grid-template-columns:1fr}.side{position:static}}
+@media (max-width:640px){.hero{height:210px}.head{margin-top:-70px}.avatar{width:88px;height:88px;border-radius:24px;font-size:36px;margin-top:-56px}.id{align-items:flex-start;flex-direction:column;gap:10px}.idcard{padding:18px}.bar{display:flex}body{padding-bottom:86px}.grid{grid-template-columns:repeat(2,1fr);gap:10px}.acts .btn-blue{display:none}.round{min-width:0;flex:1}}
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LocalBusiness", "name": "الحياة للتصدير", "url": "https://lena.tn/s/boutique", "description": "إنتاج فلاحي متنوع و  بيولوجي 100٪100", "image": "https://lena.tn/assets/og.jpg", "address": {"@type": "PostalAddress", "streetAddress": "شارع الأصداف. عدد 5", "addressRegion": "Nabeul", "addressCountry": "TN"}}</script>
 </head>
@@ -84,32 +131,40 @@ footer{color:var(--dim);font-size:13px;text-align:center;padding:26px 0 40px}
 <header class="top"><div class="wrap">
   <a class="brand" href="/"><img src="/assets/icon-192.png" alt=""><span>LENA</span></a>
   <span class="sp"></span>
-  <a class="btn btn-ghost btn-sm" href="/#download" data-t="get_app">Télécharger l'app</a>
+  <a class="btn btn-line btn-sm" href="/app/" data-t="open_app">Ouvrir Lena</a>
 </div></header>
 
 <main id="root">
-  <div class="cover skel"></div>
-  <div class="wrap head"><div class="card"><div class="id"><div class="avatar skel"></div><div style="flex:1"><div class="skel" style="height:26px;width:60%;border-radius:8px"></div><div class="skel" style="height:14px;width:40%;border-radius:6px;margin-top:10px"></div></div></div></div></div>
+  <div class="hero skel"></div>
+  <div class="wrap head"><div class="idcard"><div class="id"><div class="avatar skel"></div><div style="flex:1"><div class="skel" style="height:30px;width:60%;border-radius:8px"></div><div class="skel" style="height:14px;width:40%;border-radius:6px;margin-top:10px"></div></div></div></div></div>
 </main>
 
 <div class="bar" id="bar"></div>
+<div class="toast" id="toast"></div>
 <footer class="wrap">© <span id="yr"></span> Lena · <a href="/" style="text-decoration:underline">lena.tn</a> · <a href="/privacy.html" style="text-decoration:underline" data-t="privacy">Confidentialité</a></footer>
 
 <script>
 const SB = 'https://txkycgjddpucjeyluusl.supabase.co';
 const KEY = 'sb_publishable_GeUanxLGucX8FX1Y1lFYcw_Amv3hUh4';
 const IMG = p => p ? `${SB}/storage/v1/object/public/pro-portfolio/${encodeURI(p)}` : null;
+const PROMO_IMG = p => p ? `${SB}/storage/v1/object/public/promotions/${encodeURI(p)}` : null;
 const AR = (navigator.language || '').startsWith('ar');
 const L = AR ? {
-  get_app:'حمّل التطبيق', privacy:'الخصوصية', order:'أطلب على Lena', directions:'الطريق', share:'بارتاجي',
-  products:'المنتوجات', reviews:'آراء الحرفاء', delivery:'توصيل', bookings:'حجز', pickup:'تهزّها بروحك', out:'مش متوفّر',
-  verified:'حانوت موثوق', join_h:'عندك حانوت؟', join_p:'حطّ حانوتك على Lena وخلّي جيرانك يطلبوا منك.', join_b:'سجّل حانوتك',
+  open_app:'افتح Lena', privacy:'الخصوصية', order:'أطلب على Lena', directions:'الطريق', share:'بارتاجي', call:'كلّم', whatsapp:'واتساب',
+  products:'المنتوجات', reviews:'آراء الحرفاء', delivery:'توصيل', fee:'التوصيل', min:'أقل كوموند', bookings:'حجز', pickup:'تهزّها بروحك', out:'مش متوفّر',
+  open:'محلول', closes:'يسكّر على', closed:'مسكّر توّا', closed_m:'مسكّر مؤقتًا', hours:'الأوقات', place:'البلاصة', promos:'العروض', until:'حتى',
+  search:'لوّج على منتوج…', none:'ما فما حتى منتوج يطابق.', no_products:'المنتوجات جايين قريب. تنجم تطلب ولا تكلّم الحانوت.',
+  days:['الإثنين','الثلاثاء','الإربعاء','الخميس','الجمعة','السبت','الأحد'], day_off:'مسكّر',
+  join_h:'عندك حانوت؟', join_p:'حطّ حانوتك على Lena وخلّي جيرانك يطلبوا منك.', join_b:'سجّل حانوتك',
   nf_h:'الحانوت هذا مش موجود', nf_p:'يمكن العنوان تبدّل ولا الحانوت مش متاح توّا.', home:'ارجع للصفحة الرئيسية', copied:'الرابط تنسخ',
   share_text:'شوف الحانوت هذا على Lena:'
 } : {
-  get_app:"Télécharger l'app", privacy:'Confidentialité', order:'Commander sur Lena', directions:'Itinéraire', share:'Partager',
-  products:'Produits', reviews:'Avis des clients', delivery:'Livraison', bookings:'Réservation', pickup:'Retrait sur place', out:'Épuisé',
-  verified:'Boutique vérifiée', join_h:'Vous avez une boutique ?', join_p:'Mettez-la sur Lena et recevez les commandes de vos voisins.', join_b:'Inscrire ma boutique',
+  open_app:'Ouvrir Lena', privacy:'Confidentialité', order:'Commander sur Lena', directions:'Itinéraire', share:'Partager', call:'Appeler', whatsapp:'WhatsApp',
+  products:'Produits', reviews:'Avis des clients', delivery:'Livraison', fee:'Livraison', min:'Minimum', bookings:'Réservation', pickup:'Retrait sur place', out:'Épuisé',
+  open:'Ouvert', closes:"ferme à", closed:'Fermé', closed_m:'Fermé pour le moment', hours:'Horaires', place:'Adresse', promos:'Promos', until:"jusqu'au",
+  search:'Chercher un produit…', none:'Aucun produit ne correspond.', no_products:'Les produits arrivent bientôt. Vous pouvez déjà commander ou appeler la boutique.',
+  days:['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'], day_off:'Fermé',
+  join_h:'Vous avez une boutique ?', join_p:'Mettez-la sur Lena et recevez les commandes de vos voisins.', join_b:'Inscrire ma boutique',
   nf_h:'Boutique introuvable', nf_p:"L'adresse a peut-être changé, ou la boutique n'est pas disponible pour le moment.", home:"Retour à l'accueil", copied:'Lien copié',
   share_text:'Découvre cette boutique sur Lena :'
 };
@@ -120,16 +175,35 @@ document.getElementById('yr').textContent = new Date().getFullYear();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dt = n => Number(n).toLocaleString(AR ? 'ar-TN' : 'fr-TN', { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + (AR ? ' د.ت' : ' DT');
 const stars = r => '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r));
+const COLORS = ['#1565D8', '#F2551D', '#0B1F3A'];
+const colorOf = s => COLORS[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % 3];
+const I = d => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
 const ICON = {
-  bag:'<svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>',
-  map:'<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
-  share:'<svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"/></svg>'
+  bag: I('<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/>'),
+  map: I('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'),
+  share: I('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"/>'),
+  phone: I('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'),
+  wa: I('<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c.5 2 2.5 4 4.5 4.5l1-1.2 2 .8c-.3 1.2-1.3 2-2.5 1.8A7 7 0 0 1 8.4 9.9C8.3 8.7 9 7.7 10.2 7.5l.8 2z"/>'),
+  clock: I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  moto: I('<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-3-7h4l2 7"/>'),
+  store: I('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9v11h16V9"/><path d="M10 20v-5h4v5"/>'),
+  cal: I('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>'),
+  search: I('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
+  plus: I('<path d="M12 5v14M5 12h14"/>'),
+  star: '★'
 };
 
 const slug = decodeURIComponent((location.pathname.split('/')[2] || '').trim()).toLowerCase();
+const toast = t => { const e = document.getElementById('toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1800); };
 
 function notFound() {
-  document.getElementById('root').innerHTML = `<div class="state"><div><h1>${L.nf_h}</h1><p>${L.nf_p}</p><p style="margin-top:20px"><a class="btn btn-main" href="/">${L.home}</a></p></div></div>`;
+  document.getElementById('root').innerHTML = `<div class="state"><div><h1>${L.nf_h}</h1><p>${L.nf_p}</p><p style="margin-top:20px"><a class="btn btn-blue" href="/">${L.home}</a></p></div></div>`;
+}
+
+function waNumber(p) {
+  let d = String(p || '').replace(/\D/g, '');
+  if (d.length === 8) d = '216' + d;
+  return d;
 }
 
 async function load() {
@@ -143,53 +217,99 @@ async function load() {
   } catch (e) {}
   if (!s || !s.id) return notFound();
 
-  const name = s.name || 'Lena';
+  const name = (s.name || 'Lena').trim();
   document.title = `${name} · Lena`;
-  const place = [s.address, AR ? (s.governorate_ar || s.governorate) : s.governorate].filter(Boolean).join(' · ');
+  const cat = s.category ? (AR ? (s.category.ar || s.category.fr) : s.category.fr) : '';
+  const gov = AR ? (s.governorate_ar || s.governorate) : s.governorate;
   const appUrl = `/app/?shop=${encodeURIComponent(s.id)}`;
-  const cover = IMG(s.cover_path) || IMG(s.photo_path);
+  const cover = IMG(s.cover_path);
   const photo = IMG(s.photo_path);
+  const c0 = colorOf(name);
+  const status = s.open_now
+    ? `<span class="status on"><span class="dot"></span>${L.open}${s.closes_at ? ` · ${L.closes} ${s.closes_at}` : ''}</span>`
+    : `<span class="status off"><span class="dot"></span>${s.closed_manually ? L.closed_m : L.closed}</span>`;
+  const rating = s.rating ? `<span class="rating">★ ${s.rating} <span style="color:var(--mute);font-weight:600">(${s.reviews_count})</span></span>` : '';
   const chips = [
-    `<span class="chip dark">✓ ${L.verified}</span>`,
-    s.rating ? `<span class="chip hot">★ ${s.rating} (${s.reviews_count})</span>` : '',
-    s.delivery ? `<span class="chip">🛵 ${L.delivery}</span>` : `<span class="chip">🛍️ ${L.pickup}</span>`,
-    s.accepts_bookings ? `<span class="chip">📅 ${L.bookings}</span>` : ''
+    s.delivery ? `<span class="chip blue">${ICON.moto}${L.delivery}${s.delivery_fee != null ? ` · ${dt(s.delivery_fee)}` : ''}</span>` : `<span class="chip">${ICON.store}${L.pickup}</span>`,
+    s.delivery && s.minimum_order ? `<span class="chip">${L.min} ${dt(s.minimum_order)}</span>` : '',
+    s.accepts_bookings ? `<span class="chip orange">${ICON.cal}${L.bookings}</span>` : ''
   ].join('');
-  const dir = (s.lat && s.lng) ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}">${ICON.map}${L.directions}</a>` : '';
-  const prods = (s.products || []).map(p => `
-    <div class="p${p.in_stock ? '' : ' out'}">
-      <div class="im" ${IMG(p.image_path) ? `style="background-image:url('${IMG(p.image_path)}')"` : ''}>${IMG(p.image_path) ? '' : '🛍️'}</div>
-      <div class="b"><div class="t">${esc(p.title)}</div><div class="pr">${dt(p.price)}</div>${p.in_stock ? '' : `<div class="oos">${L.out}</div>`}</div>
-    </div>`).join('');
+  const wa = waNumber(s.phone);
+  const rounds = [
+    s.phone ? `<a class="round" href="tel:${esc(s.phone)}"><span class="c b">${ICON.phone}</span>${L.call}</a>` : '',
+    wa ? `<a class="round" target="_blank" rel="noopener" href="https://wa.me/${wa}"><span class="c g">${ICON.wa}</span>${L.whatsapp}</a>` : '',
+    (s.lat && s.lng) ? `<a class="round" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}"><span class="c n">${ICON.map}</span>${L.directions}</a>` : '',
+    `<button class="round" id="share"><span class="c o">${ICON.share}</span>${L.share}</button>`
+  ].join('');
+
+  // Horaires de la semaine (aujourd'hui en bleu)
+  const byDay = {};
+  (s.hours || []).forEach(h => { (byDay[h.d] = byDay[h.d] || []).push(`${h.from}–${h.to}`); });
+  const hours = (s.hours || []).length ? `<div class="box"><h3>${ICON.clock}${L.hours}</h3><div class="hours">${
+    [1,2,3,4,5,6,7].map(d => `<div class="${d === s.today ? 'today' : ''}${byDay[d] ? '' : ' closed'}"><span>${L.days[d-1]}</span><span>${byDay[d] ? byDay[d].join(', ') : L.day_off}</span></div>`).join('')
+  }</div></div>` : '';
+  const place = [s.address, gov].filter(Boolean).join(' · ');
+  const mapBox = (s.lat && s.lng)
+    ? `<div class="box"><h3>${ICON.map}${L.place}</h3><div class="map"><iframe loading="lazy" title="map" src="https://www.openstreetmap.org/export/embed.html?bbox=${s.lng-0.006},${s.lat-0.004},${s.lng+0.006},${s.lat+0.004}&layer=mapnik&marker=${s.lat},${s.lng}"></iframe></div>${place ? `<div class="addr">${esc(place)}</div>` : ''}</div>`
+    : (place ? `<div class="box"><h3>${ICON.map}${L.place}</h3><div class="addr" style="margin:0">${esc(place)}</div></div>` : '');
+
+  const promos = (s.promos || []).map(p => `<div class="promo"${PROMO_IMG(p.image_path) ? '' : ''}><b>${esc(p.title)}</b>${p.body ? `<p>${esc(p.body)}</p>` : ''}<small>${L.until} ${esc(p.ends_at)}</small></div>`).join('');
+  const products = s.products || [];
+  const card = p => {
+    const im = IMG(p.image_path);
+    return `<a class="p${p.in_stock ? '' : ' out'}" href="${appUrl}" data-q="${esc((p.title + ' ' + (p.description || '')).toLowerCase())}">
+      <div class="im" style="${im ? `background-image:url('${im}')` : `background:${colorOf(p.title)}1F;color:${colorOf(p.title)}`}">${im ? '' : esc(String(p.title).trim().charAt(0).toUpperCase())}${p.in_stock ? '' : `<span class="oos">${L.out}</span>`}</div>
+      <div class="b"><div class="t">${esc(p.title)}</div><div class="row"><span class="pr">${dt(p.price)}</span><span class="add">${ICON.plus}</span></div></div>
+    </a>`;
+  };
   const revs = (s.reviews || []).map(r => `
     <div class="rv"><div class="stars">${stars(r.rating)}</div><p>${esc(r.comment)}</p><small>${esc(r.date)}</small></div>`).join('');
 
   document.getElementById('root').innerHTML = `
-    <div class="cover" ${cover ? `style="background-image:url('${cover}')"` : ''}></div>
+    <div class="hero${cover ? '' : ' pattern'}" ${cover ? `style="background-image:url('${cover}')"` : ''}></div>
     <div class="wrap head">
-      <div class="card">
+      <div class="idcard">
         <div class="id">
-          <div class="avatar" ${photo ? `style="background-image:url('${photo}')"` : ''}>${photo ? '' : esc(name.trim().charAt(0).toUpperCase())}</div>
-          <div style="flex:1;min-width:0"><h1>${esc(name)}</h1><div class="meta">${esc(place)}</div></div>
+          <div class="avatar" style="${photo ? `background-image:url('${photo}')` : `background-color:${c0}`}">${photo ? '' : esc(name.charAt(0).toUpperCase())}</div>
+          <div style="flex:1;min-width:0">
+            <h1>${esc(name)}</h1>
+            <div class="meta">${status}${rating}${cat ? `<span>${esc(cat)}</span>` : ''}${gov ? `<span>· ${esc(gov)}</span>` : ''}</div>
+          </div>
         </div>
-        <div class="chips">${chips}</div>
         ${s.description ? `<div class="desc">${esc(s.description)}</div>` : ''}
-        <div class="actions">
-          <a class="btn btn-main" href="${appUrl}">${ICON.bag}${L.order}</a>
-          ${dir}
-          <button class="btn btn-ghost" id="share">${ICON.share}${L.share}</button>
+        <div class="chips">${chips}</div>
+        <div class="acts">
+          <a class="btn btn-blue" href="${appUrl}">${ICON.bag}${L.order}</a>
+          ${rounds}
         </div>
       </div>
-      ${prods ? `<h2>${L.products}</h2><div class="grid">${prods}</div>` : ''}
-      ${revs ? `<h2>${L.reviews}</h2><div class="rev">${revs}</div>` : ''}
-      <div class="join"><div><b style="font-size:18px">${L.join_h}</b><p>${L.join_p}</p></div><a class="btn" href="/#partners">${L.join_b}</a></div>
+      <div class="cols">
+        <div>
+          ${promos ? `<section><h2>${L.promos}</h2><div class="promos">${promos}</div></section>` : ''}
+          <section>
+            <h2>${L.products}${products.length ? ` <span style="color:var(--dim);font-weight:700;font-size:16px">${products.length}</span>` : ''}</h2>
+            ${products.length > 6 ? `<label class="search">${ICON.search}<input id="q" type="search" placeholder="${L.search}"></label>` : ''}
+            ${products.length ? `<div class="grid" id="grid">${products.map(card).join('')}</div><div class="empty" id="none" style="display:none">${L.none}</div>`
+                              : `<div class="empty">${L.no_products}</div>`}
+          </section>
+          ${revs ? `<section><h2>${L.reviews}</h2><div class="rev">${revs}</div></section>` : ''}
+        </div>
+        <aside class="side">${hours}${mapBox}</aside>
+      </div>
+      <div class="join"><div><b style="font-size:19px">${L.join_h}</b><p>${L.join_p}</p></div><a class="btn" href="/#partners">${L.join_b}</a></div>
     </div>`;
-  document.getElementById('bar').innerHTML = `<a class="btn btn-main" href="${appUrl}">${ICON.bag}${L.order}</a>`;
+  document.getElementById('bar').innerHTML = `<a class="btn btn-blue" href="${appUrl}">${ICON.bag}${L.order}</a>${s.phone ? `<a class="btn btn-line" href="tel:${esc(s.phone)}" aria-label="${L.call}">${ICON.phone}</a>` : ''}`;
+  const q = document.getElementById('q');
+  if (q) q.oninput = () => {
+    const v = q.value.trim().toLowerCase(); let n = 0;
+    document.querySelectorAll('#grid .p').forEach(el => { const ok = !v || el.dataset.q.includes(v); el.style.display = ok ? '' : 'none'; if (ok) n++; });
+    document.getElementById('none').style.display = n ? 'none' : 'block';
+  };
   document.getElementById('share').onclick = async () => {
     const url = `https://lena.tn/s/${s.slug}`;
     const text = `${L.share_text} ${name}`;
-    if (navigator.share) { try { await navigator.share({ title: name, text, url }); return; } catch (e) { return; } }
-    location.href = `https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`;
+    if (navigator.share) { try { await navigator.share({ title: name, text, url }); } catch (e) {} return; }
+    try { await navigator.clipboard.writeText(url); toast(L.copied); } catch (e) { location.href = `https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`; }
   };
 }
 load();
