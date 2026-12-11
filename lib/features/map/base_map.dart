@@ -5,7 +5,7 @@ import '../../core/theme.dart';
 
 /// Fond de carte principal : OpenFreeMap (gratuit, sans clé, sans limite), carte vectorielle nette.
 /// Peut être changé sans toucher au code (secret GitHub MAP_STYLE_URL).
-const String mapStyleUrl = String.fromEnvironment('MAP_STYLE_URL', defaultValue: 'https://tiles.openfreemap.org/styles/liberty');
+const String mapStyleUrl = String.fromEnvironment('MAP_STYLE_URL', defaultValue: 'https://tiles.openfreemap.org/styles/positron');
 
 /// Fond de secours (CARTO Voyager, images) si OpenFreeMap ne répond pas.
 /// CARTO exige une clé gratuite (secret GitHub CARTO_KEY). Une autre adresse complète peut être donnée (MAP_TILES_URL).

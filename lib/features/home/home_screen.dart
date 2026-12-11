@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../chat/lena_chat.dart';
+import 'client_home.dart';
 import '../../core/acting_shop.dart';
 import '../commerce/team.dart';
 import '../commerce/shop_growth.dart' show ShopGrowthSection;
@@ -96,11 +97,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     return [
       TourStep(emoji: '👋', title: tr('tour_welcome_t'), body: tr('tour_welcome_b')),
-      TourStep(target: HomeTourKeys.choices, emoji: '🛍️', title: tr('tour2_choices_t'), body: tr('tour2_choices_b')),
-      TourStep(target: HomeTourKeys.offers, emoji: '🔥', title: tr('today_offers_title'), body: tr('tour2_offers_b')),
-      TourStep(target: HomeTourKeys.map, emoji: '🗺️', title: tr('hero_map_title'), body: tr('tour2_map_b')),
-      TourStep(target: _tourNav, navIndex: 1, emoji: '📣', title: tr('live_tab'), body: tr('tour_live_b')),
-      TourStep(target: _tourNav, navIndex: 2, emoji: '🧾', title: tr('my_requests_tab'), body: tr('tour_req_b')),
+      TourStep(target: HomeTourKeys.offers, emoji: '🔎', title: tr('search'), body: tr('tour3_search_b')),
+      TourStep(target: HomeTourKeys.choices, emoji: '🛍️', title: tr('categories'), body: tr('tour3_cats_b')),
+      TourStep(target: HomeTourKeys.map, emoji: '📍', title: tr('ch_near'), body: tr('tour3_near_b')),
+      TourStep(target: _tourNav, navIndex: 1, emoji: '🗺️', title: tr('map_tab'), body: tr('tour3_map_b')),
+      TourStep(target: _tourNav, navIndex: 2, emoji: '🛍️', title: tr('orders_tab'), body: tr('tour3_orders_b')),
       TourStep(target: _tourNav, navIndex: 3, emoji: '👤', title: tr('profile'), body: tr('tour_profile_b')),
       TourStep(target: _tourBell, emoji: '🔔', title: tr('notifications'), body: tr('tour_notif_b')),
     ];
@@ -343,14 +344,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     appBar: GlassAppBar(title: Text(tr('categories'))),
                     body: const CategoriesTab()))),
         onOpenRequests: () => setState(() => _tab = isPro ? 1 : 2),
-        onOpenPromos: () => setState(() {
-          _livePromos = true;
-          _tab = isPro ? 2 : 1;
-        }),
+        onOpenPromos: () {
+          if (isPro) {
+            setState(() {
+              _livePromos = true;
+              _tab = 2;
+            });
+          } else {
+            Navigator.push(context, MaterialPageRoute(
+                builder: (_) => Scaffold(appBar: AppBar(title: Text(tr('live_tab'))), body: const LiveScreen(embedded: true, openPromos: true))));
+          }
+        },
       ),
       if (!isPro) ...[
-        // Client : 4 onglets (Accueil, Live avec Promos + Favoris, Mes demandes, Profil)
-        LiveScreen(key: ValueKey('c$_livePromos'), embedded: true, openPromos: _livePromos),
+        // Client : 4 onglets simples (Accueil, Carte, Commandes, Profil) ; Live est dans le Profil
+        ExploreView(initial: SearchFilters.withLocation()),
         const RequestsHub(pro: false),
       ] else ...[
         // Pro / commerçant : 4 onglets (Accueil, Demandes, Live + promos, Profil)
@@ -366,14 +374,14 @@ class _HomeScreenState extends State<HomeScreen> {
           label: tr('home')),
       if (!isPro) ...[
         NavigationDestination(
-            icon: const LiveTabIcon(),
-            selectedIcon: const LiveTabIcon(selected: true),
-            label: tr('live_tab')),
-        // « Mes demandes » : le nombre de choses en cours est affiché sur l'icône
+            icon: const Icon(Icons.map_outlined),
+            selectedIcon: const Icon(Icons.map_rounded),
+            label: tr('map_tab')),
+        // « Commandes » : commandes, réservations et demandes ; le nombre en cours est sur l'icône
         NavigationDestination(
-            icon: _CountBadge(child: const Icon(Icons.receipt_long_outlined)),
-            selectedIcon: _CountBadge(child: const Icon(Icons.receipt_long_rounded)),
-            label: tr('my_requests_tab')),
+            icon: _CountBadge(child: const Icon(Icons.shopping_bag_outlined)),
+            selectedIcon: _CountBadge(child: const Icon(Icons.shopping_bag_rounded)),
+            label: tr('orders_tab')),
       ] else ...[
         NavigationDestination(
             icon: const Icon(Icons.inbox_outlined),
@@ -407,15 +415,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ]),
         toolbarHeight: isPro ? 64 : 70,
         actions: [
-          if (!isPro)
-            IconButton(
-              tooltip: tr('search'),
-              icon: Icon(Icons.search_rounded, size: 27, color: AppColors.text),
-              onPressed: () {
-                tapFeedback();
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen(initial: '')));
-              },
-            ),
           if (!isPro) const CartButton(),
           KeyedSubtree(key: _tourMsg, child: const MessagesButton()),
           KeyedSubtree(key: _tourBell, child: const NotificationsBell()),
@@ -453,7 +452,7 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: _tab,
         onDestinationSelected: (i) {
           tapFeedback();
-          if (i == (isPro ? 2 : 1)) LiveUnread.i.markSeen();
+          if (isPro && i == 2) LiveUnread.i.markSeen();
           setState(() {
             if (i != _tab) _livePromos = false;
             _tab = i;
@@ -539,7 +538,7 @@ class _HomeTab extends StatelessWidget {
     }
 
     // Page d'accueil : bonjour animé, zone, puis le choix Commerces / Services et l'explication de Houmti
-    return _ClientLanding(firstName: first, onOpenHub: openHub, onOpenPromos: onOpenPromos);
+    return ClientHome(firstName: first, onOpenAll: onOpenCategories);
   }
 }
 
@@ -1777,6 +1776,11 @@ class _ProfileTabState extends State<_ProfileTab> {
         ]),
       _group(tr('profile_section_account'), [
         // Discuter avec l'équipe Lena (réponses aux messages du tableau de bord)
+        if (!isPro && !isDriver)
+          _row(Icons.campaign_outlined, tr('live_tab'),
+              sub: tr('ch_live_sub'),
+              onTap: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => Scaffold(appBar: AppBar(title: Text(tr('live_tab'))), body: const LiveScreen(embedded: true))))),
         _row(Icons.support_agent_rounded, tr('lc_title'),
             sub: tr('lc_tile_sub'),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LenaChatScreen()))),

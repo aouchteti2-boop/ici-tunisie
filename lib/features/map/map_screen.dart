@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' hide Path;
+import '../home/client_home.dart' show ShopRow;
 import '../../core/category_visual.dart';
 import '../../core/contact.dart';
 import '../../core/l10n.dart';
@@ -315,12 +316,12 @@ class _ExploreViewState extends State<ExploreView> {
     for (final list in cells.values) {
       if (list.length == 1) {
         final p = list.first;
-        final sel = identical(p, selectedPro) && (!widget.compact || _cardOpen);
+        final sel = identical(p, selectedPro) && _cardOpen;
         out.add(Marker(
           point: _pointOf(p)!,
-          width: sel ? 44 : 34,
+          width: sel ? 54 : 42,
           height: sel ? 54 : 42,
-          alignment: Alignment.topCenter,
+          alignment: Alignment.center,
           child: GestureDetector(onTap: () => _select(p), child: _BizPin(pro: p, selected: sel)),
         ));
       } else {
@@ -544,7 +545,7 @@ class _ExploreViewState extends State<ExploreView> {
               }
             },
             // Petite carte : un appui ailleurs referme la fiche
-            onTap: widget.compact ? (_, __) { if (_cardOpen) setState(() => _cardOpen = false); } : null,
+            onTap: (_, __) { if (_cardOpen) setState(() => _cardOpen = false); },
             interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
           ),
           children: [
@@ -580,12 +581,15 @@ class _ExploreViewState extends State<ExploreView> {
             top: 72,
             child: _roundButton(icon: Icons.zoom_out_map_rounded, tooltip: tr('houma_widen'), label: tr('houma_widen'), onTap: _widen),
           ),
-        Positioned(left: 0, right: 0, bottom: widget.compact && !_cardOpen ? 4 : 100, child: const MapCredit()),
-        if (!widget.compact || _cardOpen) Positioned(left: 0, right: 0, bottom: 12, child: _bottom()),
+        // La carte reste dégagée : la fiche n'apparaît qu'après un appui sur un rond (ou s'il n'y a rien à montrer)
+        Positioned(left: 0, right: 0, bottom: (_cardOpen || (!widget.compact && _pros.isEmpty) ? 100 : 4) + MediaQuery.paddingOf(context).bottom, child: const MapCredit()),
+        if (_cardOpen || (!widget.compact && _pros.isEmpty && !_loading))
+          Positioned(left: 0, right: 0, bottom: 12 + MediaQuery.paddingOf(context).bottom, child: _bottom()),
       ]);
 }
 
-/// Pin d'un commerce (rouge, avec l'émoji de son activité) ou d'un pro (blanc bordé de rouge, avec sa photo).
+/// Pin rond : la photo du commerce (ou son initiale sur une couleur), bord blanc, ombre douce,
+/// point vert quand c'est ouvert, petite flamme quand il y a une promo.
 class _BizPin extends StatelessWidget {
   final DbRow pro;
   final bool selected;
@@ -594,55 +598,56 @@ class _BizPin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final commerce = pro['account_kind'] == 'commerce';
-    final mainCat = pro['main_category'] is Map ? Map<String, dynamic>.from(pro['main_category'] as Map) : null;
-    final emoji = mainCat == null ? (commerce ? '🏪' : '🛠️') : categoryLook(mainCat).$1;
-    final photo = pro['photo_path'] as String?;
+    final name = (pro['business_name'] as String?)?.trim() ?? '';
+    final photo = (pro['photo_path'] ?? pro['cover_path']) as String?;
     final open = pro['open_now'] == true;
-    final head = Container(
-      width: selected ? 38 : 30,
-      height: selected ? 38 : 30,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: commerce ? AppColors.primary : AppColors.card,
-        border: Border.all(color: commerce ? Colors.white : AppColors.primary, width: 2),
-        boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 4, offset: Offset(0, 2))],
-      ),
+    final size = selected ? 54.0 : 42.0;
+    final initial = Container(
+      color: ShopRow.colorFor(name.isEmpty ? '?' : name),
       alignment: Alignment.center,
-      child: !commerce && photo != null
-          ? ClipOval(
-              child: Image.network(publicPhotoUrl(photo), width: 28, height: 28, fit: BoxFit.cover,
-                  errorBuilder: (context, error, stack) => Text(emoji, style: const TextStyle(fontSize: 13))),
-            )
-          : Text(emoji, style: TextStyle(fontSize: selected ? 18 : 14, height: 1)),
+      child: Text(name.isEmpty ? '•' : name.characters.first.toUpperCase(),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: selected ? 20 : 16)),
     );
-    return AnimatedScale(
-      scale: 1,
+    return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Stack(clipBehavior: Clip.none, children: [
-          head,
-          if (_ExploreViewState.hasOffer(pro))
-            Positioned(
-              left: -3,
-              top: -3,
-              child: Container(
-                padding: const EdgeInsets.all(1),
-                decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
-                child: Text(pro['_flash'] != null ? '⚡' : '🔥', style: const TextStyle(fontSize: 8, height: 1)),
-              ),
+      width: size,
+      height: size,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            boxShadow: [BoxShadow(color: const Color(0xFF0B1F3A).withValues(alpha: selected ? 0.35 : 0.25), blurRadius: selected ? 16 : 10, offset: const Offset(0, 4))],
+          ),
+          padding: EdgeInsets.all(selected ? 3.5 : 3),
+          child: ClipOval(
+            child: photo != null
+                ? Image.network(publicPhotoUrl(photo), fit: BoxFit.cover, errorBuilder: (_, __, ___) => initial)
+                : initial,
+          ),
+        ),
+        if (commerce && open)
+          PositionedDirectional(
+            end: 0,
+            bottom: 0,
+            child: Container(
+              width: 13,
+              height: 13,
+              decoration: BoxDecoration(color: const Color(0xFF16A34A), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
             ),
-          if (commerce)
-            Positioned(
-              right: -1,
-              top: -1,
-              child: Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(color: open ? AppColors.green : const Color(0xFF9CA3AF), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)),
-              ),
+          ),
+        if (_ExploreViewState.hasOffer(pro))
+          PositionedDirectional(
+            start: -2,
+            top: -2,
+            child: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(color: AppColors.accent, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+              child: const Icon(Icons.local_fire_department_rounded, size: 10, color: Colors.white),
             ),
-        ]),
-        CustomPaint(size: const Size(10, 6), painter: _TailPainter(commerce ? AppColors.primary : AppColors.primary)),
+          ),
       ]),
     );
   }
@@ -673,12 +678,12 @@ class _ClusterPin extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.primary,
-          border: Border.all(color: Colors.white, width: 2),
-          boxShadow: const [BoxShadow(color: Color(0x44000000), blurRadius: 4, offset: Offset(0, 2))],
+          color: AppColors.ink,
+          border: Border.all(color: Colors.white, width: 3),
+          boxShadow: [BoxShadow(color: const Color(0xFF0B1F3A).withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 4))],
         ),
         alignment: Alignment.center,
-        child: Text('$count', style: TextStyle(color: AppColors.onPrimary, fontWeight: FontWeight.w900, fontSize: 13)),
+        child: Text('$count', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
       );
 }
 
@@ -686,14 +691,14 @@ class _MePin extends StatelessWidget {
   const _MePin();
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1C1C1E).withValues(alpha: 0.18)),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1565D8).withValues(alpha: 0.18)),
         alignment: Alignment.center,
         child: Container(
           width: 18,
           height: 18,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: const Color(0xFF1C1C1E),
+            color: const Color(0xFF1565D8),
             border: Border.all(color: Colors.white, width: 3),
             boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
           ),
