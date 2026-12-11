@@ -26,13 +26,17 @@ class ClientHome extends StatefulWidget {
 class _ClientHomeState extends State<ClientHome> {
   // Les catégories les plus utiles au quotidien (le reste est dans « Tout »)
   static const _picks = [
-    ('epiceries', Icons.shopping_basket_outlined),
-    ('boulangeries', Icons.bakery_dining_outlined),
-    ('restaurants', Icons.restaurant_outlined),
-    ('pharmacies', Icons.local_pharmacy_outlined),
-    ('plomberie', Icons.plumbing_rounded),
-    ('coiffure', Icons.content_cut_rounded),
-    ('transport-livraison', Icons.two_wheeler_rounded),
+    ('epiceries', Icons.shopping_basket_outlined, 'ch_c_epicerie'),
+    ('boulangeries', Icons.bakery_dining_outlined, 'ch_c_pain'),
+    ('restaurants', Icons.restaurant_outlined, 'ch_c_resto'),
+    ('pharmacies', Icons.local_pharmacy_outlined, 'ch_c_pharma'),
+    ('boucheries', Icons.set_meal_outlined, 'ch_c_boucherie'),
+    ('fruits-legumes', Icons.eco_outlined, 'ch_c_fruits'),
+    ('cafes', Icons.local_cafe_outlined, 'ch_c_cafe'),
+    ('coiffure', Icons.content_cut_rounded, 'ch_c_coiffure'),
+    ('plomberie', Icons.plumbing_rounded, 'ch_c_plombier'),
+    ('electricite', Icons.electrical_services_rounded, 'ch_c_elec'),
+    ('transport-livraison', Icons.two_wheeler_rounded, 'ch_c_livraison'),
   ];
   Map<String, DbRow> _cats = {};
   List<DbRow>? _near;
@@ -110,42 +114,34 @@ class _ClientHomeState extends State<ClientHome> {
         builder: (_) => ResultsScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String), title: nameOf(c))));
   }
 
-  Widget _circle(IconData icon, String label, VoidCallback onTap) => SizedBox(
-        width: 76,
-        child: Pressable(
-          child: GestureDetector(
-            onTap: onTap,
-            behavior: HitTestBehavior.opaque,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-                child: Icon(icon, color: AppColors.text, size: 27),
-              ),
-              const SizedBox(height: 7),
-              Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.text)),
-            ]),
-          ),
+  Widget _circle(IconData icon, String label, VoidCallback? onTap) => Pressable(
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+              child: Icon(icon, color: AppColors.text, size: 26),
+            ),
+            const SizedBox(height: 6),
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.text)),
+          ]),
         ),
       );
 
-  /// Nom court d'une catégorie (« Boulangeries » → « Boulangerie », « Épiceries » → « Épicerie »)
-  String _short(DbRow c) {
-    final n = nameOf(c).split(RegExp(r' et | و |,')).first.trim();
-    return n.length > 12 && n.endsWith('s') ? n.substring(0, n.length - 1) : n;
-  }
-
   @override
   Widget build(BuildContext context) {
+    // Toujours 12 ronds (3 lignes complètes de 4), même avant que les catégories soient chargées
     final circles = <Widget>[
-      for (final (slug, icon) in _picks)
-        if (_cats[slug] != null) _circle(icon, _short(_cats[slug]!), () => _openCat(_cats[slug]!)),
-      _circle(Icons.more_horiz_rounded, tr('ch_all'), widget.onOpenAll),
+      for (final (slug, icon, label) in _picks)
+        _circle(icon, tr(label), _cats[slug] == null ? null : () => _openCat(_cats[slug]!)),
+      _circle(Icons.grid_view_rounded, tr('ch_all'), widget.onOpenAll),
     ];
     return RefreshIndicator(
       onRefresh: _load,
@@ -193,7 +189,16 @@ class _ClientHomeState extends State<ClientHome> {
           // 3) Catégories en ronds
           KeyedSubtree(
             key: HomeTourKeys.choices,
-            child: Wrap(alignment: WrapAlignment.spaceBetween, runSpacing: 14, children: circles),
+            child: GridView.count(
+              crossAxisCount: 4,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 6,
+              childAspectRatio: 0.92,
+              children: circles,
+            ),
           ),
           const SizedBox(height: 24),
           // 4) Près de toi

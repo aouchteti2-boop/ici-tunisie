@@ -20,7 +20,6 @@ import '../requests/client_requests.dart';
 import '../requests/pro_requests.dart';
 import '../requests/requests_common.dart';
 import 'bookings_common.dart';
-import 'next_appointment.dart';
 import 'schedule_screen.dart';
 import '../../core/glass.dart';
 
@@ -37,6 +36,7 @@ class RequestsHub extends StatefulWidget {
 
 class _RequestsHubState extends State<RequestsHub> {
   int _section = 0;
+  bool _picked = false;
   bool _isCommerce = false;
   List<int> _counts = const [0, 0, 0, 0];
   CommerceCaps _caps = const CommerceCaps();
@@ -54,6 +54,7 @@ class _RequestsHubState extends State<RequestsHub> {
     final v = RequestsHub.openSection.value;
     if (v == null) return;
     RequestsHub.openSection.value = null;
+    _picked = true;
     if (mounted) setState(() => _section = v);
   }
 
@@ -89,7 +90,16 @@ class _RequestsHubState extends State<RequestsHub> {
           .inFilter('status', ['scheduled', 'pro_on_way', 'in_progress']);
       c[3] = (rows as List).length;
     } catch (_) {}
-    if (mounted) setState(() => _counts = c);
+    if (mounted) {
+      setState(() {
+        _counts = c;
+        // Ouvre directement la case où il se passe quelque chose
+        if (!_picked && c[_section] == 0) {
+          final i = c.indexWhere((n) => n > 0);
+          if (i >= 0) _section = i;
+        }
+      });
+    }
   }
 
   Future<void> _checkKind() async {
@@ -167,87 +177,60 @@ class _RequestsHubState extends State<RequestsHub> {
         ),
       ]);
     }
-    // Client : tout ce qu'il a demandé au même endroit — 4 cases claires avec le nombre en cours
+    // Client : 4 pastilles simples (Commandes, Réservations, Devis, Rendez-vous) avec le nombre en cours
     final tabs = [
-      ('🛍️', tr('seg_orders'), tr('seg_orders_hint')),
-      ('📅', tr('seg_bookings'), tr('seg_bookings_hint')),
-      ('📝', tr('seg_quotes'), tr('seg_quotes_hint')),
-      ('🛠️', tr('seg_appointments'), tr('seg_appointments_hint')),
+      (Icons.shopping_bag_outlined, tr('seg_orders')),
+      (Icons.event_outlined, tr('seg_bookings')),
+      (Icons.request_quote_outlined, tr('seg_quotes')),
+      (Icons.handyman_outlined, tr('seg_appointments')),
     ];
     final section = _section.clamp(0, tabs.length - 1);
     return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-        child: Column(children: [
-          // Le prochain rendez-vous en grand, avec le chrono
-          NextAppointmentCard(onTap: () => setState(() => _section = 1)),
-          for (final row in const [
-            [0, 1],
-            [2, 3]
-          ])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(children: [
-                for (final i in row) ...[
-                  Expanded(
-                    child: Material(
-                      color: section == i ? AppColors.accent : AppColors.card,
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () {
-                          tapFeedback();
-                          setState(() => _section = i);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: section == i ? AppColors.accent : AppColors.border),
+      SizedBox(
+        height: 56,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          children: [
+            for (var i = 0; i < tabs.length; i++)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: Material(
+                  color: section == i ? AppColors.ink : AppColors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () {
+                      tapFeedback();
+                      setState(() {
+                        _picked = true;
+                        _section = i;
+                      });
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(tabs[i].$1, size: 18, color: section == i ? Colors.white : AppColors.text),
+                        const SizedBox(width: 6),
+                        Text(tabs[i].$2,
+                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14,
+                                color: section == i ? Colors.white : AppColors.text)),
+                        if (_counts[i] > 0) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                            decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(10)),
+                            child: Text('${_counts[i]}',
+                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: AppColors.onAccent)),
                           ),
-                          child: Row(children: [
-                            Text(tabs[i].$1, style: const TextStyle(fontSize: 22)),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(tabs[i].$2,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        color: section == i ? AppColors.onAccent : AppColors.text)),
-                                Text(tabs[i].$3,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        fontSize: 11,
-                                        color: section == i
-                                            ? AppColors.onAccent.withValues(alpha: 0.75)
-                                            : AppColors.textSecondary)),
-                              ]),
-                            ),
-                            if (_counts[i] > 0)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                decoration: BoxDecoration(
-                                    color: section == i ? AppColors.ink : AppColors.accent,
-                                    borderRadius: BorderRadius.circular(20)),
-                                child: Text('${_counts[i]}',
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 12,
-                                        color: section == i ? AppColors.accent : AppColors.onAccent)),
-                              ),
-                          ]),
-                        ),
-                      ),
+                        ],
+                      ]),
                     ),
                   ),
-                  if (i == row.first) const SizedBox(width: 8),
-                ],
-              ]),
-            ),
-        ]),
+                ),
+              ),
+          ],
+        ),
       ),
       Expanded(
         child: switch (section) {
