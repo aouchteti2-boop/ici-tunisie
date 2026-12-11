@@ -211,15 +211,18 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
       var isCommerce = false;
-      if (data['role'] == 'professional' && !ActingShop.i.active) await ClientMode.i.load();
+      final canSwitch = data['role'] == 'professional' || data['role'] == 'driver';
+      if (canSwitch && !ActingShop.i.active) await ClientMode.i.load();
       if (data['role'] == 'professional') {
         try {
           final k = await supabase.from('professional_profiles').select('account_kind').eq('user_id', uid).maybeSingle();
           isCommerce = k?['account_kind'] == 'commerce';
         } catch (_) {}
       }
-      if (data['role'] == 'client' || (data['role'] == 'professional' && ClientMode.i.on && !ActingShop.i.active)) _initClient(uid);
+      if (data['role'] == 'client' || (canSwitch && ClientMode.i.on && !ActingShop.i.active)) _initClient(uid);
       _isCommerce = isCommerce;
+      // Bouton « retour » du bandeau orange en mode client
+      ClientMode.i.backKey = data['role'] == 'driver' ? 'cm_back_driver' : (isCommerce ? 'cm_back' : 'cm_back_pro');
       if (mounted) setState(() => _profile = data);
       _openShortcut(data['role'] as String?);
     } catch (_) {
@@ -360,7 +363,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (realProfile == null)
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     // Mode client : le commerçant / pro voit exactement l'app client (son compte reste le même)
-    final clientMode = realProfile['role'] == 'professional' && ClientMode.i.on && !ActingShop.i.active;
+    final clientMode = (realProfile['role'] == 'professional' || realProfile['role'] == 'driver') &&
+        ClientMode.i.on &&
+        !ActingShop.i.active;
     final p = clientMode ? {...realProfile, 'role': 'client'} : realProfile;
     final isPro = p['role'] == 'professional';
     final shopTabs = isPro && _isCommerce;
@@ -1847,12 +1852,20 @@ class _ProfileTabState extends State<_ProfileTab> {
     return ListView(padding: (const EdgeInsets.fromLTRB(16, 6, 16, 32)).add(EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: MediaQuery.paddingOf(context).bottom)), children: [
       _ProfileHeader(profile: widget.profile),
       // Commerçant / pro : passer en mode client (acheter, réserver comme un client)
-      if (isPro && !ActingShop.i.active)
+      if ((isPro || isDriver) && !ActingShop.i.active)
         _group(tr('cm_title'), [
           _row(Icons.swap_horiz_rounded, tr('cm_pill'),
               sub: tr('cm_client_sub'),
-              onTap: () => showAccountSwitch(context,
-                  shopName: '', myName: ((widget.profile['full_name'] as String?) ?? '').split(' ').first)),
+              onTap: () => isDriver
+                  ? showAccountSwitch(context,
+                      shopName: '',
+                      myName: '${widget.profile['first_name'] ?? ''}',
+                      workIcon: Icons.two_wheeler_rounded,
+                      workSubKey: 'cm_driver_sub',
+                      workTitleKey: 'cm_driver_title',
+                      backKey: 'cm_back_driver')
+                  : showAccountSwitch(context, shopName: '', myName: '${widget.profile['first_name'] ?? ''}',
+                      backKey: ClientMode.i.backKey)),
         ]),
       // Livreur : sa fiche (véhicule, zone, prix, pièces)
       if (isDriver)

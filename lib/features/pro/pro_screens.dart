@@ -47,6 +47,7 @@ import 'pro_shortcuts.dart';
 import '../../core/image_shrink.dart';
 import '../../core/glass.dart';
 import '../../core/client_mode.dart';
+import '../../core/profile_completion.dart';
 import '../promos/promos.dart' show MyPromosTab;
 import '../../core/notif_prompt.dart';
 
@@ -522,6 +523,21 @@ class _ProHomeTabState extends State<ProHomeTab> {
     }
   }
 
+  /// Actions de la carte « Profil complété » (boutique et pro)
+  Map<String, Future<void> Function()> get _completionActions => {
+        'photo': () => _push(const PublicProfileScreen()),
+        'description': () => _push(const PublicProfileScreen()),
+        'cover': _changeCover,
+        'hours': () => _push(const AvailabilityScreen()),
+        'position': () => _push(const PositionPickerScreen()),
+        'products': () => _push(const CommerceProductsScreen()),
+        'product_photos': () => _push(const CommerceProductsScreen()),
+        'phone': () => _push(const DossierScreen()),
+        'services': () => _push(const ServicesScreen()),
+        'zones': () => _push(const ZonesScreen()),
+        'portfolio': () => _push(const PortfolioScreen()),
+      };
+
   /// Accepter / refuser une commande directement depuis l'accueil
   Future<void> _orderAct(DbRow o, String action) async {
     tapFeedback();
@@ -742,6 +758,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
             ),
             const SizedBox(height: 16),
           ],
+          ProfileCompletionCard(actions: _completionActions),
           // 2) À traiter
           KeyedSubtree(
             key: HomeTourKeys.proTodo,
@@ -847,146 +864,235 @@ class _ProHomeTabState extends State<ProHomeTab> {
       ];
 
   /// Pro des services : poste de travail (sobre, dense, efficace)
+  /// Pro des services : même style que la boutique — panneau bleu, « À traiter », 3 gros boutons, le reste rangé
   Widget _proDashboard(DbRow pro) {
+    const blue = Color(0xFF1565D8), orange = Color(0xFFF2551D), ink = Color(0xFF0B1F3A);
     final name = ((pro['business_name'] as String?) ?? '').trim();
     String hhmm(Object? iso) {
       final d = DateTime.tryParse('${iso ?? ''}')?.toLocal();
       return d == null ? '--:--' : '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
     }
 
-    Widget stat(String v, String l, {bool hot = false}) => Expanded(
+    Widget kpi(String label, String value) => Expanded(
           child: Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFF13294B), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(16)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(v, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: hot ? AppColors.red : Colors.white)),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.85))),
               const SizedBox(height: 2),
-              Text(l, maxLines: 2, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF8FA3C0))),
+              Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
             ]),
           ),
         );
-    final req = _nextReq?['requests'] as Map?;
-    return ListView(padding: _pad(context), children: [
-      FadeSlideIn(
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(24)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name.toUpperCase(),
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Color(0xFF8FA3C0))),
-                  const SizedBox(height: 2),
-                  Text('${_agenda.length} ${tr(_agenda.length == 1 ? 'dash_job' : 'dash_jobs')}',
-                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -0.6, color: Colors.white)),
-                ]),
-              ),
-              GestureDetector(onTap: _coverBusy ? null : _changeCover, child: _avatar(pro, r: 22)),
-            ]),
-            const SizedBox(height: 14),
-            KeyedSubtree(
-              key: HomeTourKeys.proTodo,
-              child: Row(children: [
-                stat('$_newRequests', tr('new_requests'), hot: _newRequests > 0),
-                const SizedBox(width: 8),
-                stat('$_toAnswer', tr('accepted_requests')),
-                const SizedBox(width: 8),
-                stat('${_agenda.length}', tr('dash_today_jobs')),
-              ]),
-            ),
-            if (req != null) ...[
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Container(width: 8, height: 8, decoration: const BoxDecoration(color: AppColors.red, shape: BoxShape.circle)),
-                    const SizedBox(width: 8),
-                    Text(tr(req['urgency'] == 'urgent' ? 'dash_urgent_request' : 'dash_new_request'),
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 1, color: AppColors.red)),
+    Widget bigAction(IconData icon, String title, String sub, Color c, VoidCallback onTap) => Expanded(
+          child: Pressable(
+            child: Material(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () {
+                  tapFeedback();
+                  onTap();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+                  child: Column(children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: c,
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: c.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))],
+                      ),
+                      child: Icon(icon, color: Colors.white, size: 24),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppColors.text)),
+                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                   ]),
-                  const SizedBox(height: 8),
-                  Text('${req['description'] ?? ''}',
-                      maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.ink)),
-                  if ((req['locality'] ?? '').toString().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: Text('${req['locality']}', style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280))),
-                    ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.ink,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                      onPressed: widget.onOpenRequests,
-                      child: Text(tr('dash_answer'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                    ),
-                  ),
-                ]),
+                ),
+              ),
+            ),
+          ),
+        );
+    Widget head(String title, {int? count, String? action, VoidCallback? onAction}) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(children: [
+            Container(width: 4, height: 20, decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 8),
+            Text(title, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.text)),
+            if (count != null && count > 0) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(10)),
+                child: Text('$count', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
               ),
             ],
+            const Spacer(),
+            if (action != null) TextButton(onPressed: onAction, child: Text(action)),
           ]),
+        );
+    final req = _nextReq?['requests'] as Map?;
+    return ListView(padding: EdgeInsets.only(bottom: 28 + MediaQuery.paddingOf(context).bottom), children: [
+      // 1) Panneau bleu : mode client, nom, demandes et rendez-vous du jour
+      Container(
+        padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 8, 20, 22),
+        decoration: const BoxDecoration(
+          gradient: brandGradient,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
         ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            if (!ActingShop.i.active) ClientModePill.pro(shopName: name),
+            const Spacer(),
+            GestureDetector(onTap: _coverBusy ? null : _changeCover, child: _avatar(pro, r: 20)),
+          ]),
+          const SizedBox(height: 10),
+          Text(helloWord(), style: TextStyle(fontSize: 15, color: Colors.white.withValues(alpha: 0.85))),
+          Text(name.isEmpty ? tr('role_pro') : name,
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.6, color: Colors.white)),
+          const SizedBox(height: 16),
+          KeyedSubtree(
+            key: HomeTourKeys.proTodo,
+            child: Row(children: [
+              kpi(tr('new_requests'), '$_newRequests'),
+              const SizedBox(width: 10),
+              kpi(tr('dash_today_jobs'), '${_agenda.length}'),
+            ]),
+          ),
+        ]),
       ),
-      _head(tr('dash_agenda'), action: tr('calendar'), onAction: () => _push(const AvailabilityScreen())),
-      _agenda.isEmpty
-          ? _box(child: Text(tr('dash_no_agenda'), style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)))
-          : _box(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ProfileCompletionCard(actions: _completionActions),
+          // 2) À traiter : la demande la plus récente, avec le bouton Répondre
+          head(tr('dash_to_handle'), count: _newRequests, action: _newRequests > 0 ? tr('dash_all_orders') : null, onAction: widget.onOpenRequests),
+          if (req == null)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(18)),
+              child: Row(children: [
+                const Icon(Icons.check_circle_rounded, color: blue),
+                const SizedBox(width: 10),
+                Expanded(child: Text(tr('dash_queue_empty'), style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600))),
+              ]),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [BoxShadow(color: ink.withValues(alpha: 0.06), blurRadius: 12, offset: const Offset(0, 3))],
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tr(req['urgency'] == 'urgent' ? 'dash_urgent_request' : 'dash_new_request'),
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, letterSpacing: 1, color: orange)),
+                const SizedBox(height: 6),
+                Text('${req['description'] ?? ''}',
+                    maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.text)),
+                if ((req['locality'] ?? '').toString().isNotEmpty)
+                  Text('${req['locality']}', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: blue,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: widget.onOpenRequests,
+                    child: Text(tr('dash_answer'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ]),
+            ),
+          // 3) Aujourd'hui
+          if (_agenda.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            head(tr('dash_agenda')),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(18)),
               child: Column(children: [
                 for (var i = 0; i < _agenda.length; i++)
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: AppColors.border))),
                     child: Row(children: [
-                      SizedBox(
-                        width: 56,
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(color: blue.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(8)),
                         child: Text(hhmm(_agenda[i]['starts_at']),
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()])),
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: blue)),
                       ),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${(_agenda[i]['requests'] as Map?)?['description'] ?? tr('dash_booking')}',
                               maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.text)),
                           if (((_agenda[i]['requests'] as Map?)?['locality'] ?? '').toString().isNotEmpty)
                             Text('${(_agenda[i]['requests'] as Map?)?['locality']}',
                                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                         ]),
                       ),
-                      Text(
-                          const ['scheduled', 'pro_on_way', 'in_progress', 'completed']
-                                  .contains(_agenda[i]['status'])
-                              ? tr('dash_bk_${_agenda[i]['status']}')
-                              : '',
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.primary)),
                     ]),
                   ),
               ]),
             ),
-      _head(tr('dash_tools')),
-      KeyedSubtree(
-        key: HomeTourKeys.proTools,
-        child: HomeActionGrid(actions: [
-          HomeAction(icon: Icons.handyman_outlined, label: tr('services'), onTap: () => _push(const ServicesScreen())),
-          HomeAction(icon: Icons.calendar_month_outlined, label: tr('calendar'), onTap: () => _push(const AvailabilityScreen())),
-          HomeAction(icon: Icons.payments_outlined, label: tr('revenue'), onTap: () => _push(const PaymentsScreen(asPro: true))),
-          HomeAction(icon: Icons.star_border_rounded, label: tr('reviews'), onTap: () => _push(const ProReviewsScreen())),
+          ],
+          const SizedBox(height: 18),
+          // 4) Trois gros boutons
+          KeyedSubtree(
+            key: HomeTourKeys.proTools,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              bigAction(Icons.handyman_rounded, tr('services'), tr('cm_services_hint'), blue, () => _push(const ServicesScreen())),
+              const SizedBox(width: 10),
+              bigAction(Icons.calendar_month_rounded, tr('calendar'), tr('cm_calendar_hint'), ink, () => _push(const AvailabilityScreen())),
+              const SizedBox(width: 10),
+              bigAction(Icons.person_rounded, tr('cm_my_profile'), tr('cm_profile_hint'), orange, () => _push(const MyShopScreen(commerce: false))),
+            ]),
+          ),
+          const SizedBox(height: 14),
+          Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(18),
+            child: Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                shape: const RoundedRectangleBorder(),
+                leading: const Icon(Icons.apps_rounded, color: blue),
+                title: Text(tr('cm_more_tools'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                children: [
+                  HomeActionGrid(actions: [
+                    HomeAction(icon: Icons.payments_outlined, label: tr('revenue'), onTap: () => _push(const PaymentsScreen(asPro: true))),
+                    HomeAction(icon: Icons.star_border_rounded, label: tr('reviews'), onTap: () => _push(const ProReviewsScreen())),
+                    HomeAction(icon: Icons.local_offer_outlined, label: tr('my_promos'),
+                        onTap: () => _push(Scaffold(appBar: GlassAppBar(title: Text(tr('my_promos'))), body: const MyPromosTab()))),
+                  ]),
+                  ProShortcuts(commerce: false, caps: _caps),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const NotifPrompt(card: true),
+          const SubscriptionBanner(),
         ]),
       ),
-      const SizedBox(height: 22),
-      const NotifPrompt(card: true),
-      ProShortcuts(commerce: false, caps: _caps),
-      const SizedBox(height: 16),
-      const SubscriptionBanner(),
     ]);
   }
 
@@ -2198,7 +2304,8 @@ String fmtShortDate(String iso) {
 /// « Ma boutique » : tout ce qui se règle sur la boutique, en une liste simple
 /// (photo et description, photos, horaires, position, livraison, page publique et affiche).
 class MyShopScreen extends StatelessWidget {
-  const MyShopScreen({super.key});
+  final bool commerce;
+  const MyShopScreen({super.key, this.commerce = true});
 
   @override
   Widget build(BuildContext context) {
@@ -2237,7 +2344,7 @@ class MyShopScreen extends StatelessWidget {
           ),
         );
     return Scaffold(
-      appBar: GlassAppBar(title: Text(tr('cm_my_shop'))),
+      appBar: GlassAppBar(title: Text(tr(commerce ? 'cm_my_shop' : 'cm_my_profile'))),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 28),
         children: [
@@ -2245,8 +2352,11 @@ class MyShopScreen extends StatelessWidget {
           row(Icons.schedule_rounded, orange, tr('my_hours'), tr('ms_hours_sub'), const AvailabilityScreen()),
           row(Icons.photo_library_rounded, ink, tr('my_photos'), tr('ms_photos_sub'), const PortfolioScreen()),
           row(Icons.place_rounded, blue, tr('my_position'), tr('ms_position_sub'), const PositionPickerScreen()),
-          row(Icons.two_wheeler_rounded, orange, tr('delivery_settings'), tr('ms_delivery_sub'), const CommerceDeliverySettingsScreen()),
-          row(Icons.qr_code_2_rounded, ink, tr('sg_page'), tr('ms_page_sub'), const ShopPageScreen()),
+          if (commerce) ...[
+            row(Icons.two_wheeler_rounded, orange, tr('delivery_settings'), tr('ms_delivery_sub'), const CommerceDeliverySettingsScreen()),
+            row(Icons.qr_code_2_rounded, ink, tr('sg_page'), tr('ms_page_sub'), const ShopPageScreen()),
+          ] else
+            row(Icons.map_rounded, orange, tr('areas_section'), tr('ms_zones_sub'), const ZonesScreen()),
         ],
       ),
     );

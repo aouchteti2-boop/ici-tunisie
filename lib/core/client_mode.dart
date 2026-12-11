@@ -14,6 +14,9 @@ class ClientMode extends ChangeNotifier {
   bool _on = false;
   bool get on => _on;
 
+  /// Texte du bouton « retour » du bandeau (Ma boutique / Mon espace pro / Mode livreur)
+  String backKey = 'cm_back';
+
   static String _key(String uid) => 'lena_client_mode_$uid';
 
   Future<void> load() async {
@@ -47,7 +50,13 @@ const _orange = Color(0xFFF2551D);
 const _ink = Color(0xFF0B1F3A);
 
 /// Feuille « Changer de compte » : boutique (mode commerçant) ou moi (mode client).
-Future<void> showAccountSwitch(BuildContext context, {required String shopName, required String myName}) async {
+Future<void> showAccountSwitch(BuildContext context,
+    {required String shopName,
+    required String myName,
+    IconData workIcon = Icons.storefront_rounded,
+    String workSubKey = 'cm_shop_sub',
+    String workTitleKey = 'cm_my_shop',
+    String backKey = 'cm_back'}) async {
   final toClient = !ClientMode.i.on;
   var pick = toClient ? 1 : 0;
   await showModalBottomSheet(
@@ -107,7 +116,7 @@ Future<void> showAccountSwitch(BuildContext context, {required String shopName, 
             const SizedBox(height: 4),
             Text(tr('cm_sub'), style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
             const SizedBox(height: 8),
-            option(0, Icons.storefront_rounded, _blue, shopName.isEmpty ? tr('cm_my_shop') : shopName, tr('cm_shop_sub')),
+            option(0, workIcon, _blue, shopName.isEmpty ? tr(workTitleKey) : shopName, tr(workSubKey)),
             option(1, Icons.shopping_bag_rounded, _orange, myName.isEmpty ? tr('cm_me') : myName, tr('cm_client_sub')),
             const SizedBox(height: 18),
             SizedBox(
@@ -122,6 +131,7 @@ Future<void> showAccountSwitch(BuildContext context, {required String shopName, 
                 onPressed: () {
                   tapFeedback();
                   Navigator.pop(ctx);
+                  ClientMode.i.backKey = backKey;
                   ClientMode.i.set(pick == 1);
                 },
                 child: Text(tr(pick == 1 ? 'cm_go_client' : 'cm_go_shop'),
@@ -140,7 +150,33 @@ class ClientModePill extends StatelessWidget {
   final bool dark;
   final String shopName;
   final String myName;
-  const ClientModePill({super.key, this.dark = false, required this.shopName, required this.myName});
+  final IconData workIcon;
+  final String workSubKey;
+  final String workTitleKey;
+  final String backKey;
+  const ClientModePill(
+      {super.key,
+      this.dark = false,
+      required this.shopName,
+      required this.myName,
+      this.workIcon = Icons.storefront_rounded,
+      this.workSubKey = 'cm_shop_sub',
+      this.workTitleKey = 'cm_my_shop',
+      this.backKey = 'cm_back'});
+
+  /// Pro des services
+  const ClientModePill.pro({super.key, this.dark = true, required this.shopName, this.myName = ''})
+      : workIcon = Icons.handyman_rounded,
+        workSubKey = 'cm_pro_sub',
+        workTitleKey = 'cm_pro_title',
+        backKey = 'cm_back_pro';
+
+  /// Livreur
+  const ClientModePill.driver({super.key, this.dark = true, this.shopName = '', required this.myName})
+      : workIcon = Icons.two_wheeler_rounded,
+        workSubKey = 'cm_driver_sub',
+        workTitleKey = 'cm_driver_title',
+        backKey = 'cm_back_driver';
   @override
   Widget build(BuildContext context) => Material(
         color: dark ? Colors.white.withValues(alpha: 0.18) : AppColors.card,
@@ -151,7 +187,13 @@ class ClientModePill extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: () {
             tapFeedback();
-            showAccountSwitch(context, shopName: shopName, myName: myName);
+            showAccountSwitch(context,
+                shopName: shopName,
+                myName: myName,
+                workIcon: workIcon,
+                workSubKey: workSubKey,
+                workTitleKey: workTitleKey,
+                backKey: backKey);
           },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -195,7 +237,7 @@ class ClientModeBanner extends StatelessWidget {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.swap_horiz_rounded, size: 16, color: _orange),
                       const SizedBox(width: 5),
-                      Text(tr('cm_back'),
+                      Text(tr(ClientMode.i.backKey),
                           style: const TextStyle(color: _orange, fontWeight: FontWeight.w900, fontSize: 13)),
                     ]),
                   ),

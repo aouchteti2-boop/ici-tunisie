@@ -14,6 +14,8 @@ import '../../core/config.dart';
 import '../../core/contact.dart';
 import '../../core/doc_pick.dart';
 import '../../core/glass.dart';
+import '../../core/client_mode.dart';
+import '../../core/profile_completion.dart';
 import '../../core/home_hero.dart';
 import '../../core/image_shrink.dart';
 import '../../core/l10n.dart';
@@ -1999,46 +2001,98 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + bottom), children: [
-        // Bonjour, simplement
+        // Panneau bleu (même style que la boutique) : mode client, en ligne, gains du jour
         FadeSlideIn(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 14),
-            child: Text('${tr('drv_hi')}${_firstName.isEmpty ? '' : ' $_firstName'}',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -0.7, color: AppColors.text)),
+          key: HomeTourKeys.drvStats,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+            decoration: BoxDecoration(gradient: brandGradient, borderRadius: BorderRadius.circular(26)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                ClientModePill.driver(myName: _firstName),
+                const Spacer(),
+                if (status == 'approved' && setupDone)
+                  KeyedSubtree(
+                    key: HomeTourKeys.drvSwitch,
+                    child: _switching
+                        ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : GestureDetector(
+                            onTap: () => _toggle(!online),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Text(online ? tr('drv_online_short') : tr('drv_offline_short'),
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                              const SizedBox(width: 6),
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                width: 46,
+                                height: 26,
+                                padding: const EdgeInsets.all(3),
+                                alignment: online ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                                decoration: BoxDecoration(
+                                  color: online ? Colors.white : Colors.white.withValues(alpha: 0.30),
+                                  borderRadius: BorderRadius.circular(13),
+                                ),
+                                child: Container(
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                      shape: BoxShape.circle, color: online ? const Color(0xFF16A34A) : Colors.white),
+                                ),
+                              ),
+                            ]),
+                          ),
+                  ),
+              ]),
+              const SizedBox(height: 12),
+              Text('${tr('drv_hi')}${_firstName.isEmpty ? '' : ' $_firstName'}',
+                  style: TextStyle(fontSize: 15, color: Colors.white.withValues(alpha: 0.85))),
+              if (status == 'approved' && setupDone) ...[
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(_money(_stats?['today_amount'] ?? 0),
+                      style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: -1, color: Colors.white)),
+                ),
+                Text(tr('drv_earned_today'), style: TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: 0.8))),
+                const SizedBox(height: 14),
+                Row(children: [
+                  for (final (i, kv) in [
+                    (tr('drv_deliveries'), '${_stats?['today_count'] ?? 0}'),
+                    (tr('drv_week'), _money(_stats?['week_amount'] ?? 0)),
+                  ].indexed) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(16)),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(kv.$1, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.85))),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(kv.$2, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white)),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ],
+                ]),
+              ] else
+                Text(tr('drv_space'),
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -0.6, color: Colors.white)),
+            ]),
           ),
         ),
+        const SizedBox(height: 14),
+        ProfileCompletionCard(actions: {
+          for (final k in const ['drv_vehicle', 'drv_zone', 'drv_price', 'drv_bio', 'drv_cin', 'drv_license', 'drv_license_exp', 'phone'])
+            k: () async {
+              await Navigator.push(context, LenaRoute(builder: (_) => const DriverSetupScreen()));
+              _load();
+            },
+        }),
         if (status == 'approved' && setupDone) ...[
-          // Gains du jour, en grand
-          FadeSlideIn(
-            key: HomeTourKeys.drvStats,
-            child: Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                  color: AppColors.card, borderRadius: BorderRadius.circular(24), border: Border.all(color: AppColors.border)),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr('drv_earned_today'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(_money(_stats?['today_amount'] ?? 0),
-                          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: -1)),
-                    ),
-                    Text('${_stats?['today_count'] ?? 0} ${tr('drv_deliveries')} · ${tr('drv_week')} ${_money(_stats?['week_amount'] ?? 0)}',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
-                  ]),
-                ),
-                Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(18)),
-                  child: Icon(Icons.payments_outlined, color: AppColors.primary, size: 30),
-                ),
-              ]),
-            ),
-          ),
           const SizedBox(height: 14),
           // Course en cours : grosse carte, gros boutons
           if (_active.isNotEmpty) ...[
@@ -2081,36 +2135,6 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
             ),
           ),
         if (status == 'approved' && setupDone) ...[
-          // Grand interrupteur en ligne / hors ligne
-          FadeSlideIn(
-            key: HomeTourKeys.drvSwitch,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: online ? const Color(0xFF16A34A) : AppColors.border, width: online ? 1.6 : 1),
-              ),
-              child: Row(children: [
-                Icon(online ? Icons.wifi_tethering_rounded : Icons.wifi_tethering_off_rounded,
-                    color: online ? const Color(0xFF16A34A) : AppColors.textSecondary, size: 30),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(online ? tr('drv_you_online') : tr('drv_you_offline'),
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AppColors.text)),
-                    Text(online ? tr('drv_you_online_sub') : tr('drv_you_offline_sub'),
-                        style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
-                  ]),
-                ),
-                _switching
-                    ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Switch(value: online, onChanged: _toggle),
-              ]),
-            ),
-          ),
-          const SizedBox(height: 14),
           // Carte de travail : ma position, les courses disponibles (prix) et mes courses en cours
           ValueListenableBuilder<LatLng?>(
             key: HomeTourKeys.drvMap,
@@ -2128,14 +2152,6 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
             ),
           ),
           const SizedBox(height: 14),
-          Row(children: [
-            _stat(tr('today'), _stats?['today_count'], _stats?['today_amount']),
-            const SizedBox(width: 8),
-            _stat(tr('drv_week'), _stats?['week_count'], _stats?['week_amount']),
-            const SizedBox(width: 8),
-            _stat(tr('drv_month'), _stats?['month_count'], _stats?['month_amount']),
-          ]),
-          const SizedBox(height: 10),
           Row(children: [
             levelBadge(me?['level'] as String?, big: true),
             const SizedBox(width: 8),
