@@ -224,8 +224,8 @@ bool _zoneAsked = false;
 
 /// Demande la 7ouma une fois (au lancement) quand le client ne l'a pas encore choisie :
 /// sans zone, il ne reçoit pas les offres et promos des commerces près de chez lui.
-Future<void> askZoneOnce(BuildContext context) async {
-  if (_zoneAsked || LocationController.i.governorateId != null) return;
+Future<void> askZoneOnce(BuildContext context, {bool force = false}) async {
+  if (!force && (_zoneAsked || LocationController.i.governorateId != null)) return;
   _zoneAsked = true;
   int? g;
   int? d;

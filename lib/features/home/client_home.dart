@@ -14,13 +14,16 @@ import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../search/pro_profile_screen.dart';
 import '../search/search_repo.dart';
 import '../search/search_screens.dart';
+import '../../core/profile_completion.dart';
+import '../addresses/addresses_screens.dart' show AddressesScreen;
 import '../drivers/drivers.dart' show DeliveryRequestScreen;
 
 /// Accueil client, version la plus simple : bonjour + zone, une recherche, 8 catégories en ronds, « Près de toi ».
 class ClientHome extends StatefulWidget {
   final String firstName;
   final VoidCallback onOpenAll;
-  const ClientHome({super.key, required this.firstName, required this.onOpenAll});
+  final VoidCallback? onOpenProfile;
+  const ClientHome({super.key, required this.firstName, required this.onOpenAll, this.onOpenProfile});
   @override
   State<ClientHome> createState() => _ClientHomeState();
 }
@@ -256,7 +259,19 @@ class _ClientHomeState extends State<ClientHome> {
             const SizedBox(width: 10),
             Expanded(child: _sendCard(Icons.shopping_cart_rounded, tr('ch_errand'), tr('ch_errand_sub'), _black, true)),
           ]),
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
+          // Profil à compléter (disparaît une fois complet)
+          ProfileCompletionCard(
+            onlyRole: 'client',
+            hideWhenFull: true,
+            actions: {
+              'client_name': () async => widget.onOpenProfile?.call(),
+              'phone': () async => widget.onOpenProfile?.call(),
+              'client_zone': () => askZoneOnce(context, force: true),
+              'client_address': () => Navigator.push(context, LenaRoute(builder: (_) => const AddressesScreen())),
+            },
+          ),
+          const SizedBox(height: 6),
           // 5) Près de toi
           Row(children: [
             Container(width: 4, height: 20, decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(2))),

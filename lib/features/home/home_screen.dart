@@ -386,6 +386,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     appBar: GlassAppBar(title: Text(tr('categories'))),
                     body: const CategoriesTab()))),
         onOpenRequests: () => setState(() => _tab = isPro ? 1 : 2),
+        onOpenProfile: () => setState(() => _tab = 3),
         onOpenPromos: () {
           if (isPro && !shopTabs) {
             setState(() {
@@ -589,12 +590,14 @@ class _HomeTab extends StatelessWidget {
   final VoidCallback onOpenCategories;
   final VoidCallback onOpenRequests;
   final VoidCallback onOpenPromos;
+  final VoidCallback? onOpenProfile;
   const _HomeTab(
       {required this.profile,
       required this.isPro,
       required this.onOpenCategories,
       required this.onOpenRequests,
-      required this.onOpenPromos});
+      required this.onOpenPromos,
+      this.onOpenProfile});
 
   @override
   Widget build(BuildContext context) {
@@ -649,7 +652,7 @@ class _HomeTab extends StatelessWidget {
     }
 
     // Page d'accueil : bonjour animé, zone, puis le choix Commerces / Services et l'explication de Houmti
-    return ClientHome(firstName: first, onOpenAll: onOpenCategories);
+    return ClientHome(firstName: first, onOpenAll: onOpenCategories, onOpenProfile: onOpenProfile);
   }
 }
 

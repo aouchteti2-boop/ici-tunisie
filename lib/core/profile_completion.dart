@@ -18,7 +18,13 @@ const _green = Color(0xFF16A34A);
 /// drv_cin, drv_license, drv_license_exp.
 class ProfileCompletionCard extends StatefulWidget {
   final Map<String, Future<void> Function()> actions;
-  const ProfileCompletionCard({super.key, required this.actions});
+
+  /// N'afficher que pour ce rôle (ex. « client » sur l'accueil client, pas pour un livreur en mode client)
+  final String? onlyRole;
+
+  /// Cacher la carte quand le profil est complet
+  final bool hideWhenFull;
+  const ProfileCompletionCard({super.key, required this.actions, this.onlyRole, this.hideWhenFull = false});
   @override
   State<ProfileCompletionCard> createState() => _ProfileCompletionCardState();
 }
@@ -44,6 +50,8 @@ class _ProfileCompletionCardState extends State<ProfileCompletionCard> {
   Widget build(BuildContext context) {
     final d = _data;
     if (d == null) return const SizedBox.shrink();
+    if (widget.onlyRole != null && d['role'] != widget.onlyRole) return const SizedBox.shrink();
+    if (widget.hideWhenFull && ((d['pct'] as num?) ?? 0) >= 100) return const SizedBox.shrink();
     final pct = ((d['pct'] as num?) ?? 0).toInt();
     final items = [for (final i in (d['items'] as List? ?? const [])) Map<String, dynamic>.from(i as Map)];
     final missing = items.where((i) => i['done'] != true).toList();
