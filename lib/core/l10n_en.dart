@@ -1511,6 +1511,7 @@ const Map<String, String> enStrings = {
   'lc_team': 'Lena team',
   'lc_hint': 'Your message…',
   'lc_error': 'The message wasn\'t sent. Try again.',
+  'search_far': 'Further away, elsewhere in Tunisia',
   'tour_welcome_b': 'In 30 seconds, here\'s how to find the shops and pros of your 7ouma.',
   'tour_welcome_pro_b': 'In 30 seconds, here\'s how to run your business and get clients.',
   'tour_home_b': 'Search for a product or service, pick your area, open Maps, and find Daily, SOS and “Who has this product?”.',

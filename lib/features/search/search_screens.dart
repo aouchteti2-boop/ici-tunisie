@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../geo/location_controller.dart';
 import '../../core/category_visual.dart';
 import '../../core/contact.dart';
 import '../plus/saves.dart' show SavedItemsList;
@@ -43,6 +44,8 @@ class _SearchScreenState extends State<SearchScreen> {
   List<String> _history = [];
   List<DbRow> _cats = [];
   List<DbRow>? _results;
+  // Résultats hors de la zone choisie (quand la zone n'a rien ou peu)
+  List<DbRow> _far = const [];
   bool _loading = false;
   bool _failed = false;
   Timer? _debounce;
@@ -116,6 +119,7 @@ class _SearchScreenState extends State<SearchScreen> {
     if (_q.length < 2) {
       setState(() {
         _results = null;
+        _far = const [];
         _products = const [];
         _loading = false;
       });
@@ -157,9 +161,24 @@ class _SearchScreenState extends State<SearchScreen> {
           merged.add(r);
         }
       }
+      // Rien (ou presque) dans la zone : on cherche aussi dans toute la Tunisie, triés du plus proche au plus loin
+      var far = <DbRow>[];
+      if (merged.length < 3) {
+        try {
+          final c = await LocationController.i.center();
+          final all = _filters(q: q)
+            ..governorateId = null
+            ..delegationId = null
+            ..lat = c?.latitude
+            ..lng = c?.longitude
+            ..sort = c == null ? 'recommended' : 'distance';
+          far = [for (final r in await SearchRepo.search(all, limit: 20)) if (seen.add(r['user_id'] as String? ?? '')) r];
+        } catch (_) {}
+      }
       if (!mounted || seq != _seq) return;
       setState(() {
         _results = merged;
+        _far = far;
         _loading = false;
       });
     } catch (_) {
@@ -372,6 +391,8 @@ class _SearchScreenState extends State<SearchScreen> {
         const Padding(
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator()))
+      else if (results.isEmpty && _far.isNotEmpty)
+        const SizedBox.shrink()
       else if (results.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 24),
@@ -396,11 +417,21 @@ class _SearchScreenState extends State<SearchScreen> {
             child: ProCard(pro: r, categoryId: matched.isEmpty ? null : matched.first['id'] as String?),
           ),
         const SizedBox(height: 4),
+        if (results.isNotEmpty)
         OutlinedButton.icon(
           onPressed: _openAll,
           icon: const Icon(Icons.list_rounded),
           label: Text(tr('see_all_results')),
         ),
+      ],
+      // Plus loin : trouvé ailleurs que dans la zone choisie
+      if (_far.isNotEmpty) ...[
+        _title('${tr('search_far')} · ${_far.length}'),
+        for (final r in _far)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: ProCard(pro: r, categoryId: matched.isEmpty ? null : matched.first['id'] as String?),
+          ),
       ],
     ]);
   }

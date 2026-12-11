@@ -2093,7 +2093,7 @@ class HomeMap extends StatelessWidget {
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 10))],
           ),
           clipBehavior: Clip.antiAlias,
-          child: ExploreView(initial: SearchFilters.withLocation()),
+          child: ExploreView(initial: SearchFilters.withLocation(), compact: true),
         ),
       ),
     ]);

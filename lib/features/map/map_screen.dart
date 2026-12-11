@@ -54,7 +54,9 @@ class ExploreScreen extends StatelessWidget {
 /// regroupés quand ils sont proches, avec un carrousel de fiches en bas relié à la carte.
 class ExploreView extends StatefulWidget {
   final SearchFilters initial;
-  const ExploreView({super.key, required this.initial});
+  /// Petite carte (page d'accueil) : pas de barre de catégories, et la fiche n'apparaît qu'après un appui sur un rond
+  final bool compact;
+  const ExploreView({super.key, required this.initial, this.compact = false});
   @override
   State<ExploreView> createState() => _ExploreViewState();
 }
@@ -74,6 +76,7 @@ class _ExploreViewState extends State<ExploreView> {
   bool _failed = false;
   double _zoom = 6.3;
   int _selected = 0;
+  bool _cardOpen = false;
   bool _mapReady = false;
 
   @override
@@ -262,7 +265,10 @@ class _ExploreViewState extends State<ExploreView> {
     final i = _pros.indexOf(p);
     if (i < 0) return;
     tapFeedback();
-    setState(() => _selected = i);
+    setState(() {
+      _selected = i;
+      _cardOpen = true;
+    });
     if (_pages.hasClients) _pages.animateToPage(i, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
   }
 
@@ -309,7 +315,7 @@ class _ExploreViewState extends State<ExploreView> {
     for (final list in cells.values) {
       if (list.length == 1) {
         final p = list.first;
-        final sel = identical(p, selectedPro);
+        final sel = identical(p, selectedPro) && (!widget.compact || _cardOpen);
         out.add(Marker(
           point: _pointOf(p)!,
           width: sel ? 44 : 34,
@@ -537,6 +543,8 @@ class _ExploreViewState extends State<ExploreView> {
                 });
               }
             },
+            // Petite carte : un appui ailleurs referme la fiche
+            onTap: widget.compact ? (_, __) { if (_cardOpen) setState(() => _cardOpen = false); } : null,
             interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
           ),
           children: [
@@ -555,25 +563,25 @@ class _ExploreViewState extends State<ExploreView> {
             MarkerLayer(markers: _markers()),
           ],
         ),
-        Positioned(top: 0, left: 0, right: 0, child: _chipsBar()),
+        if (!widget.compact) Positioned(top: 0, left: 0, right: 0, child: _chipsBar()),
         if (_loading) const Positioned(top: 0, left: 0, right: 0, child: LinearProgressIndicator(minHeight: 3)),
         PositionedDirectional(
           end: 12,
-          top: 72,
+          top: widget.compact ? 12 : 72,
           child: Column(children: [
             _roundButton(icon: Icons.my_location_rounded, tooltip: tr('my_houma'), onTap: _goHouma, hot: _me == null),
             const SizedBox(height: 10),
             _roundButton(icon: Icons.view_list_rounded, tooltip: tr('see_list'), onTap: () => _showList(_pros)),
           ]),
         ),
-        if (_me != null && _f.maxKm != null && _pros.isNotEmpty)
+        if (!widget.compact && _me != null && _f.maxKm != null && _pros.isNotEmpty)
           PositionedDirectional(
             start: 12,
             top: 72,
             child: _roundButton(icon: Icons.zoom_out_map_rounded, tooltip: tr('houma_widen'), label: tr('houma_widen'), onTap: _widen),
           ),
-        const Positioned(left: 0, right: 0, bottom: 100, child: MapCredit()),
-        Positioned(left: 0, right: 0, bottom: 12, child: _bottom()),
+        Positioned(left: 0, right: 0, bottom: widget.compact && !_cardOpen ? 4 : 100, child: const MapCredit()),
+        if (!widget.compact || _cardOpen) Positioned(left: 0, right: 0, bottom: 12, child: _bottom()),
       ]);
 }
 
