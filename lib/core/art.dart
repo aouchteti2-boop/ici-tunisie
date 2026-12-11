@@ -6,20 +6,20 @@ String artPath(String a) => a.contains('/') ? 'assets/$a.png' : 'assets/categori
 
 /// Couleurs « système » façon iOS pour les tuiles d'icônes (pas de vert : la marque est bordeaux)
 class IosColors {
-  // Palette Lena, sobre : symboles bleu nuit ; orange seulement pour l'urgent (SOS, alertes) ; bleu pour l'action principale.
-  static const blue = black;
-  static const indigo = black;
+  // Palette Lena : bleu Sidi Bou Saïd, orange harissa, noir (bleu nuit) et blanc.
+  static const blue = action;
+  static const indigo = action;
   static const purple = black;
   static const pink = alert;
   static const red = alert;
-  static const orange = black;
-  static const yellow = black;
-  /// L'orange de la marque (SOS, favoris, alertes)
+  static const orange = alert;
+  static const yellow = alert;
+  /// L'orange de la marque (SOS, favoris, alertes, promos)
   static const alert = Color(0xFFF2551D);
-  static const teal = black;
+  static const teal = action;
   static const gray = black;
   static const brown = black;
-  static const brand = black;
+  static const brand = action;
   static const black = Color(0xFF0B1F3A);
   /// Bleu Lena, à utiliser exprès pour l'action principale
   static const action = Color(0xFF1565D8);

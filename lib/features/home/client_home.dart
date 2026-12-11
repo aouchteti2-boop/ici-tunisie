@@ -25,19 +25,22 @@ class ClientHome extends StatefulWidget {
 
 class _ClientHomeState extends State<ClientHome> {
   // Les catégories les plus utiles au quotidien (le reste est dans « Tout »)
-  static const _picks = [
-    ('epiceries', Icons.shopping_basket_outlined, 'ch_c_epicerie'),
-    ('boulangeries', Icons.bakery_dining_outlined, 'ch_c_pain'),
-    ('restaurants', Icons.restaurant_outlined, 'ch_c_resto'),
-    ('pharmacies', Icons.local_pharmacy_outlined, 'ch_c_pharma'),
-    ('boucheries', Icons.set_meal_outlined, 'ch_c_boucherie'),
-    ('fruits-legumes', Icons.eco_outlined, 'ch_c_fruits'),
-    ('cafes', Icons.local_cafe_outlined, 'ch_c_cafe'),
-    ('coiffure', Icons.content_cut_rounded, 'ch_c_coiffure'),
-    ('plomberie', Icons.plumbing_rounded, 'ch_c_plombier'),
-    ('electricite', Icons.electrical_services_rounded, 'ch_c_elec'),
-    ('transport-livraison', Icons.two_wheeler_rounded, 'ch_c_livraison'),
+  // 8 ronds seulement (2 lignes), aux couleurs Lena. Les icônes sont dans une liste const à part :
+  // dans un « record » Flutter web les retirait de la police (icônes vides).
+  static const _slugs = ['epiceries', 'restaurants', 'boulangeries', 'pharmacies', 'coiffure', 'plomberie', 'transport-livraison'];
+  static const _labels = ['ch_c_epicerie', 'ch_c_resto', 'ch_c_pain', 'ch_c_pharma', 'ch_c_coiffure', 'ch_c_plombier', 'ch_c_livraison', 'ch_all'];
+  static const _icons = <IconData>[
+    Icons.shopping_basket_rounded,
+    Icons.restaurant_rounded,
+    Icons.bakery_dining_rounded,
+    Icons.local_pharmacy_rounded,
+    Icons.content_cut_rounded,
+    Icons.plumbing_rounded,
+    Icons.two_wheeler_rounded,
+    Icons.apps_rounded,
   ];
+  static const _blue = Color(0xFF1565D8), _orange = Color(0xFFF2551D), _black = Color(0xFF0B1F3A);
+  static const _colors = [_blue, _orange, _black, _blue, _orange, _black, _blue, _orange];
   Map<String, DbRow> _cats = {};
   List<DbRow>? _near;
   bool _far = false;
@@ -114,35 +117,41 @@ class _ClientHomeState extends State<ClientHome> {
         builder: (_) => ResultsScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String), title: nameOf(c))));
   }
 
-  Widget _circle(IconData icon, String label, VoidCallback? onTap) => Pressable(
+  Widget _circle(int i) {
+    final slug = i < _slugs.length ? _slugs[i] : null;
+    final cat = slug == null ? null : _cats[slug];
+    final onTap = slug == null ? widget.onOpenAll : (cat == null ? null : () => _openCat(cat));
+    final c = _colors[i];
+    return Expanded(
+      child: Pressable(
         child: GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-              child: Icon(icon, color: AppColors.text, size: 26),
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: c,
+                shape: BoxShape.circle,
+                boxShadow: [BoxShadow(color: c.withValues(alpha: 0.28), blurRadius: 12, offset: const Offset(0, 5))],
+              ),
+              child: Icon(_icons[i], color: Colors.white, size: 28),
             ),
-            const SizedBox(height: 6),
-            Text(label,
+            const SizedBox(height: 7),
+            Text(tr(_labels[i]),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.text)),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.text)),
           ]),
         ),
-      );
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    // Toujours 12 ronds (3 lignes complètes de 4), même avant que les catégories soient chargées
-    final circles = <Widget>[
-      for (final (slug, icon, label) in _picks)
-        _circle(icon, tr(label), _cats[slug] == null ? null : () => _openCat(_cats[slug]!)),
-      _circle(Icons.grid_view_rounded, tr('ch_all'), widget.onOpenAll),
-    ];
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -152,10 +161,18 @@ class _ClientHomeState extends State<ClientHome> {
           // 1) Zone + bonjour
           const Align(alignment: AlignmentDirectional.centerStart, child: LocationChip()),
           const SizedBox(height: 2),
-          Text('${helloWord()}${widget.firstName.isEmpty ? '' : ', ${widget.firstName}'}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.8, color: AppColors.text)),
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(text: helloWord()),
+              if (widget.firstName.isNotEmpty) ...[
+                const TextSpan(text: ', '),
+                TextSpan(text: widget.firstName, style: const TextStyle(color: _blue)),
+              ],
+            ]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.8, color: AppColors.text),
+          ),
           const SizedBox(height: 14),
           // 2) Une seule grande recherche
           KeyedSubtree(
@@ -170,9 +187,14 @@ class _ClientHomeState extends State<ClientHome> {
                 child: Container(
                   height: 54,
                   padding: const EdgeInsets.symmetric(horizontal: 18),
-                  decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(27)),
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(27),
+                    border: Border.all(color: _blue.withValues(alpha: 0.25), width: 1.5),
+                    boxShadow: [BoxShadow(color: _blue.withValues(alpha: 0.10), blurRadius: 14, offset: const Offset(0, 4))],
+                  ),
                   child: Row(children: [
-                    Icon(Icons.search_rounded, color: AppColors.textSecondary),
+                    const Icon(Icons.search_rounded, color: _blue),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(tr('ch_search'),
@@ -189,21 +211,20 @@ class _ClientHomeState extends State<ClientHome> {
           // 3) Catégories en ronds
           KeyedSubtree(
             key: HomeTourKeys.choices,
-            child: GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 6,
-              childAspectRatio: 0.92,
-              children: circles,
-            ),
+            child: Column(children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (var i = 0; i < 4; i++) _circle(i)]),
+              const SizedBox(height: 16),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (var i = 4; i < 8; i++) _circle(i)]),
+            ]),
           ),
           const SizedBox(height: 24),
           // 4) Près de toi
-          Text(_far ? tr('ch_near_far') : tr('ch_near'),
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.text)),
+          Row(children: [
+            Container(width: 4, height: 20, decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 8),
+            Text(_far ? tr('ch_near_far') : tr('ch_near'),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.text)),
+          ]),
           if (_far)
             Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -238,10 +259,10 @@ class _ClientHomeState extends State<ClientHome> {
                                   },
                                   style: OutlinedButton.styleFrom(
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                                    side: BorderSide(color: AppColors.border),
+                                    side: const BorderSide(color: _blue, width: 1.5),
                                   ),
                                   child: Text('${tr('ch_more')} (${rest.length})',
-                                      style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.text)),
+                                      style: const TextStyle(fontWeight: FontWeight.w800, color: _blue)),
                                 ),
                               ),
                             ),
@@ -259,7 +280,7 @@ class ShopRow extends StatelessWidget {
   final DbRow pro;
   const ShopRow({super.key, required this.pro});
 
-  static const _palette = [Color(0xFFC68B4E), Color(0xFF2E7D5B), Color(0xFFD4483B), Color(0xFF3B5B8C), Color(0xFF8E5BB5), Color(0xFF0E7490)];
+  static const _palette = [Color(0xFF1565D8), Color(0xFFF2551D), Color(0xFF0B1F3A)];
   static Color colorFor(String name) => _palette[name.codeUnits.fold<int>(0, (a, b) => a + b) % _palette.length];
 
   @override
