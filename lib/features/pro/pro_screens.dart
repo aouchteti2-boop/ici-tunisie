@@ -45,6 +45,8 @@ import '../../core/art.dart';
 import 'pro_shortcuts.dart';
 import '../../core/image_shrink.dart';
 import '../../core/glass.dart';
+import '../../core/client_mode.dart';
+import '../promos/promos.dart' show MyPromosTab;
 import '../../core/notif_prompt.dart';
 
 Color proStatusColor(String s) {
@@ -441,166 +443,307 @@ class _ProHomeTabState extends State<ProHomeTab> {
   }
 
   /// Boutique : tableau de bord sobre (chiffres du jour, commandes à traiter, gestion)
+  /// Accepter / refuser une commande directement depuis l'accueil
+  Future<void> _orderAct(DbRow o, String action) async {
+    tapFeedback();
+    try {
+      await supabase.rpc('commerce_order_action', params: {
+        'p_order': o['id'],
+        'p_action': action,
+        'p_reason': null,
+        'p_driver_name': null,
+        'p_driver_phone': null,
+      });
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
+  }
+
+  /// Commerçant : le plus simple possible — un panneau bleu (ventes, commandes), « À traiter » avec
+  /// Accepter / Refuser, et 3 gros boutons. Tout le reste est dans « Plus d'outils ».
   Widget _shopDashboard(DbRow pro) {
+    const blue = Color(0xFF1565D8), orange = Color(0xFFF2551D), ink = Color(0xFF0B1F3A);
     final name = ((pro['business_name'] as String?) ?? '').trim();
     final r = _report;
-    final done = ((r?['completed'] as num?) ?? 0).toInt();
-    final avg = done > 0 ? ((r?['orders_revenue'] as num?) ?? 0) / done : null;
-    final statusColor = {
-      'pending': AppColors.red,
-      'accepted': AppColors.primary,
-      'preparing': AppColors.primary,
-    };
-    return ListView(padding: _pad(context), children: [
-      FadeSlideIn(
-        child: Row(children: [
-          GestureDetector(onTap: _coverBusy ? null : _changeCover, child: _avatar(pro)),
-          const SizedBox(width: 12),
-          Expanded(
+    final pending = _queue.where((o) => o['status'] == 'pending').toList();
+    final going = _queue.where((o) => o['status'] != 'pending').toList();
+    Widget kpi(String label, String value) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(16)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name.isEmpty ? tr('role_pro') : name,
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -0.3)),
-              Text('${helloWord()} · ${tr('dash_shop_sub')}',
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.85))),
+              const SizedBox(height: 2),
+              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
             ]),
           ),
-          IconButton(
-            tooltip: tr('sg_page'),
-            onPressed: () => _push(const ShopPageScreen()),
-            icon: Icon(Icons.qr_code_2_rounded, color: AppColors.text),
+        );
+    Widget bigAction(IconData icon, String title, String sub, Color c, VoidCallback onTap) => Expanded(
+          child: Pressable(
+            child: Material(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () {
+                  tapFeedback();
+                  onTap();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+                  child: Column(children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: c,
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: c.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))],
+                      ),
+                      child: Icon(icon, color: Colors.white, size: 24),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppColors.text)),
+                    Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                  ]),
+                ),
+              ),
+            ),
           ),
-        ]),
-      ),
-      // Peu ou pas de produits : rien à commander → on le dit clairement, avec le bouton
-      if (_caps.orders && _productCount != null && _productCount! < 5) ...[
-        const SizedBox(height: 16),
-        FadeSlideIn(
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: AppColors.softRed, borderRadius: BorderRadius.circular(20)),
+        );
+    Widget orderCard(DbRow o) {
+      final isNew = o['status'] == 'pending';
+      final st = o['status'] as String;
+      return Container(
+        margin: const EdgeInsets.only(top: 10),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [BoxShadow(color: ink.withValues(alpha: 0.06), blurRadius: 12, offset: const Offset(0, 3))],
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => _push(CommerceOrderDetailScreen(order: o, merchant: true)),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Icon(Icons.inventory_2_outlined, color: AppColors.red),
-                const SizedBox(width: 10),
                 Expanded(
-                  child: Text(_productCount == 0 ? tr('dash_no_products') : tr('dash_few_products').replaceAll('{n}', '$_productCount'),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                  child: Text('${(o['customer_name'] as String?) ?? tr('client')}  #${o['number'] ?? ''}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.text)),
                 ),
+                Text('${_dt(o['total'])} ${tr('tnd')}',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: blue)),
               ]),
-              const SizedBox(height: 6),
-              Text(tr('dash_products_why'), style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary, height: 1.35)),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.red,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                  onPressed: () => _push(const CommerceProductsScreen()),
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(tr('dash_add_products'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 3),
+              Row(children: [
+                Text(tr(o['fulfillment'] == 'delivery' ? 'dash_delivery' : 'dash_pickup'),
+                    style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                if (!isNew) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(color: blue.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(6)),
+                    child: Text(tr('commerce_order_$st'),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: blue)),
+                  ),
+                ],
+              ]),
+              if (isNew) ...[
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(
+                    flex: 2,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: blue,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: () => _orderAct(o, 'accept'),
+                      child: Text(tr('cm_accept'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.surface,
+                        foregroundColor: AppColors.text,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: () async {
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (d) => AlertDialog(
+                            content: Text(tr('cm_reject_q')),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('cancel'))),
+                              FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('cm_reject'))),
+                            ],
+                          ),
+                        );
+                        if (ok == true) _orderAct(o, 'reject');
+                      },
+                      child: Text(tr('cm_reject'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                ]),
+              ],
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return ListView(padding: EdgeInsets.only(bottom: 28 + MediaQuery.paddingOf(context).bottom), children: [
+      // 1) Panneau bleu : mode client, nom, ventes et commandes du jour
+      Container(
+        padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 8, 20, 22),
+        decoration: const BoxDecoration(
+          gradient: brandGradient,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            if (!ActingShop.i.active) ClientModePill(dark: true, shopName: name, myName: ''),
+            const Spacer(),
+            IconButton(
+              tooltip: tr('sg_page'),
+              onPressed: () => _push(const ShopPageScreen()),
+              icon: const Icon(Icons.qr_code_2_rounded, color: Colors.white),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Text(helloWord(), style: TextStyle(fontSize: 15, color: Colors.white.withValues(alpha: 0.85))),
+          Text(name.isEmpty ? tr('role_pro') : name,
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.6, color: Colors.white)),
+          const SizedBox(height: 16),
+          Row(children: [
+            kpi(tr('cm_sales_today'), '${_dt(r?['revenue'])} ${tr('tnd')}'),
+            const SizedBox(width: 10),
+            kpi(tr('dash_orders'), '${((r?['orders'] as num?) ?? 0).toInt()}'),
+          ]),
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // Peu de produits : rien à commander → on le dit, avec le bouton
+          if (_caps.orders && _productCount != null && _productCount! < 5) ...[
+            Material(
+              color: AppColors.softRed,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => _push(const CommerceProductsScreen()),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(children: [
+                    const Icon(Icons.inventory_2_outlined, color: orange),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(_productCount == 0 ? tr('dash_no_products') : tr('dash_few_products').replaceAll('{n}', '$_productCount'),
+                          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.text)),
+                    ),
+                    const Icon(Icons.add_circle_rounded, color: orange),
+                  ]),
                 ),
               ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          // 2) À traiter
+          KeyedSubtree(
+            key: HomeTourKeys.proTodo,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Container(width: 4, height: 20, decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(2))),
+                const SizedBox(width: 8),
+                Text(tr('dash_to_handle'), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.text)),
+                if (_queue.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                    decoration: BoxDecoration(color: orange, borderRadius: BorderRadius.circular(10)),
+                    child: Text('${_queue.length}',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+                  ),
+                ],
+                const Spacer(),
+                if (_queue.isNotEmpty)
+                  TextButton(onPressed: widget.onOpenRequests, child: Text(tr('dash_all_orders'))),
+              ]),
+              if (_queue.isEmpty)
+                Container(
+                  margin: const EdgeInsets.only(top: 10),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(18)),
+                  child: Row(children: [
+                    const Icon(Icons.check_circle_rounded, color: blue),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(tr('dash_queue_empty'), style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600))),
+                  ]),
+                ),
+              for (final o in [...pending, ...going].take(4)) orderCard(o),
+              if (_pendingBookings > 0)
+                Container(
+                  margin: const EdgeInsets.only(top: 10),
+                  decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(18)),
+                  child: ListTile(
+                    onTap: widget.onOpenRequests,
+                    leading: const Icon(Icons.event_rounded, color: orange),
+                    title: Text('$_pendingBookings ${tr('pending_bookings')}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    trailing: Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                  ),
+                ),
             ]),
           ),
-        ),
-      ],
-      const SizedBox(height: 16),
-      FadeSlideIn(
-        delayMs: 80,
-        child: _box(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _kpi(tr('dash_revenue'), '${_dt(r?['revenue'])} ${tr('tnd')}'),
-            const SizedBox(width: 12),
-            _kpi(tr('dash_orders'), '${((r?['orders'] as num?) ?? 0).toInt()}',
-                sub: ((r?['in_progress'] as num?) ?? 0) > 0 ? '${r?['in_progress']} ${tr('dash_in_progress')}' : null),
-            const SizedBox(width: 12),
-            _kpi(tr('dash_avg_basket'), avg == null ? '—' : fmtNum(avg)),
-          ]),
-        ),
-      ),
-      _head(tr('dash_to_handle'), count: _queue.length, action: tr('dash_all_orders'), onAction: widget.onOpenRequests),
-      KeyedSubtree(
-        key: HomeTourKeys.proTodo,
-        child: _queue.isEmpty
-            ? _box(
-                child: Row(children: [
-                  Icon(Icons.check_circle_outline_rounded, color: AppColors.textSecondary),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(tr('dash_queue_empty'), style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600))),
-                ]),
-              )
-            : _box(
-                padding: EdgeInsets.zero,
-                child: Column(children: [
-                  for (var i = 0; i < _queue.length && i < 4; i++)
-                    InkWell(
-                      onTap: () => _push(CommerceOrderDetailScreen(order: _queue[i], merchant: true)),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        decoration: BoxDecoration(
-                            border: i == 0 ? null : Border(top: BorderSide(color: AppColors.border))),
-                        child: Row(children: [
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text.rich(TextSpan(children: [
-                                TextSpan(text: (_queue[i]['customer_name'] as String?) ?? tr('client')),
-                                TextSpan(
-                                    text: '  #${_queue[i]['number'] ?? ''}',
-                                    style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
-                              ]), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
-                              const SizedBox(height: 2),
-                              Text(tr(_queue[i]['fulfillment'] == 'delivery' ? 'dash_delivery' : 'dash_pickup'),
-                                  style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
-                            ]),
-                          ),
-                          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                            Text('${_dt(_queue[i]['total'])} ${tr('tnd')}',
-                                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900)),
-                            const SizedBox(height: 4),
-                            Builder(builder: (_) {
-                              final st = _queue[i]['status'] as String;
-                              final c = statusColor[st] ?? AppColors.text;
-                              return Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                decoration: BoxDecoration(color: c.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(6)),
-                                child: Text(tr('commerce_order_$st'),
-                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: c)),
-                              );
-                            }),
-                          ]),
-                        ]),
-                      ),
-                    ),
-                ]),
-              ),
-      ),
-      if (_pendingBookings > 0) ...[
-        const SizedBox(height: 10),
-        _box(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: InkWell(
-            onTap: widget.onOpenRequests,
-            child: Row(children: [
-              Icon(Icons.event_rounded, color: AppColors.red),
+          const SizedBox(height: 18),
+          // 3) Trois gros boutons
+          KeyedSubtree(
+            key: HomeTourKeys.proTools,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              bigAction(Icons.inventory_2_rounded, tr('cm_my_products'),
+                  _productCount == null ? '' : tr('cm_n_products').replaceAll('{n}', _productCount! >= 5 ? '5+' : '$_productCount'),
+                  blue, () => _push(const CommerceProductsScreen())),
               const SizedBox(width: 10),
-              Expanded(child: Text('$_pendingBookings ${tr('pending_bookings')}', style: const TextStyle(fontWeight: FontWeight.w800))),
-              Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+              bigAction(Icons.storefront_rounded, tr('cm_my_shop'), tr('cm_shop_hint'), ink, () => _push(const ShopPageScreen())),
+              const SizedBox(width: 10),
+              bigAction(Icons.local_offer_rounded, tr('cm_promo'), tr('cm_promo_hint'), orange,
+                  () => _push(Scaffold(appBar: GlassAppBar(title: Text(tr('my_promos'))), body: const MyPromosTab()))),
             ]),
           ),
-        ),
-      ],
-      _head(tr('dash_manage')),
-      KeyedSubtree(key: HomeTourKeys.proTools, child: HomeActionGrid(actions: _shopActions())),
-      const SizedBox(height: 22),
-      const NotifPrompt(card: true),
-      ProShortcuts(commerce: true, caps: _caps),
-      const SizedBox(height: 16),
-      const SubscriptionBanner(),
+          const SizedBox(height: 14),
+          // Le reste des outils, rangé
+          Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(18),
+            child: Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                shape: const RoundedRectangleBorder(),
+                leading: const Icon(Icons.apps_rounded, color: blue),
+                title: Text(tr('cm_more_tools'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                children: [HomeActionGrid(actions: _shopActions())],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const NotifPrompt(card: true),
+          const SubscriptionBanner(),
+        ]),
+      ),
     ]);
   }
 

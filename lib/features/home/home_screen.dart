@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../chat/lena_chat.dart';
 import 'client_home.dart';
 import '../../core/acting_shop.dart';
+import '../../core/client_mode.dart';
+import '../commerce/commerce_products.dart' show CommerceProductsScreen;
 import '../commerce/team.dart';
 import '../commerce/shop_growth.dart' show ShopGrowthSection;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -65,6 +67,8 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _failed = false;
   int _tab = 0;
   bool _livePromos = false;
+  /// Commerçant (pas pro des services) : 4 onglets Accueil · Commandes · Produits · Profil
+  bool _isCommerce = false;
   // Visite guidée (première connexion)
   final _tourNav = GlobalKey();
   final _tourMsg = GlobalKey();
@@ -89,8 +93,14 @@ class _HomeScreenState extends State<HomeScreen> {
         TourStep(emoji: '👋', title: tr('tour_welcome_t'), body: tr('tour2_pro_welcome_b')),
         TourStep(target: HomeTourKeys.proTodo, emoji: '🔥', title: tr('todo_now'), body: tr('tour2_pro_todo_b')),
         TourStep(target: HomeTourKeys.proTools, emoji: '🧰', title: tr('activity'), body: tr('tour2_pro_tools_b')),
-        TourStep(target: _tourNav, navIndex: 1, emoji: '📥', title: tr('requests_tab'), body: tr('tour_req_pro_b')),
-        TourStep(target: _tourNav, navIndex: 2, emoji: '📣', title: tr('live_tab'), body: tr('tour_live_pro_b')),
+        if (_isCommerce) ...[
+          TourStep(target: _tourNav, navIndex: 1, emoji: '🛍️', title: tr('orders_tab'), body: tr('cm_tour_orders_b')),
+          TourStep(target: _tourNav, navIndex: 2, emoji: '📦', title: tr('cm_products_tab'), body: tr('cm_tour_products_b')),
+          TourStep(emoji: '🔁', title: tr('cm_pill'), body: tr('cm_tour_switch_b')),
+        ] else ...[
+          TourStep(target: _tourNav, navIndex: 1, emoji: '📥', title: tr('requests_tab'), body: tr('tour_req_pro_b')),
+          TourStep(target: _tourNav, navIndex: 2, emoji: '📣', title: tr('live_tab'), body: tr('tour_live_pro_b')),
+        ],
         TourStep(target: _tourNav, navIndex: 3, emoji: '👤', title: tr('profile'), body: tr('tour_profile_pro_b')),
         TourStep(target: _tourBell, emoji: '🔔', title: tr('notifications'), body: tr('tour_notif_b')),
       ];
@@ -128,6 +138,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _load();
     // Entrée / sortie d'une boutique (équipe) : tout l'écran change d'identité
     ActingShop.i.addListener(_onActing);
+    // Passage mode commerçant ⇄ mode client : on recharge comme un autre compte
+    ClientMode.i.addListener(_onClientMode);
     // Clients actifs (statistiques admin) : un passage par jour suffit
     supabase.rpc('touch_activity').then((_) {}, onError: (_) {});
     // Pastille « nouveautés » sur l'onglet Houmti Live
@@ -161,8 +173,16 @@ class _HomeScreenState extends State<HomeScreen> {
     _load();
   }
 
+  void _onClientMode() {
+    if (!mounted) return;
+    setState(() => _tab = 0);
+    final p = _profile;
+    if (p != null && ClientMode.i.on) _initClient(myUid);
+  }
+
   @override
   void dispose() {
+    ClientMode.i.removeListener(_onClientMode);
     ActingShop.i.removeListener(_onActing);
     AppointmentAlarm.stop();
     InAppNotifier.i.stop();
@@ -189,7 +209,25 @@ class _HomeScreenState extends State<HomeScreen> {
         await ActingShop.i.exit();
         return;
       }
-      if (data['role'] == 'client') {
+      var isCommerce = false;
+      if (data['role'] == 'professional' && !ActingShop.i.active) await ClientMode.i.load();
+      if (data['role'] == 'professional') {
+        try {
+          final k = await supabase.from('professional_profiles').select('account_kind').eq('user_id', uid).maybeSingle();
+          isCommerce = k?['account_kind'] == 'commerce';
+        } catch (_) {}
+      }
+      if (data['role'] == 'client' || (data['role'] == 'professional' && ClientMode.i.on && !ActingShop.i.active)) _initClient(uid);
+      _isCommerce = isCommerce;
+      if (mounted) setState(() => _profile = data);
+      _openShortcut(data['role'] as String?);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  /// Ce qu'il faut pour utiliser l'app en client : favoris, panier, zone, rappel des rendez-vous
+  void _initClient(String uid) {
         FavoritesController.i.ensureLoaded().catchError((_) {});
         ClientActivity.refresh();
         LocationController.i.syncToServer();
@@ -209,13 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
             if (mounted) askZoneOnce(context);
           });
         }
-      }
-      if (mounted) setState(() => _profile = data);
-      _openShortcut(data['role'] as String?);
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
-    }
-  }
+        }
 
   bool _shortcutDone = false;
 
@@ -323,10 +355,14 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
-    final p = _profile;
-    if (p == null)
+    final realProfile = _profile;
+    if (realProfile == null)
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    // Mode client : le commerçant / pro voit exactement l'app client (son compte reste le même)
+    final clientMode = realProfile['role'] == 'professional' && ClientMode.i.on && !ActingShop.i.active;
+    final p = clientMode ? {...realProfile, 'role': 'client'} : realProfile;
     final isPro = p['role'] == 'professional';
+    final shopTabs = isPro && _isCommerce;
     // Livreur : son propre espace (courses disponibles, mes courses, profil)
     if (p['role'] == 'driver') return _driverScaffold(p);
     if (!_tourAsked) {
@@ -345,7 +381,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     body: const CategoriesTab()))),
         onOpenRequests: () => setState(() => _tab = isPro ? 1 : 2),
         onOpenPromos: () {
-          if (isPro) {
+          if (isPro && !shopTabs) {
             setState(() {
               _livePromos = true;
               _tab = 2;
@@ -360,8 +396,12 @@ class _HomeScreenState extends State<HomeScreen> {
         // Client : 4 onglets simples (Accueil, Carte, Commandes, Profil) ; Live est dans le Profil
         ExploreView(initial: SearchFilters.withLocation()),
         const RequestsHub(pro: false),
+      ] else if (shopTabs) ...[
+        // Commerçant : 4 onglets simples (Accueil, Commandes, Produits, Profil)
+        const RequestsHub(pro: true),
+        const CommerceProductsScreen(),
       ] else ...[
-        // Pro / commerçant : 4 onglets (Accueil, Demandes, Live + promos, Profil)
+        // Pro des services : 4 onglets (Accueil, Demandes, Live + promos, Profil)
         const RequestsHub(pro: true),
         LiveScreen(key: ValueKey(_livePromos), isPro: true, embedded: true, openPromos: _livePromos),
       ],
@@ -382,6 +422,15 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: _CountBadge(child: const Icon(Icons.shopping_bag_outlined)),
             selectedIcon: _CountBadge(child: const Icon(Icons.shopping_bag_rounded)),
             label: tr('orders_tab')),
+      ] else if (shopTabs) ...[
+        NavigationDestination(
+            icon: const Icon(Icons.shopping_bag_outlined),
+            selectedIcon: const Icon(Icons.shopping_bag_rounded),
+            label: tr('orders_tab')),
+        NavigationDestination(
+            icon: const Icon(Icons.inventory_2_outlined),
+            selectedIcon: const Icon(Icons.inventory_2_rounded),
+            label: tr('cm_products_tab')),
       ] else ...[
         NavigationDestination(
             icon: const Icon(Icons.inbox_outlined),
@@ -402,7 +451,9 @@ class _HomeScreenState extends State<HomeScreen> {
       extendBody: true,
       // … et sous la barre du haut (arrondie, transparente quand on défile)
       extendBodyBehindAppBar: true,
-      appBar: GlassAppBar(
+      appBar: shopTabs && _tab == 2
+          ? null
+          : GlassAppBar(
         // Logo Houmti + (client) le petit calendrier du prochain rendez-vous juste dessous
         title: isPro
             ? const LogoMark()
@@ -434,7 +485,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: KeyedSubtree(
           key: ValueKey(_tab),
           // Accueil et Profil défilent sous la barre du haut ; les autres onglets commencent juste dessous
-          child: _tab == 0 || _tab == pages.length - 1
+          child: _tab == 0 || _tab == pages.length - 1 || (shopTabs && _tab == 2)
               ? pages[_tab]
               : Builder(
                   builder: (ctx) => Padding(
@@ -452,7 +503,7 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: _tab,
         onDestinationSelected: (i) {
           tapFeedback();
-          if (isPro && i == 2) LiveUnread.i.markSeen();
+          if (isPro && !shopTabs && i == 2) LiveUnread.i.markSeen();
           setState(() {
             if (i != _tab) _livePromos = false;
             _tab = i;
@@ -462,6 +513,13 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       ),
     );
+    if (clientMode) {
+      // Bandeau orange « Tu es en mode client · Ma boutique » au-dessus de tout
+      return Column(children: [
+        const ClientModeBanner(),
+        Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: scaffold)),
+      ]);
+    }
     if (!ActingShop.i.active) return scaffold;
     // Membre de l'équipe : bandeau « Boutique · rôle · Quitter » au-dessus de tout
     return Column(children: [
@@ -1740,6 +1798,14 @@ class _ProfileTabState extends State<_ProfileTab> {
     final isDriver = widget.profile['role'] == 'driver';
     return ListView(padding: (const EdgeInsets.fromLTRB(16, 6, 16, 32)).add(EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: MediaQuery.paddingOf(context).bottom)), children: [
       _ProfileHeader(profile: widget.profile),
+      // Commerçant / pro : passer en mode client (acheter, réserver comme un client)
+      if (isPro && !ActingShop.i.active)
+        _group(tr('cm_title'), [
+          _row(Icons.swap_horiz_rounded, tr('cm_pill'),
+              sub: tr('cm_client_sub'),
+              onTap: () => showAccountSwitch(context,
+                  shopName: '', myName: ((widget.profile['full_name'] as String?) ?? '').split(' ').first)),
+        ]),
       // Livreur : sa fiche (véhicule, zone, prix, pièces)
       if (isDriver)
         _group(tr('drv_profile'), [
