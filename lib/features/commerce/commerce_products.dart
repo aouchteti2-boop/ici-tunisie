@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -65,7 +66,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
 
   /// Ajout rapide : plusieurs produits d'un coup (photos en lot, liste collée, lignes)
   Future<void> _quickAdd() async {
-    final n = await Navigator.push<int>(context, MaterialPageRoute(builder: (_) => const QuickAddProductsScreen()));
+    final n = await Navigator.push<int>(context, LenaRoute(builder: (_) => const QuickAddProductsScreen()));
     if (n != null && n > 0) await _load();
   }
 
@@ -601,7 +602,7 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
                   icon: Icons.shopping_bag_outlined,
                   onPressed: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
+                    LenaRoute(
                       builder: (_) => CommerceCheckoutScreen(
                         commerceId: widget.commerceId,
                         initialItems: Cart.i.orderItemsFor(widget.commerceId),
@@ -865,7 +866,7 @@ class _CommerceInvoiceScreenState extends State<CommerceInvoiceScreen> {
       setState(() => _quantities.clear());
       await Navigator.push(
           context,
-          MaterialPageRoute(
+          LenaRoute(
               builder: (_) => InvoiceDocumentScreen(
                   invoice: Map<String, dynamic>.from(invoice))));
     } catch (e) {
@@ -962,7 +963,7 @@ class _CommerceInvoiceScreenState extends State<CommerceInvoiceScreen> {
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => Navigator.push(
                             context,
-                            MaterialPageRoute(
+                            LenaRoute(
                                 builder: (_) =>
                                     InvoiceDocumentScreen(invoice: invoice))),
                       ),

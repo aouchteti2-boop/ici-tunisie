@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/acting_shop.dart';
@@ -74,7 +75,7 @@ class _NotificationsBellState extends State<NotificationsBell> {
             icon: Icons.notifications_rounded,
             badge: unread,
             onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                LenaRoute(builder: (_) => const NotificationsScreen())),
           );
         },
       );
@@ -103,7 +104,7 @@ class _MessagesButtonState extends State<MessagesButton> {
             icon: Icons.chat_bubble_rounded,
             badge: unread,
             onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const ConversationsScreen())),
+                LenaRoute(builder: (_) => const ConversationsScreen())),
           );
         },
       );
@@ -823,67 +824,67 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
   }
   // Relance de l'équipe Lena : « Ajoute tes produits » → la page Produits de la boutique
   if (k == 'campaign' && data['action'] == 'lena_chat') {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const LenaChatScreen()));
+    Navigator.push(context, LenaRoute(builder: (_) => const LenaChatScreen()));
     return;
   }
   if (k == 'campaign' && data['action'] == 'add_products') {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const CommerceProductsScreen()));
+    Navigator.push(context, LenaRoute(builder: (_) => const CommerceProductsScreen()));
     return;
   }
   if (k.startsWith('driver_cash') || k.startsWith('driver_statement')) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverCashScreen()));
+    Navigator.push(context, LenaRoute(builder: (_) => const DriverCashScreen()));
     return;
   }
   if (k.startsWith('delivery_') || k == 'driver_review') {
     final job = data['job_id'] as String?;
     if (job != null) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => DeliveryDetailScreen(jobId: job)));
+      Navigator.push(context, LenaRoute(builder: (_) => DeliveryDetailScreen(jobId: job)));
     }
     return;
   }
   if (k.startsWith('driver_')) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverSetupScreen()));
+    Navigator.push(context, LenaRoute(builder: (_) => const DriverSetupScreen()));
     return;
   }
   if (k.startsWith('maintenance_')) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const MaintenanceScreen()));
+    Navigator.push(context, LenaRoute(builder: (_) => const MaintenanceScreen()));
     return;
   }
   if (k.startsWith('bundle_')) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const BundlesScreen()));
+    Navigator.push(context, LenaRoute(builder: (_) => const BundlesScreen()));
     return;
   }
   if (k == 'shop_event') {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const EventsScreen()));
+    Navigator.push(context, LenaRoute(builder: (_) => const EventsScreen()));
     return;
   }
   if (k == 'errand_receipt' && data['job_id'] is String) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => DeliveryDetailScreen(jobId: data['job_id'] as String)));
+    Navigator.push(context, LenaRoute(builder: (_) => DeliveryDetailScreen(jobId: data['job_id'] as String)));
     return;
   }
   if (k.startsWith('group_order') && data['group_code'] is String) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => GroupOrderScreen(code: data['group_code'] as String)));
+    Navigator.push(context, LenaRoute(builder: (_) => GroupOrderScreen(code: data['group_code'] as String)));
     return;
   }
   if (k == 'winback' && data['owner_id'] is String) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: data['owner_id'] as String)));
+    Navigator.push(context, LenaRoute(builder: (_) => ProProfileScreen(proId: data['owner_id'] as String)));
     return;
   }
   if (k == 'shop_daily_report') {
     final d = DateTime.tryParse('${data['date']}');
-    Navigator.push(context, MaterialPageRoute(builder: (_) => DailyReportScreen(date: d)));
+    Navigator.push(context, LenaRoute(builder: (_) => DailyReportScreen(date: d)));
     return;
   }
   if (k == 'low_stock') {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const CommerceProductsScreen()));
+    Navigator.push(context, LenaRoute(builder: (_) => const CommerceProductsScreen()));
     return;
   }
   if (k == 'recurring_order_failed') {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const RecurringOrdersScreen()));
+    Navigator.push(context, LenaRoute(builder: (_) => const RecurringOrdersScreen()));
     return;
   }
   if (k == 'recurring_order_placed') {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const CommerceOrdersScreen(merchant: false)));
+    Navigator.push(context, LenaRoute(builder: (_) => const CommerceOrdersScreen(merchant: false)));
     return;
   }
   switch (n['kind'] as String) {
@@ -1017,6 +1018,6 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
   }
   if (page != null) {
     final p = page;
-    Navigator.push(context, MaterialPageRoute(builder: (_) => p));
+    Navigator.push(context, LenaRoute(builder: (_) => p));
   }
 }

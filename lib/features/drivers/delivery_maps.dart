@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -506,7 +507,7 @@ class _DeliveryMapState extends State<DeliveryMap> with SingleTickerProviderStat
             _mapButton(Icons.open_in_full_rounded, tr('home_map_full'), () {
               Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  LenaRoute(
                       builder: (_) => Scaffold(
                             appBar: GlassAppBar(title: Text(tr('dj_title'))),
                             body: DeliveryMap(

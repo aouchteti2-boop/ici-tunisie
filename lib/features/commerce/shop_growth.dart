@@ -1,7 +1,8 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData, rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -68,7 +69,7 @@ class _ShopGrowthSectionState extends State<ShopGrowthSection> {
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text(sub, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
           trailing: Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)).then((_) => _load()),
+          onTap: () => Navigator.push(context, LenaRoute(builder: (_) => page)).then((_) => _load()),
         );
     Widget group(String title, List<Widget> rows) => Padding(
           padding: const EdgeInsets.only(top: 18),
@@ -179,80 +180,154 @@ class _ShopPageScreenState extends State<ShopPageScreen> {
     }
   }
 
+  /// Affiche A4 aux couleurs Lena : haut bleu Sidi Bou Saïd avec le logo, gros QR dans une carte blanche,
+  /// nom de la boutique, 3 étapes, bandeau bleu nuit en bas. Bilingue français / arabe.
   Future<Uint8List> _posterBytes() async {
-    final latin = await PdfGoogleFonts.notoSansRegular();
-    final latinBold = await PdfGoogleFonts.notoSansBold();
-    final arabic = await PdfGoogleFonts.notoSansArabicRegular();
-    final arabicBold = await PdfGoogleFonts.notoSansArabicBold();
-    final name = '${_l?['name'] ?? ''}';
+    final latin = await PdfGoogleFonts.interRegular();
+    final latinBold = await PdfGoogleFonts.interBold();
+    final latinBlack = await PdfGoogleFonts.interExtraBold();
+    final arabic = await PdfGoogleFonts.cairoRegular();
+    final arabicBold = await PdfGoogleFonts.cairoBold();
+    final logo = pw.MemoryImage((await rootBundle.load('assets/brand/lena_logo.png')).buffer.asUint8List());
+    final name = '${_l?['name'] ?? ''}'.trim();
+    final shortUrl = _url.replaceFirst('https://', '');
     final doc = pw.Document();
     const ink = PdfColor.fromInt(0xFF0B1F3A);
     const blue = PdfColor.fromInt(0xFF1565D8);
+    const blueDeep = PdfColor.fromInt(0xFF0E4FB0);
     const orange = PdfColor.fromInt(0xFFF2551D);
-    const grey = PdfColor.fromInt(0xFF6B6B70);
+    const grey = PdfColor.fromInt(0xFF5F6B7A);
+    const soft = PdfColor.fromInt(0xFFEEF3FB);
+    pw.Widget ar(String s, {double size = 14, PdfColor color = ink, bool bold = false}) => pw.Directionality(
+          textDirection: pw.TextDirection.rtl,
+          child: pw.Text(s, style: pw.TextStyle(font: bold ? arabicBold : arabic, fontSize: size, color: color)),
+        );
+    pw.Widget circle(double d, PdfColor c, double o) =>
+        pw.Opacity(opacity: o, child: pw.Container(width: d, height: d, decoration: pw.BoxDecoration(color: c, shape: pw.BoxShape.circle)));
+    pw.Widget step(String n, PdfColor c, String fr, String arTxt) => pw.Expanded(
+          child: pw.Container(
+            margin: const pw.EdgeInsets.symmetric(horizontal: 6),
+            padding: const pw.EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+            decoration: pw.BoxDecoration(color: soft, borderRadius: pw.BorderRadius.circular(18)),
+            child: pw.Column(children: [
+              pw.Container(
+                width: 34,
+                height: 34,
+                alignment: pw.Alignment.center,
+                decoration: pw.BoxDecoration(color: c, shape: pw.BoxShape.circle),
+                child: pw.Text(n, style: pw.TextStyle(font: latinBlack, color: PdfColors.white, fontSize: 16)),
+              ),
+              pw.SizedBox(height: 8),
+              pw.Text(fr, textAlign: pw.TextAlign.center, style: pw.TextStyle(font: latinBold, fontSize: 13, color: ink)),
+              pw.SizedBox(height: 2),
+              ar(arTxt, size: 12, color: grey),
+            ]),
+          ),
+        );
     doc.addPage(pw.Page(
       pageFormat: PdfPageFormat.a4,
       margin: pw.EdgeInsets.zero,
       theme: pw.ThemeData.withFont(base: latin, bold: latinBold, fontFallback: [arabic, arabicBold]),
-      build: (_) => pw.Column(children: [
-        pw.Container(
-          width: double.infinity,
-          color: ink,
-          padding: const pw.EdgeInsets.symmetric(vertical: 26),
-          child: pw.Column(children: [
-            pw.Text('LENA', style: pw.TextStyle(color: PdfColors.white, fontSize: 30, fontWeight: pw.FontWeight.bold, letterSpacing: 6)),
-            pw.SizedBox(height: 4),
-            pw.Text('lena.tn', style: const pw.TextStyle(color: PdfColor.fromInt(0xFFB4B4BA), fontSize: 12)),
-          ]),
-        ),
-        pw.SizedBox(height: 40),
-        pw.Text('Commandez chez nous sur Lena', style: pw.TextStyle(fontSize: 26, fontWeight: pw.FontWeight.bold)),
-        pw.SizedBox(height: 6),
-        pw.Directionality(
-          textDirection: pw.TextDirection.rtl,
-          child: pw.Text('أطلب منّا على Lena', style: pw.TextStyle(font: arabicBold, fontSize: 22)),
-        ),
-        pw.SizedBox(height: 30),
-        pw.Container(
-          padding: const pw.EdgeInsets.all(18),
-          decoration: pw.BoxDecoration(border: pw.Border.all(color: blue, width: 4), borderRadius: pw.BorderRadius.circular(24)),
-          child: pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: _url, width: 250, height: 250, color: ink),
-        ),
-        pw.SizedBox(height: 22),
-        pw.Text(name, style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold), textAlign: pw.TextAlign.center),
-        pw.SizedBox(height: 4),
-        pw.Text(_url.replaceFirst('https://', ''), style: const pw.TextStyle(fontSize: 14, color: grey)),
-        pw.SizedBox(height: 34),
-        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.center, children: [
-          for (final s in const [
-            ['1', 'Scannez', 'اسكاني'],
-            ['2', 'Commandez', 'أطلب'],
-            ['3', 'Livré ou à retirer', 'توصيل ولا تهزّها']
-          ])
-            pw.Container(
-              width: 150,
-              margin: const pw.EdgeInsets.symmetric(horizontal: 8),
-              child: pw.Column(children: [
-                pw.Container(
-                  width: 34,
-                  height: 34,
-                  alignment: pw.Alignment.center,
-                  decoration: const pw.BoxDecoration(color: orange, shape: pw.BoxShape.circle),
-                  child: pw.Text(s[0], style: pw.TextStyle(color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
-                ),
-                pw.SizedBox(height: 6),
-                pw.Text(s[1], style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13)),
-                pw.Directionality(
-                    textDirection: pw.TextDirection.rtl,
-                    child: pw.Text(s[2], style: pw.TextStyle(font: arabic, fontSize: 12, color: grey))),
-              ]),
+      build: (_) => pw.Stack(children: [
+        // Fond : haut bleu avec bulles, bas blanc
+        pw.Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: pw.Container(
+            height: 430,
+            decoration: const pw.BoxDecoration(
+              gradient: pw.LinearGradient(begin: pw.Alignment.topLeft, end: pw.Alignment.bottomRight, colors: [blue, blueDeep, ink]),
+              borderRadius: pw.BorderRadius.only(bottomLeft: pw.Radius.circular(48), bottomRight: pw.Radius.circular(48)),
             ),
-        ]),
-        pw.Spacer(),
-        pw.Padding(
-          padding: const pw.EdgeInsets.only(bottom: 26),
-          child: pw.Text('Paiement en ligne ou en espèces · Suivi de la livraison en direct',
-              style: const pw.TextStyle(fontSize: 11, color: grey)),
+          ),
+        ),
+        pw.Positioned(right: -60, top: -50, child: circle(220, orange, 0.85)),
+        pw.Positioned(left: -70, top: 200, child: circle(200, PdfColors.white, 0.10)),
+        pw.Positioned(right: 70, top: 300, child: circle(70, PdfColors.white, 0.12)),
+        // Contenu
+        pw.Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 0,
+          child: pw.Padding(
+            padding: const pw.EdgeInsets.fromLTRB(40, 34, 40, 0),
+            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+              pw.Row(children: [
+                pw.Image(logo, width: 64),
+                pw.Spacer(),
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: pw.BoxDecoration(color: PdfColors.white, borderRadius: pw.BorderRadius.circular(20)),
+                  child: pw.Text('lena.tn', style: pw.TextStyle(font: latinBold, color: blue, fontSize: 13)),
+                ),
+              ]),
+              pw.SizedBox(height: 18),
+              pw.Text('Commandez chez nous', style: pw.TextStyle(font: latinBlack, color: PdfColors.white, fontSize: 38, letterSpacing: -0.8)),
+              ar('أطلب منّا على لنا', size: 28, color: PdfColors.white, bold: true),
+              pw.SizedBox(height: 6),
+              pw.Text('Livraison ou retrait  ·  Paiement en ligne ou en espèces',
+                  style: const pw.TextStyle(color: PdfColor.fromInt(0xFFD6E4FA), fontSize: 12.5)),
+              pw.SizedBox(height: 20),
+              // QR dans une carte blanche, avec l'étiquette orange
+              pw.Container(
+                padding: const pw.EdgeInsets.fromLTRB(22, 16, 22, 22),
+                decoration: pw.BoxDecoration(
+                  color: PdfColors.white,
+                  borderRadius: pw.BorderRadius.circular(30),
+                  border: pw.Border.all(color: PdfColors.white, width: 2),
+                  boxShadow: const [pw.BoxShadow(color: PdfColor(0.04, 0.12, 0.23, 0.25), blurRadius: 18, offset: PdfPoint(0, 8))],
+                ),
+                child: pw.Column(children: [
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    decoration: pw.BoxDecoration(color: orange, borderRadius: pw.BorderRadius.circular(20)),
+                    child: pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [
+                      pw.Text('SCANNEZ-MOI', style: pw.TextStyle(font: latinBlack, color: PdfColors.white, fontSize: 12, letterSpacing: 1.5)),
+                      pw.Text('  ·  ', style: const pw.TextStyle(color: PdfColors.white, fontSize: 12)),
+                      ar('اسكاني', size: 12, color: PdfColors.white, bold: true),
+                    ]),
+                  ),
+                  pw.SizedBox(height: 14),
+                  pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: _url, width: 230, height: 230, color: ink),
+                ]),
+              ),
+              pw.SizedBox(height: 22),
+              pw.Text(name.isEmpty ? 'Lena' : name,
+                  textAlign: pw.TextAlign.center, maxLines: 2,
+                  style: pw.TextStyle(font: latinBlack, fontSize: 30, color: ink, letterSpacing: -0.5)),
+              pw.SizedBox(height: 4),
+              pw.Text(shortUrl, style: pw.TextStyle(font: latinBold, fontSize: 14, color: blue)),
+              pw.SizedBox(height: 22),
+              pw.Row(children: [
+                step('1', blue, 'Scannez le code', 'اسكاني الكود'),
+                step('2', orange, 'Choisissez vos produits', 'اختار اللي تحب'),
+                step('3', ink, 'Livré ou à retirer', 'توصيل ولا تهزّها'),
+              ]),
+              pw.Spacer(),
+            ]),
+          ),
+        ),
+        // Bandeau du bas
+        pw.Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: pw.Container(
+            color: ink,
+            padding: const pw.EdgeInsets.symmetric(horizontal: 40, vertical: 16),
+            child: pw.Row(children: [
+              pw.Expanded(
+                child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                  pw.Text('Les commerces, les pros et la livraison de votre quartier',
+                      style: pw.TextStyle(font: latinBold, color: PdfColors.white, fontSize: 11.5)),
+                  ar('الحوانت، الصنايعية والتوصيل في حومتك', size: 11, color: const PdfColor.fromInt(0xFFB9C3D3)),
+                ]),
+              ),
+              pw.Text('lena.tn', style: pw.TextStyle(font: latinBlack, color: orange, fontSize: 18)),
+            ]),
+          ),
         ),
       ]),
     ));
@@ -566,7 +641,7 @@ class _CounterSaleScreenState extends State<CounterSaleScreen> {
         IconButton(
           tooltip: tr('cs_history'),
           icon: const Icon(Icons.receipt_long_rounded),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CounterHistoryScreen())).then((_) => _load()),
+          onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => const CounterHistoryScreen())).then((_) => _load()),
         ),
       ]),
       body: _loading
@@ -943,7 +1018,7 @@ class _DailyReportScreenState extends State<DailyReportScreen> {
                   leading: const Icon(Icons.inventory_2_outlined),
                   title: Text(tr('dr_low_stock').replaceAll('{n}', '${r['low_stock']}')),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CommerceProductsScreen())),
+                  onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const CommerceProductsScreen())),
                 ),
               ),
             ],

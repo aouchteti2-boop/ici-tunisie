@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -123,7 +124,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
   }
 
   Future<void> _addAddress() async {
-    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const AddressFormScreen()));
+    final saved = await Navigator.push<bool>(context, LenaRoute(builder: (_) => const AddressFormScreen()));
     if (saved == true) {
       try {
         await _loadAddresses();
@@ -243,7 +244,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
       }
       final row = await supabase.from('requests').select('number').eq('id', id).single();
       if (!mounted) return;
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => RequestSentScreen(number: row['number'] as String)));
+      Navigator.pushReplacement(context, LenaRoute(builder: (_) => RequestSentScreen(number: row['number'] as String)));
     } catch (e) {
       if (mounted) showMsg(context, rpcErrMsg(e), error: true);
     } finally {

@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/acting_shop.dart';
@@ -90,7 +91,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
   void _findPro(DbRow r) {
     tapFeedback();
     final word = reminderKinds[r['kind']]?.$2 ?? '';
-    Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initial: word.isEmpty ? (r['title'] as String) : word)));
+    Navigator.push(context, LenaRoute(builder: (_) => SearchScreen(initial: word.isEmpty ? (r['title'] as String) : word)));
   }
 
   Future<void> _edit([DbRow? r]) async {

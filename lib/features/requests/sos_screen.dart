@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/config.dart';
@@ -91,7 +92,7 @@ class _SosScreenState extends State<SosScreen> {
       );
       if (!mounted) return;
       Navigator.pushReplacement(
-          context, MaterialPageRoute(builder: (_) => RequestDetailScreen(requestId: r['request_id'] as String)));
+          context, LenaRoute(builder: (_) => RequestDetailScreen(requestId: r['request_id'] as String)));
     } catch (e) {
       if (mounted) showMsg(context, rpcErrMsg(e), error: true);
     } finally {
@@ -219,7 +220,7 @@ class SosEntryCard extends StatelessWidget {
         child: InkWell(
           onTap: () {
             tapFeedback();
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const SosScreen()));
+            Navigator.push(context, LenaRoute(builder: (_) => const SosScreen()));
           },
           child: Padding(
             padding: const EdgeInsets.all(14),

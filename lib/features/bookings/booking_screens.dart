@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/commerce_caps.dart';
 import '../../core/acting_shop.dart';
@@ -341,7 +342,7 @@ class _BookingsListState extends State<BookingsList> {
                               })
                             : null,
                         onTap: () async {
-                          await Navigator.push(context, MaterialPageRoute(builder: (_) => BookingDetailScreen(bookingId: b['id'] as String)));
+                          await Navigator.push(context, LenaRoute(builder: (_) => BookingDetailScreen(bookingId: b['id'] as String)));
                           _load();
                         },
                       ),
@@ -447,7 +448,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   Future<void> _requestReschedule(DbRow booking) async {
     final changed = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
+      LenaRoute(
         builder: (_) => ScheduleScreen(
           bookingId: widget.bookingId,
           proId: booking['professional_id'] as String,
@@ -578,7 +579,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
               AppButton(
                 label: tr('rate_service'),
                 onPressed: () async {
-                  final done = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ReviewFormScreen(bookingId: widget.bookingId, proName: _proName.isEmpty ? tr('professional') : _proName)));
+                  final done = await Navigator.push<bool>(context, LenaRoute(builder: (_) => ReviewFormScreen(bookingId: widget.bookingId, proName: _proName.isEmpty ? tr('professional') : _proName)));
                   if (done == true) _load();
                 },
               )
@@ -591,7 +592,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
               label: status == 'disputed' ? tr('view_dispute') : tr('report_problem'),
               secondary: true,
               onPressed: () async {
-                await Navigator.push(context, MaterialPageRoute(builder: (_) => DisputeScreen(bookingId: widget.bookingId)));
+                await Navigator.push(context, LenaRoute(builder: (_) => DisputeScreen(bookingId: widget.bookingId)));
                 _load();
               },
             ),

@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config.dart';
 import 'core/l10n.dart';
+import 'core/lena_route.dart' show DesktopPage;
 import 'core/notifier.dart';
 import 'core/theme.dart';
 import 'features/auth/auth_screens.dart';
@@ -59,8 +60,7 @@ class IciApp extends StatelessWidget {
       );
 }
 
-/// Garde une mise en page « téléphone » lisible partout :
-/// - sur grand écran (tablette, ordinateur), l'app est centrée dans une colonne de 560 px max ;
+/// Taille du texte maîtrisée partout :
 /// - la taille du texte du téléphone est respectée mais limitée (0,85 à 1,2) pour ne pas casser les écrans.
 class ResponsiveFrame extends StatelessWidget {
   final Widget child;
@@ -72,30 +72,9 @@ class ResponsiveFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final text = mq.textScaler.clamp(minScaleFactor: 0.85, maxScaleFactor: 1.2);
-    final width = mq.size.width;
-    if (width <= maxWidth + 40) {
-      return MediaQuery(data: mq.copyWith(textScaler: text), child: child);
-    }
-    // Grand écran : colonne centrée, fond neutre de chaque côté
-    return ColoredBox(
-      color: AppTheme.dark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F2),
-      child: Center(
-        child: Container(
-          width: maxWidth,
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 24)],
-          ),
-          child: ClipRect(
-            child: MediaQuery(
-              data: mq.copyWith(
-                  textScaler: text, size: Size(maxWidth, mq.size.height)),
-              child: child,
-            ),
-          ),
-        ),
-      ),
-    );
+    // Plein écran partout (ordinateur compris) : l'accueil passe en barre latérale sur grand écran,
+    // et les autres pages se centrent elles-mêmes (voir LenaRoute)
+    return MediaQuery(data: mq.copyWith(textScaler: text), child: child);
   }
 }
 
@@ -127,7 +106,7 @@ class _GateState extends State<Gate> {
                 key: const ValueKey('app'),
                 animation: L10n.i,
                 builder: (_, __) {
-                  if (!L10n.i.hasChosen) return const LanguageScreen();
+                  if (!L10n.i.hasChosen) return const DesktopPage(maxWidth: 560, child: LanguageScreen());
                   return StreamBuilder<AuthState>(
                     stream: supabase.auth.onAuthStateChange,
                     builder: (_, snap) {
@@ -136,7 +115,7 @@ class _GateState extends State<Gate> {
                       final session = supabase.auth.currentSession;
                       // Une clé par compte : changer de compte recharge tout l'accueil (rôle client / pro / livreur)
                       return session == null
-                          ? const WelcomeScreen()
+                          ? const DesktopPage(maxWidth: 560, child: WelcomeScreen())
                           : HomeScreen(key: ValueKey('home-${session.user.id}'));
                     },
                   );

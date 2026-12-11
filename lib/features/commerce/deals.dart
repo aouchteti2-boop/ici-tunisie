@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/config.dart';
@@ -160,7 +161,7 @@ class _ComparePricesBoxState extends State<ComparePricesBox> {
         for (final r in rows)
           InkWell(
             onTap: () => Navigator.push(
-                context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: r['commerce_id'] as String))),
+                context, LenaRoute(builder: (_) => ProProfileScreen(proId: r['commerce_id'] as String))),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(children: [

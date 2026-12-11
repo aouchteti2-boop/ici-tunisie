@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/cart.dart';
@@ -27,7 +28,7 @@ class CartButton extends StatelessWidget {
           tooltip: tr('cart_title'),
           icon: Icons.shopping_bag_rounded,
           badge: Cart.i.count,
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen())),
+          onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const CartScreen())),
         ),
       );
 }
@@ -172,7 +173,7 @@ class _CommerceGroup extends StatelessWidget {
         InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: () => Navigator.push(
-              context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: commerceId))),
+              context, LenaRoute(builder: (_) => ProProfileScreen(proId: commerceId))),
           child: Row(children: [
             const Text('🏪', style: TextStyle(fontSize: 20)),
             const SizedBox(width: 8),
@@ -199,7 +200,7 @@ class _CommerceGroup extends StatelessWidget {
           icon: Icons.shopping_bag_outlined,
           onPressed: () => Navigator.push(
             context,
-            MaterialPageRoute(
+            LenaRoute(
               builder: (_) => CommerceCheckoutScreen(
                 commerceId: commerceId,
                 initialItems: Cart.i.orderItemsFor(commerceId),
@@ -263,7 +264,7 @@ Future<void> openFlashOffer(BuildContext context, Map<String, dynamic> offer) as
   if (productId == null || offer['flash_price'] == null) {
     final owner = offer['owner_id'] as String?;
     if (owner != null) {
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: owner)));
+      await Navigator.push(context, LenaRoute(builder: (_) => ProProfileScreen(proId: owner)));
     }
     return;
   }
@@ -422,7 +423,7 @@ class _FlashProductSheetState extends State<FlashProductSheet> {
               final nav = Navigator.of(context);
               nav.pop();
               nav.push(
-                MaterialPageRoute(
+                LenaRoute(
                   builder: (_) => CommerceCheckoutScreen(
                     commerceId: item.commerceId,
                     initialItems: Cart.i.orderItemsFor(item.commerceId),
@@ -438,7 +439,7 @@ class _FlashProductSheetState extends State<FlashProductSheet> {
                 onPressed: () {
                   final nav = Navigator.of(context);
                   nav.pop();
-                  nav.push(MaterialPageRoute(builder: (_) => ProProfileScreen(proId: item.commerceId)));
+                  nav.push(LenaRoute(builder: (_) => ProProfileScreen(proId: item.commerceId)));
                 },
                 icon: const Icon(Icons.storefront_rounded),
                 label: Text(tr('flash_see_shop')),

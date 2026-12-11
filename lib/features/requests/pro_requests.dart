@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/category_visual.dart';
 import '../../core/acting_shop.dart';
@@ -130,7 +131,7 @@ class _ProRequestsTabState extends State<ProRequestsTab> {
                             borderRadius: BorderRadius.circular(18),
                             onTap: () async {
                               tapFeedback();
-                              await Navigator.push(context, MaterialPageRoute(builder: (_) => ProRequestDetailScreen(requestId: r['id'] as String)));
+                              await Navigator.push(context, LenaRoute(builder: (_) => ProRequestDetailScreen(requestId: r['id'] as String)));
                               _load();
                             },
                             child: Container(
@@ -268,7 +269,7 @@ class _ProRequestDetailScreenState extends State<ProRequestDetailScreen> {
   }
 
   Future<void> _sendQuote() async {
-    final sent = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => OfferFormScreen(requestId: widget.requestId)));
+    final sent = await Navigator.push<bool>(context, LenaRoute(builder: (_) => OfferFormScreen(requestId: widget.requestId)));
     if (sent == true) _load();
   }
 

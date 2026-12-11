@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/config.dart';
@@ -155,7 +156,7 @@ class _AskCard extends StatelessWidget {
                   ? IconButton(icon: const Icon(Icons.call_rounded), onPressed: () => callPhone(context, r['phone'] as String))
                   : null,
               onTap: () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: r['commerce_id'] as String))),
+                  context, LenaRoute(builder: (_) => ProProfileScreen(proId: r['commerce_id'] as String))),
             ),
         ]),
       ),
@@ -174,7 +175,7 @@ class ProductAskEntry extends StatelessWidget {
         child: InkWell(
           onTap: () {
             tapFeedback();
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const ProductAskScreen()));
+            Navigator.push(context, LenaRoute(builder: (_) => const ProductAskScreen()));
           },
           child: Container(
             padding: const EdgeInsets.all(14),

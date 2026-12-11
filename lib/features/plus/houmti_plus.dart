@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/acting_shop.dart';
@@ -51,7 +52,7 @@ String timeLeft(String? iso) {
 
 void _openPro(BuildContext context, String id) {
   tapFeedback();
-  Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: id)));
+  Navigator.push(context, LenaRoute(builder: (_) => ProProfileScreen(proId: id)));
 }
 
 class PlusRepo {
@@ -296,7 +297,7 @@ class _WelcomeOffer extends StatelessWidget {
             borderRadius: BorderRadius.circular(22),
             onTap: () {
               tapFeedback();
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()));
+              Navigator.push(context, LenaRoute(builder: (_) => const SearchScreen()));
             },
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -382,7 +383,7 @@ class _AvailableNowStripState extends State<AvailableNowStrip> {
           leading: const _LiveDot(),
           onSeeAll: () => Navigator.push(
               context,
-              MaterialPageRoute(
+              LenaRoute(
                   builder: (_) => ResultsScreen(
                       filters: SearchFilters.withLocation()
                         ..availableNow = true
@@ -556,7 +557,7 @@ class _TrustedProsSectionState extends State<TrustedProsSection> {
           Padding(padding: const EdgeInsets.only(bottom: 10), child: TrustedProTile(pro: p)),
         if (_items.length > 5)
           TextButton(
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrustedProsScreen(items: _items))),
+            onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => TrustedProsScreen(items: _items))),
             child: Text(tr('see_all')),
           ),
       ]);
@@ -570,7 +571,7 @@ class _TrustedProsSectionState extends State<TrustedProsSection> {
           subtitle: tr('trusted_sub'),
           leading: const ArtIcon(Icons.verified_rounded),
           onSeeAll: _items.length > 3
-              ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrustedProsScreen(items: _items)))
+              ? () => Navigator.push(context, LenaRoute(builder: (_) => TrustedProsScreen(items: _items)))
               : null,
         ),
         const SizedBox(height: 10),
@@ -608,7 +609,7 @@ class TrustedProTile extends StatelessWidget {
       final caps = await CommerceCaps.of(id);
       if (!context.mounted) return;
       if (caps.orders) {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => CommerceCheckoutScreen(commerceId: id)));
+        Navigator.push(context, LenaRoute(builder: (_) => CommerceCheckoutScreen(commerceId: id)));
         return;
       }
     }
@@ -700,7 +701,7 @@ class FoundProductsSection extends StatelessWidget {
     final caps = await CommerceCaps.of(id);
     if (!context.mounted) return;
     if (caps.orders) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => CommerceCheckoutScreen(commerceId: id)));
+      Navigator.push(context, LenaRoute(builder: (_) => CommerceCheckoutScreen(commerceId: id)));
     } else {
       _openPro(context, id);
     }
@@ -1163,7 +1164,7 @@ class _OneRequestCardState extends State<OneRequestCard> {
       // Un service : on montre les pros de cette catégorie, prêts à être choisis pour un devis
       Navigator.push(
           context,
-          MaterialPageRoute(
+          LenaRoute(
               builder: (_) => ResultsScreen(
                     filters: SearchFilters.withLocation(categoryId: best!['id'] as String),
                     title: nameOf(best),
@@ -1172,7 +1173,7 @@ class _OneRequestCardState extends State<OneRequestCard> {
                   )));
     } else {
       // Un produit ou un commerce : recherche (commerces + produits trouvés près de chez moi)
-      Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initial: text)));
+      Navigator.push(context, LenaRoute(builder: (_) => SearchScreen(initial: text)));
     }
   }
 
@@ -1271,7 +1272,7 @@ class DailyNeedsRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(18),
                   onTap: () {
                     tapFeedback();
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initial: needs[i].$2)));
+                    Navigator.push(context, LenaRoute(builder: (_) => SearchScreen(initial: needs[i].$2)));
                   },
                   child: Container(
                     width: 82,

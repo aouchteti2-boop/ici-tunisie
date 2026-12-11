@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/acting_shop.dart';
@@ -82,7 +83,7 @@ class _SubscriptionBannerState extends State<SubscriptionBanner> {
           label: tr('subscription'),
           secondary: true,
           onPressed: () async {
-            await Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
+            await Navigator.push(context, LenaRoute(builder: (_) => const SubscriptionScreen()));
             _load();
           },
         ),
@@ -270,7 +271,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       IconButton(
                         tooltip: tr('receipt'),
                         icon: Icon(Icons.receipt_long_outlined, color: AppColors.primary),
-                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReceiptScreen(invoice: _invoices[s['id']]!))),
+                        onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => ReceiptScreen(invoice: _invoices[s['id']]!))),
                       ),
                     StatusBadge(label: tr('sub_status_${_displayStatus(s)}'), color: _subColor(_displayStatus(s))),
                   ]),

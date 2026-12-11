@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import '../../core/acting_shop.dart';
@@ -408,7 +409,7 @@ class _DriverTile extends StatelessWidget {
         InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () => Navigator.push(
-              context, MaterialPageRoute(builder: (_) => DriverPublicScreen(driverId: d['user_id'] as String))),
+              context, LenaRoute(builder: (_) => DriverPublicScreen(driverId: d['user_id'] as String))),
           child: Row(children: [
             DriverAvatar(d),
             const SizedBox(width: 12),
@@ -535,7 +536,7 @@ class _DriversScreenState extends State<DriversScreen> {
   Future<void> _request(DbRow? driver) async {
     final ok = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
+      LenaRoute(
         builder: (_) => DeliveryRequestScreen(
           driver: driver,
           orderId: widget.orderId,
@@ -558,7 +559,7 @@ class _DriversScreenState extends State<DriversScreen> {
         IconButton(
           tooltip: tr('dj_mine'),
           icon: const Icon(Icons.receipt_long_outlined),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyDeliveriesScreen())),
+          onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => const MyDeliveriesScreen())),
         ),
       ]),
       body: RefreshIndicator(
@@ -679,7 +680,7 @@ class _DriverPublicScreenState extends State<DriverPublicScreen> {
                     Expanded(
                         child: FilledButton.icon(
                             onPressed: () => Navigator.push(context,
-                                MaterialPageRoute(builder: (_) => DeliveryRequestScreen(driver: d))),
+                                LenaRoute(builder: (_) => DeliveryRequestScreen(driver: d))),
                             icon: const Icon(Icons.send_outlined),
                             label: Text(tr('drv_request')))),
                   ]),
@@ -755,7 +756,7 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
   Future<void> _pick(bool pickup) async {
     final p = await Navigator.push<LatLng>(
       context,
-      MaterialPageRoute(
+      LenaRoute(
           builder: (_) => MapPointPicker(
               title: pickup ? tr('dj_pickup') : tr('dj_dropoff'), initial: pickup ? _pickPos : _dropPos)),
     );
@@ -887,7 +888,7 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
       if (!mounted) return;
       showMsg(context, widget.driver == null ? tr('dj_sent_all') : tr('dj_sent'));
       Navigator.pop(context, true);
-      Navigator.push(context, MaterialPageRoute(builder: (_) => DeliveryDetailScreen(jobId: id as String)));
+      Navigator.push(context, LenaRoute(builder: (_) => DeliveryDetailScreen(jobId: id as String)));
     } catch (e) {
       if (mounted) showMsg(context, _errText(e), error: true);
     } finally {
@@ -1075,7 +1076,7 @@ class _JobCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: () async {
           await Navigator.push(
-              context, MaterialPageRoute(builder: (_) => DeliveryDetailScreen(jobId: j['id'] as String)));
+              context, LenaRoute(builder: (_) => DeliveryDetailScreen(jobId: j['id'] as String)));
           onChanged?.call();
         },
         child: Padding(
@@ -1566,7 +1567,7 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
             icon: Icons.replay_rounded,
             onPressed: () => Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(
+                LenaRoute(
                     builder: (_) => DeliveryRequestScreen(
                         pickup: j['pickup_address'] as String?,
                         dropoff: j['dropoff_address'] as String?,
@@ -1727,7 +1728,7 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
               label: Text(asDriver ? tr('dc_with_client') : tr('dc_with_driver')),
               onPressed: () => Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  LenaRoute(
                       builder: (_) => DeliveryChatScreen(
                           jobId: widget.jobId,
                           title: asDriver
@@ -1787,7 +1788,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
   }
 
   void _openJob(DbRow j) async {
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => DeliveryDetailScreen(jobId: j['id'] as String)));
+    await Navigator.push(context, LenaRoute(builder: (_) => DeliveryDetailScreen(jobId: j['id'] as String)));
     _load();
   }
 
@@ -1938,7 +1939,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () async {
-                    await Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverSetupScreen()));
+                    await Navigator.push(context, LenaRoute(builder: (_) => const DriverSetupScreen()));
                     _load();
                   },
                   child: Text(tr('drv_setup_open')),
@@ -2064,7 +2065,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                           if (!context.mounted) return;
                           showMsg(context, tr('dj_accepted_ok'));
                           Navigator.push(context,
-                              MaterialPageRoute(builder: (_) => DeliveryDetailScreen(jobId: j['id'] as String)));
+                              LenaRoute(builder: (_) => DeliveryDetailScreen(jobId: j['id'] as String)));
                         } catch (e) {
                           if (context.mounted) showMsg(context, _errText(e), error: true);
                         }
@@ -2122,7 +2123,7 @@ class _DriverCoursesTabState extends State<DriverCoursesTab> {
         const SizedBox(height: 8),
         // Ma caisse : argent encaissé, à remettre aux boutiques, commission
         FilledButton.icon(
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverCashScreen())),
+          onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => const DriverCashScreen())),
           icon: const Icon(Icons.account_balance_wallet_rounded),
           label: Text(tr('cash_title')),
         ),

@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import '../../core/acting_shop.dart';
@@ -200,7 +201,7 @@ class _MyRedemptionsScreenState extends State<MyRedemptionsScreen> {
                           onTap: x['status'] == 'pending'
                               ? () => showCodeDialog(context, '${x['code']}', '${x['title']}')
                               : () => Navigator.push(context,
-                                  MaterialPageRoute(builder: (_) => ProProfileScreen(proId: x['commerce_id'] as String))),
+                                  LenaRoute(builder: (_) => ProProfileScreen(proId: x['commerce_id'] as String))),
                         ),
                       ),
                   ]),

@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -164,7 +165,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   }
 
   Future<void> _compose() async {
-    final done = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const LiveComposer()));
+    final done = await Navigator.push<bool>(context, LenaRoute(builder: (_) => const LiveComposer()));
     if (done == true && mounted) setState(() => _tick++);
   }
 
@@ -275,7 +276,7 @@ class HomeShortcuts extends StatelessWidget {
 
   void _open(BuildContext context, Widget page) {
     tapFeedback();
-    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    Navigator.push(context, LenaRoute(builder: (_) => page));
   }
 
   @override
@@ -557,7 +558,7 @@ class _LivePostCardState extends State<LivePostCard> {
   Future<void> _openDetail() async {
     if (!widget.compact) return;
     final np = await Navigator.push<Map<String, dynamic>?>(
-        context, MaterialPageRoute(builder: (_) => LivePostScreen(postId: p['id'] as String, initial: p)));
+        context, LenaRoute(builder: (_) => LivePostScreen(postId: p['id'] as String, initial: p)));
     if (np == null || !mounted) return;
     if (np['deleted'] == true) {
       widget.onDeleted?.call();
@@ -571,7 +572,7 @@ class _LivePostCardState extends State<LivePostCard> {
       case 'report':
         await showReportDialog(context, type: 'post', targetId: p['id'] as String);
       case 'edit':
-        final done = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => LiveComposer(post: p)));
+        final done = await Navigator.push<bool>(context, LenaRoute(builder: (_) => LiveComposer(post: p)));
         if (done == true) {
           final rows = await supabase.rpc('live_post', params: {'p_id': p['id']}) as List;
           if (rows.isNotEmpty) _set(_row(rows.first));
@@ -697,7 +698,7 @@ class _LivePostCardState extends State<LivePostCard> {
                 InkWell(
                   customBorder: const CircleBorder(),
                   onTap: () => Navigator.push(
-                      context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: p['author_id'] as String))),
+                      context, LenaRoute(builder: (_) => ProProfileScreen(proId: p['author_id'] as String))),
                   child: CircleAvatar(
                     radius: 19,
                     backgroundColor: AppColors.soft,
@@ -1174,7 +1175,7 @@ class _LiveEntryCardState extends State<LiveEntryCard> {
       child: InkWell(
         onTap: () async {
           tapFeedback();
-          await Navigator.push(context, MaterialPageRoute(builder: (_) => LiveScreen(isPro: widget.isPro)));
+          await Navigator.push(context, LenaRoute(builder: (_) => LiveScreen(isPro: widget.isPro)));
           _load();
         },
         child: Padding(

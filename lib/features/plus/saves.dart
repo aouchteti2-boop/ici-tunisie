@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/acting_shop.dart';
@@ -172,7 +173,7 @@ class _SavedItemsListState extends State<SavedItemsList> {
                 borderRadius: BorderRadius.circular(18),
                 onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
+                    LenaRoute(
                         builder: (_) => kind == 'post'
                             ? LivePostScreen(postId: s['ref_id'] as String)
                             : ProProfileScreen(proId: s['owner_id'] as String))),

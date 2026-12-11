@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -739,7 +740,7 @@ class _MiniCard extends StatelessWidget {
           child: InkWell(
             onTap: () {
               tapFeedback();
-              Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: pro['user_id'] as String)));
+              Navigator.push(context, LenaRoute(builder: (_) => ProProfileScreen(proId: pro['user_id'] as String)));
             },
             child: Row(children: [
               SizedBox(

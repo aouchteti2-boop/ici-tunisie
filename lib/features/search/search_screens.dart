@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -195,7 +196,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _remember(_q);
     final f = _filters(q: _q);
     Navigator.push(context,
-        MaterialPageRoute(builder: (_) => ResultsScreen(filters: f, title: _q)));
+        LenaRoute(builder: (_) => ResultsScreen(filters: f, title: _q)));
   }
 
   void _openCategory(DbRow c) {
@@ -203,7 +204,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _remember(_q.isEmpty ? nameOf(c) : _q);
     Navigator.push(
         context,
-        MaterialPageRoute(
+        LenaRoute(
             builder: (_) => ResultsScreen(
                 filters: _filters(categoryId: c['id'] as String),
                 title: nameOf(c))));
@@ -211,7 +212,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _openMap() => Navigator.push(
       context,
-      MaterialPageRoute(
+      LenaRoute(
           builder: (_) => ExploreScreen(
               filters: SearchFilters.withLocation(), title: tr('map'))));
 
@@ -582,7 +583,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
           IconButton(
             tooltip: tr('map'),
             icon: const ArtGlyph(Icons.map_outlined, size: 26),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MapScreen(filters: _f))),
+            onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => MapScreen(filters: _f))),
           ),
           IconButton(
             tooltip: tr('select_pros'),
@@ -602,7 +603,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: AppButton(
                   label: '${tr('quote_to_n')} ${_picked.length}',
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: _picked.values.toList(), categoryId: _f.categoryId, initialDescription: widget.requestText))),
+                  onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => NewRequestScreen(pros: _picked.values.toList(), categoryId: _f.categoryId, initialDescription: widget.requestText))),
                 ),
               ),
             )
@@ -868,7 +869,7 @@ class ProCard extends StatelessWidget {
                   ? onToggle
                   : () {
                       tapFeedback();
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: id)));
+                      Navigator.push(context, LenaRoute(builder: (_) => ProProfileScreen(proId: id)));
                     },
               child: Container(
                 padding: const EdgeInsets.all(12),
@@ -968,7 +969,7 @@ class ProCard extends StatelessWidget {
                               style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14), textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
                               onPressed: () {
                                 tapFeedback();
-                                Navigator.push(context, MaterialPageRoute(builder: (_) => NewRequestScreen(pros: [pro], categoryId: categoryId)));
+                                Navigator.push(context, LenaRoute(builder: (_) => NewRequestScreen(pros: [pro], categoryId: categoryId)));
                               },
                               child: Text(tr('quote_short')),
                             ),

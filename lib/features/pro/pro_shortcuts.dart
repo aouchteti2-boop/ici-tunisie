@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/art.dart';
@@ -195,7 +196,7 @@ class _ProShortcutsState extends State<ProShortcuts> {
           label: s.label,
           onTap: () {
             tapFeedback();
-            Navigator.push(context, MaterialPageRoute(builder: (_) => s.page()));
+            Navigator.push(context, LenaRoute(builder: (_) => s.page()));
           },
           onLong: () => _remove(s),
         ),

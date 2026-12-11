@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'order_issue.dart';
@@ -87,7 +88,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
 
   Future<void> _pickPoint() async {
     final p = await Navigator.push<LatLng>(
-        context, MaterialPageRoute(builder: (_) => MapPointPicker(title: tr('dz_my_point'), initial: _point)));
+        context, LenaRoute(builder: (_) => MapPointPicker(title: tr('dz_my_point'), initial: _point)));
     if (p == null || !mounted) return;
     bool? inside;
     if (_area != null) {
@@ -516,7 +517,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
       }
       Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
+          LenaRoute(
               builder: (_) => const CommerceOrdersScreen(merchant: false)));
     } catch (e) {
       if (mounted) showMsg(context, proErrMsg(e), error: true);
@@ -584,7 +585,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                     tooltip: tr('loyalty_history'),
                     onPressed: () => Navigator.push(
                         context,
-                        MaterialPageRoute(
+                        LenaRoute(
                             builder: (_) => CommercePointsHistoryScreen(
                                 commerceId: widget.commerceId))),
                     icon: const Icon(Icons.history_rounded)),
@@ -1038,7 +1039,7 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
   Future<void> _open(Map<String, dynamic> order) async {
     await Navigator.push(
         context,
-        MaterialPageRoute(
+        LenaRoute(
             builder: (_) => CommerceOrderDetailScreen(
                 order: order, merchant: widget.merchant)));
     _load();
@@ -1130,7 +1131,7 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
                 onPressed: () => Navigator.push(
-                    context, MaterialPageRoute(builder: (_) => const CommerceDriverCashScreen())),
+                    context, LenaRoute(builder: (_) => const CommerceDriverCashScreen())),
                 icon: const Icon(Icons.account_balance_wallet_outlined),
                 label: Text(tr('cash_shop_title')),
               ),
@@ -1320,7 +1321,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
       final inv = await supabase.from('commerce_invoices').select().eq('id', id).single();
       if (!mounted) return;
       Navigator.push(context,
-          MaterialPageRoute(builder: (_) => InvoiceDocumentScreen(invoice: inv)));
+          LenaRoute(builder: (_) => InvoiceDocumentScreen(invoice: inv)));
     } catch (e) {
       if (mounted) showMsg(context, tr('error_generic'), error: true);
     }
@@ -1699,7 +1700,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                     icon: const Icon(Icons.gps_fixed_rounded),
                     label: Text(tr('dj_track')),
                     onPressed: () => Navigator.push(
-                        context, MaterialPageRoute(builder: (_) => DeliveryDetailScreen(jobId: _jobId!))),
+                        context, LenaRoute(builder: (_) => DeliveryDetailScreen(jobId: _jobId!))),
                   ),
                 ),
               // Pas de livreur : en appeler un sur Houmti (la commande est liée à la course)
@@ -1714,7 +1715,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                     onPressed: () async {
                       await Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          LenaRoute(
                               builder: (_) => DriversScreen(
                                     orderId: _order['id'] as String,
                                     pickup: (_order['seller_name'] as String?) ?? '',
@@ -1780,7 +1781,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                       if (!mounted) return;
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
+                        LenaRoute(
                           builder: (_) => CommerceChatScreen(
                             conversationId: conversationId,
                             title: widget.merchant
@@ -1817,7 +1818,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                   ? null
                   : () => Navigator.push(
                         context,
-                        MaterialPageRoute(
+                        LenaRoute(
                           builder: (_) => CommerceCheckoutScreen(
                             commerceId: _order['commerce_id'] as String,
                             initialItems: _items,
@@ -2322,7 +2323,7 @@ class _CommerceInsightsScreenState extends State<CommerceInsightsScreen> {
               tooltip: tr('commerce_reviews'),
               onPressed: () => Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  LenaRoute(
                       builder: (_) => const CommerceReviewsScreen())),
               icon: const Icon(Icons.star_border_rounded)),
         ],
@@ -2737,7 +2738,7 @@ class _CommerceDeliverySettingsScreenState
                 const SizedBox(height: 8),
                 // Zone dessinée sur la carte : le client doit placer son adresse dedans
                 OutlinedButton.icon(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DeliveryZoneScreen())),
+                  onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => const DeliveryZoneScreen())),
                   icon: const Icon(Icons.draw_rounded),
                   label: Text(tr('dz_open')),
                 ),

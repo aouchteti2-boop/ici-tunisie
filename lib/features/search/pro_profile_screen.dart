@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/commerce_caps.dart';
 import '../../core/brand.dart';
@@ -245,7 +246,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                           icon: Icons.event_available_rounded,
                           onPressed: () => Navigator.push(
                               context,
-                              MaterialPageRoute(
+                              LenaRoute(
                                   builder: (_) =>
                                       CommerceBookingScreen(pro: pro))),
                         ),
@@ -260,7 +261,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                   icon: Icons.send_rounded,
                   onPressed: () => Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      LenaRoute(
                           builder: (_) => NewRequestScreen(pros: [pro])))),
         ),
       ),

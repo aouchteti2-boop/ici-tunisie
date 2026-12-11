@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/acting_shop.dart';
@@ -77,7 +78,7 @@ class _ActivityTabState extends State<ActivityTab> {
           leading: ArtIcon(icon),
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+          onTap: () => Navigator.push(context, LenaRoute(builder: (_) => page)),
         ),
       );
 }
@@ -114,7 +115,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
   }
 
   Future<void> _edit([DbRow? s]) async {
-    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ServiceFormScreen(service: s)));
+    final saved = await Navigator.push<bool>(context, LenaRoute(builder: (_) => ServiceFormScreen(service: s)));
     if (saved == true) _load();
   }
 

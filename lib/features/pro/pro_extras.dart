@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../core/acting_shop.dart';
@@ -386,7 +387,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             subtitle: Text(pro['latitude'] == null ? tr('position_none') : tr('position_set')),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (_) => const PositionPickerScreen()));
+              await Navigator.push(context, LenaRoute(builder: (_) => const PositionPickerScreen()));
               _load();
             },
           ),

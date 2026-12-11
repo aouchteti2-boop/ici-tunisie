@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../plus/saves.dart' show SaveButton;
 import 'package:geolocator/geolocator.dart';
@@ -99,7 +100,7 @@ class PromoCard extends StatelessWidget {
         child: InkWell(
           onTap: () {
             tapFeedback();
-            Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: promo['owner_id'] as String)));
+            Navigator.push(context, LenaRoute(builder: (_) => ProProfileScreen(proId: promo['owner_id'] as String)));
           },
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Stack(children: [
@@ -388,7 +389,7 @@ class _MyPromosTabState extends State<MyPromosTab> {
   }
 
   Future<void> _edit([DbRow? p]) async {
-    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => PromoEditScreen(promo: p)));
+    final saved = await Navigator.push<bool>(context, LenaRoute(builder: (_) => PromoEditScreen(promo: p)));
     if (saved == true) _load();
   }
 

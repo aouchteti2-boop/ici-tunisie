@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/cart.dart';
@@ -123,7 +124,7 @@ Future<void> makeOrderRecurring(BuildContext context, String orderId) async {
         params: {'p_order': orderId, 'p_weekdays': s.days, 'p_time': _pgTime(s.time)});
     if (!context.mounted) return;
     showMsg(context, tr('ro_created'));
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const RecurringOrdersScreen()));
+    Navigator.push(context, LenaRoute(builder: (_) => const RecurringOrdersScreen()));
   } catch (e) {
     if (context.mounted) showMsg(context, proErrMsg(e), error: true);
   }
@@ -288,7 +289,7 @@ class _RecurringOrdersScreenState extends State<RecurringOrdersScreen> {
       final o = List<Map<String, dynamic>>.from(data as List).where((e) => e['id'] == id).firstOrNull;
       if (o == null || !mounted) return;
       Navigator.push(context,
-          MaterialPageRoute(builder: (_) => CommerceOrderDetailScreen(order: o, merchant: false)));
+          LenaRoute(builder: (_) => CommerceOrderDetailScreen(order: o, merchant: false)));
     } catch (_) {}
   }
 
@@ -401,7 +402,7 @@ Future<void> startGroupOrder(BuildContext context, String commerceId, String sho
     });
     if (!context.mounted) return;
     Cart.i.clearCommerce(commerceId);
-    Navigator.push(context, MaterialPageRoute(builder: (_) => GroupOrderScreen(code: code as String, invite: true)));
+    Navigator.push(context, LenaRoute(builder: (_) => GroupOrderScreen(code: code as String, invite: true)));
   } catch (e) {
     if (context.mounted) showMsg(context, proErrMsg(e), error: true);
   }
@@ -432,7 +433,7 @@ Future<void> joinGroupDialog(BuildContext context) async {
   );
   final v = code?.trim().toUpperCase() ?? '';
   if (v.length < 4 || !context.mounted) return;
-  Navigator.push(context, MaterialPageRoute(builder: (_) => GroupOrderScreen(code: v)));
+  Navigator.push(context, LenaRoute(builder: (_) => GroupOrderScreen(code: v)));
 }
 
 class GroupOrderScreen extends StatefulWidget {
@@ -583,7 +584,7 @@ class _GroupOrderScreenState extends State<GroupOrderScreen> {
       if (!mounted) return;
       await Navigator.push(
           context,
-          MaterialPageRoute(
+          LenaRoute(
               builder: (_) => CommerceCheckoutScreen(
                     commerceId: _g!['commerce_id'] as String,
                     initialItems: list,
@@ -664,7 +665,7 @@ class _GroupOrderScreenState extends State<GroupOrderScreen> {
             const SizedBox(height: 4),
             InkWell(
               onTap: () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: g['commerce_id'] as String))),
+                  context, LenaRoute(builder: (_) => ProProfileScreen(proId: g['commerce_id'] as String))),
               child: Text('🏪 ${g['shop'] ?? ''}',
                   style: TextStyle(color: AppColors.onAccent.withValues(alpha: .75), fontWeight: FontWeight.w600)),
             ),
@@ -755,7 +756,7 @@ class _GroupOrderScreenState extends State<GroupOrderScreen> {
             ),
             OutlinedButton.icon(
               onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => ProProfileScreen(proId: g['commerce_id'] as String))),
+                  LenaRoute(builder: (_) => ProProfileScreen(proId: g['commerce_id'] as String))),
               icon: const Icon(Icons.storefront_outlined),
               label: Text(tr('go_open_shop')),
             ),
@@ -962,7 +963,7 @@ class _MyGroupOrdersScreenState extends State<MyGroupOrdersScreen> {
                                   style: const TextStyle(fontWeight: FontWeight.w800)),
                               onTap: () async {
                                 await Navigator.push(context,
-                                    MaterialPageRoute(builder: (_) => GroupOrderScreen(code: '${g['code']}')));
+                                    LenaRoute(builder: (_) => GroupOrderScreen(code: '${g['code']}')));
                                 _load();
                               },
                             ),
@@ -984,7 +985,7 @@ class OrdersShortcutsRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page())),
+            onTap: () => Navigator.push(context, LenaRoute(builder: (_) => page())),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               decoration: BoxDecoration(

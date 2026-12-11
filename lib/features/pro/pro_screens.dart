@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'price.dart' show fmtNum;
@@ -230,7 +231,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
 
   Future<void> _open() async {
     await Navigator.push(
-        context, MaterialPageRoute(builder: (_) => const DossierScreen()));
+        context, LenaRoute(builder: (_) => const DossierScreen()));
     _load();
   }
 
@@ -796,7 +797,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
                   _productCount == null ? '' : tr('cm_n_products').replaceAll('{n}', _productCount! >= 5 ? '5+' : '$_productCount'),
                   blue, () => _push(const CommerceProductsScreen())),
               const SizedBox(width: 10),
-              bigAction(Icons.storefront_rounded, tr('cm_my_shop'), tr('cm_shop_hint'), ink, () => _push(const ShopPageScreen())),
+              bigAction(Icons.storefront_rounded, tr('cm_my_shop'), tr('cm_shop_hint'), ink, () => _push(const MyShopScreen())),
               const SizedBox(width: 10),
               bigAction(Icons.local_offer_rounded, tr('cm_promo'), tr('cm_promo_hint'), orange,
                   () => _push(Scaffold(appBar: GlassAppBar(title: Text(tr('my_promos'))), body: const MyPromosTab()))),
@@ -1044,7 +1045,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
       );
 
   Future<void> _push(Widget page) async {
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    await Navigator.push(context, LenaRoute(builder: (_) => page));
     _load();
   }
 
@@ -2120,7 +2121,7 @@ class _ProSettingsSectionState extends State<ProSettingsSection> {
         ]),
         onTap: () async {
           tapFeedback();
-          await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+          await Navigator.push(context, LenaRoute(builder: (_) => page));
           if (status != null) _load();
         },
       );
@@ -2191,4 +2192,63 @@ String fmtShortDate(String iso) {
   final d = DateTime.tryParse(iso);
   if (d == null) return iso;
   return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+}
+
+
+/// « Ma boutique » : tout ce qui se règle sur la boutique, en une liste simple
+/// (photo et description, photos, horaires, position, livraison, page publique et affiche).
+class MyShopScreen extends StatelessWidget {
+  const MyShopScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const blue = Color(0xFF1565D8), orange = Color(0xFFF2551D), ink = Color(0xFF0B1F3A);
+    Widget row(IconData icon, Color c, String title, String sub, Widget page) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () {
+                tapFeedback();
+                Navigator.push(context, LenaRoute(builder: (_) => page));
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(14)),
+                    child: Icon(icon, color: Colors.white),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: AppColors.text)),
+                      Text(sub, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                ]),
+              ),
+            ),
+          ),
+        );
+    return Scaffold(
+      appBar: GlassAppBar(title: Text(tr('cm_my_shop'))),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 28),
+        children: [
+          row(Icons.photo_camera_rounded, blue, tr('ms_photo'), tr('ms_photo_sub'), const PublicProfileScreen()),
+          row(Icons.schedule_rounded, orange, tr('my_hours'), tr('ms_hours_sub'), const AvailabilityScreen()),
+          row(Icons.photo_library_rounded, ink, tr('my_photos'), tr('ms_photos_sub'), const PortfolioScreen()),
+          row(Icons.place_rounded, blue, tr('my_position'), tr('ms_position_sub'), const PositionPickerScreen()),
+          row(Icons.two_wheeler_rounded, orange, tr('delivery_settings'), tr('ms_delivery_sub'), const CommerceDeliverySettingsScreen()),
+          row(Icons.qr_code_2_rounded, ink, tr('sg_page'), tr('ms_page_sub'), const ShopPageScreen()),
+        ],
+      ),
+    );
+  }
 }

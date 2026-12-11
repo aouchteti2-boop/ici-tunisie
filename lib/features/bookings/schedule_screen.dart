@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
@@ -76,7 +77,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       final id = await BookingsRepo.create(widget.requestId!, slot);
       if (!mounted) return;
       showMsg(context, tr('booking_created'));
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => BookingDetailScreen(bookingId: id)));
+      Navigator.pushReplacement(context, LenaRoute(builder: (_) => BookingDetailScreen(bookingId: id)));
     } catch (e) {
       if (mounted) {
         showMsg(context, rpcErrMsg(e), error: true);

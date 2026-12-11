@@ -1,6 +1,7 @@
 // « Quartier + » : paniers, cadeau, Ramadan / Aïd, liste partagée, ouvert près de moi, alertes prix,
 // happy hours, packs entre voisins, événements, contrats d'entretien,
 // avant / après, prix fixes réservables, 9adhia, (carte des commandes : delivery_maps.dart).
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import '../../core/acting_shop.dart';
 import 'dart:math' as math;
@@ -122,7 +123,7 @@ Widget _loadingOr<T>(AsyncSnapshot<T> snap, Widget Function(T data) build, {Futu
 
 void _openShop(BuildContext context, String? id) {
   if (id == null) return;
-  Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: id)));
+  Navigator.push(context, LenaRoute(builder: (_) => ProProfileScreen(proId: id)));
 }
 
 /// Choisir un commerce (pour envoyer une liste ou proposer un pack).
@@ -223,7 +224,7 @@ class QuartierPlusHome extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page())),
+            onTap: () => Navigator.push(context, LenaRoute(builder: (_) => page())),
             child: Container(
               width: 96,
               padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
@@ -406,7 +407,7 @@ class _SeasonBannerState extends State<SeasonBanner> {
                 style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
                 onPressed: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
+                    LenaRoute(
                         builder: (_) => ZoneProductsScreen(
                             kind: ramadan ? 'ramadan' : 'aid',
                             title: tr(ramadan ? 'season_ramadan_products' : 'season_aid_products')))),
@@ -642,7 +643,7 @@ class _ShoppingListsScreenState extends State<ShoppingListsScreen> {
     try {
       final l = await supabase.rpc('shopping_list_create', params: {'p_title': title});
       if (!mounted) return;
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => ShoppingListScreen(listId: '${(l as Map)['id']}')));
+      await Navigator.push(context, LenaRoute(builder: (_) => ShoppingListScreen(listId: '${(l as Map)['id']}')));
       _reload();
     } catch (e) {
       if (mounted) showMsg(context, proErrMsg(e), error: true);
@@ -674,7 +675,7 @@ class _ShoppingListsScreenState extends State<ShoppingListsScreen> {
     try {
       final l = await supabase.rpc('shopping_list_join', params: {'p_code': code.trim()});
       if (!mounted) return;
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => ShoppingListScreen(listId: '${(l as Map)['id']}')));
+      await Navigator.push(context, LenaRoute(builder: (_) => ShoppingListScreen(listId: '${(l as Map)['id']}')));
       _reload();
     } catch (e) {
       if (mounted) showMsg(context, proErrMsg(e), error: true);
@@ -702,7 +703,7 @@ class _ShoppingListsScreenState extends State<ShoppingListsScreen> {
                 _box(
                   onTap: () async {
                     await Navigator.push(
-                        context, MaterialPageRoute(builder: (_) => ShoppingListScreen(listId: '${l['id']}')));
+                        context, LenaRoute(builder: (_) => ShoppingListScreen(listId: '${l['id']}')));
                     _reload();
                   },
                   child: Row(children: [

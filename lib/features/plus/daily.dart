@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/config.dart';
@@ -73,7 +74,7 @@ class _DailyScreenState extends State<DailyScreen> {
 
   void _push(Widget w) {
     tapFeedback();
-    Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    Navigator.push(context, LenaRoute(builder: (_) => w));
   }
 
   Widget _section(String emoji, String title, {VoidCallback? onAll}) => Padding(
@@ -275,7 +276,7 @@ class DailyEntryCard extends StatelessWidget {
         child: InkWell(
           onTap: () {
             tapFeedback();
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const DailyScreen()));
+            Navigator.push(context, LenaRoute(builder: (_) => const DailyScreen()));
           },
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -342,7 +343,7 @@ class _MyPointsScreenState extends State<MyPointsScreen> {
     return Scaffold(
       appBar: GlassAppBar(title: Text(tr('points_title')), actions: [
         TextButton.icon(
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRedemptionsScreen())),
+          onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => const MyRedemptionsScreen())),
           icon: const Icon(Icons.confirmation_number_outlined),
           label: Text(tr('rw_my_codes')),
         ),
@@ -384,7 +385,7 @@ class _MyPointsScreenState extends State<MyPointsScreen> {
                               '${tr('loyalty_${r['tier'] ?? 'bronze'}')} · ${tr('points_worth')} ${_dt((r['value_dt'] as num?) ?? 0)}'),
                           trailing: Text('${r['points']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                           onTap: () => Navigator.push(context,
-                              MaterialPageRoute(builder: (_) => ProProfileScreen(proId: r['commerce_id'] as String))),
+                              LenaRoute(builder: (_) => ProProfileScreen(proId: r['commerce_id'] as String))),
                         ),
                       ),
                   ]),

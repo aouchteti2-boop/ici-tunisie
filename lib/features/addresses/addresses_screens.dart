@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/acting_shop.dart';
@@ -42,7 +43,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
   }
 
   Future<void> _edit([DbRow? a]) async {
-    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => AddressFormScreen(address: a)));
+    final saved = await Navigator.push<bool>(context, LenaRoute(builder: (_) => AddressFormScreen(address: a)));
     if (saved == true) _load();
   }
 

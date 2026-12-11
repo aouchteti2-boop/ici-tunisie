@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../chat/lena_chat.dart';
@@ -150,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ..iconOf = notificationIcon
       ..onOpen = openNotification
       ..onOpenAll = ((ctx) {
-        Navigator.push(ctx, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+        Navigator.push(ctx, LenaRoute(builder: (_) => const NotificationsScreen()));
       })
       ..start();
     // Notifications push (téléphone qui sonne même application fermée)
@@ -259,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (group != null && group.trim().length >= 4 && role != 'driver') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        Navigator.push(context, MaterialPageRoute(builder: (_) => GroupOrderScreen(code: group.trim())));
+        Navigator.push(context, LenaRoute(builder: (_) => GroupOrderScreen(code: group.trim())));
       });
       return;
     }
@@ -268,7 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (shop != null && RegExp(r'^[0-9a-f-]{36}$').hasMatch(shop)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: shop)));
+        Navigator.push(context, LenaRoute(builder: (_) => ProProfileScreen(proId: shop)));
       });
       return;
     }
@@ -277,12 +278,12 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (go == 'drivers' && role != 'driver') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => const DriversScreen()));
+        Navigator.push(context, LenaRoute(builder: (_) => const DriversScreen()));
       } else if (go == 'deliveries') {
         if (role == 'driver') {
           setState(() => _tab = 1);
         } else {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => const MyDeliveriesScreen()));
+          Navigator.push(context, LenaRoute(builder: (_) => const MyDeliveriesScreen()));
         }
       } else if (go == 'orders' && role != 'driver') {
         setState(() => _tab = role == 'professional' ? 1 : 2);
@@ -375,7 +376,7 @@ class _HomeScreenState extends State<HomeScreen> {
         isPro: isPro,
         onOpenCategories: () => Navigator.push(
             context,
-            MaterialPageRoute(
+            LenaRoute(
                 builder: (_) => Scaffold(
                     appBar: GlassAppBar(title: Text(tr('categories'))),
                     body: const CategoriesTab()))),
@@ -387,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _tab = 2;
             });
           } else {
-            Navigator.push(context, MaterialPageRoute(
+            Navigator.push(context, LenaRoute(
                 builder: (_) => Scaffold(appBar: AppBar(title: Text(tr('live_tab'))), body: const LiveScreen(embedded: true, openPromos: true))));
           }
         },
@@ -446,6 +447,38 @@ class _HomeScreenState extends State<HomeScreen> {
           selectedIcon: const Icon(Icons.account_circle_rounded),
           label: tr('profile')),
     ];
+    final wide = DesktopPage.wide(context);
+    void onNav(int i) {
+      tapFeedback();
+      if (isPro && !shopTabs && i == 2) LiveUnread.i.markSeen();
+      setState(() {
+        if (i != _tab) _livePromos = false;
+        _tab = i;
+      });
+    }
+    final Widget tabBody = AnimatedSwitcher(
+        duration: const Duration(milliseconds: 260),
+        switchInCurve: Curves.easeOutCubic,
+        transitionBuilder: (child, a) => FadeTransition(
+          opacity: a,
+          child: SlideTransition(
+              position: Tween(begin: const Offset(0, 0.03), end: Offset.zero)
+                  .animate(a),
+              child: child),
+        ),
+        child: KeyedSubtree(
+          key: ValueKey(_tab),
+          // Accueil et Profil défilent sous la barre du haut ; les autres onglets commencent juste dessous
+          child: _tab == 0 || _tab == pages.length - 1 || (shopTabs && _tab == 2)
+              ? pages[_tab]
+              : Builder(
+                  builder: (ctx) => Padding(
+                    padding: EdgeInsets.only(top: MediaQuery.paddingOf(ctx).top),
+                    child: MediaQuery.removePadding(context: ctx, removeTop: true, child: pages[_tab]),
+                  ),
+                ),
+        ),
+      );
     final scaffold = Scaffold(
       // Le contenu passe sous la barre du bas en verre (effet transparent) ; les listes gardent une marge en bas
       extendBody: true,
@@ -472,46 +505,61 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(width: 10),
         ],
       ),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
-        switchInCurve: Curves.easeOutCubic,
-        transitionBuilder: (child, a) => FadeTransition(
-          opacity: a,
-          child: SlideTransition(
-              position: Tween(begin: const Offset(0, 0.03), end: Offset.zero)
-                  .animate(a),
-              child: child),
-        ),
-        child: KeyedSubtree(
-          key: ValueKey(_tab),
-          // Accueil et Profil défilent sous la barre du haut ; les autres onglets commencent juste dessous
-          child: _tab == 0 || _tab == pages.length - 1 || (shopTabs && _tab == 2)
-              ? pages[_tab]
-              : Builder(
-                  builder: (ctx) => Padding(
-                    padding: EdgeInsets.only(top: MediaQuery.paddingOf(ctx).top),
-                    child: MediaQuery.removePadding(context: ctx, removeTop: true, child: pages[_tab]),
+      body: wide
+          ? Builder(
+              builder: (ctx) => Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                // Ordinateur : barre latérale à la place de la barre du bas
+                Container(
+                  color: AppColors.card,
+                  padding: EdgeInsets.only(top: MediaQuery.paddingOf(ctx).top),
+                  child: NavigationRail(
+                    key: _tourNav,
+                    extended: MediaQuery.sizeOf(ctx).width >= 1200,
+                    minExtendedWidth: 220,
+                    backgroundColor: AppColors.card,
+                    labelType: MediaQuery.sizeOf(ctx).width >= 1200 ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+                    selectedIndex: _tab,
+                    onDestinationSelected: onNav,
+                    destinations: [
+                      for (final d in destinations)
+                        NavigationRailDestination(icon: d.icon, selectedIcon: d.selectedIcon, label: Text(d.label)),
+                    ],
                   ),
                 ),
-        ),
-      ),
-      // Barre du bas flottante en verre (style iOS)
-      bottomNavigationBar: GlassNavBar(
-        child: NavigationBar(
-        key: _tourNav,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        selectedIndex: _tab,
-        onDestinationSelected: (i) {
-          tapFeedback();
-          if (isPro && !shopTabs && i == 2) LiveUnread.i.markSeen();
-          setState(() {
-            if (i != _tab) _livePromos = false;
-            _tab = i;
-          });
-        },
-        destinations: destinations,
-      ),
-      ),
+                VerticalDivider(width: 1, color: AppColors.border),
+                Expanded(
+                  child: (!isPro && _tab == 1)
+                      ? tabBody
+                      : LayoutBuilder(builder: (lc, c) {
+                          // Contenu centré dans une colonne confortable (la carte reste en plein écran)
+                          final w = c.maxWidth.clamp(0.0, 980.0);
+                          final mq = MediaQuery.of(lc);
+                          return ColoredBox(
+                            color: AppColors.bg,
+                            child: Center(
+                              child: SizedBox(
+                                width: w,
+                                child: MediaQuery(data: mq.copyWith(size: Size(w, mq.size.height)), child: tabBody),
+                              ),
+                            ),
+                          );
+                        }),
+                ),
+              ]),
+            )
+          : tabBody,
+      // Barre du bas flottante en verre (style iOS) — téléphone et tablette
+      bottomNavigationBar: wide
+          ? null
+          : GlassNavBar(
+              child: NavigationBar(
+                key: _tourNav,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                selectedIndex: _tab,
+                onDestinationSelected: onNav,
+                destinations: destinations,
+              ),
+            ),
     );
     if (clientMode) {
       // Bandeau orange « Tu es en mode client · Ma boutique » au-dessus de tout
@@ -567,7 +615,7 @@ class _HomeTab extends StatelessWidget {
       tapFeedback();
       Navigator.push(
           context,
-          MaterialPageRoute(
+          LenaRoute(
               builder: (_) => ResultsScreen(
                   filters:
                       SearchFilters.withLocation(categoryId: c['id'] as String),
@@ -578,7 +626,7 @@ class _HomeTab extends StatelessWidget {
       tapFeedback();
       Navigator.push(
           context,
-          MaterialPageRoute(
+          LenaRoute(
               builder: (_) => ClientHubScreen(
                     kind: kind,
                     firstName: first,
@@ -670,7 +718,7 @@ class _ClientLanding extends StatelessWidget {
                   customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   onTap: () {
                     tapFeedback();
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen(initial: '')));
+                    Navigator.push(context, LenaRoute(builder: (_) => const SearchScreen(initial: '')));
                   },
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
@@ -707,7 +755,7 @@ class _ClientLanding extends StatelessWidget {
                 _choice(Icons.handyman_outlined, tr('services_word'), false, () => onOpenHub('service')),
                 const SizedBox(width: 10),
                 _choice(Icons.two_wheeler_rounded, tr('drv_title'), false,
-                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DriversScreen()))),
+                    () => Navigator.push(context, LenaRoute(builder: (_) => const DriversScreen()))),
               ]),
             ),
           ),
@@ -799,7 +847,7 @@ class ClientHubScreen extends StatelessWidget {
             icon: const ArtGlyph(Icons.map_rounded, size: 26),
             onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(
+                LenaRoute(
                     builder: (_) => ExploreScreen(
                         filters: SearchFilters.withLocation()..kind = kind, title: tr('map_around_me_short')))),
           ),
@@ -1053,7 +1101,7 @@ class _CategoriesBlockState extends State<_CategoriesBlock> {
               tapFeedback();
               Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  LenaRoute(
                       builder: (_) => CategoriesKindScreen(
                           kind: widget.kind!, categories: list, onTap: widget.onTap)));
             }
@@ -1386,7 +1434,7 @@ class _NearbySectionState extends State<_NearbySection> {
               TextButton(
                 onPressed: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
+                    LenaRoute(
                         builder: (_) => ResultsScreen(
                             filters: SearchFilters.withLocation()..kind = widget.kind,
                             title: tr('recommended_for_you')))),
@@ -1405,7 +1453,7 @@ class _NearbySectionState extends State<_NearbySection> {
                 subtitle: tr('recommended_sub'),
                 onSeeAll: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
+                    LenaRoute(
                         builder: (_) => ResultsScreen(
                             filters: SearchFilters.withLocation()..kind = widget.kind,
                             title: tr('recommended_for_you')))),
@@ -1431,7 +1479,7 @@ class _HomeHero extends StatelessWidget {
   void _search(BuildContext context, [String q = '']) {
     tapFeedback();
     Navigator.push(context,
-        MaterialPageRoute(builder: (_) => SearchScreen(initial: q)));
+        LenaRoute(builder: (_) => SearchScreen(initial: q)));
   }
 
   @override
@@ -1503,7 +1551,7 @@ class _HomeHero extends StatelessWidget {
               tapFeedback();
               Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  LenaRoute(
                       builder: (_) => ExploreScreen(
                           filters: SearchFilters.withLocation(), title: tr('map_around_me_short'))));
             },
@@ -1556,7 +1604,7 @@ class _RecoTile extends StatelessWidget {
           onTap: () {
             tapFeedback();
             Navigator.push(context,
-                MaterialPageRoute(builder: (_) => ProProfileScreen(proId: pro['user_id'] as String)));
+                LenaRoute(builder: (_) => ProProfileScreen(proId: pro['user_id'] as String)));
           },
           child: Container(
             padding: const EdgeInsets.all(10),
@@ -1774,7 +1822,7 @@ class _ProfileTabState extends State<_ProfileTab> {
               borderRadius: BorderRadius.circular(22),
               onTap: () {
                 tapFeedback();
-                Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+                Navigator.push(context, LenaRoute(builder: (_) => page));
               },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
@@ -1811,7 +1859,7 @@ class _ProfileTabState extends State<_ProfileTab> {
         _group(tr('drv_profile'), [
           _row(Icons.two_wheeler_outlined, tr('drv_setup_open'),
               sub: tr('drv_setup_sub'),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverSetupScreen()))),
+              onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const DriverSetupScreen()))),
         ]),
       // Client : 3 raccourcis en verre
       if (!isPro && !isDriver) ...[
@@ -1838,43 +1886,43 @@ class _ProfileTabState extends State<_ProfileTab> {
         _group(tr('team_title'), [
           _row(Icons.groups_2_outlined, tr('team_title'),
               sub: tr('team_tile_sub'),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TeamScreen()))),
+              onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const TeamScreen()))),
         ]),
       _group(tr('profile_section_account'), [
         // Discuter avec l'équipe Lena (réponses aux messages du tableau de bord)
         if (!isPro && !isDriver)
           _row(Icons.campaign_outlined, tr('live_tab'),
               sub: tr('ch_live_sub'),
-              onTap: () => Navigator.push(context, MaterialPageRoute(
+              onTap: () => Navigator.push(context, LenaRoute(
                   builder: (_) => Scaffold(appBar: AppBar(title: Text(tr('live_tab'))), body: const LiveScreen(embedded: true))))),
         _row(Icons.support_agent_rounded, tr('lc_title'),
             sub: tr('lc_tile_sub'),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LenaChatScreen()))),
+            onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const LenaChatScreen()))),
         _row(Icons.person_outline, tr('profile_personal'), sub: tr('profile_personal_sub'), onTap: _editPersonal),
         if (isPro)
           _row(Icons.location_on_outlined, tr('my_addresses'),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressesScreen()))),
+              onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const AddressesScreen()))),
         const NotifPrompt(),
         _row(Icons.privacy_tip_outlined, tr('privacy_title'),
             sub: tr('privacy_tile_sub'),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyScreen()))),
+            onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const PrivacyScreen()))),
         if (!isPro && !isDriver)
           _row(Icons.card_giftcard_rounded, tr('points_title'),
               sub: tr('points_rule'),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPointsScreen()))),
+              onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const MyPointsScreen()))),
         if (!isPro && !isDriver)
           _row(Icons.account_balance_wallet_outlined, tr('my_wallet'),
               sub: tr('my_wallet_sub'),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen()))),
+              onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const WalletScreen()))),
       ]),
       _group(tr('profile_section_prefs'), [
         _row(Icons.notifications_active_outlined, tr('notif_prefs_title'),
             sub: tr('notif_prefs_sub'),
             onTap: () => Navigator.push(
-                context, MaterialPageRoute(builder: (_) => NotificationPrefsScreen(isPro: isPro)))),
+                context, LenaRoute(builder: (_) => NotificationPrefsScreen(isPro: isPro)))),
         _row(Icons.bedtime_outlined, tr('rem_title'),
             sub: tr('rem_tile_sub'),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RemindersScreen()))),
+            onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const RemindersScreen()))),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -2144,7 +2192,7 @@ class HomeMap extends StatelessWidget {
         TextButton.icon(
           onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(
+              LenaRoute(
                   builder: (_) => ExploreScreen(filters: SearchFilters.withLocation(), title: tr('map_around_me_short')))),
           icon: const Icon(Icons.open_in_full_rounded, size: 18),
           label: Text(tr('home_map_full')),

@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -113,13 +114,13 @@ class WelcomeScreen extends StatelessWidget {
             AppButton(
                 label: tr('login'),
                 onPressed: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()))),
+                    LenaRoute(builder: (_) => const LoginScreen()))),
             const SizedBox(height: 12),
             AppButton(
                 label: tr('register'),
                 secondary: true,
                 onPressed: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const RegisterScreen()))),
+                    LenaRoute(builder: (_) => const RegisterScreen()))),
           ]),
         ),
       ),
@@ -263,7 +264,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (e.code == 'email_not_confirmed') {
         Navigator.push(
             context,
-            MaterialPageRoute(
+            LenaRoute(
                 builder: (_) =>
                     VerifyOtpScreen(email: _email.text.trim(), cooldown: 0)));
       } else {
@@ -308,7 +309,7 @@ class _LoginScreenState extends State<LoginScreen> {
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
               onPressed: () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
+                  context, LenaRoute(builder: (_) => const ForgotPasswordScreen())),
               child: Text(tr('forgot')),
             ),
           ),
@@ -318,7 +319,7 @@ class _LoginScreenState extends State<LoginScreen> {
           OutlinedButton(
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
             onPressed: () => Navigator.pushReplacement(
-                context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
+                context, LenaRoute(builder: (_) => const RegisterScreen())),
             child: Text('${tr('no_account')} ${tr('register')}'),
           ),
         ],
@@ -378,7 +379,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _backToRoot(context);
       } else {
         Navigator.push(context,
-            MaterialPageRoute(builder: (_) => VerifyOtpScreen(email: email)));
+            LenaRoute(builder: (_) => VerifyOtpScreen(email: email)));
       }
     } catch (e) {
       if (mounted) showMsg(context, _errText(e), error: true);
@@ -490,7 +491,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Expanded(child: Text(tr('accept_terms'), style: const TextStyle(fontSize: 13.5))),
                 TextButton(
                   onPressed: () => Navigator.push(
-                      context, MaterialPageRoute(builder: (_) => const TermsOfUseScreen())),
+                      context, LenaRoute(builder: (_) => const TermsOfUseScreen())),
                   child: Text(tr('auth_read')),
                 ),
               ]),
@@ -502,7 +503,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           OutlinedButton(
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
             onPressed: () => Navigator.pushReplacement(
-                context, MaterialPageRoute(builder: (_) => const LoginScreen())),
+                context, LenaRoute(builder: (_) => const LoginScreen())),
             child: Text('${tr('have_account')} ${tr('login')}'),
           ),
         ],

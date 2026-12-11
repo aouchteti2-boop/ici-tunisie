@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/config.dart';
@@ -113,7 +114,7 @@ class _ClientHomeState extends State<ClientHome> {
 
   void _openCat(DbRow c) {
     tapFeedback();
-    Navigator.push(context, MaterialPageRoute(
+    Navigator.push(context, LenaRoute(
         builder: (_) => ResultsScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String), title: nameOf(c))));
   }
 
@@ -182,7 +183,7 @@ class _ClientHomeState extends State<ClientHome> {
               child: GestureDetector(
                 onTap: () {
                   tapFeedback();
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen(initial: '')));
+                  Navigator.push(context, LenaRoute(builder: (_) => const SearchScreen(initial: '')));
                 },
                 child: Container(
                   height: 54,
@@ -294,7 +295,7 @@ class ShopRow extends StatelessWidget {
     return InkWell(
       onTap: () {
         tapFeedback();
-        Navigator.push(context, MaterialPageRoute(builder: (_) => ProProfileScreen(proId: pro['user_id'] as String)));
+        Navigator.push(context, LenaRoute(builder: (_) => ProProfileScreen(proId: pro['user_id'] as String)));
       },
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),

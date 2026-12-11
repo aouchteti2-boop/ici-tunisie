@@ -1,5 +1,6 @@
 // Livraison avancée : icône selon le véhicule, zone de livraison dessinée, relevé hebdomadaire PDF,
 // lien de suivi partageable.
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:typed_data';
 import '../../core/acting_shop.dart';
 import 'dart:ui' as ui;
@@ -376,7 +377,7 @@ Future<void> showWeekReport(BuildContext context) async {
 
 /// Écran plein pour signer avec le doigt. Renvoie une image PNG (fond blanc).
 Future<Uint8List?> captureSignature(BuildContext context) =>
-    Navigator.push<Uint8List>(context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => const _SignatureScreen()));
+    Navigator.push<Uint8List>(context, LenaRoute(fullscreenDialog: true, builder: (_) => const _SignatureScreen()));
 
 class _SignatureScreen extends StatefulWidget {
   const _SignatureScreen();

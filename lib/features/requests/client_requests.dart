@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/category_visual.dart';
 import '../../core/acting_shop.dart';
@@ -133,7 +134,7 @@ class _RequestsTabState extends State<RequestsTab> {
                             borderRadius: BorderRadius.circular(18),
                             onTap: () async {
                               tapFeedback();
-                              await Navigator.push(context, MaterialPageRoute(builder: (_) => RequestDetailScreen(requestId: r['id'] as String)));
+                              await Navigator.push(context, LenaRoute(builder: (_) => RequestDetailScreen(requestId: r['id'] as String)));
                               _load();
                             },
                             child: Container(
@@ -263,7 +264,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
   Future<void> _openOffer(DbRow o) async {
     final changed = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => OfferDetailScreen(offer: o, proName: _name(o['professional_id'] as String), requestActive: _isActive)),
+      LenaRoute(builder: (_) => OfferDetailScreen(offer: o, proName: _name(o['professional_id'] as String), requestActive: _isActive)),
     );
     if (changed == true) _load();
   }
@@ -349,7 +350,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                 onPressed: () async {
                   final accepted = _offers.firstWhere((o) => o['status'] == 'accepted');
                   final proId = accepted['professional_id'] as String;
-                  await Navigator.push(context, MaterialPageRoute(builder: (_) => ScheduleScreen(requestId: widget.requestId, proId: proId, proName: _name(proId))));
+                  await Navigator.push(context, LenaRoute(builder: (_) => ScheduleScreen(requestId: widget.requestId, proId: proId, proName: _name(proId))));
                   _load();
                 },
               )
@@ -357,7 +358,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
               AppButton(
                 label: tr('view_booking'),
                 onPressed: () async {
-                  await Navigator.push(context, MaterialPageRoute(builder: (_) => BookingDetailScreen(bookingId: _booking!['id'] as String)));
+                  await Navigator.push(context, LenaRoute(builder: (_) => BookingDetailScreen(bookingId: _booking!['id'] as String)));
                   _load();
                 },
               ),
@@ -369,7 +370,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
               onPressed: () async {
                 final changed = await Navigator.push<bool>(
                   context,
-                  MaterialPageRoute(builder: (_) => CompareOffersScreen(offers: sent.where((o) => o['status'] == 'sent').toList(), names: _names)),
+                  LenaRoute(builder: (_) => CompareOffersScreen(offers: sent.where((o) => o['status'] == 'sent').toList(), names: _names)),
                 );
                 if (changed == true) _load();
               },
@@ -425,7 +426,7 @@ class CompareOffersScreen extends StatelessWidget {
                     onPressed: () async {
                       final changed = await Navigator.push<bool>(
                         context,
-                        MaterialPageRoute(builder: (_) => OfferDetailScreen(offer: o, proName: (names[o['professional_id']] ?? '').isEmpty ? tr('professional') : names[o['professional_id']]!, requestActive: true)),
+                        LenaRoute(builder: (_) => OfferDetailScreen(offer: o, proName: (names[o['professional_id']] ?? '').isEmpty ? tr('professional') : names[o['professional_id']]!, requestActive: true)),
                       );
                       if (changed == true && context.mounted) Navigator.pop(context, true);
                     },

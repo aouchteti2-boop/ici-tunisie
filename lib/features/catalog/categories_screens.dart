@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/category_visual.dart';
 import '../../core/l10n.dart';
@@ -89,7 +90,7 @@ class CategoryCard extends StatelessWidget {
           leading: CategoryVisual(category: category, size: 60, radius: 12),
           title: Text(nameOf(category), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ExploreScreen(filters: SearchFilters.withLocation(categoryId: category['id'] as String), title: nameOf(category)))),
+          onTap: () => Navigator.push(context, LenaRoute(builder: (_) => ExploreScreen(filters: SearchFilters.withLocation(categoryId: category['id'] as String), title: nameOf(category)))),
         ),
       );
 }
@@ -148,13 +149,13 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
           for (final s in _subs!)
             ActionChip(
               label: Text(nameOf(s)),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ResultsScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String, subcategoryId: s['id'] as String)))),
+              onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => ResultsScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String, subcategoryId: s['id'] as String)))),
             ),
         ]),
         const SizedBox(height: 24),
         AppButton(
           label: tr('see_pros'),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ResultsScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String)))),
+          onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => ResultsScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String)))),
         ),
       ]),
     );

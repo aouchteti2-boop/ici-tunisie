@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import '../../core/acting_shop.dart';
@@ -22,7 +23,7 @@ Future<void> openChat(BuildContext context, String requestId, String proId, Stri
   try {
     final id = await ChatRepo.open(requestId, proId);
     if (!context.mounted) return;
-    Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conversationId: id, title: title)));
+    Navigator.push(context, LenaRoute(builder: (_) => ChatScreen(conversationId: id, title: title)));
   } catch (e) {
     if (context.mounted) showMsg(context, rpcErrMsg(e), error: true);
   }
@@ -569,7 +570,7 @@ class ChatPhoto extends StatelessWidget {
           return GestureDetector(
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(
+              LenaRoute(
                 builder: (_) => Scaffold(
                   backgroundColor: Colors.black,
                   appBar: GlassAppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
@@ -662,7 +663,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                         tapFeedback();
                         await Navigator.push(
                             context,
-                            MaterialPageRoute(
+                            LenaRoute(
                                 builder: (_) => shop
                                     ? CommerceChatScreen(conversationId: c['id'] as String, title: name)
                                     : ChatScreen(conversationId: c['id'] as String, title: name)));
