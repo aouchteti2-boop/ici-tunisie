@@ -92,7 +92,7 @@ class GlassNavBar extends StatelessWidget {
 const brandGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF16305A), Color(0xFF0B1F3A)],
+  colors: [Color(0xFF2F7BEA), Color(0xFF1565D8), Color(0xFF0E4FB0)],
 );
 
 /// Dégradé orange (harissa) pour les cartes d'appel à l'action

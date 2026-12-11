@@ -168,7 +168,7 @@ class HomeActionGrid extends StatelessWidget {
         const gap = 10.0;
         final w = (c.maxWidth - gap * (columns - 1)) / columns;
         return Wrap(spacing: gap, runSpacing: 14, children: [
-          for (final a in actions)
+          for (final (n, a) in actions.indexed)
             SizedBox(
               width: w,
               child: Pressable(
@@ -183,13 +183,13 @@ class HomeActionGrid extends StatelessWidget {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Stack(clipBehavior: Clip.none, children: [
                         Builder(builder: (_) {
-                          final m = a.icon != null ? (a.icon!, a.color ?? IosColors.black) : ArtIcon.lookEmoji(a.emoji);
+                          final m = a.icon != null ? (a.icon!, a.color ?? lenaCycle(n)) : ArtIcon.lookEmoji(a.emoji);
                           return m == null
                               ? SizedBox(
                                   width: 54,
                                   height: 54,
                                   child: Center(child: Text(a.emoji, style: const TextStyle(fontSize: 28))))
-                              : IosTile(icon: m.$1, color: a.color ?? m.$2, size: 54);
+                              : IosTile(icon: m.$1, color: a.color ?? lenaCycle(n), size: 54);
                         }),
                         if (a.badge != null)
                           PositionedDirectional(

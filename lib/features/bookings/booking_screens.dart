@@ -196,7 +196,7 @@ class _RequestsHubState extends State<RequestsHub> {
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 8),
                 child: Material(
-                  color: section == i ? AppColors.ink : AppColors.surface,
+                  color: section == i ? AppColors.primary : AppColors.surface,
                   borderRadius: BorderRadius.circular(20),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(20),
@@ -219,9 +219,9 @@ class _RequestsHubState extends State<RequestsHub> {
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                            decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(10)),
+                            decoration: BoxDecoration(color: AppColors.red, borderRadius: BorderRadius.circular(10)),
                             child: Text('${_counts[i]}',
-                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: AppColors.onAccent)),
+                                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Colors.white)),
                           ),
                         ],
                       ]),

@@ -5,6 +5,9 @@ import 'theme.dart';
 String artPath(String a) => a.contains('/') ? 'assets/$a.png' : 'assets/categories/$a.png';
 
 /// Couleurs « système » façon iOS pour les tuiles d'icônes (pas de vert : la marque est bordeaux)
+/// Couleurs Lena en alternance (bleu Sidi Bou Saïd, orange harissa, noir) pour des icônes vivantes mais cohérentes.
+Color lenaCycle(int i) => const [Color(0xFF1565D8), Color(0xFFF2551D), Color(0xFF0B1F3A)][i % 3];
+
 class IosColors {
   // Palette Lena : bleu Sidi Bou Saïd, orange harissa, noir (bleu nuit) et blanc.
   static const blue = action;
