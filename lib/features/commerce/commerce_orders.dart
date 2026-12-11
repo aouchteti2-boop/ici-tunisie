@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'order_issue.dart';
 import '../../core/acting_shop.dart';
-import 'package:latlong2/latlong.dart' show LatLng;
+import 'package:latlong2/latlong.dart' show Distance, LatLng, LengthUnit;
+import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 import '../../core/cart.dart';
@@ -358,8 +359,24 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
           ? _pointsToRedeem / 100
           : 0;
 
-  num get _deliveryFee =>
-      _fulfillment == 'delivery' ? (_store['delivery_fee'] as num? ?? 0) : 0;
+  bool get _lena => _store['lena_delivery'] == true;
+
+  /// Livraison par Lena : 2 DT + 0,5 DT/km (minimum 3 DT) entre la boutique et le point du client ; forfait sinon
+  num get _lenaFee {
+    final pr = (_store['lena_pricing'] as Map?) ?? const {};
+    final flat = (pr['flat'] as num?) ?? (_store['delivery_fee'] as num? ?? 4);
+    final la = _store['shop_lat'] as num?, ln = _store['shop_lng'] as num?;
+    final pt = _point;
+    if (la == null || ln == null || pt == null) return flat;
+    final km = const Distance().as(LengthUnit.Meter, LatLng(la.toDouble(), ln.toDouble()), pt) / 1000;
+    final v = ((pr['base'] as num?) ?? 2) + ((pr['per_km'] as num?) ?? 0.5) * km;
+    final min = (pr['min'] as num?) ?? 3;
+    return math.max(min.toDouble(), (v * 10).round() / 10);
+  }
+
+  num get _deliveryFee => _fulfillment == 'delivery'
+      ? (_lena ? _lenaFee : (_store['delivery_fee'] as num? ?? 0))
+      : 0;
 
   num get _total => _subtotal - _discount - _pointsDiscount + _deliveryFee;
 
@@ -460,6 +477,12 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
     if (_fulfillment == 'delivery' &&
         _subtotal < (_store['minimum_order'] as num? ?? 0)) {
       showMsg(context, tr('delivery_minimum_error'), error: true);
+      return;
+    }
+    // Livraison Lena payée en espèces : le livreur avance l'argent à la boutique, donc un plafond
+    final cap = ((_store['lena_pricing'] as Map?)?['cash_cap'] as num?) ?? 100;
+    if (_fulfillment == 'delivery' && _lena && !_payOnline && _subtotal > cap) {
+      showMsg(context, tr('lena_cash_cap').replaceAll('{cap}', _orderMoney(cap)), error: true);
       return;
     }
     if (_fulfillment == 'delivery' && _area != null && (_point == null || _pointInside == false)) {
@@ -682,10 +705,12 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
               const SizedBox(width: 10),
               _ChoiceCard(
                 icon: Icons.delivery_dining_rounded,
-                title: tr('delivery'),
-                subtitle: canDeliver
-                    ? '${tr('delivery_fee')}: ${_orderMoney(_store['delivery_fee'] as num? ?? 0)}'
-                    : tr('delivery_unavailable'),
+                title: _lena ? tr('lena_delivery') : tr('delivery'),
+                subtitle: !canDeliver
+                    ? tr('delivery_unavailable')
+                    : _lena
+                        ? '${_point == null ? '~' : ''}${_orderMoney(_lenaFee)}'
+                        : '${tr('delivery_fee')}: ${_orderMoney(_store['delivery_fee'] as num? ?? 0)}',
                 selected: _fulfillment == 'delivery',
                 enabled: canDeliver,
                 onTap: () => setState(() {
@@ -694,6 +719,24 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                 }),
               ),
             ]),
+            if (_fulfillment == 'delivery' && _lena) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.softRed, borderRadius: BorderRadius.circular(14)),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Icon(Icons.two_wheeler_rounded, color: AppColors.red, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                        _payOnline
+                            ? tr('lena_delivery_online')
+                            : tr('lena_delivery_cash').replaceAll('{total}', _orderMoney(_total)),
+                        style: TextStyle(fontSize: 13, color: AppColors.text, height: 1.35)),
+                  ),
+                ]),
+              ),
+            ],
             const SizedBox(height: 14),
             // Paiement : sur place (retrait / livraison) ; en ligne bientôt
             Text(tr('payment_method'),
@@ -2418,6 +2461,7 @@ class _CommerceDeliverySettingsScreenState
   final _minimum = TextEditingController(text: '0');
   final _coupons = <Map<String, dynamic>>[];
   bool _enabled = false;
+  bool? _lena;
   bool _loading = true;
   bool _saving = false;
   bool _failed = false;
@@ -2446,7 +2490,12 @@ class _CommerceDeliverySettingsScreenState
             .order('created_at', ascending: false),
       ]);
       final settings = results[0] as Map?;
+      bool? lena;
+      try {
+        lena = await supabase.rpc('lena_delivery_on', params: {'p_commerce': myUid}) as bool?;
+      } catch (_) {}
       if (!mounted) return;
+      _lena = lena;
       setState(() {
         if (settings != null) {
           _enabled = settings['enabled'] == true;
@@ -2705,6 +2754,43 @@ class _CommerceDeliverySettingsScreenState
               Switch(value: _enabled, onChanged: (value) => setState(() => _enabled = value)),
             ]),
           ),
+          const SizedBox(height: 12),
+          // Pas de livreur à soi ? Les livreurs Lena livrent pour la boutique
+          if (_lena != null)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: _lena! ? const Color(0xFF1565D8).withValues(alpha: 0.08) : AppColors.soft,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: _lena! ? const Color(0xFF1565D8) : AppColors.border),
+              ),
+              child: Row(children: [
+                const Icon(Icons.two_wheeler_rounded, color: Color(0xFF1565D8), size: 30),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(tr('lena_delivery'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                    const SizedBox(height: 2),
+                    Text(tr('lena_delivery_shop_hint'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+                  ]),
+                ),
+                Switch(
+                  value: _lena!,
+                  onChanged: (v) async {
+                    setState(() => _lena = v);
+                    try {
+                      final r = await supabase.rpc('set_lena_delivery', params: {'p_on': v});
+                      if (mounted) setState(() => _lena = r == true);
+                    } catch (e) {
+                      if (mounted) {
+                        setState(() => _lena = !v);
+                        showMsg(context, proErrMsg(e), error: true);
+                      }
+                    }
+                  },
+                ),
+              ]),
+            ),
           const SizedBox(height: 16),
           Row(children: [
             Expanded(

@@ -39,6 +39,129 @@ String _money(Object? v) => v == null ? '—' : '${fmtNum(v as num)} ${tr('tnd')
 
 String _errText(Object e) => e is PostgrestException ? e.message : tr('error_generic');
 
+/// Livreur : proposer un autre prix au client (prix hybride). Pas pour les commandes boutique (prix fixe).
+Future<void> proposeDeliveryPrice(BuildContext context, DbRow j, {VoidCallback? done}) async {
+  final base = (j['price_offer'] as num?) ?? 0;
+  final c = TextEditingController(text: fmtNum(base + 1));
+  final v = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(tr('dof_title')),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(tr('dof_hint').replaceAll('{price}', _money(base)), style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+        const SizedBox(height: 12),
+        TextField(
+          controller: c,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(suffixText: tr('tnd')),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr('dof_send'))),
+      ],
+    ),
+  );
+  final price = num.tryParse((v ?? '').replaceAll(',', '.').trim());
+  if (price == null) return;
+  try {
+    await supabase.rpc('delivery_make_offer', params: {'p_job': j['id'], 'p_price': price});
+    if (context.mounted) showMsg(context, tr('dof_sent'));
+    done?.call();
+  } catch (e) {
+    if (context.mounted) showMsg(context, _errText(e), error: true);
+  }
+}
+
+/// Demandeur : les contre-offres des livreurs, à accepter en un geste
+class DeliveryOffersBox extends StatefulWidget {
+  final String jobId;
+  final VoidCallback onAccepted;
+  const DeliveryOffersBox({super.key, required this.jobId, required this.onAccepted});
+  @override
+  State<DeliveryOffersBox> createState() => _DeliveryOffersBoxState();
+}
+
+class _DeliveryOffersBoxState extends State<DeliveryOffersBox> {
+  List<DbRow> _offers = [];
+  Timer? _t;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _t = Timer.periodic(const Duration(seconds: 8), (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await supabase.rpc('delivery_offers_list', params: {'p_job': widget.jobId}) as List;
+      if (mounted) setState(() => _offers = [for (final o in r) Map<String, dynamic>.from(o as Map)]);
+    } catch (_) {}
+  }
+
+  Future<void> _accept(DbRow o) async {
+    setState(() => _busy = true);
+    try {
+      await supabase.rpc('delivery_accept_offer', params: {'p_offer': o['id']});
+      if (mounted) showMsg(context, tr('dof_accepted'));
+      widget.onAccepted();
+    } catch (e) {
+      if (mounted) showMsg(context, _errText(e), error: true);
+      _load();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_offers.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(20)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr('dof_list_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        const SizedBox(height: 2),
+        Text(tr('dof_list_sub'), style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+        for (final o in _offers)
+          Builder(builder: (_) {
+            final d = o['driver'] is Map ? Map<String, dynamic>.from(o['driver'] as Map) : <String, dynamic>{};
+            final name = '${d['name'] ?? ''}';
+            return Container(
+              margin: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                DriverAvatar(d, size: 44),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(name, style: const TextStyle(fontWeight: FontWeight.w900)),
+                    if (d['rating'] != null)
+                      Text('★ ${d['rating']}', style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+                  ]),
+                ),
+                Text(_money(o['price']), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1565D8))),
+                const SizedBox(width: 8),
+                FilledButton(onPressed: _busy ? null : () => _accept(o), child: Text(tr('dof_take'))),
+              ]),
+            );
+          }),
+      ]),
+    );
+  }
+}
+
 const vehicles = ['moto', 'voiture', 'velo', 'pied', 'camionnette'];
 
 /// Distance à vol d'oiseau en km
@@ -1509,6 +1632,13 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
               loading: _busy,
               onPressed: () => _run(() => supabase.rpc('delivery_respond', params: {'p_job': widget.jobId, 'p_accept': true}),
                   ok: tr('dj_accepted_ok'))),
+          if (j['commerce_order_id'] == null && j['direct'] != true) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+                onPressed: _busy ? null : () => proposeDeliveryPrice(context, j, done: _load),
+                icon: const Icon(Icons.price_change_outlined),
+                label: Text(tr('dof_btn'))),
+          ],
           const SizedBox(height: 8),
           OutlinedButton(
               onPressed: _busy
@@ -1547,6 +1677,9 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
         actions.add(AppButton(label: tr('dj_rate_client'), icon: Icons.star_outline_rounded, onPressed: _rateRequester));
       }
     } else if (j['mine_as_requester'] == true) {
+      if (s == 'pending' && j['commerce_order_id'] == null) {
+        actions.add(DeliveryOffersBox(jobId: widget.jobId, onAccepted: _load));
+      }
       if (s == 'pending' || s == 'accepted') {
         actions.add(TextButton(
             onPressed: _busy
@@ -2045,6 +2178,15 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                 j: j,
                 onChanged: _load,
                 trailing: Row(children: [
+                  if (j['commerce_order_id'] == null && j['direct'] != true) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => proposeDeliveryPrice(context, j, done: _load),
+                        child: Text(tr('dof_btn'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () async {

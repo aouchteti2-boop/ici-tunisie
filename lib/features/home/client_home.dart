@@ -14,6 +14,7 @@ import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../search/pro_profile_screen.dart';
 import '../search/search_repo.dart';
 import '../search/search_screens.dart';
+import '../drivers/drivers.dart' show DeliveryRequestScreen;
 
 /// Accueil client, version la plus simple : bonjour + zone, une recherche, 8 catégories en ronds, « Près de toi ».
 class ClientHome extends StatefulWidget {
@@ -118,6 +119,36 @@ class _ClientHomeState extends State<ClientHome> {
         builder: (_) => ResultsScreen(filters: SearchFilters.withLocation(categoryId: c['id'] as String), title: nameOf(c))));
   }
 
+  Widget _sendCard(IconData icon, String title, String sub, Color c, bool errand) => Pressable(
+        child: Material(
+          color: c,
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () {
+              tapFeedback();
+              Navigator.push(context, LenaRoute(builder: (_) => DeliveryRequestScreen(errand: errand)));
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), shape: BoxShape.circle),
+                  child: Icon(icon, color: Colors.white, size: 21),
+                ),
+                const SizedBox(height: 10),
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12)),
+              ]),
+            ),
+          ),
+        ),
+      );
+
   Widget _circle(int i) {
     final slug = i < _slugs.length ? _slugs[i] : null;
     final cat = slug == null ? null : _cats[slug];
@@ -218,8 +249,15 @@ class _ClientHomeState extends State<ClientHome> {
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (var i = 4; i < 8; i++) _circle(i)]),
             ]),
           ),
+          const SizedBox(height: 18),
+          // 4) Un livreur pour moi : envoyer un objet ou faire acheter quelque chose
+          Row(children: [
+            Expanded(child: _sendCard(Icons.send_rounded, tr('ch_send'), tr('ch_send_sub'), _orange, false)),
+            const SizedBox(width: 10),
+            Expanded(child: _sendCard(Icons.shopping_cart_rounded, tr('ch_errand'), tr('ch_errand_sub'), _black, true)),
+          ]),
           const SizedBox(height: 24),
-          // 4) Près de toi
+          // 5) Près de toi
           Row(children: [
             Container(width: 4, height: 20, decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(2))),
             const SizedBox(width: 8),
