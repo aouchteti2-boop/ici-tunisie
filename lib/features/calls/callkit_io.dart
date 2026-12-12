@@ -29,15 +29,15 @@ Future<void> _show(String callId, String from) async {
     handle: tr('call_free_badge'),
     type: 0,
     duration: 45000,
-    textAccept: tr('call_accept'),
-    textDecline: tr('call_decline'),
     extra: <String, dynamic>{'call_id': callId},
     missedCallNotification: NotificationParams(
       showNotification: true,
       isShowCallback: false,
       subtitle: tr('n_call_missed'),
     ),
-    android: const AndroidParams(
+    android: AndroidParams(
+      textAccept: tr('call_accept'),
+      textDecline: tr('call_decline'),
       isCustomNotification: true,
       isShowLogo: false,
       ringtonePath: 'system_ringtone_default',
