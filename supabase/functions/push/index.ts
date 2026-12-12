@@ -120,6 +120,8 @@ const TEXTS: Record<string, [string, string]> = {
   winback: ["🎁 Une boutique pense à vous", "🎁 حانوت يفكّر فيك"],
   shop_daily_report: ["📊 Votre bilan du jour est prêt", "📊 حصيلة النهار جاهزة"],
   low_stock: ["📦 Un produit arrive en rupture de stock", "📦 منتوج قرب يوفى من الستوك"],
+  call_incoming: ["📞 Appel gratuit Lena : touchez pour répondre", "📞 مكالمة لنا بلاش: اضغط باش تجاوب"],
+  call_missed: ["📵 Appel manqué : touchez pour rappeler", "📵 مكالمة فايتة: اضغط باش تعاود تكلّم"],
 };
 
 // Anglais : textes simples (les textes détaillés restent en français / arabe)
@@ -145,6 +147,7 @@ const EN: Record<string, string> = {
   product_ask: "🔎 A client is looking for a product near you", product_ask_reply: "✅ A shop has your product",
   document_expiring: "📄 A document in your file expires soon",
   winback: "🎁 A shop is thinking of you", shop_daily_report: "📊 Your daily report is ready", low_stock: "📦 A product is running low",
+  call_incoming: "📞 Free Lena call: tap to answer", call_missed: "📵 Missed call: tap to call back",
 };
 
 // Texte précis (heure du rendez-vous, nom de la boutique, début du message…)
@@ -239,6 +242,12 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
   }
   if (kind === "live_comment") {
     return ar ? `💬 تعليق جديد: ${String(d.preview ?? "")}` : `💬 Nouveau commentaire : ${String(d.preview ?? "")}`;
+  }
+  if (kind === "call_incoming" && d.from) {
+    return ar ? `📞 ${d.from} يكلّم فيك على لنا (بلاش) — اضغط باش تجاوب` : `📞 ${d.from} vous appelle sur Lena (gratuit) — touchez pour répondre`;
+  }
+  if (kind === "call_missed" && d.from) {
+    return ar ? `📵 مكالمة فايتة من ${d.from}` : `📵 Appel manqué de ${d.from}`;
   }
   if ((kind === "offer_nearby" || kind === "flash_offer") && d.title) {
     return `${d.offer_kind === "flash" || kind === "flash_offer" ? "⚡" : "🔥"} ${d.business ?? ""} : ${d.title}`;
@@ -426,7 +435,7 @@ Deno.serve(async (req) => {
       }
     } catch { /* pas grave */ }
     // Nouvelle commande / réservation / demande / SOS / course : vibration longue et notification qui reste affichée
-    const urgent = ["commerce_order_new", "cbooking_new", "booking_created", "request_received", "sos_request", "delivery_new", "delivery_arrived"].includes(String(n.kind));
+    const urgent = ["commerce_order_new", "cbooking_new", "booking_created", "request_received", "sos_request", "delivery_new", "delivery_arrived", "call_incoming"].includes(String(n.kind));
     let sent = 0;
     let lastErr = "";
     for (const { token } of tokens) {
