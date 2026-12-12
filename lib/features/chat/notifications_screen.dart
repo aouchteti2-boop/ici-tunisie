@@ -835,6 +835,12 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
     Navigator.push(context, LenaRoute(builder: (_) => const DriverCashScreen()));
     return;
   }
+  // Pas de livreur Lena pour une commande : boutique → ses commandes, client → ses commandes
+  if (k == 'delivery_no_driver' || k == 'delivery_no_driver_client') {
+    Navigator.push(context,
+        LenaRoute(builder: (_) => CommerceOrdersScreen(merchant: k == 'delivery_no_driver')));
+    return;
+  }
   if (k.startsWith('delivery_') || k == 'driver_review') {
     final job = data['job_id'] as String?;
     if (job != null) {

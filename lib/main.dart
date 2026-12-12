@@ -106,7 +106,16 @@ class _GateState extends State<Gate> {
                 key: const ValueKey('app'),
                 animation: L10n.i,
                 builder: (_, __) {
-                  if (!L10n.i.hasChosen) return const DesktopPage(maxWidth: 560, child: LanguageScreen());
+                  // Première ouverture : on prend la langue du téléphone (fr / ar / en) sans écran en plus ;
+                  // l'écran de langue ne s'affiche que pour une autre langue. On peut la changer sur l'accueil.
+                  if (!L10n.i.hasChosen) {
+                    final code = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+                    if (const ['fr', 'ar', 'en'].contains(code)) {
+                      Future.microtask(() => L10n.i.set(code));
+                    } else {
+                      return const DesktopPage(maxWidth: 560, child: LanguageScreen());
+                    }
+                  }
                   return StreamBuilder<AuthState>(
                     stream: supabase.auth.onAuthStateChange,
                     builder: (_, snap) {

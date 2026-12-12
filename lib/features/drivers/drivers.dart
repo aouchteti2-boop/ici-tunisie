@@ -1776,18 +1776,30 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
               child: Text(tr('dj_decline'))),
         ]);
       } else if (s == 'accepted' || s == 'picked_up') {
+        // Un seul très gros bouton qui change à chaque étape : J'ai récupéré → Livré (avec le code)
         actions.addAll([
-          AppButton(
-              label: s == 'accepted' ? tr('dj_mark_picked') : tr('dj_mark_delivered'),
-              icon: s == 'accepted' ? Icons.inventory_2_outlined : Icons.done_all_rounded,
-              loading: _busy,
-              onPressed: s == 'accepted'
-                  ? () => _run(() => supabase.rpc('delivery_advance', params: {'p_job': widget.jobId, 'p_status': 'picked_up'}))
-                  : _deliver),
-          if (s == 'accepted') ...[
-            const SizedBox(height: 8),
-            OutlinedButton(onPressed: _busy ? null : _deliver, child: Text(tr('dj_mark_delivered'))),
-          ],
+          Text(tr(s == 'accepted' ? 'dj_step1' : 'dj_step2'),
+              textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 64,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: s == 'accepted' ? const Color(0xFF1565D8) : const Color(0xFF16A34A),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+              ),
+              onPressed: _busy
+                  ? null
+                  : s == 'accepted'
+                      ? () => _run(() => supabase.rpc('delivery_advance', params: {'p_job': widget.jobId, 'p_status': 'picked_up'}))
+                      : _deliver,
+              icon: _busy
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Icon(s == 'accepted' ? Icons.inventory_2_rounded : Icons.done_all_rounded, size: 26),
+              label: Text(s == 'accepted' ? tr('dj_mark_picked') : tr('dj_mark_delivered')),
+            ),
+          ),
           const SizedBox(height: 8),
           TextButton(
               onPressed: _busy
@@ -2524,6 +2536,21 @@ class _DriverSetupScreenState extends State<DriverSetupScreen> {
     );
   }
 
+  Widget _setupStep(int n, String title) => Padding(
+        padding: const EdgeInsets.only(top: 22, bottom: 12),
+        child: Row(children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: const [Color(0xFF1565D8), Color(0xFFF2551D), Color(0xFF0B1F3A)][n - 1], shape: BoxShape.circle),
+            child: Text('$n', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: GlassAppBar(title: Text(tr('drv_setup_open'))),
@@ -2532,6 +2559,8 @@ class _DriverSetupScreenState extends State<DriverSetupScreen> {
             : Form(
                 key: _form,
                 child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 40), children: [
+                  // 3 étapes simples : véhicule et zone → papiers → prix et présentation
+                  _setupStep(1, tr('drv_step1')),
                   Text(tr('drv_vehicle'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                   const SizedBox(height: 10),
                   Wrap(spacing: 8, runSpacing: 8, children: [
@@ -2543,7 +2572,7 @@ class _DriverSetupScreenState extends State<DriverSetupScreen> {
                         onSelected: (_) => setState(() => _vehicle = v),
                       ),
                   ]),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   Text(tr('drv_zone'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                   const SizedBox(height: 4),
                   Text(tr('drv_zone_sub'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
@@ -2554,19 +2583,7 @@ class _DriverSetupScreenState extends State<DriverSetupScreen> {
                     requireDelegation: false,
                     onChanged: (g, d) => setState(() { _gov = g; _deleg = d; }),
                   ),
-                  TextFormField(
-                    controller: _price,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(labelText: tr('drv_base_price'), suffixText: tr('tnd')),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _bio,
-                    maxLines: 3,
-                    maxLength: 400,
-                    decoration: InputDecoration(labelText: tr('drv_bio'), hintText: tr('drv_bio_hint')),
-                  ),
-                  const SizedBox(height: 8),
+                  _setupStep(2, tr('drv_step2')),
                   Text(tr('drv_docs'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                   Text(tr('drv_docs_sub'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                   _docRow('cin', tr('drv_doc_cin')),
@@ -2599,6 +2616,19 @@ class _DriverSetupScreenState extends State<DriverSetupScreen> {
                             },
                       child: Text(tr('change')),
                     ),
+                  ),
+                  _setupStep(3, tr('drv_step3')),
+                  TextFormField(
+                    controller: _price,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(labelText: tr('drv_base_price'), suffixText: tr('tnd')),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _bio,
+                    maxLines: 3,
+                    maxLength: 400,
+                    decoration: InputDecoration(labelText: tr('drv_bio'), hintText: tr('drv_bio_hint')),
                   ),
                   const SizedBox(height: 16),
                   AppButton(label: tr('save'), loading: _busy, onPressed: _save),

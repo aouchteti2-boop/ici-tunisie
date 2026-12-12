@@ -87,12 +87,17 @@ class WelcomeScreen extends StatelessWidget {
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(
-                onPressed: () => L10n.i
-                    .set(L10n.i.locale.languageCode == 'ar' ? 'fr' : 'ar'),
-                child: Text(L10n.i.locale.languageCode == 'ar'
-                    ? 'Français'
-                    : 'العربية'),
+              // Langue en un geste : FR · ع · EN
+              child: SegmentedButton<String>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                segments: const [
+                  ButtonSegment(value: 'fr', label: Text('FR')),
+                  ButtonSegment(value: 'ar', label: Text('ع')),
+                  ButtonSegment(value: 'en', label: Text('EN')),
+                ],
+                selected: {L10n.i.locale.languageCode},
+                onSelectionChanged: (s) => L10n.i.set(s.first),
               ),
             ),
             FadeSlideIn(
