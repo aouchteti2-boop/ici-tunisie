@@ -408,6 +408,50 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
     }
   }
 
+  /// Remplir la semaine en un geste (remplace les horaires actuels, après confirmation)
+  Future<void> _preset(List<int> days, TimeOfDay? from, TimeOfDay? to) async {
+    var start = from, end = to;
+    if (start == null || end == null) {
+      start = await _pickTime(tr('start_time'), const TimeOfDay(hour: 8, minute: 0));
+      if (start == null || !mounted) return;
+      end = await _pickTime(tr('end_time'), const TimeOfDay(hour: 20, minute: 0));
+      if (end == null || !mounted) return;
+      if (end.hour * 60 + end.minute <= start.hour * 60 + start.minute) {
+        showMsg(context, tr('end_before_start'), error: true);
+        return;
+      }
+    }
+    if (_rules.isNotEmpty) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          content: Text(tr('hp_replace_q')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('confirm'))),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    try {
+      await supabase.from('availability_rules').delete().eq('user_id', _uid);
+      await supabase.from('availability_rules').insert([
+        for (final w in days)
+          {
+            'user_id': _uid,
+            'weekday': w,
+            'start_time': '${_two(start.hour)}:${_two(start.minute)}:00',
+            'end_time': '${_two(end.hour)}:${_two(end.minute)}:00',
+          }
+      ]);
+      await _load();
+      if (mounted) showMsg(context, tr('saved'));
+    } catch (e) {
+      if (mounted) showMsg(context, proErrMsg(e), error: true);
+    }
+  }
+
   Future<void> _removeRange(String id) async {
     try {
       await supabase.from('availability_rules').delete().eq('id', id);
@@ -449,6 +493,36 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
       appBar: bar,
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(16), children: [
+          // Remplir en un geste
+          Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: const Color(0xFF1565D8).withValues(alpha: 0.07), borderRadius: BorderRadius.circular(18)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('hp_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              const SizedBox(height: 2),
+              Text(tr('hp_sub'), style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                ActionChip(
+                    label: Text(tr('hp_every_day')),
+                    onPressed: () => _preset(const [1, 2, 3, 4, 5, 6, 7],
+                        const TimeOfDay(hour: 8, minute: 0), const TimeOfDay(hour: 20, minute: 0))),
+                ActionChip(
+                    label: Text(tr('hp_mon_sat')),
+                    onPressed: () => _preset(const [1, 2, 3, 4, 5, 6],
+                        const TimeOfDay(hour: 8, minute: 0), const TimeOfDay(hour: 18, minute: 0))),
+                ActionChip(
+                    label: Text(tr('hp_mon_fri')),
+                    onPressed: () => _preset(const [1, 2, 3, 4, 5],
+                        const TimeOfDay(hour: 9, minute: 0), const TimeOfDay(hour: 17, minute: 0))),
+                ActionChip(
+                    avatar: const Icon(Icons.schedule_rounded, size: 18),
+                    label: Text(tr('hp_custom')),
+                    onPressed: () => _preset(const [1, 2, 3, 4, 5, 6, 7], null, null)),
+              ]),
+            ]),
+          ),
           Text(tr('weekly_hours'), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.dark)),
           const SizedBox(height: 8),
           for (var w = 1; w <= 7; w++)

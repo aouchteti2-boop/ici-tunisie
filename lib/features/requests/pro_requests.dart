@@ -366,6 +366,9 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
   final _message = TextEditingController();
   final _conditions = TextEditingController();
   bool _busy = false;
+  // Simple par défaut : un prix, quand, un mot. « Détailler » ouvre les lignes du devis.
+  bool _detailed = false;
+  int? _when;
 
   @override
   void dispose() {
@@ -394,6 +397,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
   }
 
   Future<void> _submit() async {
+    if (!_detailed && _labels[0].text.trim().isEmpty) _labels[0].text = tr('quote_simple_label');
     final items = <Map<String, dynamic>>[];
     for (var i = 0; i < _labels.length; i++) {
       final label = _labels[i].text.trim();
@@ -415,7 +419,7 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
       await RequestsRepo.submitOffer(
         requestId: widget.requestId,
         items: items,
-        delayDays: int.tryParse(_delay.text.trim()),
+        delayDays: _when ?? int.tryParse(_delay.text.trim()),
         validDays: int.tryParse(_valid.text.trim()),
         message: _message.text.trim().isEmpty ? null : _message.text.trim(),
         conditions: _conditions.text.trim().isEmpty ? null : _conditions.text.trim(),
@@ -432,38 +436,105 @@ class _OfferFormScreenState extends State<OfferFormScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: GlassAppBar(title: Text(tr('send_quote'))),
-        body: SafeArea(
-          child: ListView(padding: (const EdgeInsets.all(20)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)), children: [
-            Text(tr('quote_lines'), style: const TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            for (var i = 0; i < _labels.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(flex: 3, child: TextField(controller: _labels[i], decoration: InputDecoration(labelText: tr('line_label')))),
-                  const SizedBox(width: 8),
-                  Expanded(flex: 2, child: TextField(controller: _amounts[i], onChanged: (_) => setState(() {}), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('line_amount')))),
-                  IconButton(icon: const Icon(Icons.close_rounded), onPressed: _labels.length > 1 ? () => _removeLine(i) : null),
-                ]),
+  Widget build(BuildContext context) {
+    const blue = Color(0xFF1565D8), orange = Color(0xFFF2551D);
+    return Scaffold(
+      appBar: GlassAppBar(title: Text(tr('send_quote'))),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: SizedBox(
+            height: 54,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: orange,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
               ),
-            TextButton.icon(onPressed: _addLine, icon: const Icon(Icons.add_rounded), label: Text(tr('add_line'))),
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(child: Text(tr('total_price'), style: const TextStyle(fontWeight: FontWeight.w700))),
-              Text('${fmtNum(_total)} ${tr('tnd')}', style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w800, fontSize: 20)),
-            ]),
-            const SizedBox(height: 16),
-            AppField(controller: _delay, label: tr('delay_days'), keyboard: TextInputType.number),
-            AppField(controller: _valid, label: tr('valid_days'), keyboard: TextInputType.number),
-            AppField(controller: _message, label: tr('message_opt'), maxLines: 3),
-            AppField(controller: _conditions, label: tr('conditions'), maxLines: 3),
-            const SizedBox(height: 8),
-            AppButton(label: tr('send_quote'), loading: _busy, onPressed: _submit),
-          ]),
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Text('${tr('send_quote')} · ${fmtNum(_total)} ${tr('tnd')}'),
+            ),
+          ),
         ),
-      );
+      ),
+      body: ListView(padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 24), children: [
+        // 1) Le prix
+        if (!_detailed) ...[
+          Text(tr('quote_price_q'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _amounts[0],
+            autofocus: true,
+            onChanged: (_) => setState(() {}),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: blue),
+            decoration: InputDecoration(hintText: '0', suffixText: tr('tnd')),
+          ),
+        ] else ...[
+          Text(tr('quote_lines'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+          const SizedBox(height: 8),
+          for (var i = 0; i < _labels.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(flex: 3, child: TextField(controller: _labels[i], decoration: InputDecoration(labelText: tr('line_label')))),
+                const SizedBox(width: 8),
+                Expanded(
+                    flex: 2,
+                    child: TextField(
+                        controller: _amounts[i],
+                        onChanged: (_) => setState(() {}),
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(labelText: tr('line_amount')))),
+                IconButton(icon: const Icon(Icons.close_rounded), onPressed: _labels.length > 1 ? () => _removeLine(i) : null),
+              ]),
+            ),
+          TextButton.icon(onPressed: _addLine, icon: const Icon(Icons.add_rounded), label: Text(tr('add_line'))),
+        ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => setState(() => _detailed = !_detailed),
+            icon: Icon(_detailed ? Icons.remove_circle_outline : Icons.format_list_bulleted_rounded, size: 18),
+            label: Text(tr(_detailed ? 'quote_simple' : 'quote_split')),
+          ),
+        ),
+        const SizedBox(height: 10),
+        // 2) Quand
+        Text(tr('quote_when_q'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (d, k) in const [(0, 'quote_today'), (1, 'quote_tomorrow'), (3, 'quote_3days'), (7, 'quote_week')])
+            ChoiceChip(
+              showCheckmark: false,
+              selected: _when == d,
+              selectedColor: blue,
+              labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _when == d ? Colors.white : null),
+              label: Text(tr(k)),
+              onSelected: (v) => setState(() => _when = v ? d : null),
+            ),
+        ]),
+        const SizedBox(height: 16),
+        // 3) Un mot au client
+        AppField(controller: _message, label: tr('message_opt'), maxLines: 3),
+        // Le reste, rangé
+        Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text(tr('dj_more'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            children: [
+              AppField(controller: _delay, label: tr('delay_days'), keyboard: TextInputType.number),
+              AppField(controller: _valid, label: tr('valid_days'), keyboard: TextInputType.number),
+              AppField(controller: _conditions, label: tr('conditions'), maxLines: 3),
+            ],
+          ),
+        ),
+      ]),
+    );
+  }
 }
 
 class _Tag extends StatelessWidget {
