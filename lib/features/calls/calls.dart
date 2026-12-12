@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'call_icons.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -417,7 +418,7 @@ class _CallScreenState extends State<CallScreen> {
     }
   }
 
-  Widget _round(IconData icon, Color bg, String label, VoidCallback? onTap, {bool on = false}) => Column(children: [
+  Widget _round(CallGlyph icon, Color bg, String label, VoidCallback? onTap, {bool on = false}) => Column(children: [
         SizedBox(
           width: 70,
           height: 70,
@@ -427,7 +428,7 @@ class _CallScreenState extends State<CallScreen> {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
-              child: Icon(icon, size: 30, color: on ? _ink : Colors.white),
+              child: Center(child: CallIcon(icon, size: 30, color: on ? _ink : Colors.white)),
             ),
           ),
         ),
@@ -484,18 +485,18 @@ class _CallScreenState extends State<CallScreen> {
               const Spacer(),
               if (ringingIn)
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  _round(Icons.call_end_rounded, _red, tr('call_decline'), _decline),
-                  _round(Icons.call_rounded, _green, tr('call_accept'), _accept),
+                  _round(CallGlyph.hangup, _red, tr('call_decline'), _decline),
+                  _round(CallGlyph.call, _green, tr('call_accept'), _accept),
                 ])
               else if (live)
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  _round(_muted ? Icons.mic_off_rounded : Icons.mic_rounded, Colors.white24, tr('call_mute'), _toggleMute,
+                  _round(_muted ? CallGlyph.micOff : CallGlyph.mic, Colors.white24, tr('call_mute'), _toggleMute,
                       on: _muted),
-                  _round(Icons.call_end_rounded, _red, tr('call_hangup'), _hangUp),
-                  _round(Icons.volume_up_rounded, Colors.white24, tr('call_speaker'), _toggleSpeaker, on: _speaker),
+                  _round(CallGlyph.hangup, _red, tr('call_hangup'), _hangUp),
+                  _round(CallGlyph.speaker, Colors.white24, tr('call_speaker'), _toggleSpeaker, on: _speaker),
                 ])
               else
-                _round(Icons.close_rounded, Colors.white24, tr('close'), () => Navigator.maybePop(context)),
+                _round(CallGlyph.close, Colors.white24, tr('close'), () => Navigator.maybePop(context)),
               const SizedBox(height: 40),
             ]),
           ),
