@@ -1769,7 +1769,6 @@ const Map<String, String> enStrings = {
   'reg_step2_sub': 'Just your first name and number. Photo and address later.',
   'reg_continue': 'Continue',
   'optional': 'optional',
-  'back': 'Back',
   'tour_welcome_b': 'In 30 seconds, here\'s how to find the shops and pros of your 7ouma.',
   'tour_welcome_pro_b': 'In 30 seconds, here\'s how to run your business and get clients.',
   'tour_home_b': 'Search for a product or service, pick your area, open Maps, and find Daily, SOS and “Who has this product?”.',
