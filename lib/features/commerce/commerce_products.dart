@@ -84,6 +84,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
         'is_basket': p['is_basket'] ?? false,
         'basket_contents': p['basket_contents'],
         'tags': p['tags'] ?? const [],
+        'section': p['section'],
       }).select().single();
       await _load();
       if (mounted) {
@@ -114,6 +115,22 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
     final basketContents = TextEditingController(text: (product?['basket_contents'] as String?) ?? '');
     final tags = <String>{...((product?['tags'] as List?) ?? const []).map((e) => '$e')};
     var imageBusy = false;
+    // Rayon (Boissons, Gâteaux…) : les rayons déjà utilisés dans ma boutique en un geste
+    final section = TextEditingController(text: (product?['section'] as String?) ?? '');
+    final sections = <String>{
+      for (final p in _products ?? const <DbRow>[])
+        if (((p['section'] as String?) ?? '').trim().isNotEmpty) (p['section'] as String).trim()
+    }.toList()
+      ..sort();
+    // Nouveau produit : la photo d'abord (puis juste le nom et le prix)
+    if (product == null) {
+      final first = await pickAndUploadProPhoto(context, 'products');
+      if (!mounted) {
+        if (first != null) await removeProPhotoQuietly(first);
+        return;
+      }
+      if (first != null) imagePath = first;
+    }
     final formKey = GlobalKey<FormState>();
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
@@ -200,6 +217,26 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                             : null;
                       },
                     ),
+                    const SizedBox(height: 12),
+                    // Rayon : puces des rayons existants + saisie libre
+                    TextFormField(
+                      controller: section,
+                      maxLength: 40,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(labelText: tr('pf_section'), hintText: tr('pf_section_hint'), counterText: ''),
+                    ),
+                    if (sections.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Wrap(spacing: 6, runSpacing: 6, children: [
+                          for (final s in sections)
+                            ChoiceChip(
+                              label: Text(s),
+                              selected: section.text.trim() == s,
+                              onSelected: (_) => setDialogState(() => section.text = s),
+                            ),
+                        ]),
+                      ),
                     // 3) Le reste, rangé
                     Theme(
                       data: Theme.of(ctx).copyWith(dividerColor: Colors.transparent),
@@ -282,6 +319,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                             'basket_contents':
                                 isBasket && basketContents.text.trim().isNotEmpty ? basketContents.text.trim() : null,
                             'tags': tags.toList(),
+                            'section': section.text.trim().isEmpty ? null : section.text.trim(),
                           });
                         },
                         child: Text(tr('save')),
@@ -295,6 +333,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
     description.dispose();
     price.dispose();
     stock.dispose();
+    section.dispose();
     if (result == null) {
       if (imagePath != originalImage && imagePath != null) {
         await removeProPhotoQuietly(imagePath);
@@ -519,7 +558,13 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
 class CommercePublicProducts extends StatefulWidget {
   final String commerceId;
   final String commerceName;
-  const CommercePublicProducts({super.key, required this.commerceId, this.commerceName = ''});
+
+  /// Défilement de la page boutique : la barre des rayons reste en haut quand on descend
+  final ScrollController? scroll;
+  const CommercePublicProducts({super.key, required this.commerceId, this.commerceName = '', this.scroll});
+
+  /// Barre des rayons « collée » en haut de la page (affichée par la page boutique)
+  static final pinnedBar = ValueNotifier<Widget?>(null);
 
   @override
   State<CommercePublicProducts> createState() => _CommercePublicProductsState();
@@ -527,6 +572,76 @@ class CommercePublicProducts extends StatefulWidget {
 
 class _CommercePublicProductsState extends State<CommercePublicProducts> {
   late final Future<List<Map<String, dynamic>>> _products = _loadProducts();
+  final _barKey = GlobalKey();
+  final _endKey = GlobalKey();
+  final Map<String, GlobalKey> _sectionKeys = {};
+  List<String> _sections = [];
+  String? _activeSection;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.scroll?.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    widget.scroll?.removeListener(_onScroll);
+    CommercePublicProducts.pinnedBar.value = null;
+    super.dispose();
+  }
+
+  double? _topOf(GlobalKey k) {
+    final box = k.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached) return null;
+    return box.localToGlobal(Offset.zero).dy;
+  }
+
+  void _onScroll() {
+    if (_sections.length < 2) return;
+    final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
+    final bar = _topOf(_barKey), end = _topOf(_endKey);
+    final pin = bar != null && bar < top && (end == null || end > top + 60);
+    // Rayon visible en ce moment
+    String? active;
+    for (final s in _sections) {
+      final y = _topOf(_sectionKeys[s]!);
+      if (y != null && y < top + 70) active = s;
+    }
+    if (active != _activeSection) setState(() => _activeSection = active);
+    final want = pin ? _bar(pinned: true) : null;
+    if ((want == null) != (CommercePublicProducts.pinnedBar.value == null) || pin) {
+      CommercePublicProducts.pinnedBar.value = want;
+    }
+  }
+
+  void _jump(String s) {
+    final c = _sectionKeys[s]?.currentContext;
+    if (c == null) return;
+    setState(() => _activeSection = s);
+    Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic, alignment: 0.02);
+  }
+
+  Widget _bar({bool pinned = false}) => Container(
+        key: pinned ? null : _barKey,
+        height: 50,
+        color: pinned ? AppColors.card : null,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: ListView(scrollDirection: Axis.horizontal, padding: EdgeInsets.symmetric(horizontal: pinned ? 16 : 0), children: [
+          for (final s in _sections)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: ChoiceChip(
+                label: Text(s == '' ? tr('sec_other') : s, style: const TextStyle(fontWeight: FontWeight.w800)),
+                selected: _activeSection == s,
+                selectedColor: const Color(0xFF1565D8),
+                labelStyle: TextStyle(color: _activeSection == s ? Colors.white : null),
+                showCheckmark: false,
+                onSelected: (_) => _jump(s),
+              ),
+            ),
+        ]),
+      );
   late final Future<dynamic> _reviewSummary = supabase.rpc(
       'commerce_review_summary',
       params: {'p_commerce': widget.commerceId});
@@ -534,7 +649,7 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
   Future<List<Map<String, dynamic>>> _loadProducts() async {
     final rows = await supabase
         .from('commerce_products')
-        .select('id, title, description, price, stock, image_path, availability')
+        .select('id, title, description, price, stock, image_path, availability, section')
         .eq('commerce_id', widget.commerceId)
         .eq('is_active', true)
         .order('title');
@@ -619,31 +734,36 @@ class _CommercePublicProductsState extends State<CommercePublicProducts> {
             ),
             if (products.isEmpty)
               Text(tr('no_products_public'), style: TextStyle(color: AppColors.textSecondary))
-            else
-              for (final p in products) _PublicProductTile(product: p, item: _item(p)),
-            const SizedBox(height: 8),
-            ListenableBuilder(
-              listenable: Cart.i,
-              builder: (context, _) {
-                final mine = Cart.i.items.where((e) => e.commerceId == widget.commerceId).toList();
-                if (mine.isEmpty) return const SizedBox.shrink();
-                final n = mine.fold<int>(0, (s, e) => s + e.quantity);
-                final total = mine.fold<num>(0, (s, e) => s + e.total);
-                return AppButton(
-                  label: '${tr('cart_order_now')} · $n · ${_money(total)}',
-                  icon: Icons.shopping_bag_outlined,
-                  onPressed: () => Navigator.push(
-                    context,
-                    LenaRoute(
-                      builder: (_) => CommerceCheckoutScreen(
-                        commerceId: widget.commerceId,
-                        initialItems: Cart.i.orderItemsFor(widget.commerceId),
-                      ),
-                    ),
+            else ...(() {
+              // Rayons : dans l'ordre d'apparition, « Autres » à la fin
+              final groups = <String, List<Map<String, dynamic>>>{};
+              for (final p in products) {
+                final s = ((p['section'] as String?) ?? '').trim();
+                (groups[s] ??= []).add(p);
+              }
+              final order = groups.keys.where((k) => k.isNotEmpty).toList()..sort();
+              if (groups.containsKey('')) order.add('');
+              _sections = order;
+              for (final s in order) {
+                _sectionKeys.putIfAbsent(s, () => GlobalKey());
+              }
+              if (order.length < 2) {
+                return [for (final p in products) _PublicProductTile(product: p, item: _item(p))];
+              }
+              return [
+                _bar(),
+                for (final s in order) ...[
+                  Padding(
+                    key: _sectionKeys[s],
+                    padding: const EdgeInsets.only(top: 14, bottom: 6),
+                    child: Text(s == '' ? tr('sec_other') : s,
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, color: AppColors.dark)),
                   ),
-                );
-              },
-            ),
+                  for (final p in groups[s]!) _PublicProductTile(product: p, item: _item(p)),
+                ],
+              ];
+            })(),
+            SizedBox(key: _endKey, height: 8),
           ]);
         },
       );
@@ -1262,3 +1382,53 @@ Color availabilityColor(String? state) => switch (state) {
       'out' => AppColors.error,
       _ => AppColors.green,
     };
+
+
+/// Bouton panier toujours visible en bas de la page boutique
+class ShopCartBar extends StatelessWidget {
+  final String commerceId;
+  const ShopCartBar({super.key, required this.commerceId});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Cart.i,
+        builder: (context, _) {
+          final mine = Cart.i.items.where((e) => e.commerceId == commerceId).toList();
+          if (mine.isEmpty) return const SizedBox.shrink();
+          final n = mine.fold<int>(0, (s, e) => s + e.quantity);
+          final total = mine.fold<num>(0, (s, e) => s + e.total);
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: SizedBox(
+              height: 54,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFF2551D),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                ),
+                onPressed: () => Navigator.push(
+                  context,
+                  LenaRoute(
+                    builder: (_) => CommerceCheckoutScreen(
+                      commerceId: commerceId,
+                      initialItems: Cart.i.orderItemsFor(commerceId),
+                    ),
+                  ),
+                ),
+                child: Row(children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(10)),
+                    child: Text('$n'),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(tr('cart_order_now')),
+                  const Spacer(),
+                  Text(_money(total)),
+                ]),
+              ),
+            ),
+          );
+        },
+      );
+}

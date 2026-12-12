@@ -9,7 +9,7 @@ import '../../core/contact.dart';
 import '../commerce/commerce_bookings.dart';
 import '../commerce/deals.dart' show TrustBadges;
 import '../commerce/rewards.dart' show ShopRewardsSection;
-import '../commerce/commerce_products.dart' show CommercePublicProducts;
+import '../commerce/commerce_products.dart' show CommercePublicProducts, ShopCartBar;
 import '../calls/calls.dart' show FreeCallButton, InAppMessageButton;
 import '../chat/chat_repo.dart';
 import '../commerce/commerce_orders.dart' show CommerceChatScreen;
@@ -43,6 +43,14 @@ class ProProfileScreen extends StatefulWidget {
 }
 
 class _ProProfileScreenState extends State<ProProfileScreen> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   DbRow? _pro;
   List<DbRow> _services = [];
   List<DbRow> _areas = [];
@@ -252,6 +260,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                     final info = snap.data;
                     final accepts = info is Map && info['accepts'] == true;
                     return Column(mainAxisSize: MainAxisSize.min, children: [
+                      ShopCartBar(commerceId: widget.proId),
                       if (accepts) ...[
                         AppButton(
                           label: tr('book_title'),
@@ -278,7 +287,8 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
         ),
       ),
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(20), children: [
+        child: Stack(children: [
+        ListView(controller: _scroll, padding: const EdgeInsets.all(20), children: [
           FadeSlideIn(
             child: SizedBox(
               height: 230,
@@ -422,7 +432,8 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             FutureBuilder<CommerceCaps>(
               future: CommerceCaps.of(widget.proId),
               builder: (_, caps) => (caps.data?.orders ?? false)
-                  ? CommercePublicProducts(commerceId: widget.proId, commerceName: (pro['business_name'] as String?) ?? '')
+                  ? CommercePublicProducts(
+                      commerceId: widget.proId, commerceName: (pro['business_name'] as String?) ?? '', scroll: _scroll)
                   : const SizedBox.shrink(),
             ),
           // Le reste est rangé dans « Infos » (boutiques) pour garder la page simple
@@ -648,6 +659,19 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                   ]),
             ),
           const SizedBox(height: 24),
+        ]),
+        // Barre des rayons collée en haut quand on descend dans les produits
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: ValueListenableBuilder<Widget?>(
+            valueListenable: CommercePublicProducts.pinnedBar,
+            builder: (_, bar, __) => bar == null
+                ? const SizedBox.shrink()
+                : Material(elevation: 3, color: AppColors.card, child: bar),
+          ),
+        ),
         ]),
       ),
     );

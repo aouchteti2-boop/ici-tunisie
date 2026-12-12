@@ -1,0 +1,1 @@
+-- 107 : rayon (catégorie) des produits d'une boutique : commerce_products.section (texte, 40 max)

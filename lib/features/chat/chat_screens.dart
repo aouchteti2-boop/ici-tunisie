@@ -15,6 +15,9 @@ import '../requests/requests_common.dart';
 import '../reviews/reviews_common.dart';
 import 'chat_repo.dart';
 import '../commerce/commerce_orders.dart' show CommerceChatScreen;
+import '../drivers/drivers.dart' show DeliveryChatScreen;
+import '../calls/call_history.dart' show CallHistoryScreen;
+import 'lena_chat.dart' show LenaChatScreen;
 import '../../core/image_shrink.dart';
 import '../../core/glass.dart';
 
@@ -636,22 +639,35 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     if (_failed) return Scaffold(appBar: bar, body: Center(child: FilledButton(onPressed: _load, child: Text(tr('retry')))));
     final items = _items;
     if (items == null) return Scaffold(appBar: bar, body: const Center(child: CircularProgressIndicator()));
+    // En haut : mes appels (gratuits) ; puis toutes les discussions
+    final callsTile = ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      leading: const CircleAvatar(
+          radius: 28, backgroundColor: Color(0xFF16A34A), child: Icon(Icons.call_rounded, color: Colors.white)),
+      title: Text(tr('calls_title'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+      subtitle: Text(tr('calls_sub'), maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+      onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const CallHistoryScreen())),
+    );
     return Scaffold(
       appBar: bar,
       backgroundColor: AppColors.bg,
       body: RefreshIndicator(
         onRefresh: _load,
         child: items.isEmpty
-            ? ListView(children: [SizedBox(height: 360, child: EmptyState(icon: Icons.chat_bubble_outline, message: tr('no_conversations')))])
+            ? ListView(children: [callsTile, SizedBox(height: 360, child: EmptyState(icon: Icons.chat_bubble_outline, message: tr('no_conversations')))])
             : ListView.builder(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                itemCount: items.length,
-                itemBuilder: (_, i) {
+                itemCount: items.length + 1,
+                itemBuilder: (_, index) {
+                  if (index == 0) return callsTile;
+                  final i = index - 1;
                   final c = items[i];
                   final unread = (c['unread'] as num? ?? 0).toInt();
-                  final shop = c['kind'] == 'shop';
+                  final kind = '${c['kind']}';
                   final rawName = (c['other_name'] as String? ?? '');
-                  final name = rawName.isEmpty ? tr('client') : rawName;
+                  final name = kind == 'lena' ? tr('lc_title') : (rawName.isEmpty ? tr(kind == 'delivery' ? 'od_driver' : 'client') : rawName);
+                  final tag = switch (kind) { 'shop' => '🛍️ ', 'delivery' => '🛵 ', 'lena' => '💙 ', _ => '🛠️ ' };
                   final lastBody = (c['last_body'] as String?) ?? '';
                   final last = c['last_photo'] == true && lastBody.isEmpty ? '📷 ${tr('photo')}' : lastBody;
                   final when = _shortWhen(_date(c['last_at']));
@@ -664,9 +680,12 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                         await Navigator.push(
                             context,
                             LenaRoute(
-                                builder: (_) => shop
-                                    ? CommerceChatScreen(conversationId: c['id'] as String, title: name)
-                                    : ChatScreen(conversationId: c['id'] as String, title: name)));
+                                builder: (_) => switch (kind) {
+                                      'shop' => CommerceChatScreen(conversationId: c['id'] as String, title: name),
+                                      'delivery' => DeliveryChatScreen(jobId: c['id'] as String, title: name),
+                                      'lena' => const LenaChatScreen(),
+                                      _ => ChatScreen(conversationId: c['id'] as String, title: name),
+                                    }));
                         _load();
                       },
                       child: Padding(
@@ -680,7 +699,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                               const SizedBox(height: 3),
                               Row(children: [
                                 Flexible(
-                                  child: Text('${shop ? '🛍️ ' : '🛠️ '}${last.isEmpty ? '${c['subtitle'] ?? ''}' : last}',
+                                  child: Text('$tag${last.isEmpty ? (kind == 'delivery' || kind == 'lena' ? '' : '${c['subtitle'] ?? ''}') : last}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(color: bold ? AppColors.text : AppColors.textSecondary, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),

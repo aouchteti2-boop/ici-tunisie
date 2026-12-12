@@ -2080,6 +2080,20 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
     super.dispose();
   }
 
+  /// Accepter / refuser une course proposée
+  Future<void> _respond(DbRow j, bool accept) async {
+    try {
+      await supabase.rpc('delivery_respond', params: {'p_job': j['id'], 'p_accept': accept});
+      if (accept && mounted) {
+        showMsg(context, tr('dj_accepted_ok'));
+        Navigator.push(context, LenaRoute(builder: (_) => DeliveryDetailScreen(jobId: j['id'] as String)));
+      }
+    } catch (e) {
+      if (accept && mounted) showMsg(context, _errText(e), error: true);
+    }
+    _load();
+  }
+
   void _openJob(DbRow j) async {
     await Navigator.push(context, LenaRoute(builder: (_) => DeliveryDetailScreen(jobId: j['id'] as String)));
     _load();
@@ -2373,52 +2387,43 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
           const SizedBox(height: 6),
           if (_jobs!.isEmpty)
             EmptyState(icon: Icons.inbox_outlined, message: online ? tr('drv_no_jobs') : tr('drv_go_online'))
-          else
-            for (final j in _jobs!)
-              _JobCard(
-                j: j,
-                onChanged: _load,
-                trailing: Row(children: [
-                  if (j['commerce_order_id'] == null && j['direct'] != true) ...[
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => proposeDeliveryPrice(context, j, done: _load),
-                        child: Text(tr('dof_btn'), maxLines: 1, overflow: TextOverflow.ellipsis),
+          else ...[
+            // La prochaine course en grand : prix, distance, Accepter / Refuser sans défiler
+            _NextJobCard(
+              job: _jobs!.first,
+              onDecline: () => _respond(_jobs!.first, false),
+              onAccept: () => _respond(_jobs!.first, true),
+              onPropose: _jobs!.first['commerce_order_id'] == null && _jobs!.first['direct'] != true
+                  ? () => proposeDeliveryPrice(context, _jobs!.first, done: _load)
+                  : null,
+              onOpen: () => _openJob(_jobs!.first),
+            ),
+            if (_jobs!.length > 1)
+              Theme(
+                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+                  title: Text(tr('drv_other_jobs').replaceAll('{n}', '${_jobs!.length - 1}'),
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  children: [
+                    for (final j in _jobs!.skip(1))
+                      _JobCard(
+                        j: j,
+                        onChanged: _load,
+                        trailing: Row(children: [
+                          Expanded(
+                            child: OutlinedButton(onPressed: () => _respond(j, false), child: Text(tr('dj_decline'))),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: FilledButton(onPressed: () => _respond(j, true), child: Text(tr('dj_accept'))),
+                          ),
+                        ]),
                       ),
-                    ),
-                    const SizedBox(width: 8),
                   ],
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () async {
-                        try {
-                          await supabase.rpc('delivery_respond', params: {'p_job': j['id'], 'p_accept': false});
-                        } catch (_) {}
-                        _load();
-                      },
-                      child: Text(tr('dj_decline')),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () async {
-                        try {
-                          await supabase.rpc('delivery_respond', params: {'p_job': j['id'], 'p_accept': true});
-                          if (!context.mounted) return;
-                          showMsg(context, tr('dj_accepted_ok'));
-                          Navigator.push(context,
-                              LenaRoute(builder: (_) => DeliveryDetailScreen(jobId: j['id'] as String)));
-                        } catch (e) {
-                          if (context.mounted) showMsg(context, _errText(e), error: true);
-                        }
-                        _load();
-                      },
-                      child: Text(tr('dj_accept')),
-                    ),
-                  ),
-                ]),
+                ),
               ),
+          ],
         ],
       ]),
     );
@@ -2944,9 +2949,32 @@ class _CurrentJobCard extends StatelessWidget {
                     context,
                     (picked ? job['dropoff_lat'] : job['pickup_lat']) as num?,
                     (picked ? job['dropoff_lng'] : job['pickup_lng']) as num?,
+                    address: (picked ? job['dropoff_address'] : job['pickup_address']) as String?,
                   ),
                   icon: const Icon(Icons.navigation_rounded, size: 24),
-                  label: Text(tr('directions'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                  label: Text(tr('drv_itinerary'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            // Waze en un geste
+            SizedBox(
+              width: 62,
+              height: 58,
+              child: Material(
+                color: const Color(0xFF33CCFF),
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => openWaze(
+                    context,
+                    (picked ? job['dropoff_lat'] : job['pickup_lat']) as num?,
+                    (picked ? job['dropoff_lng'] : job['pickup_lng']) as num?,
+                    address: (picked ? job['dropoff_address'] : job['pickup_address']) as String?,
+                  ),
+                  child: const Center(
+                    child: Text('Waze', style: TextStyle(color: Color(0xFF0B1F3A), fontWeight: FontWeight.w900, fontSize: 14)),
+                  ),
                 ),
               ),
             ),
@@ -3185,4 +3213,127 @@ class _OnlineDriversMapState extends State<OnlineDriversMap> {
       ]),
     );
   }
+}
+
+
+/// La prochaine course proposée, en grand : adresse, distance, prix et deux gros boutons
+class _NextJobCard extends StatelessWidget {
+  final DbRow job;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+  final VoidCallback? onPropose;
+  final VoidCallback onOpen;
+  const _NextJobCard({required this.job, required this.onAccept, required this.onDecline, this.onPropose, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    const blue = Color(0xFF1565D8), green = Color(0xFF16A34A), muted = Color(0xFF9DB7DD);
+    final dist = job['dist_m'] as num?;
+    final km = job['distance_km'];
+    final price = job['price_offer'];
+    String fmtDist(num m) => m >= 1000 ? '${(m / 1000).toStringAsFixed(1)} km' : '${m.round()} m';
+    Widget place(String label, String? addr, Color dot) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Container(width: 12, height: 12, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: const TextStyle(fontSize: 12, color: muted)),
+              Text(addr ?? '—',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+            ]),
+          ),
+        ]);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(24)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Text(tr('drv_next_job').toUpperCase(),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.2, color: muted)),
+          ),
+          if (job['direct'] == true)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(color: const Color(0xFFF2551D), borderRadius: BorderRadius.circular(8)),
+              child: Text(tr('dj_for_you'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+            ),
+        ]),
+        const SizedBox(height: 10),
+        if (price != null)
+          Text(_money(price), style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: -1)),
+        Wrap(spacing: 8, runSpacing: 6, children: [
+          if (dist != null)
+            _pill(Icons.near_me_rounded, '${fmtDist(dist)} ${tr('dispatch_from_you')}'),
+          if (km != null) _pill(Icons.route_rounded, '$km km'),
+          if (job['errand'] == true) _pill(Icons.shopping_cart_rounded, tr('er_badge')),
+        ]),
+        const SizedBox(height: 14),
+        InkWell(
+          onTap: onOpen,
+          child: Column(children: [
+            place((job['shop_name'] as String?) ?? tr('dj_pickup'), job['pickup_address'] as String?, muted),
+            const SizedBox(height: 12),
+            place(tr('client'), job['dropoff_address'] as String?, AppColors.red),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        Row(children: [
+          Expanded(
+            child: SizedBox(
+              height: 58,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF1E3A63),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                onPressed: onDecline,
+                child: Text(tr('dj_decline'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 2,
+            child: SizedBox(
+              height: 58,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: green,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                onPressed: onAccept,
+                icon: const Icon(Icons.check_rounded, size: 24),
+                label: Text(tr('dj_accept'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+              ),
+            ),
+          ),
+        ]),
+        if (onPropose != null)
+          TextButton(
+            onPressed: onPropose,
+            style: TextButton.styleFrom(foregroundColor: blue.withValues(alpha: 1)),
+            child: Text(tr('dof_btn'), style: const TextStyle(color: Color(0xFF9DC4FF), fontWeight: FontWeight.w800)),
+          ),
+      ]),
+    );
+  }
+
+  Widget _pill(IconData i, String t) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: const Color(0xFF1E3A63), borderRadius: BorderRadius.circular(12)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(i, size: 15, color: Colors.white),
+          const SizedBox(width: 5),
+          Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
+        ]),
+      );
 }

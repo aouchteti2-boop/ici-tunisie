@@ -340,6 +340,9 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _form = GlobalKey<FormState>();
+  final _form1 = GlobalKey<FormState>();
+  // 2 étapes : 1) qui je suis + e-mail + mot de passe ; 2) prénom + téléphone
+  int _step = 0;
   final _first = TextEditingController();
   final _last = TextEditingController();
   final _phone = TextEditingController();
@@ -355,6 +358,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  void _next() {
+    if (!_form1.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _step = 1);
   }
 
   Future<void> _submit() async {
@@ -429,90 +438,135 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) => AuthShell(
-        title: tr('auth_create_title'),
-        subtitle: tr('auth_create_sub'),
-        children: [
-          _role('client', Icons.shopping_bag_outlined, tr('role_client_title'), tr('role_client_sub')),
-          _role('professional', Icons.storefront_outlined, tr('role_pro_title'), tr('role_pro_sub')),
-          _role('driver', Icons.two_wheeler_outlined, tr('role_driver_title'), tr('role_driver_sub')),
-          const SizedBox(height: 18),
-          Form(
-            key: _form,
-            child: AutofillGroup(
-              child: Column(children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(
-                      child: AuthField(
-                          controller: _first,
-                          label: tr('first_name'),
-                          icon: Icons.person_outline_rounded,
-                          validator: vRequired,
-                          autofill: const [AutofillHints.givenName])),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: AuthField(
-                          controller: _last,
-                          label: tr('last_name'),
-                          validator: vRequired,
-                          autofill: const [AutofillHints.familyName])),
-                ]),
-                AuthField(
-                    controller: _phone,
-                    label: tr('phone'),
-                    icon: Icons.phone_outlined,
-                    prefixText: '+216 ',
-                    validator: vPhone,
-                    keyboard: TextInputType.phone,
-                    autofill: const [AutofillHints.telephoneNumber]),
-                AuthField(
-                    controller: _email,
-                    label: tr('email'),
-                    icon: Icons.mail_outline_rounded,
-                    validator: vEmail,
-                    keyboard: TextInputType.emailAddress,
-                    autofill: const [AutofillHints.email]),
-                AuthField(
-                    controller: _pwd,
-                    label: tr('password'),
-                    icon: Icons.lock_outline_rounded,
-                    validator: vPassword,
-                    password: true,
-                    helper: tr('pwd_rules'),
-                    done: true,
-                    onSubmit: _submit,
-                    autofill: const [AutofillHints.newPassword]),
-              ]),
-            ),
-          ),
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => setState(() => _accepted = !_accepted),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(children: [
-                Checkbox(value: _accepted, onChanged: (v) => setState(() => _accepted = v ?? false)),
-                Expanded(child: Text(tr('accept_terms'), style: const TextStyle(fontSize: 13.5))),
-                TextButton(
-                  onPressed: () => Navigator.push(
-                      context, LenaRoute(builder: (_) => const TermsOfUseScreen())),
-                  child: Text(tr('auth_read')),
+  Widget _dots() => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Row(children: [
+          for (var i = 0; i < 2; i++) ...[
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                height: 6,
+                decoration: BoxDecoration(
+                  color: i <= _step ? const Color(0xFF1565D8) : AppColors.border,
+                  borderRadius: BorderRadius.circular(3),
                 ),
-              ]),
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          AppButton(label: tr('register'), loading: _loading, onPressed: _submit),
-          const AuthOr(),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
-            onPressed: () => Navigator.pushReplacement(
-                context, LenaRoute(builder: (_) => const LoginScreen())),
-            child: Text('${tr('have_account')} ${tr('login')}'),
-          ),
-        ],
+            if (i == 0) const SizedBox(width: 6),
+          ],
+          const SizedBox(width: 10),
+          Text('${_step + 1}/2', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
+        ]),
       );
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+        canPop: _step == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _step == 1) setState(() => _step = 0);
+        },
+        child: AuthShell(
+          title: _step == 0 ? tr('auth_create_title') : tr('reg_step2_title'),
+          subtitle: _step == 0 ? tr('auth_create_sub') : tr('reg_step2_sub'),
+          children: _step == 0 ? _stepAccount() : _stepName(),
+        ),
+      );
+
+  // Étape 1 : qui je suis, e-mail, mot de passe
+  List<Widget> _stepAccount() => [
+        _dots(),
+        _role('client', Icons.shopping_bag_outlined, tr('role_client_title'), tr('role_client_sub')),
+        _role('professional', Icons.storefront_outlined, tr('role_pro_title'), tr('role_pro_sub')),
+        _role('driver', Icons.two_wheeler_outlined, tr('role_driver_title'), tr('role_driver_sub')),
+        const SizedBox(height: 18),
+        Form(
+          key: _form1,
+          child: AutofillGroup(
+            child: Column(children: [
+              AuthField(
+                  controller: _email,
+                  label: tr('email'),
+                  icon: Icons.mail_outline_rounded,
+                  validator: vEmail,
+                  keyboard: TextInputType.emailAddress,
+                  autofill: const [AutofillHints.email]),
+              AuthField(
+                  controller: _pwd,
+                  label: tr('password'),
+                  icon: Icons.lock_outline_rounded,
+                  validator: vPassword,
+                  password: true,
+                  helper: tr('pwd_rules'),
+                  done: true,
+                  onSubmit: _next,
+                  autofill: const [AutofillHints.newPassword]),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        AppButton(label: tr('reg_continue'), onPressed: _next),
+        const AuthOr(),
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+          onPressed: () => Navigator.pushReplacement(context, LenaRoute(builder: (_) => const LoginScreen())),
+          child: Text('${tr('have_account')} ${tr('login')}'),
+        ),
+      ];
+
+  // Étape 2 : prénom (nom facultatif) et téléphone ; photo et adresse plus tard dans le profil
+  List<Widget> _stepName() => [
+        _dots(),
+        Form(
+          key: _form,
+          child: AutofillGroup(
+            child: Column(children: [
+              AuthField(
+                  controller: _first,
+                  label: tr('first_name'),
+                  icon: Icons.person_outline_rounded,
+                  validator: vRequired,
+                  autofill: const [AutofillHints.givenName]),
+              AuthField(
+                  controller: _last,
+                  label: '${tr('last_name')} (${tr('optional')})',
+                  autofill: const [AutofillHints.familyName]),
+              AuthField(
+                  controller: _phone,
+                  label: tr('phone'),
+                  icon: Icons.phone_outlined,
+                  prefixText: '+216 ',
+                  validator: vPhone,
+                  keyboard: TextInputType.phone,
+                  done: true,
+                  onSubmit: _submit,
+                  autofill: const [AutofillHints.telephoneNumber]),
+            ]),
+          ),
+        ),
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => _accepted = !_accepted),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              Checkbox(value: _accepted, onChanged: (v) => setState(() => _accepted = v ?? false)),
+              Expanded(child: Text(tr('accept_terms'), style: const TextStyle(fontSize: 13.5))),
+              TextButton(
+                onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => const TermsOfUseScreen())),
+                child: Text(tr('auth_read')),
+              ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        AppButton(label: tr('register'), loading: _loading, onPressed: _submit),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: () => setState(() => _step = 0),
+          icon: const Icon(Icons.arrow_back_rounded),
+          label: Text(tr('back')),
+        ),
+      ];
 }
 
 // C05 — Vérification OTP (le serveur vérifie le code et limite les tentatives)

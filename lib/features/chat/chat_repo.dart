@@ -59,7 +59,8 @@ class ChatRepo {
 
   /// Toutes mes discussions : devis (pros) et boutiques, la plus récente d'abord.
   static Future<List<DbRow>> allConversations() async {
-    final data = await supabase.rpc('my_all_conversations');
+    // Une seule boîte : devis, boutiques, courses (livreur) et l'équipe Lena
+    final data = await supabase.rpc('my_inbox');
     return List<DbRow>.from(data as List);
   }
 

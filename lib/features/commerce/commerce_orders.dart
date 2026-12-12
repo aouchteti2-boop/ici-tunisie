@@ -88,6 +88,55 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
   List<LatLng>? _area;
   bool? _pointInside;
 
+  /// Mes adresses enregistrées : une puce chacune (Maison · Travail · + Nouvelle)
+  List<Map<String, dynamic>> _myAddresses = [];
+  String? _addrId;
+  bool _newAddr = false;
+
+  Future<void> _loadAddresses() async {
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null) return;
+    try {
+      final r = await supabase
+          .from('addresses')
+          .select('id,label,locality,street,complement,latitude,longitude,is_default')
+          .eq('user_id', uid)
+          .order('is_default', ascending: false)
+          .order('created_at');
+      if (!mounted) return;
+      setState(() => _myAddresses = [for (final a in r) Map<String, dynamic>.from(a)]);
+      if (_myAddresses.isNotEmpty && _address.text.trim().isEmpty) _useAddress(_myAddresses.first);
+    } catch (_) {}
+  }
+
+  String _addrText(Map<String, dynamic> a) => [a['street'], a['locality'], a['complement']]
+      .where((x) => x != null && '$x'.trim().isNotEmpty)
+      .join(', ');
+
+  String _addrLabel(Map<String, dynamic> a) {
+    final l = '${a['label'] ?? ''}'.trim();
+    if (l.isNotEmpty) return l;
+    final loc = '${a['locality'] ?? ''}'.trim();
+    return loc.isNotEmpty ? loc : tr('addr_home');
+  }
+
+  Future<void> _useAddress(Map<String, dynamic> a) async {
+    final lat = (a['latitude'] as num?)?.toDouble(), lng = (a['longitude'] as num?)?.toDouble();
+    setState(() {
+      _addrId = a['id'] as String?;
+      _newAddr = false;
+      _address.text = _addrText(a);
+      if (lat != null && lng != null) _point = LatLng(lat, lng);
+    });
+    if (lat != null && lng != null && _area != null) {
+      try {
+        final inside = await supabase.rpc('delivery_zone_check',
+            params: {'p_commerce': widget.commerceId, 'p_lat': lat, 'p_lng': lng}) as bool?;
+        if (mounted) setState(() => _pointInside = inside);
+      } catch (_) {}
+    }
+  }
+
   Future<void> _pickPoint() async {
     final p = await Navigator.push<LatLng>(
         context, LenaRoute(builder: (_) => MapPointPicker(title: tr('dz_my_point'), initial: _point)));
@@ -183,6 +232,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
   void initState() {
     super.initState();
     _load();
+    _loadAddresses();
     loadDeliveryZone(widget.commerceId).then((z) {
       if (mounted) setState(() => _area = z);
     });
@@ -710,6 +760,40 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                 validator: (value) => value == null ? tr('required') : null,
               ),
               if (_zones.isNotEmpty) const SizedBox(height: 8),
+              if (_myAddresses.isNotEmpty) ...[
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final a in _myAddresses)
+                    ChoiceChip(
+                      avatar: Icon(
+                          _addrLabel(a).toLowerCase().contains('trav') || _addrLabel(a).contains('خدم')
+                              ? Icons.work_rounded
+                              : Icons.home_rounded,
+                          size: 18),
+                      label: Text(_addrLabel(a), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      selected: !_newAddr && _addrId == a['id'],
+                      onSelected: (_) => _useAddress(a),
+                    ),
+                  ChoiceChip(
+                    avatar: const Icon(Icons.add_rounded, size: 18),
+                    label: Text(tr('addr_new'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    selected: _newAddr,
+                    onSelected: (_) => setState(() {
+                      _newAddr = true;
+                      _addrId = null;
+                      _address.clear();
+                      _point = null;
+                      _pointInside = null;
+                    }),
+                  ),
+                ]),
+                const SizedBox(height: 8),
+                if (!_newAddr && _address.text.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('📍 ${_address.text}', style: TextStyle(color: AppColors.textSecondary)),
+                  ),
+              ],
+              if (_myAddresses.isEmpty || _newAddr)
               TextFormField(
                 controller: _address,
                 maxLength: 500,
@@ -1797,13 +1881,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
             ? ['cancel']
             : <String>[];
     final delivery = _order['fulfillment'] == 'delivery';
-    const steps = ['pending', 'accepted', 'ready', 'completed'];
     final closed = status == 'cancelled' || status == 'rejected';
-    final current = steps.indexOf(switch (status) {
-      'preparing' => 'accepted',
-      'picked_up' || 'on_the_way' => 'ready',
-      _ => status,
-    });
     final mainActions = actions.where((a) => a != 'cancel' && a != 'reject').toList();
     final dangerActions = actions.where((a) => a == 'cancel' || a == 'reject').toList();
     Widget card(List<Widget> children, {Color? border}) => Container(
@@ -1824,124 +1902,9 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
             Text(t, style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.textSecondary)),
           ]),
         );
-    final statusColor = closed
-        ? AppColors.error
-        : status == 'completed'
-            ? AppColors.green
-            : status == 'pending'
-                ? AppColors.warning
-                : AppColors.primary;
-    return Scaffold(
-      appBar: GlassAppBar(title: Text('${tr('order_details')} ${_order['number'] ?? ''}')),
-      body: ListView(
-        padding: (const EdgeInsets.fromLTRB(16, 8, 16, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
-        children: [
-          // 1) Statut + étapes
-          card([
-            Row(children: [
-              Expanded(
-                child: Text(_orderStatus(status),
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: statusColor)),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(20)),
-                child: Text(delivery ? '🛵 ${tr('delivery')}' : '🏪 ${tr('pickup')}',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-              ),
-            ]),
-            const SizedBox(height: 2),
-            Text(_orderDate(_order['created_at']), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
-            if (!closed) ...[
-              const SizedBox(height: 14),
-              Row(children: [
-                for (var i = 0; i < steps.length; i++) ...[
-                  Expanded(
-                    child: Column(children: [
-                      Container(
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: i <= current ? AppColors.green : AppColors.border,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(tr('step_${steps[i]}'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: i == current ? FontWeight.w900 : FontWeight.w500,
-                              color: i <= current ? AppColors.text : AppColors.textSecondary)),
-                    ]),
-                  ),
-                  if (i < steps.length - 1) const SizedBox(width: 4),
-                ],
-              ]),
-            ],
-            if (closed && ((_order['cancellation_reason'] as String?) ?? '').isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text('${tr('cancel_reason')} : ${_order['cancellation_reason']}'),
-            ],
-          ], border: status == 'pending' && widget.merchant ? AppColors.warning : null),
-          // 2) Ce que le commerçant doit faire maintenant
-          if (widget.merchant && mainActions.isNotEmpty)
-            card([
-              title(tr('order_next_step'), Icons.flag_rounded),
-              Text(tr('order_hint_$status'), style: const TextStyle(fontSize: 13.5)),
-              const SizedBox(height: 12),
-              AppButton(
-                label: tr('order_action_${mainActions.first}'),
-                icon: Icons.check_rounded,
-                loading: _busy,
-                onPressed: () => _startAction(mainActions.first),
-              ),
-              if (mainActions.length > 1) ...[
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final a in mainActions.skip(1))
-                    OutlinedButton(
-                      onPressed: _busy ? null : () => _startAction(a),
-                      child: Text(tr('order_action_$a')),
-                    ),
-                ]),
-              ],
-            ], border: AppColors.accent),
-          // 3) Client et livraison
-          card([
-            title(widget.merchant ? tr('order_client') : tr('order_shop'), Icons.person_rounded),
-            if (widget.merchant) ...[
-              Text('${_order['customer_name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              const SizedBox(height: 6),
-              Row(children: [
-                Expanded(child: Text('${_order['customer_phone']}')),
-                if (_order['client_id'] != null) ...[
-                  FreeCallButton(userId: _order['client_id'] as String, name: _order['customer_name'] as String?),
-                  const SizedBox(width: 6),
-                ],
-                IconButton.filledTonal(
-                  tooltip: tr('call'),
-                  onPressed: () => callPhone(context, _order['customer_phone'] as String?),
-                  icon: const Icon(Icons.call_rounded),
-                ),
-              ]),
-            ] else
-              Row(children: [
-                Expanded(
-                    child: Text('${_order['seller_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-                FreeCallButton(userId: _order['commerce_id'] as String, name: _order['seller_name'] as String?),
-              ]),
-            OrderExtrasInfo(order: _order),
-            if (delivery) ...[
-              const Divider(height: 20),
-              Text('📍 ${_order['delivery_address'] ?? ''}'),
-              if ((_order['delivery_zone'] as String?) != null && _order['delivery_zone'] != 'Livraison')
-                Text('${tr('delivery_zone')} : ${_order['delivery_zone']}',
-                    style: TextStyle(color: AppColors.textSecondary)),
-              // Le livreur : une carte claire, appeler / suivre en un geste
-              if ((_order['driver_name'] as String?) != null || _jobId != null)
-                Container(
+    final hasDriver = (_order['driver_name'] as String?) != null || _jobId != null;
+    final Widget? driverCard = delivery && hasDriver
+        ? Container(
                   margin: const EdgeInsets.only(top: 12),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(color: const Color(0xFF0B1F3A), borderRadius: BorderRadius.circular(18)),
@@ -1996,7 +1959,104 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                       ),
                     ],
                   ]),
+                )
+        : null;
+    final statusColor = closed
+        ? AppColors.error
+        : status == 'completed'
+            ? AppColors.green
+            : status == 'pending'
+                ? AppColors.warning
+                : AppColors.primary;
+    return Scaffold(
+      appBar: GlassAppBar(title: Text('${tr('order_details')} ${_order['number'] ?? ''}')),
+      body: ListView(
+        padding: (const EdgeInsets.fromLTRB(16, 8, 16, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
+        children: [
+          // 1) Statut + étapes
+          card([
+            Row(children: [
+              Expanded(
+                child: Text(_orderStatus(status),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: statusColor)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(20)),
+                child: Text(delivery ? '🛵 ${tr('delivery')}' : '🏪 ${tr('pickup')}',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+              ),
+            ]),
+            const SizedBox(height: 2),
+            Text(_orderDate(_order['created_at']), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+            if (!closed) ...[
+              const SizedBox(height: 14),
+              OrderTimeline(status: status, delivery: delivery),
+            ],
+            if (closed && ((_order['cancellation_reason'] as String?) ?? '').isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('${tr('cancel_reason')} : ${_order['cancellation_reason']}'),
+            ],
+          ], border: status == 'pending' && widget.merchant ? AppColors.warning : null),
+          // Client : le livreur (photo, appeler, suivre) juste sous le statut
+          if (!widget.merchant && driverCard != null && !closed && status != 'completed')
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: driverCard),
+          // 2) Ce que le commerçant doit faire maintenant
+          if (widget.merchant && mainActions.isNotEmpty)
+            card([
+              title(tr('order_next_step'), Icons.flag_rounded),
+              Text(tr('order_hint_$status'), style: const TextStyle(fontSize: 13.5)),
+              const SizedBox(height: 12),
+              AppButton(
+                label: tr('order_action_${mainActions.first}'),
+                icon: Icons.check_rounded,
+                loading: _busy,
+                onPressed: () => _startAction(mainActions.first),
+              ),
+              if (mainActions.length > 1) ...[
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final a in mainActions.skip(1))
+                    OutlinedButton(
+                      onPressed: _busy ? null : () => _startAction(a),
+                      child: Text(tr('order_action_$a')),
+                    ),
+                ]),
+              ],
+            ], border: AppColors.accent),
+          // 3) Client et livraison
+          card([
+            title(widget.merchant ? tr('order_client') : tr('order_shop'), Icons.person_rounded),
+            if (widget.merchant) ...[
+              Text('${_order['customer_name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 6),
+              Row(children: [
+                Expanded(child: Text('${_order['customer_phone']}')),
+                if (_order['client_id'] != null) ...[
+                  FreeCallButton(userId: _order['client_id'] as String, name: _order['customer_name'] as String?),
+                  const SizedBox(width: 6),
+                ],
+                IconButton.filledTonal(
+                  tooltip: tr('call'),
+                  onPressed: () => callPhone(context, _order['customer_phone'] as String?),
+                  icon: const Icon(Icons.call_rounded),
                 ),
+              ]),
+            ] else
+              Row(children: [
+                Expanded(
+                    child: Text('${_order['seller_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+                FreeCallButton(userId: _order['commerce_id'] as String, name: _order['seller_name'] as String?),
+              ]),
+            OrderExtrasInfo(order: _order),
+            if (delivery) ...[
+              const Divider(height: 20),
+              Text('📍 ${_order['delivery_address'] ?? ''}'),
+              if ((_order['delivery_zone'] as String?) != null && _order['delivery_zone'] != 'Livraison')
+                Text('${tr('delivery_zone')} : ${_order['delivery_zone']}',
+                    style: TextStyle(color: AppColors.textSecondary)),
+              // Le livreur : une carte claire, appeler / suivre en un geste (client : tout en haut)
+              if (widget.merchant && driverCard != null) driverCard,
               // Pas de livreur : en appeler un sur Houmti (la commande est liée à la course)
               if (widget.merchant &&
                   (_order['driver_name'] as String?) == null &&
@@ -3127,5 +3187,88 @@ class _CommerceDeliverySettingsScreenState
         ],
       ),
     );
+  }
+}
+
+
+/// Suivi simple : Reçue → Préparée → En route / Prête → Livrée / Récupérée
+class OrderTimeline extends StatelessWidget {
+  final String status;
+  final bool delivery;
+  const OrderTimeline({super.key, required this.status, required this.delivery});
+
+  @override
+  Widget build(BuildContext context) {
+    final keys = ['tl_received', 'tl_prepared', delivery ? 'tl_on_way' : 'tl_ready_pickup', delivery ? 'tl_delivered' : 'tl_picked'];
+    final icons = <IconData>[
+      Icons.receipt_long_rounded,
+      Icons.soup_kitchen_rounded,
+      delivery ? Icons.two_wheeler_rounded : Icons.storefront_rounded,
+      Icons.check_circle_rounded,
+    ];
+    // Étape en cours (0..3) ; 4 = tout est fait
+    final current = switch (status) {
+      'pending' => 0,
+      'accepted' || 'preparing' => 1,
+      'ready' => delivery ? 2 : 2,
+      'picked_up' || 'on_the_way' => 2,
+      'completed' => 4,
+      _ => 0,
+    };
+    const green = Color(0xFF16A34A);
+    const blue = Color(0xFF1565D8);
+    return Column(children: [
+      for (var i = 0; i < keys.length; i++)
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(
+              width: 34,
+              child: Column(children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: i < current ? green : (i == current ? blue : AppColors.soft),
+                    shape: BoxShape.circle,
+                    boxShadow: i == current
+                        ? [BoxShadow(color: blue.withValues(alpha: 0.35), blurRadius: 10)]
+                        : null,
+                  ),
+                  child: Icon(i < current ? Icons.check_rounded : icons[i],
+                      size: 17, color: i <= current ? Colors.white : AppColors.textSecondary),
+                ),
+                if (i < keys.length - 1)
+                  Expanded(
+                    child: Container(
+                      width: 3,
+                      margin: const EdgeInsets.symmetric(vertical: 2),
+                      color: i < current ? green : AppColors.border,
+                    ),
+                  ),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: 5, bottom: i < keys.length - 1 ? 16 : 0),
+                child: Text(tr(keys[i]),
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: i == current ? FontWeight.w900 : FontWeight.w600,
+                        color: i <= current ? AppColors.text : AppColors.textSecondary)),
+              ),
+            ),
+            if (i == current)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: blue.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                  child: Text(tr('tl_now'), style: const TextStyle(color: blue, fontWeight: FontWeight.w800, fontSize: 11.5)),
+                ),
+              ),
+          ]),
+        ),
+    ]);
   }
 }

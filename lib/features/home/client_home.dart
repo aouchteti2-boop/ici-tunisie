@@ -14,6 +14,7 @@ import '../pro/pro_extras.dart' show publicPhotoUrl;
 import '../search/pro_profile_screen.dart';
 import '../search/search_repo.dart';
 import '../search/search_screens.dart';
+import '../search/lena_search_bar.dart';
 import '../../core/profile_completion.dart';
 import '../addresses/addresses_screens.dart' show AddressesScreen;
 import '../drivers/drivers.dart' show DeliveryRequestScreen;
@@ -217,35 +218,7 @@ class _ClientHomeState extends State<ClientHome> {
           // 2) Une seule grande recherche
           KeyedSubtree(
             key: HomeTourKeys.offers,
-            child: Pressable(
-              scale: 0.98,
-              child: GestureDetector(
-                onTap: () {
-                  tapFeedback();
-                  Navigator.push(context, LenaRoute(builder: (_) => const SearchScreen(initial: '')));
-                },
-                child: Container(
-                  height: 54,
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.circular(27),
-                    border: Border.all(color: _blue.withValues(alpha: 0.25), width: 1.5),
-                    boxShadow: [BoxShadow(color: _blue.withValues(alpha: 0.10), blurRadius: 14, offset: const Offset(0, 4))],
-                  ),
-                  child: Row(children: [
-                    const Icon(Icons.search_rounded, color: _blue),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(tr('ch_search'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
+            child: const LenaSearchBar(),
           ),
           const SizedBox(height: 20),
           // 3) Catégories en ronds

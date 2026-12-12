@@ -36,7 +36,7 @@ import '../commerce/group_recurring.dart' show GroupOrderScreen, RecurringOrders
 import '../plus/quartier_plus.dart' show MaintenanceScreen, BundlesScreen, EventsScreen;
 
 /// Messages (discussions devis et boutiques) : ils vont dans « Messages », pas dans les notifications.
-bool isChatNotification(String? kind) => kind == 'message' || kind == 'commerce_message';
+bool isChatNotification(String? kind) => kind == 'message' || kind == 'commerce_message' || kind == 'delivery_message';
 
 Stream<List<Map<String, dynamic>>> _notifStream() => supabase
     .from('notifications')
@@ -375,6 +375,9 @@ class NotificationsScreen extends StatefulWidget {
 /// Famille d'une notification (pour le filtre et la couleur).
 String notificationGroup(String kind) {
   if (kind == 'message' || kind == 'commerce_message') return 'messages';
+  if (kind.startsWith('call_')) return 'calls';
+  if (kind == 'campaign') return 'lena';
+  if (kind.startsWith('delivery') || kind.startsWith('driver_') || kind == 'errand_receipt') return 'orders';
   if (kind.startsWith('commerce_order') || kind == 'delivery_eta_updated' || kind.startsWith('commerce_support')) {
     return 'orders';
   }
@@ -395,6 +398,8 @@ Color _groupColor(String g) => switch (g) {
       'bookings' => const Color(0xFFF2551D),
       'offers' => AppColors.accent,
       'requests' => const Color(0xFF1C1C1E),
+      'calls' => const Color(0xFF16A34A),
+      'lena' => const Color(0xFF1565D8),
       _ => AppColors.textSecondary,
     };
 
@@ -511,6 +516,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (ok == true) await _deleteIds(ids);
   }
 
+  /// 3 familles simples : Commandes (commandes, courses, réservations, devis), Appels, Lena (offres, nouveautés, le reste)
+  String _bucket(String kind) => switch (notificationGroup(kind)) {
+        'orders' || 'bookings' || 'requests' => 'orders',
+        'calls' => 'calls',
+        _ => 'lena',
+      };
+
   Widget _chip(String key, String label, int count) => Padding(
         padding: const EdgeInsetsDirectional.only(end: 8),
         child: ChoiceChip(
@@ -531,14 +543,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               : all.where((n) {
                   if (_filter == 'all') return true;
                   if (_filter == 'unread') return n['is_read'] == false;
-                  return notificationGroup(n['kind'] as String) == _filter;
+                  return _bucket(n['kind'] as String) == _filter;
                 }).toList();
           final unreadIds = [
             for (final n in all ?? const <Map<String, dynamic>>[])
               if (n['is_read'] == false) n['id'] as String
           ];
           int countOf(String g) => (all ?? const <Map<String, dynamic>>[])
-              .where((n) => n['is_read'] == false && notificationGroup(n['kind'] as String) == g)
+              .where((n) => n['is_read'] == false && _bucket(n['kind'] as String) == g)
               .length;
           final visibleIds = [for (final n in items ?? const <Map<String, dynamic>>[]) n['id'] as String];
           final groups = groupNotifications(items ?? const []);
@@ -602,9 +614,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               _chip('all', tr('filter_all'), 0),
                               _chip('unread', tr('filter_unread'), unreadIds.length),
                               _chip('orders', tr('filter_orders'), countOf('orders')),
-                              _chip('bookings', tr('filter_bookings'), countOf('bookings')),
-                              _chip('offers', tr('filter_offers'), countOf('offers')),
-                              _chip('requests', tr('filter_requests'), countOf('requests')),
+                              _chip('calls', tr('filter_calls'), countOf('calls')),
+                              _chip('lena', tr('filter_lena'), countOf('lena')),
                             ],
                           ),
                         ),
@@ -661,6 +672,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                           _selected.addAll(ids);
                                         }),
                                         onDelete: () => _deleteIds(ids),
+                                        onRead: unreadInGroup.isEmpty ? null : () => _markRead(unreadInGroup),
                                       ),
                                     ]);
                                   },
@@ -683,6 +695,9 @@ class _NotifCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
   final VoidCallback onDelete;
+
+  /// Glisser vers la droite : marquer comme lu
+  final VoidCallback? onRead;
   const _NotifCard(
       {required this.n,
       this.count = 1,
@@ -691,7 +706,8 @@ class _NotifCard extends StatelessWidget {
       required this.selected,
       required this.onTap,
       required this.onLongPress,
-      required this.onDelete});
+      required this.onDelete,
+      this.onRead});
 
   @override
   Widget build(BuildContext context) {
@@ -780,13 +796,40 @@ class _NotifCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Dismissible(
         key: ValueKey(n['id']),
-        direction: DismissDirection.endToStart,
-        background: Container(
-          alignment: AlignmentDirectional.centerEnd,
-          padding: const EdgeInsetsDirectional.only(end: 20),
-          decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(16)),
-          child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
-        ),
+        direction: onRead == null ? DismissDirection.endToStart : DismissDirection.horizontal,
+        // Vers la droite : lu ; vers la gauche : supprimer
+        background: onRead == null
+            ? Container(
+                alignment: AlignmentDirectional.centerEnd,
+                padding: const EdgeInsetsDirectional.only(end: 20),
+                decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(16)),
+                child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+              )
+            : Container(
+                alignment: AlignmentDirectional.centerStart,
+                padding: const EdgeInsetsDirectional.only(start: 20),
+                decoration: BoxDecoration(color: const Color(0xFF16A34A), borderRadius: BorderRadius.circular(16)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.done_all_rounded, color: Colors.white),
+                  const SizedBox(width: 6),
+                  Text(tr('notif_mark_read'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+        secondaryBackground: onRead == null
+            ? null
+            : Container(
+                alignment: AlignmentDirectional.centerEnd,
+                padding: const EdgeInsetsDirectional.only(end: 20),
+                decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(16)),
+                child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+              ),
+        confirmDismiss: (d) async {
+          if (d == DismissDirection.startToEnd) {
+            onRead?.call();
+            return false;
+          }
+          return true;
+        },
         onDismissed: (_) => onDelete(),
         child: card,
       ),

@@ -16,11 +16,30 @@ Future<void> callPhone(BuildContext context, String? phone) async {
 }
 
 /// Itinéraire vers un commerce (ouvre Google Maps ou l'application de cartes du téléphone, gratuitement).
-Future<void> openDirections(BuildContext context, num? lat, num? lng) async {
-  if (lat == null || lng == null) return;
+Future<void> openDirections(BuildContext context, num? lat, num? lng, {String? address}) async {
+  final dest = lat != null && lng != null
+      ? '$lat,$lng'
+      : (address ?? '').trim().isEmpty
+          ? null
+          : Uri.encodeComponent(address!.trim());
+  if (dest == null) return;
   tapFeedback();
-  final uri = Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng');
+  // dir_action=navigate : le guidage démarre tout de suite dans Google Maps
+  final uri = Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$dest&travelmode=driving&dir_action=navigate');
   final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) showMsg(context, tr('error_generic'), error: true);
+}
+
+/// Même chose avec Waze (beaucoup de livreurs l'utilisent)
+Future<void> openWaze(BuildContext context, num? lat, num? lng, {String? address}) async {
+  final q = lat != null && lng != null
+      ? 'll=$lat,$lng'
+      : (address ?? '').trim().isEmpty
+          ? null
+          : 'q=${Uri.encodeComponent(address!.trim())}';
+  if (q == null) return;
+  tapFeedback();
+  final ok = await launchUrl(Uri.parse('https://waze.com/ul?$q&navigate=yes'), mode: LaunchMode.externalApplication);
   if (!ok && context.mounted) showMsg(context, tr('error_generic'), error: true);
 }
 

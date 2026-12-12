@@ -140,6 +140,8 @@ ThemeData buildTheme(Locale locale) {
       error: AppColors.error,
     ),
     canvasColor: AppColors.card,
+    // Zones de toucher d'au moins 48 px partout (doigts, gants, en roulant)
+    materialTapTargetSize: MaterialTapTargetSize.padded,
     // Transitions iOS (glissement) sur tous les appareils
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: CupertinoPageTransitionsBuilder(),
@@ -171,6 +173,8 @@ ThemeData buildTheme(Locale locale) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     listTileTheme: ListTileThemeData(
+      minTileHeight: 56,
+      minVerticalPadding: 10,
       iconColor: AppColors.primary,
       textColor: AppColors.text,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -308,6 +312,7 @@ ThemeData buildTheme(Locale locale) {
         foregroundColor: AppColors.primary,
         textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
         shape: RoundedRectangleBorder(borderRadius: pill),
+        minimumSize: const Size(48, 48),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       ),
     ),
@@ -349,7 +354,7 @@ ThemeData buildTheme(Locale locale) {
           fontSize: 13.5),
       secondaryLabelStyle: TextStyle(color: AppColors.bg, fontWeight: FontWeight.w800, fontSize: 13.5),
       side: BorderSide.none,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ),
     cardTheme: CardThemeData(

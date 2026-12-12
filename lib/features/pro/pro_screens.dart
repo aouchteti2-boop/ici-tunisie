@@ -729,6 +729,8 @@ class _ProHomeTabState extends State<ProHomeTab> {
             kpi(tr('cm_sales_today'), '${_dt(r?['revenue'])} ${tr('tnd')}'),
             const SizedBox(width: 10),
             kpi(tr('dash_orders'), '${((r?['orders'] as num?) ?? 0).toInt()}'),
+            const SizedBox(width: 10),
+            kpi(tr('dash_waiting'), '${pending.length}'),
           ]),
         ]),
       ),
@@ -807,7 +809,7 @@ class _ProHomeTabState extends State<ProHomeTab> {
             ]),
           ),
           const SizedBox(height: 18),
-          // 3) Trois gros boutons
+          // 3) Deux gros boutons : mes produits, et tout le reste rangé dans « Plus »
           KeyedSubtree(
             key: HomeTourKeys.proTools,
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -815,27 +817,8 @@ class _ProHomeTabState extends State<ProHomeTab> {
                   _productCount == null ? '' : tr('cm_n_products').replaceAll('{n}', _productCount! >= 5 ? '5+' : '$_productCount'),
                   blue, () => _push(const CommerceProductsScreen())),
               const SizedBox(width: 10),
-              bigAction(Icons.storefront_rounded, tr('cm_my_shop'), tr('cm_shop_hint'), ink, () => _push(const MyShopScreen())),
-              const SizedBox(width: 10),
-              bigAction(Icons.local_offer_rounded, tr('cm_promo'), tr('cm_promo_hint'), orange,
-                  () => _push(Scaffold(appBar: GlassAppBar(title: Text(tr('my_promos'))), body: const MyPromosTab()))),
+              bigAction(Icons.apps_rounded, tr('dash_more'), tr('dash_more_sub'), ink, () => _openMoreSheet()),
             ]),
-          ),
-          const SizedBox(height: 14),
-          // Le reste des outils, rangé
-          Material(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(18),
-            child: Theme(
-              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                shape: const RoundedRectangleBorder(),
-                leading: const Icon(Icons.apps_rounded, color: blue),
-                title: Text(tr('cm_more_tools'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-                children: [HomeActionGrid(actions: _shopActions())],
-              ),
-            ),
           ),
           const SizedBox(height: 16),
           const NotifPrompt(card: true),
@@ -843,6 +826,38 @@ class _ProHomeTabState extends State<ProHomeTab> {
         ]),
       ),
     ]);
+  }
+
+  /// « Plus » : ma boutique, promos et tous les outils dans une seule feuille
+  void _openMoreSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.card,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: SingleChildScrollView(
+            child: HomeActionGrid(actions: [
+              HomeAction(icon: Icons.storefront_rounded, label: tr('cm_my_shop'), onTap: () {
+                Navigator.pop(ctx);
+                _push(const MyShopScreen());
+              }),
+              HomeAction(icon: Icons.local_offer_rounded, label: tr('cm_promo'), onTap: () {
+                Navigator.pop(ctx);
+                _push(Scaffold(appBar: GlassAppBar(title: Text(tr('my_promos'))), body: const MyPromosTab()));
+              }),
+              for (final a in _shopActions())
+                HomeAction(icon: a.icon, label: a.label, badge: a.badge, onTap: () {
+                  Navigator.pop(ctx);
+                  a.onTap();
+                }),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 
   List<HomeAction> _shopActions() => [

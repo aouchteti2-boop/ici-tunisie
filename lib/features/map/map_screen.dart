@@ -1,4 +1,5 @@
 import 'package:ici_tunisie/core/lena_route.dart';
+import '../search/lena_search_bar.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -565,7 +566,16 @@ class _ExploreViewState extends State<ExploreView> {
             MarkerLayer(markers: _markers()),
           ],
         ),
-        if (!widget.compact) Positioned(top: 0, left: 0, right: 0, child: _chipsBar()),
+        if (!widget.compact)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Padding(padding: EdgeInsets.fromLTRB(12, 10, 12, 0), child: LenaSearchBar(compact: true)),
+              _chipsBar(),
+            ]),
+          ),
         if (_loading) const Positioned(top: 0, left: 0, right: 0, child: LinearProgressIndicator(minHeight: 3)),
         PositionedDirectional(
           end: 12,
