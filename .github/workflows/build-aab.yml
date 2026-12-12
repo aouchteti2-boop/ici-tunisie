@@ -115,8 +115,9 @@ jobs:
           --dart-define=FIREBASE_SENDER_ID=$FB_SENDER_ID
           --dart-define=FIREBASE_PROJECT_ID=$FB_PROJECT_ID
           --dart-define=CARTO_KEY=${{ secrets.CARTO_KEY }}
-      - uses: actions/upload-artifact@v4
+      - continue-on-error: true
+        uses: actions/upload-artifact@v4
         with:
           name: houmti-google-play-aab
-          retention-days: 7
+          retention-days: 3
           path: build/app/outputs/bundle/release/app-release.aab

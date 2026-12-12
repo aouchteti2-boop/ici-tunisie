@@ -85,12 +85,13 @@ jobs:
           python3 scripts/gen_site_pages.py public
           find public -maxdepth 2 | sort | head -40
       - name: Paquet du site (pour un hébergement Apache / Ooredoo)
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: lena-site
           path: public/
           include-hidden-files: true
-          retention-days: 30
+          retention-days: 3
       - name: Publier le site sur la branche « site » (récupérée par Ooredoo / cPanel)
         continue-on-error: true
         env:
