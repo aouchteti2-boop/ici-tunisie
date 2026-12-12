@@ -1,0 +1,1 @@
+-- Appels gratuits (WebRTC) : tables lena_calls / lena_call_signals, can_call, call_start, call_set, call_get (appliquée via MCP)

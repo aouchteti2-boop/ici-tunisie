@@ -14,6 +14,7 @@ import '../requests/pro_requests.dart';
 import '../reviews/review_screens.dart';
 import '../subscription/subscription_screens.dart';
 import '../commerce/commerce_bookings.dart' show CommerceBookingsScreen;
+import '../calls/calls.dart' show LenaCalls;
 import '../commerce/commerce_orders.dart'
     show CommerceOrdersScreen, CommerceReviewsScreen, CommerceChatScreen;
 import 'chat_screens.dart';
@@ -289,6 +290,8 @@ String notificationText(Map<String, dynamic> n) {
   if (kind == 'delivery_message' && data['preview'] != null) return '💬 ${data['preview']}';
   if (kind == 'delivery_cancelled' && data['reason'] != null) return '${tr('n_delivery_cancelled')} : ${data['reason']}';
   if (kind == 'driver_review') return '${tr('n_driver_review')} (★ ${data['rating'] ?? ''})';
+  if (kind == 'call_incoming') return '📞 ${tr('n_call_incoming')} ${data['from'] ?? ''}';
+  if (kind == 'call_missed') return '📵 ${tr('n_call_missed')} ${data['from'] ?? ''}';
   if (kind.startsWith('delivery_') || kind.startsWith('driver_')) return tr('n_$kind');
   if (kind == 'cbooking_status')
     return '${tr('n_cbooking_status')} ${tr('cbs_${data['status']}')}';
@@ -833,6 +836,15 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
   }
   if (k.startsWith('driver_cash') || k.startsWith('driver_statement')) {
     Navigator.push(context, LenaRoute(builder: (_) => const DriverCashScreen()));
+    return;
+  }
+  // Appels gratuits : décrocher, ou rappeler après un appel manqué
+  if (k == 'call_incoming' && data['call_id'] is String) {
+    LenaCalls.incoming(data['call_id'] as String);
+    return;
+  }
+  if (k == 'call_missed' && data['caller'] is String) {
+    LenaCalls.call(context, data['caller'] as String, name: data['from'] as String?);
     return;
   }
   // Pas de livreur Lena pour une commande : boutique → ses commandes, client → ses commandes

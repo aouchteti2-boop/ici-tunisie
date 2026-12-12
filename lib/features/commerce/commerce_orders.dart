@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'order_issue.dart';
 import '../../core/acting_shop.dart';
+import '../calls/calls.dart' show FreeCallButton;
 import 'package:latlong2/latlong.dart' show Distance, LatLng, LengthUnit;
 import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
@@ -1915,6 +1916,10 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
               const SizedBox(height: 6),
               Row(children: [
                 Expanded(child: Text('${_order['customer_phone']}')),
+                if (_order['client_id'] != null) ...[
+                  FreeCallButton(userId: _order['client_id'] as String, name: _order['customer_name'] as String?),
+                  const SizedBox(width: 6),
+                ],
                 IconButton.filledTonal(
                   tooltip: tr('call'),
                   onPressed: () => callPhone(context, _order['customer_phone'] as String?),
@@ -1922,7 +1927,11 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                 ),
               ]),
             ] else
-              Text('${_order['seller_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              Row(children: [
+                Expanded(
+                    child: Text('${_order['seller_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+                FreeCallButton(userId: _order['commerce_id'] as String, name: _order['seller_name'] as String?),
+              ]),
             OrderExtrasInfo(order: _order),
             if (delivery) ...[
               const Divider(height: 20),
@@ -1956,6 +1965,10 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                         Text(tr('od_driver'), style: const TextStyle(color: Color(0xFFB9C3D3), fontSize: 12.5)),
                       ]),
                     ),
+                    if (_order['driver_id'] != null) ...[
+                      FreeCallButton(userId: _order['driver_id'] as String, name: _order['driver_name'] as String?),
+                      const SizedBox(width: 6),
+                    ],
                     if ((_order['driver_phone'] as String?) != null)
                       IconButton.filled(
                         style: IconButton.styleFrom(backgroundColor: const Color(0xFFF2551D)),

@@ -2,6 +2,7 @@ import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import '../../core/acting_shop.dart';
+import '../calls/calls.dart' show FreeCallButton;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -1962,6 +1963,7 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
                     Text(vehicleLabel(driver['vehicle'] as String?), style: TextStyle(color: AppColors.textSecondary)),
                   ]),
                 ),
+                if (j['driver_id'] != null) FreeCallButton(userId: j['driver_id'] as String, name: driver['name'] as String?),
                 IconButton.filledTonal(
                     onPressed: () => callPhone(context, driver['phone'] as String?), icon: const Icon(Icons.call_outlined)),
                 IconButton.filledTonal(
@@ -1983,6 +1985,10 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
                   ]),
                 ),
                 if (phone != null) ...[
+                  if (j['requester_id'] != null)
+                    FreeCallButton(
+                        userId: j['requester_id'] as String,
+                        name: (j['shop_name'] as String?) ?? (j['requester_name'] as String?)),
                   IconButton.filledTonal(onPressed: () => callPhone(context, phone), icon: const Icon(Icons.call_outlined)),
                   IconButton.filledTonal(onPressed: () => openWhatsApp(context, phone), icon: const Icon(Icons.chat_outlined)),
                 ],

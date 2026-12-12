@@ -1,0 +1,452 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/acting_shop.dart' show myUidOrNull;
+import '../../core/config.dart';
+import '../../core/l10n.dart';
+import '../../core/lena_route.dart';
+import '../../core/notifier.dart';
+import '../../core/widgets.dart';
+
+/// Appels gratuits Lena : la voix passe directement d'un téléphone à l'autre (WebRTC).
+/// Connexion : serveurs STUN publics de Google + relais gratuit Open Relay quand le réseau bloque.
+/// Les messages de connexion (offre, réponse, candidats) passent par la table lena_call_signals.
+const _iceServers = {
+  'iceServers': [
+    {'urls': ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']},
+    {
+      'urls': [
+        'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:443',
+        'turn:openrelay.metered.ca:443?transport=tcp',
+      ],
+      'username': 'openrelayproject',
+      'credential': 'openrelayproject',
+    },
+  ],
+};
+
+const _blue = Color(0xFF1565D8);
+const _orange = Color(0xFFF2551D);
+const _ink = Color(0xFF0B1F3A);
+const _green = Color(0xFF16A34A);
+const _red = Color(0xFFDC2626);
+
+class LenaCalls {
+  /// Écran d'appel déjà ouvert (un seul appel à la fois)
+  static String? activeCall;
+
+  /// Appeler quelqu'un gratuitement depuis l'app
+  static Future<void> call(BuildContext context, String userId, {String? name, String? reason}) async {
+    if (userId == myUidOrNull) return;
+    try {
+      final id = await supabase.rpc('call_start', params: {'p_callee': userId, 'p_context': reason}) as String;
+      if (!context.mounted) return;
+      await Navigator.push(context, LenaRoute(builder: (_) => CallScreen(callId: id, outgoing: true, name: name)));
+    } catch (e) {
+      if (context.mounted) {
+        showMsg(context, e is PostgrestException ? e.message : tr('call_failed'), error: true);
+      }
+    }
+  }
+
+  /// Appel entrant (notification en direct ou touchée) : ouvre l'écran qui sonne
+  static Future<void> incoming(String callId) async {
+    if (activeCall == callId) return;
+    final nav = appNavigatorKey.currentState;
+    if (nav == null) return;
+    try {
+      final c = await supabase.rpc('call_get', params: {'p_call': callId});
+      if (c is! Map || c['status'] != 'ringing' || c['i_am_caller'] == true) return;
+      nav.push(LenaRoute(
+          builder: (_) => CallScreen(callId: callId, outgoing: false, name: '${c['other_name'] ?? ''}')));
+    } catch (_) {}
+  }
+}
+
+/// Petit bouton rond « Appeler gratuitement »
+class FreeCallButton extends StatelessWidget {
+  final String userId;
+  final String? name;
+  final String? reason;
+  final bool dark;
+  const FreeCallButton({super.key, required this.userId, this.name, this.reason, this.dark = false});
+  @override
+  Widget build(BuildContext context) => IconButton.filled(
+        tooltip: tr('call_free'),
+        style: IconButton.styleFrom(backgroundColor: _green, foregroundColor: Colors.white),
+        onPressed: () => LenaCalls.call(context, userId, name: name, reason: reason),
+        icon: const Icon(Icons.wifi_calling_3_rounded),
+      );
+}
+
+class CallScreen extends StatefulWidget {
+  final String callId;
+  final bool outgoing;
+  final String? name;
+  const CallScreen({super.key, required this.callId, required this.outgoing, this.name});
+  @override
+  State<CallScreen> createState() => _CallScreenState();
+}
+
+class _CallScreenState extends State<CallScreen> {
+  RTCPeerConnection? _pc;
+  MediaStream? _local;
+  final _remote = RTCVideoRenderer();
+  RealtimeChannel? _channel;
+  final _seen = <int>{};
+  final _pendingIce = <RTCIceCandidate>[];
+  bool _remoteSet = false;
+  String _status = 'ringing';
+  String _name = '';
+  bool _muted = false;
+  bool _speaker = false;
+  bool _closing = false;
+  DateTime? _since;
+  Timer? _tick;
+  Timer? _timeout;
+
+  @override
+  void initState() {
+    super.initState();
+    LenaCalls.activeCall = widget.callId;
+    _name = widget.name ?? '';
+    _remote.initialize();
+    _listen();
+    if (widget.outgoing) {
+      _startCaller();
+      _timeout = Timer(const Duration(seconds: 45), () {
+        if (_status == 'ringing') _hangUp();
+      });
+    } else {
+      InAppNotifier.i.ringUrgent();
+      _timeout = Timer(const Duration(seconds: 45), () {
+        if (_status == 'ringing' && mounted) _close();
+      });
+    }
+    if (_name.isEmpty) {
+      supabase.rpc('call_get', params: {'p_call': widget.callId}).then((c) {
+        if (c is Map && mounted) setState(() => _name = '${c['other_name'] ?? ''}');
+      }).catchError((_) {});
+    }
+  }
+
+  @override
+  void dispose() {
+    InAppNotifier.i.stopRinging();
+    if (LenaCalls.activeCall == widget.callId) LenaCalls.activeCall = null;
+    _tick?.cancel();
+    _timeout?.cancel();
+    final ch = _channel;
+    if (ch != null) supabase.removeChannel(ch);
+    _local?.getTracks().forEach((t) => t.stop());
+    _local?.dispose();
+    _pc?.close();
+    _remote.srcObject = null;
+    _remote.dispose();
+    super.dispose();
+  }
+
+  // ---- Écoute : état de l'appel + messages de connexion de l'autre téléphone
+  void _listen() {
+    _channel = supabase
+        .channel('call-${widget.callId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'lena_calls',
+          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'id', value: widget.callId),
+          callback: (p) => _onStatus('${p.newRecord['status']}'),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'lena_call_signals',
+          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'call_id', value: widget.callId),
+          callback: (p) => _onSignal(Map<String, dynamic>.from(p.newRecord)),
+        )
+        .subscribe();
+  }
+
+  Future<void> _pullSignals() async {
+    try {
+      final rows = await supabase.from('lena_call_signals').select().eq('call_id', widget.callId).order('id');
+      for (final r in rows) {
+        await _onSignal(Map<String, dynamic>.from(r));
+      }
+    } catch (_) {}
+  }
+
+  void _onStatus(String s) {
+    if (!mounted) return;
+    if (s == 'accepted' && _status != 'accepted') {
+      setState(() => _status = 'accepted');
+      _startTimer();
+      // L'autre a décroché : on récupère sa réponse si elle est déjà arrivée
+      if (widget.outgoing) _pullSignals();
+    } else if (const {'declined', 'ended', 'missed', 'failed'}.contains(s)) {
+      setState(() => _status = s);
+      _close(delay: true);
+    }
+  }
+
+  Future<void> _onSignal(Map<String, dynamic> r) async {
+    final id = (r['id'] as num?)?.toInt();
+    if (id == null || _seen.contains(id) || r['sender'] == myUidOrNull) return;
+    _seen.add(id);
+    final p = r['payload'] is Map ? Map<String, dynamic>.from(r['payload'] as Map) : <String, dynamic>{};
+    final pc = _pc;
+    if (pc == null) return;
+    try {
+      switch (r['kind']) {
+        case 'offer':
+          await pc.setRemoteDescription(RTCSessionDescription(p['sdp'] as String?, p['type'] as String?));
+          _remoteSet = true;
+          await _flushIce();
+          final answer = await pc.createAnswer({});
+          await pc.setLocalDescription(answer);
+          await _send('answer', {'sdp': answer.sdp, 'type': answer.type});
+        case 'answer':
+          if (!_remoteSet) {
+            await pc.setRemoteDescription(RTCSessionDescription(p['sdp'] as String?, p['type'] as String?));
+            _remoteSet = true;
+            await _flushIce();
+          }
+        case 'ice':
+          final c = RTCIceCandidate(p['candidate'] as String?, p['sdpMid'] as String?, (p['sdpMLineIndex'] as num?)?.toInt());
+          if (_remoteSet) {
+            await pc.addCandidate(c);
+          } else {
+            _pendingIce.add(c);
+          }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _flushIce() async {
+    final pc = _pc;
+    if (pc == null) return;
+    for (final c in List<RTCIceCandidate>.from(_pendingIce)) {
+      try {
+        await pc.addCandidate(c);
+      } catch (_) {}
+    }
+    _pendingIce.clear();
+  }
+
+  Future<void> _send(String kind, Map<String, dynamic> payload) async {
+    try {
+      await supabase.from('lena_call_signals').insert({'call_id': widget.callId, 'kind': kind, 'payload': payload});
+    } catch (_) {}
+  }
+
+  // ---- Micro + connexion
+  Future<bool> _prepare() async {
+    try {
+      _local = await navigator.mediaDevices.getUserMedia({'audio': true, 'video': false});
+    } catch (_) {
+      if (mounted) showMsg(context, tr('call_mic_denied'), error: true);
+      return false;
+    }
+    final pc = await createPeerConnection(_iceServers);
+    _pc = pc;
+    for (final t in _local!.getAudioTracks()) {
+      await pc.addTrack(t, _local!);
+    }
+    pc.onIceCandidate = (c) {
+      if (c.candidate == null) return;
+      _send('ice', {'candidate': c.candidate, 'sdpMid': c.sdpMid, 'sdpMLineIndex': c.sdpMLineIndex});
+    };
+    pc.onTrack = (e) {
+      if (e.streams.isNotEmpty) _remote.srcObject = e.streams.first;
+    };
+    pc.onConnectionState = (s) {
+      if (s == RTCPeerConnectionState.RTCPeerConnectionStateFailed && mounted && _status == 'accepted') {
+        setState(() => _status = 'failed');
+        supabase.rpc('call_set', params: {'p_call': widget.callId, 'p_status': 'failed'}).catchError((_) => null);
+        _close(delay: true);
+      }
+    };
+    return true;
+  }
+
+  Future<void> _startCaller() async {
+    if (!await _prepare()) {
+      _hangUp();
+      return;
+    }
+    final offer = await _pc!.createOffer({'offerToReceiveAudio': true});
+    await _pc!.setLocalDescription(offer);
+    await _send('offer', {'sdp': offer.sdp, 'type': offer.type});
+  }
+
+  Future<void> _accept() async {
+    InAppNotifier.i.stopRinging();
+    if (!await _prepare()) {
+      _decline();
+      return;
+    }
+    try {
+      await supabase.rpc('call_set', params: {'p_call': widget.callId, 'p_status': 'accepted'});
+    } catch (_) {}
+    if (mounted) setState(() => _status = 'accepted');
+    _startTimer();
+    await _pullSignals();
+  }
+
+  Future<void> _decline() async {
+    InAppNotifier.i.stopRinging();
+    try {
+      await supabase.rpc('call_set', params: {'p_call': widget.callId, 'p_status': 'declined'});
+    } catch (_) {}
+    _close();
+  }
+
+  Future<void> _hangUp() async {
+    try {
+      await supabase.rpc('call_set', params: {'p_call': widget.callId, 'p_status': 'ended'});
+    } catch (_) {}
+    _close();
+  }
+
+  void _startTimer() {
+    _timeout?.cancel();
+    _since ??= DateTime.now();
+    _tick ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _close({bool delay = false}) {
+    if (_closing) return;
+    _closing = true;
+    InAppNotifier.i.stopRinging();
+    Future.delayed(Duration(milliseconds: delay ? 1400 : 0), () {
+      if (mounted && Navigator.canPop(context)) Navigator.pop(context);
+    });
+  }
+
+  void _toggleMute() {
+    _muted = !_muted;
+    for (final t in _local?.getAudioTracks() ?? const <MediaStreamTrack>[]) {
+      t.enabled = !_muted;
+    }
+    setState(() {});
+  }
+
+  void _toggleSpeaker() {
+    _speaker = !_speaker;
+    try {
+      Helper.setSpeakerphoneOn(_speaker);
+    } catch (_) {}
+    setState(() {});
+  }
+
+  String get _label {
+    switch (_status) {
+      case 'ringing':
+        return tr(widget.outgoing ? 'call_ringing_out' : 'call_ringing_in');
+      case 'accepted':
+        final d = DateTime.now().difference(_since ?? DateTime.now());
+        return '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+      case 'declined':
+        return tr('call_declined');
+      case 'missed':
+        return tr('call_no_answer');
+      case 'failed':
+        return tr('call_failed');
+      default:
+        return tr('call_ended');
+    }
+  }
+
+  Widget _round(IconData icon, Color bg, String label, VoidCallback? onTap, {bool on = false}) => Column(children: [
+        SizedBox(
+          width: 70,
+          height: 70,
+          child: Material(
+            color: on ? Colors.white : bg,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: Icon(icon, size: 30, color: on ? _ink : Colors.white),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+      ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final ringingIn = !widget.outgoing && _status == 'ringing';
+    final live = _status == 'ringing' || _status == 'accepted';
+    return PopScope(
+      canPop: !live,
+      child: Scaffold(
+        body: Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2F7BEA), _blue, _ink]),
+          ),
+          child: SafeArea(
+            child: Column(children: [
+              const SizedBox(height: 18),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.lock_rounded, size: 14, color: Colors.white70),
+                const SizedBox(width: 6),
+                Text(tr('call_free_badge'), style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
+              ]),
+              const Spacer(),
+              Container(
+                width: 120,
+                height: 120,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _orange,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 4),
+                ),
+                child: Text(_name.trim().isEmpty ? '?' : _name.trim().characters.first.toUpperCase(),
+                    style: const TextStyle(color: Colors.white, fontSize: 50, fontWeight: FontWeight.w900)),
+              ),
+              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(_name.isEmpty ? 'Lena' : _name,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
+              ),
+              const SizedBox(height: 6),
+              Text(_label, style: const TextStyle(color: Colors.white70, fontSize: 17, fontWeight: FontWeight.w600)),
+              // Le son de l'autre (invisible)
+              SizedBox(width: 1, height: 1, child: RTCVideoView(_remote)),
+              const Spacer(),
+              if (ringingIn)
+                Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                  _round(Icons.call_end_rounded, _red, tr('call_decline'), _decline),
+                  _round(Icons.call_rounded, _green, tr('call_accept'), _accept),
+                ])
+              else if (live)
+                Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                  _round(_muted ? Icons.mic_off_rounded : Icons.mic_rounded, Colors.white24, tr('call_mute'), _toggleMute,
+                      on: _muted),
+                  _round(Icons.call_end_rounded, _red, tr('call_hangup'), _hangUp),
+                  _round(Icons.volume_up_rounded, Colors.white24, tr('call_speaker'), _toggleSpeaker, on: _speaker),
+                ])
+              else
+                _round(Icons.close_rounded, Colors.white24, tr('close'), () => Navigator.maybePop(context)),
+              const SizedBox(height: 40),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}

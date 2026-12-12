@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import '../features/calls/calls.dart' show LenaCalls;
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
@@ -109,6 +110,11 @@ class InAppNotifier {
   void _onNew(Map<String, dynamic> n) {
     final raw = n['data'];
     final data = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+    // Appel gratuit entrant : l'écran qui sonne s'ouvre directement
+    if (n['kind'] == 'call_incoming' && data['call_id'] is String) {
+      LenaCalls.incoming(data['call_id'] as String);
+      return;
+    }
     final inThisChat = (n['kind'] == 'message' || n['kind'] == 'commerce_message') &&
         activeConversation != null &&
         data['conversation_id'] == activeConversation;

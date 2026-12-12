@@ -10,6 +10,8 @@ import '../commerce/commerce_bookings.dart';
 import '../commerce/deals.dart' show TrustBadges;
 import '../commerce/rewards.dart' show ShopRewardsSection;
 import '../commerce/commerce_products.dart' show CommercePublicProducts;
+import '../calls/calls.dart' show FreeCallButton;
+import '../../core/acting_shop.dart' show myUidOrNull;
 import '../map/base_map.dart';
 import '../promos/promos.dart' show OwnerPromos;
 import '../../core/motion.dart';
@@ -330,6 +332,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
           const SizedBox(height: 12),
           Row(children: [
             Flexible(
+              fit: FlexFit.loose,
               child: Text((pro['business_name'] as String?) ?? '',
                   style: Theme.of(context)
                       .textTheme
@@ -345,6 +348,10 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
               const SizedBox(width: 8),
               OpenBadge(open: pro['open_now'] == true)
             ],
+            const Spacer(),
+            // Appel gratuit dans l'app (internet), sans montrer les numéros
+            if (widget.proId != myUidOrNull)
+              FreeCallButton(userId: widget.proId, name: pro['business_name'] as String?),
           ]),
           if (_cats.isNotEmpty)
             Text(_cats.map(nameOf).join(' · '),
