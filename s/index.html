@@ -149,7 +149,7 @@ const IMG = p => p ? `${SB}/storage/v1/object/public/pro-portfolio/${encodeURI(p
 const PROMO_IMG = p => p ? `${SB}/storage/v1/object/public/promotions/${encodeURI(p)}` : null;
 const AR = (navigator.language || '').startsWith('ar');
 const L = AR ? {
-  open_app:'افتح Lena', privacy:'الخصوصية', order:'أطلب على Lena', directions:'الطريق', share:'بارتاجي', call:'كلّم', whatsapp:'واتساب',
+  open_app:'افتح Lena', nationwide:'يوصّل لتونس الكل', privacy:'الخصوصية', order:'أطلب على Lena', directions:'الطريق', share:'بارتاجي', call:'كلّم', whatsapp:'واتساب',
   products:'المنتوجات', reviews:'آراء الحرفاء', delivery:'توصيل', fee:'التوصيل', min:'أقل كوموند', bookings:'حجز', pickup:'تهزّها بروحك', out:'مش متوفّر',
   open:'محلول', closes:'يسكّر على', closed:'مسكّر توّا', closed_m:'مسكّر مؤقتًا', hours:'الأوقات', place:'البلاصة', promos:'العروض', until:'حتى',
   search:'لوّج على منتوج…', none:'ما فما حتى منتوج يطابق.', no_products:'المنتوجات جايين قريب. تنجم تطلب ولا تكلّم الحانوت.',
@@ -158,7 +158,7 @@ const L = AR ? {
   nf_h:'الحانوت هذا مش موجود', nf_p:'يمكن العنوان تبدّل ولا الحانوت مش متاح توّا.', home:'ارجع للصفحة الرئيسية', copied:'الرابط تنسخ',
   share_text:'شوف الحانوت هذا على Lena:'
 } : {
-  open_app:'Ouvrir Lena', privacy:'Confidentialité', order:'Commander sur Lena', directions:'Itinéraire', share:'Partager', call:'Appeler', whatsapp:'WhatsApp',
+  open_app:'Ouvrir Lena', nationwide:'Livre partout en Tunisie', privacy:'Confidentialité', order:'Commander sur Lena', directions:'Itinéraire', share:'Partager', call:'Appeler', whatsapp:'WhatsApp',
   products:'Produits', reviews:'Avis des clients', delivery:'Livraison', fee:'Livraison', min:'Minimum', bookings:'Réservation', pickup:'Retrait sur place', out:'Épuisé',
   open:'Ouvert', closes:"ferme à", closed:'Fermé', closed_m:'Fermé pour le moment', hours:'Horaires', place:'Adresse', promos:'Promos', until:"jusqu'au",
   search:'Chercher un produit…', none:'Aucun produit ne correspond.', no_products:'Les produits arrivent bientôt. Vous pouvez déjà commander ou appeler la boutique.',
@@ -229,6 +229,7 @@ async function load() {
     : `<span class="status off"><span class="dot"></span>${s.closed_manually ? L.closed_m : L.closed}</span>`;
   const rating = s.rating ? `<span class="rating">★ ${s.rating} <span style="color:var(--mute);font-weight:600">(${s.reviews_count})</span></span>` : '';
   const chips = [
+    s.nationwide ? `<span class="chip orange">${ICON.moto}${L.nationwide}</span>` : '',
     s.delivery ? `<span class="chip blue">${ICON.moto}${L.delivery}${s.delivery_fee != null ? ` · ${dt(s.delivery_fee)}` : ''}</span>` : `<span class="chip">${ICON.store}${L.pickup}</span>`,
     s.delivery && s.minimum_order ? `<span class="chip">${L.min} ${dt(s.minimum_order)}</span>` : '',
     s.accepts_bookings ? `<span class="chip orange">${ICON.cal}${L.bookings}</span>` : ''
