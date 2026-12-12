@@ -1022,150 +1022,271 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
     }
   }
 
+  /// Prix : boutons − / + par 0,5 DT
+  void _bump(double step) {
+    final cur = double.tryParse(_price.text.trim().replaceAll(',', '.')) ?? _suggested ?? 3;
+    final v = math.max(1.0, ((cur + step) * 2).round() / 2);
+    setState(() => _price.text = fmtNum(v));
+  }
+
+  Widget _pointRow({required bool pickup}) {
+    const blue = Color(0xFF1565D8), orange = Color(0xFFF2551D);
+    final set = pickup ? _pickPos != null : _dropPos != null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+      child: Row(children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(color: pickup ? blue : orange, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: TextFormField(
+            controller: pickup ? _pickup : _dropoff,
+            decoration: InputDecoration(
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              filled: false,
+              isDense: true,
+              labelText: tr(pickup ? 'dj_pickup' : 'dj_dropoff'),
+            ),
+            validator: (v) => (v ?? '').trim().length < 3 ? tr('required') : null,
+          ),
+        ),
+        IconButton(
+          tooltip: tr('dj_saved'),
+          onPressed: () => _fromSaved(pickup),
+          icon: Icon(Icons.bookmark_outline_rounded, color: AppColors.textSecondary),
+        ),
+        IconButton(
+          tooltip: tr('dj_on_map'),
+          onPressed: () => _pick(pickup),
+          icon: Icon(set ? Icons.check_circle_rounded : Icons.map_outlined, color: set ? const Color(0xFF16A34A) : blue),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    const blue = Color(0xFF1565D8), orange = Color(0xFFF2551D), ink = Color(0xFF0B1F3A);
     final d = widget.driver;
+    final card = BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: [BoxShadow(color: ink.withValues(alpha: 0.06), blurRadius: 14, offset: const Offset(0, 4))],
+    );
+    Widget kind(bool errand, IconData icon, String label) {
+      final sel = _errand == errand;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () {
+            tapFeedback();
+            setState(() => _errand = errand);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+            decoration: BoxDecoration(
+              color: sel ? blue.withValues(alpha: 0.08) : AppColors.card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: sel ? blue : AppColors.border, width: sel ? 2 : 1.5),
+            ),
+            child: Column(children: [
+              Icon(icon, color: sel ? blue : AppColors.textSecondary),
+              const SizedBox(height: 4),
+              Text(label, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: sel ? blue : AppColors.text)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    final km = _km;
     return Scaffold(
-      appBar: GlassAppBar(title: Text(tr('dj_new'))),
+      appBar: GlassAppBar(title: Text(tr(widget.orderId != null ? 'dj_new' : (_errand ? 'ch_errand' : 'ch_send')))),
       body: Form(
         key: _form,
-        child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 32), children: [
-          // Les livreurs en ligne autour (pas quand on écrit à un livreur précis)
-          if (d == null && widget.orderId == null) OnlineDriversMap(around: _pickPos),
-          if (d != null)
-            Row(children: [
-              DriverAvatar(d, size: 44),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text('${tr('dj_to_driver')} ${d['name'] ?? ''}',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-              ),
-            ])
-          else
+        child: ListView(padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 32), children: [
+          // 1) Les livreurs en ligne autour (ou le livreur choisi)
+          if (d == null && widget.orderId == null)
+            OnlineDriversMap(around: _pickPos)
+          else if (d != null)
             Container(
+              margin: const EdgeInsets.only(bottom: 16),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+              decoration: card,
               child: Row(children: [
-                const Icon(Icons.campaign_outlined),
-                const SizedBox(width: 10),
-                Expanded(child: Text(tr('dj_to_all'))),
-              ]),
-            ),
-          const SizedBox(height: 18),
-          TextFormField(
-            controller: _pickup,
-            decoration: InputDecoration(
-                labelText: tr('dj_pickup'), prefixIcon: const Icon(Icons.trip_origin_rounded, size: 20)),
-            validator: (v) => (v ?? '').trim().length < 3 ? tr('required') : null,
-          ),
-          _mapBtn(true),
-          TextFormField(
-            controller: _dropoff,
-            decoration: InputDecoration(
-                labelText: tr('dj_dropoff'), prefixIcon: const Icon(Icons.location_on_outlined, size: 20)),
-            validator: (v) => (v ?? '').trim().length < 3 ? tr('required') : null,
-          ),
-          _mapBtn(false),
-          if (_pickPos != null || _dropPos != null) ...[
-            DeliveryMap(pickup: _pickPos, dropoff: _dropPos, height: 200),
-            const SizedBox(height: 8),
-          ],
-          if (_suggested != null)
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
-              child: Row(children: [
-                const Icon(Icons.route_outlined),
-                const SizedBox(width: 10),
+                DriverAvatar(d, size: 44),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text('${_km!.toStringAsFixed(1)} km · ${tr('dj_suggested')} ${_money(_suggested)}',
-                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  child: Text('${tr('dj_to_driver')} ${d['name'] ?? ''}',
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                 ),
-                TextButton(
-                    onPressed: () => setState(() => _price.text = fmtNum(_suggested!)), child: Text(tr('dj_apply'))),
               ]),
             ),
-          const SizedBox(height: 4),
+          // 2) Envoyer un objet / Acheter pour moi
           if (widget.orderId == null) ...[
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              value: _errand,
-              onChanged: (v) => setState(() => _errand = v),
-              title: Text(tr('er_switch'), style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(tr('er_switch_sub')),
-            ),
-            if (_errand) ...[
-              TextFormField(
-                controller: _errandItems,
-                maxLines: 5,
-                minLines: 3,
-                maxLength: 1500,
-                decoration: InputDecoration(labelText: tr('er_items'), hintText: tr('er_items_hint')),
-                validator: (v) => _errand && (v ?? '').trim().length < 3 ? tr('required') : null,
-              ),
-              TextFormField(
-                controller: _budget,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                    labelText: tr('er_budget'),
-                    helperText: tr('er_budget_help'),
-                    suffixText: tr('tnd'),
-                    prefixIcon: const Icon(Icons.shopping_basket_outlined, size: 20)),
-              ),
-              const SizedBox(height: 8),
-            ],
+            Row(children: [
+              kind(false, Icons.send_rounded, tr('ch_send')),
+              const SizedBox(width: 10),
+              kind(true, Icons.shopping_cart_rounded, tr('ch_errand')),
+            ]),
+            const SizedBox(height: 14),
           ],
-          TextFormField(
-            controller: _details,
-            maxLines: 3,
-            maxLength: 600,
-            decoration: InputDecoration(labelText: tr('dj_details'), hintText: tr('dj_details_hint')),
+          // 3) Départ → Arrivée
+          Container(
+            decoration: card,
+            child: Column(children: [
+              _pointRow(pickup: true),
+              Padding(padding: const EdgeInsetsDirectional.only(start: 38), child: Divider(height: 1, color: AppColors.border)),
+              _pointRow(pickup: false),
+            ]),
           ),
-          TextFormField(
-            controller: _price,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-                labelText: tr('dj_price'), suffixText: tr('tnd'), prefixIcon: const Icon(Icons.payments_outlined, size: 20)),
-            // Prix obligatoire, sauf si les 2 points sont sur la carte (le prix conseillé est alors calculé)
-            validator: (v) {
-              final t = (v ?? '').trim().replaceAll(',', '.');
-              if (t.isEmpty) return _pickPos != null && _dropPos != null ? null : tr('dj_price_required');
-              final n = num.tryParse(t);
-              return n == null || n <= 0 ? tr('invalid_price') : null;
-            },
+          // 4) Acheter pour moi : quoi et quel budget
+          if (_errand) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+              decoration: card,
+              child: Column(children: [
+                TextFormField(
+                  controller: _errandItems,
+                  maxLines: 4,
+                  minLines: 2,
+                  maxLength: 1500,
+                  decoration: InputDecoration(
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      labelText: tr('er_items'),
+                      hintText: tr('er_items_hint')),
+                  validator: (v) => _errand && (v ?? '').trim().length < 3 ? tr('required') : null,
+                ),
+                TextFormField(
+                  controller: _budget,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                      labelText: tr('er_budget'), suffixText: tr('tnd'), prefixIcon: const Icon(Icons.shopping_basket_outlined, size: 20)),
+                ),
+              ]),
+            ),
+          ],
+          const SizedBox(height: 14),
+          // 5) Le prix : conseillé par Lena, − / + pour l'ajuster
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: card,
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(km == null ? tr('dj_price') : '${tr('dj_suggested')} · ${km.toStringAsFixed(1)} km',
+                      style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+                  TextFormField(
+                    controller: _price,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: blue),
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      isDense: true,
+                      hintText: km == null ? tr('dj_price_hint_map') : null,
+                      hintStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                      suffixText: tr('tnd'),
+                    ),
+                    validator: (v) {
+                      final t = (v ?? '').trim().replaceAll(',', '.');
+                      if (t.isEmpty) return _pickPos != null && _dropPos != null ? null : tr('dj_price_required');
+                      final n = num.tryParse(t);
+                      return n == null || n <= 0 ? tr('invalid_price') : null;
+                    },
+                  ),
+                ]),
+              ),
+              IconButton.outlined(onPressed: () => _bump(-0.5), icon: const Icon(Icons.remove_rounded)),
+              const SizedBox(width: 6),
+              IconButton.filled(
+                style: IconButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white),
+                onPressed: () => _bump(0.5),
+                icon: const Icon(Icons.add_rounded),
+              ),
+            ]),
           ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(
-                labelText: tr('dj_phone'), hintText: tr('dj_phone_hint'), prefixIcon: const Icon(Icons.call_outlined, size: 20)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+            child: Text(tr('dj_price_tip'), style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           ),
-          const SizedBox(height: 12),
-          // Maintenant ou plus tard
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(value: false, icon: const Icon(Icons.bolt_rounded), label: Text(tr('dj_now'))),
-              ButtonSegment(
-                  value: true,
-                  icon: const Icon(Icons.schedule_rounded),
-                  label: Text(_later == null ? tr('dj_later') : _when(_later!))),
-            ],
-            selected: {_later != null},
-            onSelectionChanged: (v) {
-              if (v.first) {
-                _pickLater();
-              } else {
-                setState(() => _later = null);
-              }
-            },
-          ),
-          const SizedBox(height: 22),
-          AppButton(label: tr('dj_send'), loading: _busy, onPressed: _send, icon: Icons.send_outlined),
           const SizedBox(height: 10),
-          Text(tr('dj_cash_note'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+          // 6) Le reste, rangé : détails, téléphone, plus tard
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 6),
+              childrenPadding: EdgeInsets.zero,
+              title: Text(_later == null ? tr('dj_more') : '${tr('dj_more')} · ${_when(_later!)}',
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+              children: [
+                TextFormField(
+                  controller: _details,
+                  maxLines: 3,
+                  maxLength: 600,
+                  decoration: InputDecoration(labelText: tr('dj_details'), hintText: tr('dj_details_hint')),
+                ),
+                TextFormField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                      labelText: tr('dj_phone'), hintText: tr('dj_phone_hint'), prefixIcon: const Icon(Icons.call_outlined, size: 20)),
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: false, icon: const Icon(Icons.bolt_rounded), label: Text(tr('dj_now'))),
+                    ButtonSegment(
+                        value: true,
+                        icon: const Icon(Icons.schedule_rounded),
+                        label: Text(_later == null ? tr('dj_later') : _when(_later!))),
+                  ],
+                  selected: {_later != null},
+                  onSelectionChanged: (v) {
+                    if (v.first) {
+                      _pickLater();
+                    } else {
+                      setState(() => _later = null);
+                    }
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          // 7) Un seul gros bouton
+          SizedBox(
+            height: 56,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: orange,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+              ),
+              onPressed: _busy ? null : _send,
+              icon: _busy
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.send_rounded),
+              label: Text(d == null ? tr('dj_find') : tr('dj_send')),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(tr('dj_cash_note'), textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
         ]),
       ),
     );
