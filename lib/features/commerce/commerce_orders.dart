@@ -1085,6 +1085,179 @@ bool _finishedOrder(String? s) => s == 'completed' || s == 'cancelled' || s == '
 class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
   List<Map<String, dynamic>>? _orders;
   bool _failed = false;
+  // Commerçant : 0 = nouvelles, 1 = en cours, 2 = terminées
+  int _tab = 0;
+  String? _busyId;
+
+  static const _blue = Color(0xFF1565D8), _orange = Color(0xFFF2551D), _ink = Color(0xFF0B1F3A);
+
+  int _groupOf(String s) => s == 'pending' ? 0 : (const {'completed', 'cancelled', 'rejected'}.contains(s) ? 2 : 1);
+
+  Future<void> _quick(Map<String, dynamic> o, String action) async {
+    if (action == 'reject') {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          content: Text(tr('cm_reject_q')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('cm_reject'))),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    setState(() => _busyId = o['id'] as String);
+    try {
+      await supabase.rpc('commerce_order_action', params: {
+        'p_order': o['id'],
+        'p_action': action,
+        'p_reason': null,
+        'p_driver_name': null,
+        'p_driver_phone': null,
+      });
+      await _load();
+    } catch (e) {
+      if (mounted) showMsg(context, '$e'.replaceFirst('Exception: ', ''), error: true);
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  /// Carte commande du commerçant : les boutons utiles directement sur la carte
+  Widget _merchantCard(Map<String, dynamic> o) {
+    final st = o['status'] as String;
+    final busy = _busyId == o['id'];
+    final (String, String)? next = switch (st) {
+      'pending' => ('accept', 'cm_accept'),
+      'accepted' || 'preparing' => ('ready', 'oq_ready'),
+      'ready' || 'picked_up' || 'on_the_way' => ('complete', 'oq_done'),
+      _ => null,
+    };
+    return Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _open(o),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(
+                child: Text('${o['customer_name'] ?? ''}  #${o['number'] ?? ''}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: AppColors.text)),
+              ),
+              Text(_orderMoney(o['total'] as num), style: const TextStyle(fontWeight: FontWeight.w900, color: _blue)),
+            ]),
+            const SizedBox(height: 3),
+            Row(children: [
+              Icon(o['fulfillment'] == 'delivery' ? Icons.two_wheeler_rounded : Icons.storefront_rounded,
+                  size: 15, color: AppColors.textSecondary),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text('${_orderStatus(st)} · ${_orderDate(o['created_at'])}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+              ),
+              if (o['payment_status'] == 'paid')
+                Text(tr('payment_paid_short'),
+                    style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w800, fontSize: 12)),
+            ]),
+            if (next != null) ...[
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(
+                  flex: 2,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: st == 'pending' ? _blue : _ink,
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: busy ? null : () => _quick(o, next.$1),
+                    child: busy
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : Text(tr(next.$2), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ),
+                if (st == 'pending') ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: busy ? null : () => _quick(o, 'reject'),
+                      child: Text(tr('cm_reject'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                ],
+              ]),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _merchantBody(List<Map<String, dynamic>> orders) {
+    final counts = [0, 0, 0];
+    for (final o in orders) {
+      counts[_groupOf(o['status'] as String)]++;
+    }
+    final list = orders.where((o) => _groupOf(o['status'] as String) == _tab).toList();
+    const labels = ['oq_new', 'oq_going', 'oq_finished'];
+    return Column(children: [
+      SizedBox(
+        height: 54,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+          children: [
+            for (var i = 0; i < 3; i++)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: ChoiceChip(
+                  showCheckmark: false,
+                  selected: _tab == i,
+                  selectedColor: _blue,
+                  labelStyle: TextStyle(fontWeight: FontWeight.w800, color: _tab == i ? Colors.white : AppColors.text),
+                  label: Text('${tr(labels[i])}${counts[i] > 0 && i < 2 ? '  ${counts[i]}' : ''}'),
+                  onSelected: (_) => setState(() => _tab = i),
+                ),
+              ),
+            TextButton.icon(
+              onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => const CommerceDriverCashScreen())),
+              icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+              label: Text(tr('cash_shop_title')),
+            ),
+          ],
+        ),
+      ),
+      Expanded(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: list.isEmpty
+              ? ListView(children: [
+                  Padding(
+                    padding: const EdgeInsets.all(40),
+                    child: Text(tr(_tab == 0 ? 'oq_none_new' : 'no_merchant_orders'),
+                        textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+                  ),
+                ])
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) => _merchantCard(list[i]),
+                ),
+        ),
+      ),
+    ]);
+  }
 
   @override
   void initState() {
@@ -1204,20 +1377,7 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
                       ),
                     );
     final Widget content = widget.merchant
-        ? Column(children: [
-            // Argent encaissé par les livreurs Houmti pour mes commandes
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-                onPressed: () => Navigator.push(
-                    context, LenaRoute(builder: (_) => const CommerceDriverCashScreen())),
-                icon: const Icon(Icons.account_balance_wallet_outlined),
-                label: Text(tr('cash_shop_title')),
-              ),
-            ),
-            Expanded(child: body),
-          ])
+        ? (orders == null || _failed ? body : _merchantBody(orders))
         : Column(children: [
             const OrdersShortcutsRow(),
             Expanded(child: body),
@@ -1229,7 +1389,7 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
               ? tr('merchant_orders')
               : tr('my_commerce_orders')),
 ),
-      body: body,
+      body: content,
     );
   }
 }
@@ -1770,18 +1930,50 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
               if ((_order['delivery_zone'] as String?) != null && _order['delivery_zone'] != 'Livraison')
                 Text('${tr('delivery_zone')} : ${_order['delivery_zone']}',
                     style: TextStyle(color: AppColors.textSecondary)),
-              if ((_order['driver_name'] as String?) != null)
-                Text('🛵 ${_order['driver_name']} · ${_order['driver_phone']}'),
-              // Livreur Houmti : suivre la course (carte en direct, code de remise)
-              if (_jobId != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.gps_fixed_rounded),
-                    label: Text(tr('dj_track')),
-                    onPressed: () => Navigator.push(
-                        context, LenaRoute(builder: (_) => DeliveryDetailScreen(jobId: _jobId!))),
-                  ),
+              // Le livreur : une carte claire, appeler / suivre en un geste
+              if ((_order['driver_name'] as String?) != null || _jobId != null)
+                Container(
+                  margin: const EdgeInsets.only(top: 12),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: const Color(0xFF0B1F3A), borderRadius: BorderRadius.circular(18)),
+                  child: Row(children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(color: Color(0xFF1565D8), shape: BoxShape.circle),
+                      child: Text(
+                          ((_order['driver_name'] as String?) ?? '?').trim().isEmpty
+                              ? '?'
+                              : ((_order['driver_name'] as String?) ?? '?').trim().characters.first.toUpperCase(),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text((_order['driver_name'] as String?) ?? tr('od_finding_driver'),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15.5)),
+                        Text(tr('od_driver'), style: const TextStyle(color: Color(0xFFB9C3D3), fontSize: 12.5)),
+                      ]),
+                    ),
+                    if ((_order['driver_phone'] as String?) != null)
+                      IconButton.filled(
+                        style: IconButton.styleFrom(backgroundColor: const Color(0xFFF2551D)),
+                        tooltip: tr('call'),
+                        onPressed: () => callPhone(context, _order['driver_phone'] as String?),
+                        icon: const Icon(Icons.call_rounded, color: Colors.white),
+                      ),
+                    if (_jobId != null) ...[
+                      const SizedBox(width: 6),
+                      IconButton.filled(
+                        style: IconButton.styleFrom(backgroundColor: const Color(0xFF1565D8)),
+                        tooltip: tr('dj_track'),
+                        onPressed: () => Navigator.push(
+                            context, LenaRoute(builder: (_) => DeliveryDetailScreen(jobId: _jobId!))),
+                        icon: const Icon(Icons.gps_fixed_rounded, color: Colors.white),
+                      ),
+                    ],
+                  ]),
                 ),
               // Pas de livreur : en appeler un sur Houmti (la commande est liée à la course)
               if (widget.merchant &&

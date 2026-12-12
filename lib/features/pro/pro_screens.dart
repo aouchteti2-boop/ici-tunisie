@@ -2,6 +2,7 @@ import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'price.dart' show fmtNum;
+import '../commerce/team.dart' show TeamScreen;
 import '../commerce/shop_growth.dart' show CounterSaleScreen, DailyReportScreen, ShopPageScreen, WinbackScreen;
 import '../../core/doc_pick.dart';
 import '../../core/home_hero.dart';
@@ -2352,11 +2353,14 @@ class MyShopScreen extends StatelessWidget {
           row(Icons.schedule_rounded, orange, tr('my_hours'), tr('ms_hours_sub'), const AvailabilityScreen()),
           row(Icons.photo_library_rounded, ink, tr('my_photos'), tr('ms_photos_sub'), const PortfolioScreen()),
           row(Icons.place_rounded, blue, tr('my_position'), tr('ms_position_sub'), const PositionPickerScreen()),
+          row(Icons.public_rounded, orange, tr('areas_section'), tr('ms_zones_sub2'), const ZonesScreen()),
           if (commerce) ...[
-            row(Icons.two_wheeler_rounded, orange, tr('delivery_settings'), tr('ms_delivery_sub'), const CommerceDeliverySettingsScreen()),
+            row(Icons.two_wheeler_rounded, blue, tr('delivery_settings'), tr('ms_delivery_sub'), const CommerceDeliverySettingsScreen()),
             row(Icons.qr_code_2_rounded, ink, tr('sg_page'), tr('ms_page_sub'), const ShopPageScreen()),
-          ] else
-            row(Icons.map_rounded, orange, tr('areas_section'), tr('ms_zones_sub'), const ZonesScreen()),
+            row(Icons.groups_2_rounded, orange, tr('team_title'), tr('team_tile_sub'), const TeamScreen()),
+            row(Icons.receipt_long_rounded, blue, tr('sales_invoices'), tr('ms_invoices_sub'), const CommerceInvoiceScreen()),
+            row(Icons.point_of_sale_rounded, ink, tr('sg_counter'), tr('ms_counter_sub'), const CounterSaleScreen()),
+          ],
         ],
       ),
     );

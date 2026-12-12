@@ -1789,6 +1789,29 @@ class _ProfileTabState extends State<_ProfileTab> {
       );
 
   /// Groupe arrondi (comme les Réglages de l'iPhone) avec un petit titre au-dessus
+  /// Groupe replié (réglages rarement utilisés) : un seul pli, ouvert à la demande
+  Widget _fold(IconData icon, String title, String sub, List<Widget> children) => Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
+          ),
+          child: Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              shape: const RoundedRectangleBorder(),
+              leading: Icon(icon, color: const Color(0xFF1565D8)),
+              title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(sub, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+              children: children,
+            ),
+          ),
+        ),
+      );
+
   Widget _group(String title, List<Widget> rows) => Padding(
         padding: const EdgeInsets.only(top: 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1894,9 +1917,10 @@ class _ProfileTabState extends State<_ProfileTab> {
       // Membre d'une équipe : ses boutiques
       if (!isPro) MyShopsCard(onEntered: () {}),
       // Pro / commerçant : tous les réglages de la fiche et de la boutique ici
-      if (isPro) ...[const SizedBox(height: 18), const ProSettingsSection()],
-      // Boutique : caisse, bilan du jour, page publique, reconquête des clients
-      if (isPro) const ShopGrowthSection(),
+      // Tous les réglages pro, rangés dans un seul pli (le quotidien est sur l'accueil et dans « Ma boutique »)
+      if (isPro)
+        _fold(Icons.tune_rounded, tr('pf_pro_settings'), tr('pf_pro_settings_sub'),
+            const [ProSettingsSection(), ShopGrowthSection()]),
       // Propriétaire : son équipe (gérants, caissiers)
       if (isPro && !ActingShop.i.active)
         _group(tr('team_title'), [
@@ -1919,19 +1943,9 @@ class _ProfileTabState extends State<_ProfileTab> {
           _row(Icons.location_on_outlined, tr('my_addresses'),
               onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const AddressesScreen()))),
         const NotifPrompt(),
-        _row(Icons.privacy_tip_outlined, tr('privacy_title'),
-            sub: tr('privacy_tile_sub'),
-            onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const PrivacyScreen()))),
-        if (!isPro && !isDriver)
-          _row(Icons.card_giftcard_rounded, tr('points_title'),
-              sub: tr('points_rule'),
-              onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const MyPointsScreen()))),
-        if (!isPro && !isDriver)
-          _row(Icons.account_balance_wallet_outlined, tr('my_wallet'),
-              sub: tr('my_wallet_sub'),
-              onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const WalletScreen()))),
       ]),
-      _group(tr('profile_section_prefs'), [
+      // Paramètres : notifications, rappels, confidentialité, langue, apparence — repliés
+      _fold(Icons.settings_rounded, tr('profile_section_prefs'), tr('pf_prefs_sub'), [
         _row(Icons.notifications_active_outlined, tr('notif_prefs_title'),
             sub: tr('notif_prefs_sub'),
             onTap: () => Navigator.push(
@@ -1939,6 +1953,9 @@ class _ProfileTabState extends State<_ProfileTab> {
         _row(Icons.bedtime_outlined, tr('rem_title'),
             sub: tr('rem_tile_sub'),
             onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const RemindersScreen()))),
+        _row(Icons.privacy_tip_outlined, tr('privacy_title'),
+            sub: tr('privacy_tile_sub'),
+            onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const PrivacyScreen()))),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

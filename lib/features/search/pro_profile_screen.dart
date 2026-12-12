@@ -69,7 +69,10 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
           });
         return;
       }
-      final pro = found.first;
+      final pro = Map<String, dynamic>.from(found.first);
+      try {
+        pro['nationwide'] = await supabase.rpc('pro_nationwide', params: {'p_user': widget.proId}) == true;
+      } catch (_) {}
       final trust = pro['account_kind'] == 'commerce'
           ? Map<String, dynamic>.from(await supabase
               .rpc('commerce_public_trust',
@@ -204,6 +207,11 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
     return Scaffold(
       appBar: GlassAppBar(
         actions: [
+          IconButton(
+              tooltip: tr('share'),
+              icon: const Icon(Icons.ios_share_rounded),
+              onPressed: () => shareText(context,
+                  '${pro['business_name'] ?? ''} ${tr('share_on_houmti')}${_place.isEmpty ? '' : ' · $_place'}')),
           IconButton(
               tooltip: tr('report'),
               icon: const Icon(Icons.flag_outlined),
@@ -370,26 +378,19 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
               ]),
             ),
           TrustBadges(proId: widget.proId),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: () => shareText(context,
-                  '${pro['business_name'] ?? ''} ${tr('share_on_houmti')}${_place.isEmpty ? '' : ' · $_place'}'),
-              icon: const Icon(Icons.share_rounded, size: 18),
-              label: Text(tr('share')),
+          if (pro['nationwide'] == true)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(children: [
+                const Icon(Icons.public_rounded, size: 18, color: Color(0xFFF2551D)),
+                const SizedBox(width: 6),
+                Text(tr('nw_badge'), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF2551D))),
+              ]),
             ),
-          ),
-          if (_cats.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final c in _cats) Chip(label: Text(nameOf(c)))
-            ]),
-          ],
           const SizedBox(height: 16),
+          // D'abord ce qui fait commander : promos et produits
           if (pro['account_kind'] == 'commerce') HappyHourBanner(commerceId: widget.proId),
-          if (pro['account_kind'] == 'commerce') ShopRewardsSection(commerceId: widget.proId),
           OwnerPromos(ownerId: widget.proId),
-          ShopEventsSection(proId: widget.proId),
           // Produits + panier seulement si la catégorie du commerce permet les commandes
           if (pro['account_kind'] == 'commerce')
             FutureBuilder<CommerceCaps>(
@@ -398,6 +399,10 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
                   ? CommercePublicProducts(commerceId: widget.proId, commerceName: (pro['business_name'] as String?) ?? '')
                   : const SizedBox.shrink(),
             ),
+          // Le reste est rangé dans « Infos » (boutiques) pour garder la page simple
+          _InfoFold(fold: pro['account_kind'] == 'commerce', children: [
+          if (pro['account_kind'] == 'commerce') ShopRewardsSection(commerceId: widget.proId),
+          ShopEventsSection(proId: widget.proId),
           if (desc.isNotEmpty) ...[_section(tr('about')), Text(desc)],
           if (pro['is_exact'] == true && pro['latitude'] != null) ...[
             _section(tr('mini_map')),
@@ -571,6 +576,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
               ),
             ),
           ],
+          ]),
           _section(tr('reviews')),
           if (_reviews.isEmpty)
             Text(tr('no_reviews'),
@@ -617,6 +623,33 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             ),
           const SizedBox(height: 24),
         ]),
+      ),
+    );
+  }
+}
+
+/// Boutique : infos, horaires, photos… rangés dans un pli « Infos de la boutique » ; pro : affiché directement
+class _InfoFold extends StatelessWidget {
+  final bool fold;
+  final List<Widget> children;
+  const _InfoFold({required this.fold, required this.children});
+  @override
+  Widget build(BuildContext context) {
+    final col = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+    if (!fold) return col;
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(18)),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          leading: const Icon(Icons.info_outline_rounded, color: Color(0xFF1565D8)),
+          title: Text(tr('shop_infos'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(tr('shop_infos_sub'), style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [col],
+        ),
       ),
     );
   }
