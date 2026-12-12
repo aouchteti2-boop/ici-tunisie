@@ -1,0 +1,1 @@
+-- Livreurs 2 h/jour : driver_online_sessions, trigger, driver_online_minutes, my_online_today, rappel 18 h (cron lena-driver-online-goal), admin_drivers_online_today (appliquée via MCP)

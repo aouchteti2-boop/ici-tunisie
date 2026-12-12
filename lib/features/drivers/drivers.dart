@@ -2057,6 +2057,7 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
   String _firstName = '';
   DbRow? _me;
   DbRow? _stats;
+  int _onlineMin = 0;
   List<DbRow>? _jobs;
   List<DbRow> _active = [];
   Timer? _timer;
@@ -2101,6 +2102,10 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
         final r = await supabase.rpc('driver_open_jobs');
         jobs = [for (final x in r as List) Map<String, dynamic>.from(x as Map)];
         st = Map<String, dynamic>.from(await supabase.rpc('driver_stats') as Map);
+        try {
+          final o = await supabase.rpc('my_online_today');
+          if (o is Map) _onlineMin = ((o['minutes'] as num?) ?? 0).toInt();
+        } catch (_) {}
         active = (await _myDeliveries())
             .where((j) => j['mine_as_driver'] == true && (j['status'] == 'accepted' || j['status'] == 'picked_up'))
             .toList();
@@ -2235,6 +2240,29 @@ class _DriverHomeTabState extends State<DriverHomeTab> {
                     ),
                   ],
                 ]),
+                const SizedBox(height: 12),
+                // Objectif : au moins 2 h en ligne par jour
+                Row(children: [
+                  Icon(_onlineMin >= 120 ? Icons.check_circle_rounded : Icons.timer_outlined, color: Colors.white, size: 18),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                        _onlineMin >= 120
+                            ? tr('drv_goal_done')
+                            : tr('drv_goal').replaceAll('{t}', '${_onlineMin ~/ 60}h${(_onlineMin % 60).toString().padLeft(2, '0')}'),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                  ),
+                ]),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: (_onlineMin / 120).clamp(0.0, 1.0),
+                    minHeight: 8,
+                    backgroundColor: Colors.white.withValues(alpha: 0.2),
+                    color: _onlineMin >= 120 ? const Color(0xFF16A34A) : const Color(0xFFF2551D),
+                  ),
+                ),
               ] else
                 Text(tr('drv_space'),
                     style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -0.6, color: Colors.white)),
