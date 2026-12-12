@@ -568,18 +568,215 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                   child: Text(tr('retry')))));
     }
     final canDeliver = _store['delivery_enabled'] == true;
+    // Une carte blanche par étape : panier, réception, paiement ; le reste est rangé dans « Plus d'options »
+    Widget section(String title, List<Widget> children) => Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [BoxShadow(color: const Color(0xFF0B1F3A).withValues(alpha: 0.05), blurRadius: 14, offset: const Offset(0, 4))],
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Container(width: 4, height: 18, decoration: BoxDecoration(color: const Color(0xFFF2551D), borderRadius: BorderRadius.circular(2))),
+              const SizedBox(width: 8),
+              Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5))),
+            ]),
+            const SizedBox(height: 10),
+            ...children,
+          ]),
+        );
     return Scaffold(
-      appBar: GlassAppBar(title: Text(tr('checkout_title'))),
+      appBar: GlassAppBar(title: Text(_store['business_name'] as String? ?? tr('checkout_title'))),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          decoration: BoxDecoration(color: AppColors.card, border: Border(top: BorderSide(color: AppColors.border))),
+          child: SizedBox(
+            height: 54,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF1565D8),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+              ),
+              onPressed: _saving ? null : _placeOrder,
+              child: _saving
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Row(children: [
+                      Text(tr('place_order')),
+                      const Spacer(),
+                      Text(_orderMoney(_total)),
+                    ]),
+            ),
+          ),
+        ),
+      ),
       body: Form(
         key: _form,
         child: ListView(
-          padding: (const EdgeInsets.fromLTRB(16, 12, 16, 28)).add(EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom)),
+          padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 24),
           children: [
-            Text(_store['business_name'] as String? ?? '',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w900)),
+            // 1) Mon panier
+            section(tr('cart_title'), [
+            if (_products.isEmpty)
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Text(tr('no_products_public')))
+            else
+            ...[
+              for (final product in _products.where((p) => (_quantities[p['id'] as String] ?? 0) > 0))
+                _CartProductRow(
+                  product: product,
+                  quantities: _quantities,
+                  onChanged: _setQuantity,
+                ),
+              if (_products.any((p) => (_quantities[p['id'] as String] ?? 0) == 0))
+                Card(
+                  child: ExpansionTile(
+                    initiallyExpanded: _quantities.isEmpty,
+                    leading: const ArtIcon(Icons.add_shopping_cart_rounded),
+                    title: Text(tr('cart_add_more'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    childrenPadding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+                    children: [
+                      for (final product in _products.where((p) => (_quantities[p['id'] as String] ?? 0) == 0))
+                        _CartProductRow(
+                          product: product,
+                          quantities: _quantities,
+                          onChanged: _setQuantity,
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+            ]),
+            // 2) Comment je le reçois
+            section(tr('fulfillment_method'), [
+            Row(children: [
+              _ChoiceCard(
+                icon: Icons.storefront_rounded,
+                title: tr('pickup'),
+                subtitle: tr('pickup_sub'),
+                selected: _fulfillment == 'pickup',
+                onTap: () => setState(() => _fulfillment = 'pickup'),
+              ),
+              const SizedBox(width: 10),
+              _ChoiceCard(
+                icon: Icons.delivery_dining_rounded,
+                title: _lena ? tr('lena_delivery') : tr('delivery'),
+                subtitle: !canDeliver
+                    ? tr('delivery_unavailable')
+                    : _lena
+                        ? '${_point == null ? '~' : ''}${_orderMoney(_lenaFee)}'
+                        : '${tr('delivery_fee')}: ${_orderMoney(_store['delivery_fee'] as num? ?? 0)}',
+                selected: _fulfillment == 'delivery',
+                enabled: canDeliver,
+                onTap: () => setState(() {
+                  _fulfillment = 'delivery';
+                  _zone ??= _zones.isEmpty ? null : _zones.first;
+                }),
+              ),
+            ]),
+            if (_fulfillment == 'delivery' && _lena) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.softRed, borderRadius: BorderRadius.circular(14)),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Icon(Icons.two_wheeler_rounded, color: AppColors.red, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                        _payOnline
+                            ? tr('lena_delivery_online')
+                            : tr('lena_delivery_cash').replaceAll('{total}', _orderMoney(_total)),
+                        style: TextStyle(fontSize: 13, color: AppColors.text, height: 1.35)),
+                  ),
+                ]),
+              ),
+            ],
+            if (_fulfillment == 'delivery') ...[
+              if (_zones.isNotEmpty)
+              DropdownButtonFormField<String>(
+                initialValue: _zone,
+                decoration: InputDecoration(labelText: tr('delivery_zone')),
+                items: [
+                  for (final zone in _zones)
+                    DropdownMenuItem(value: zone, child: Text(zone)),
+                ],
+                onChanged: (value) => setState(() => _zone = value),
+                validator: (value) => value == null ? tr('required') : null,
+              ),
+              if (_zones.isNotEmpty) const SizedBox(height: 8),
+              TextFormField(
+                controller: _address,
+                maxLength: 500,
+                minLines: 2,
+                maxLines: 3,
+                decoration: InputDecoration(labelText: tr('delivery_address')),
+                validator: (value) => _fulfillment == 'delivery' &&
+                        (value == null || value.trim().isEmpty)
+                    ? tr('required')
+                    : null,
+              ),
+              if ((_store['minimum_order'] as num? ?? 0) > 0)
+                Text(
+                    '${tr('delivery_minimum')}: ${_orderMoney(_store['minimum_order'] as num)}',
+                    style: TextStyle(color: AppColors.textSecondary)),
+              // Position exacte sur la carte (obligatoire si la boutique a dessiné sa zone)
+              const SizedBox(height: 8),
+              if (_area != null) ...[
+                ZonePreview(zone: _area!, point: _point),
+                const SizedBox(height: 6),
+              ],
+              OutlinedButton.icon(
+                onPressed: _pickPoint,
+                icon: Icon(_point == null ? Icons.add_location_alt_outlined : Icons.check_circle_rounded,
+                    color: _pointInside == false ? AppColors.red : null),
+                label: Text(_point == null
+                    ? (_area != null ? tr('dz_place_required') : tr('dz_place_optional'))
+                    : (_pointInside == false ? tr('dz_outside') : tr('dz_placed'))),
+              ),
+            ],
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: _nameField()),
+                const SizedBox(width: 10),
+                Expanded(child: _phoneField()),
+              ]),
+            ]),
+            // 3) Paiement
+            section(tr('payment_method'), [
+            Row(children: [
+              _ChoiceCard(
+                icon: Icons.payments_rounded,
+                title: _fulfillment == 'delivery'
+                    ? tr('pay_cash_delivery')
+                    : tr('pay_cash_pickup'),
+                subtitle: tr('pay_cash_sub'),
+                selected: !_payOnline,
+                onTap: () => setState(() => _payOnline = false),
+              ),
+              const SizedBox(width: 10),
+              _ChoiceCard(
+                icon: Icons.credit_card_rounded,
+                title: tr('pay_online'),
+                subtitle: _onlineOn ? tr('pay_online_sub') : tr('soon'),
+                selected: _payOnline,
+                enabled: _onlineOn,
+                onTap: () => setState(() => _payOnline = true),
+              ),
+            ]),
+            ]),
+            // 4) Plus d'options : fidélité, code promo, cadeau, heure souhaitée
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: const EdgeInsets.symmetric(horizontal: 6),
+                title: Text(tr('dj_more'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text(tr('co_more_sub'), style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                children: [
             if (_loyaltyProfile.isNotEmpty) ...[
               const SizedBox(height: 8),
               Wrap(
@@ -637,176 +834,6 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                 child: Text(tr('loyalty_earn_hint'),
                     style: TextStyle(
                         color: AppColors.textSecondary, fontSize: 13))),
-            const SizedBox(height: 12),
-            Text(tr('cart_title'),
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800)),
-            if (_products.isEmpty)
-              Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Text(tr('no_products_public')))
-            else
-            ...[
-              for (final product in _products.where((p) => (_quantities[p['id'] as String] ?? 0) > 0))
-                _CartProductRow(
-                  product: product,
-                  quantities: _quantities,
-                  onChanged: _setQuantity,
-                ),
-              if (_products.any((p) => (_quantities[p['id'] as String] ?? 0) == 0))
-                Card(
-                  child: ExpansionTile(
-                    initiallyExpanded: _quantities.isEmpty,
-                    leading: const ArtIcon(Icons.add_shopping_cart_rounded),
-                    title: Text(tr('cart_add_more'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                    childrenPadding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
-                    children: [
-                      for (final product in _products.where((p) => (_quantities[p['id'] as String] ?? 0) == 0))
-                        _CartProductRow(
-                          product: product,
-                          quantities: _quantities,
-                          onChanged: _setQuantity,
-                        ),
-                    ],
-                  ),
-                ),
-            ],
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _name,
-              decoration: InputDecoration(labelText: tr('client_name')),
-              validator: (value) => (value == null || value.trim().isEmpty)
-                  ? tr('required')
-                  : null,
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(labelText: tr('client_phone')),
-              validator: (value) => (value == null || value.trim().length < 8)
-                  ? tr('invalid_phone')
-                  : null,
-            ),
-            const SizedBox(height: 12),
-            Text(tr('fulfillment_method'),
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-            const SizedBox(height: 8),
-            Row(children: [
-              _ChoiceCard(
-                icon: Icons.storefront_rounded,
-                title: tr('pickup'),
-                subtitle: tr('pickup_sub'),
-                selected: _fulfillment == 'pickup',
-                onTap: () => setState(() => _fulfillment = 'pickup'),
-              ),
-              const SizedBox(width: 10),
-              _ChoiceCard(
-                icon: Icons.delivery_dining_rounded,
-                title: _lena ? tr('lena_delivery') : tr('delivery'),
-                subtitle: !canDeliver
-                    ? tr('delivery_unavailable')
-                    : _lena
-                        ? '${_point == null ? '~' : ''}${_orderMoney(_lenaFee)}'
-                        : '${tr('delivery_fee')}: ${_orderMoney(_store['delivery_fee'] as num? ?? 0)}',
-                selected: _fulfillment == 'delivery',
-                enabled: canDeliver,
-                onTap: () => setState(() {
-                  _fulfillment = 'delivery';
-                  _zone ??= _zones.isEmpty ? null : _zones.first;
-                }),
-              ),
-            ]),
-            if (_fulfillment == 'delivery' && _lena) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.softRed, borderRadius: BorderRadius.circular(14)),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Icon(Icons.two_wheeler_rounded, color: AppColors.red, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                        _payOnline
-                            ? tr('lena_delivery_online')
-                            : tr('lena_delivery_cash').replaceAll('{total}', _orderMoney(_total)),
-                        style: TextStyle(fontSize: 13, color: AppColors.text, height: 1.35)),
-                  ),
-                ]),
-              ),
-            ],
-            const SizedBox(height: 14),
-            // Paiement : sur place (retrait / livraison) ; en ligne bientôt
-            Text(tr('payment_method'),
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-            const SizedBox(height: 8),
-            Row(children: [
-              _ChoiceCard(
-                icon: Icons.payments_rounded,
-                title: _fulfillment == 'delivery'
-                    ? tr('pay_cash_delivery')
-                    : tr('pay_cash_pickup'),
-                subtitle: tr('pay_cash_sub'),
-                selected: !_payOnline,
-                onTap: () => setState(() => _payOnline = false),
-              ),
-              const SizedBox(width: 10),
-              _ChoiceCard(
-                icon: Icons.credit_card_rounded,
-                title: tr('pay_online'),
-                subtitle: _onlineOn ? tr('pay_online_sub') : tr('soon'),
-                selected: _payOnline,
-                enabled: _onlineOn,
-                onTap: () => setState(() => _payOnline = true),
-              ),
-            ]),
-            const SizedBox(height: 12),
-            if (_fulfillment == 'delivery') ...[
-              if (_zones.isNotEmpty)
-              DropdownButtonFormField<String>(
-                initialValue: _zone,
-                decoration: InputDecoration(labelText: tr('delivery_zone')),
-                items: [
-                  for (final zone in _zones)
-                    DropdownMenuItem(value: zone, child: Text(zone)),
-                ],
-                onChanged: (value) => setState(() => _zone = value),
-                validator: (value) => value == null ? tr('required') : null,
-              ),
-              if (_zones.isNotEmpty) const SizedBox(height: 8),
-              TextFormField(
-                controller: _address,
-                maxLength: 500,
-                minLines: 2,
-                maxLines: 3,
-                decoration: InputDecoration(labelText: tr('delivery_address')),
-                validator: (value) => _fulfillment == 'delivery' &&
-                        (value == null || value.trim().isEmpty)
-                    ? tr('required')
-                    : null,
-              ),
-              if ((_store['minimum_order'] as num? ?? 0) > 0)
-                Text(
-                    '${tr('delivery_minimum')}: ${_orderMoney(_store['minimum_order'] as num)}',
-                    style: TextStyle(color: AppColors.textSecondary)),
-              // Position exacte sur la carte (obligatoire si la boutique a dessiné sa zone)
-              const SizedBox(height: 8),
-              if (_area != null) ...[
-                ZonePreview(zone: _area!, point: _point),
-                const SizedBox(height: 6),
-              ],
-              OutlinedButton.icon(
-                onPressed: _pickPoint,
-                icon: Icon(_point == null ? Icons.add_location_alt_outlined : Icons.check_circle_rounded,
-                    color: _pointInside == false ? AppColors.red : null),
-                label: Text(_point == null
-                    ? (_area != null ? tr('dz_place_required') : tr('dz_place_optional'))
-                    : (_pointInside == false ? tr('dz_outside') : tr('dz_placed'))),
-              ),
-            ],
-            const SizedBox(height: 12),
             OrderExtrasForm(value: _extras, delivery: _fulfillment == 'delivery'),
             const SizedBox(height: 4),
             Row(children: [
@@ -833,7 +860,12 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                   child: Text(
                       '${tr('coupon_applied')}: $_appliedCode (-${_orderMoney(_discount)})',
                       style: const TextStyle(color: AppColors.green))),
-            const Divider(height: 28),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            // Total
+            section(tr('invoice_total'), [
             _TotalRow(label: tr('cart_subtotal'), value: _subtotal),
             if (_discount > 0)
               _TotalRow(label: tr('cart_discount'), value: -_discount),
@@ -843,20 +875,25 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
               _TotalRow(label: tr('delivery_fee'), value: _deliveryFee),
             const SizedBox(height: 6),
             _TotalRow(label: tr('invoice_total'), value: _total, bold: true),
-            const SizedBox(height: 12),
-            Text(tr('pay_on_pickup'),
-                style: TextStyle(color: AppColors.textSecondary)),
-            const SizedBox(height: 12),
-            AppButton(
-                label: tr('place_order'),
-                icon: Icons.shopping_bag_outlined,
-                loading: _saving,
-                onPressed: _placeOrder),
+            ]),
           ],
         ),
       ),
     );
   }
+
+  Widget _nameField() => TextFormField(
+        controller: _name,
+        decoration: InputDecoration(labelText: tr('client_name')),
+        validator: (value) => (value == null || value.trim().isEmpty) ? tr('required') : null,
+      );
+
+  Widget _phoneField() => TextFormField(
+        controller: _phone,
+        keyboardType: TextInputType.phone,
+        decoration: InputDecoration(labelText: tr('client_phone')),
+        validator: (value) => (value == null || value.trim().length < 8) ? tr('invalid_phone') : null,
+      );
 }
 
 class _CartProductRow extends StatelessWidget {

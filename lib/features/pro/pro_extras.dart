@@ -204,6 +204,7 @@ class _ZonesScreenState extends State<ZonesScreen> {
   final String _uid = myUid;
   List<DbRow>? _areas;
   bool _failed = false;
+  bool _nationwide = false;
 
   @override
   void initState() {
@@ -217,7 +218,14 @@ class _ZonesScreenState extends State<ZonesScreen> {
           .from('professional_areas')
           .select('*, governorates(name_fr, name_ar), delegations(name_fr, name_ar)')
           .eq('user_id', _uid);
-      if (mounted) setState(() { _areas = List<DbRow>.from(data); _failed = false; });
+      final me = await supabase.from('professional_profiles').select('nationwide').eq('user_id', _uid).maybeSingle();
+      if (mounted) {
+        setState(() {
+          _areas = List<DbRow>.from(data);
+          _nationwide = me?['nationwide'] == true;
+          _failed = false;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -256,6 +264,19 @@ class _ZonesScreenState extends State<ZonesScreen> {
     }
   }
 
+  Future<void> _setNationwide(bool v) async {
+    setState(() => _nationwide = v);
+    try {
+      await supabase.rpc('set_nationwide', params: {'p_on': v});
+      if (mounted) showMsg(context, tr(v ? 'nw_on_done' : 'nw_off_done'));
+    } catch (e) {
+      if (mounted) {
+        setState(() => _nationwide = !v);
+        showMsg(context, proErrMsg(e), error: true);
+      }
+    }
+  }
+
   String _label(DbRow a) {
     final gov = nameOf(Map<String, dynamic>.from(a['governorates'] as Map));
     if (a['delegations'] == null) return '$gov (${tr('whole_governorate')})';
@@ -267,12 +288,67 @@ class _ZonesScreenState extends State<ZonesScreen> {
     final areas = _areas;
     return Scaffold(
       appBar: GlassAppBar(title: Text(tr('areas_section'))),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add_location_alt_outlined), label: Text(tr('add_area'))),
+      floatingActionButton: _nationwide
+          ? null
+          : FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add_location_alt_outlined), label: Text(tr('add_area'))),
       body: _failed
           ? Center(child: FilledButton(onPressed: _load, child: Text(tr('retry'))))
           : areas == null
               ? const Center(child: CircularProgressIndicator())
-              : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
+              : ListView(padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 96), children: [
+                  // Deux choix simples : toute la Tunisie (en ligne, livraison nationale) ou mes quartiers
+                  Text(tr('nw_question'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                  const SizedBox(height: 10),
+                  for (final v in const [true, false])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Material(
+                        color: _nationwide == v ? const Color(0xFF1565D8).withValues(alpha: 0.08) : AppColors.card,
+                        borderRadius: BorderRadius.circular(18),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () {
+                            if (_nationwide != v) _setNationwide(v);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                  color: _nationwide == v ? const Color(0xFF1565D8) : AppColors.border, width: _nationwide == v ? 2 : 1.5),
+                            ),
+                            child: Row(children: [
+                              Container(
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                    color: v ? const Color(0xFFF2551D) : const Color(0xFF1565D8), borderRadius: BorderRadius.circular(14)),
+                                child: Icon(v ? Icons.public_rounded : Icons.place_rounded, color: Colors.white),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(tr(v ? 'nw_all' : 'nw_local'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5)),
+                                  Text(tr(v ? 'nw_all_sub' : 'nw_local_sub'),
+                                      style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+                                ]),
+                              ),
+                              if (_nationwide == v) const Icon(Icons.check_circle_rounded, color: Color(0xFF1565D8)),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (!_nationwide) ...[
+                    const SizedBox(height: 6),
+                    Text(tr('nw_my_areas'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    if (areas.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text(tr('nw_no_areas'), style: TextStyle(color: AppColors.textSecondary)),
+                      ),
+                  ],
+                  if (!_nationwide)
                   for (final a in areas)
                     ListTile(
                       leading: const ArtIcon(Icons.place_outlined),

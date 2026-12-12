@@ -104,8 +104,10 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
         TextEditingController(text: (product?['description'] as String?) ?? '');
     final price = TextEditingController(
         text: (product?['price'] as num?)?.toString() ?? '');
-    final stock = TextEditingController(
-        text: (product?['stock'] as num?)?.toInt().toString() ?? '0');
+    // Stock : par défaut « illimité » (9999) ; on ne compte que si le commerçant le demande
+    final oldStock = (product?['stock'] as num?)?.toInt();
+    var manageStock = oldStock != null && oldStock < 9999;
+    final stock = TextEditingController(text: manageStock ? '$oldStock' : '10');
     final originalImage = product?['image_path'] as String?;
     var imagePath = originalImage;
     var isBasket = product?['is_basket'] == true;
@@ -113,150 +115,180 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
     final tags = <String>{...((product?['tags'] as List?) ?? const []).map((e) => '$e')};
     var imageBusy = false;
     final formKey = GlobalKey<FormState>();
-    final result = await showDialog<Map<String, dynamic>>(
+    final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.card,
       builder: (ctx) => StatefulBuilder(
-          builder: (ctx, setDialogState) => AlertDialog(
-                title: Text(
-                    product == null ? tr('product_add') : tr('product_edit')),
-                content: SingleChildScrollView(
-                  child: Form(
-                    key: formKey,
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      if (imagePath != null)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.network(publicPhotoUrl(imagePath!),
-                              height: 140,
-                              width: double.infinity,
-                              fit: BoxFit.cover),
+          builder: (ctx, setDialogState) => Padding(
+                padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+                child: Form(
+                  key: formKey,
+                  child: ListView(shrinkWrap: true, children: [
+                    Text(product == null ? tr('product_add') : tr('product_edit'),
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 4),
+                    Text(tr('pf_simple_hint'), style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                    const SizedBox(height: 14),
+                    // 1) La photo : une grande case
+                    GestureDetector(
+                      onTap: imageBusy
+                          ? null
+                          : () async {
+                              setDialogState(() => imageBusy = true);
+                              final path = await pickAndUploadProPhoto(ctx, 'products');
+                              if (path != null && ctx.mounted) {
+                                if (imagePath != originalImage && imagePath != null) {
+                                  await removeProPhotoQuietly(imagePath);
+                                }
+                                setDialogState(() => imagePath = path);
+                              }
+                              if (ctx.mounted) setDialogState(() => imageBusy = false);
+                            },
+                      child: Container(
+                        height: 150,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1565D8).withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFF1565D8).withValues(alpha: 0.35), width: 1.5),
+                          image: imagePath == null
+                              ? null
+                              : DecorationImage(image: NetworkImage(publicPhotoUrl(imagePath!)), fit: BoxFit.cover),
                         ),
-                      TextButton.icon(
-                        onPressed: imageBusy
-                            ? null
-                            : () async {
-                                setDialogState(() => imageBusy = true);
-                                final path = await pickAndUploadProPhoto(
-                                    ctx, 'products');
-                                if (path != null && ctx.mounted) {
-                                  if (imagePath != originalImage &&
-                                      imagePath != null) {
-                                    await removeProPhotoQuietly(imagePath);
-                                  }
-                                  setDialogState(() => imagePath = path);
-                                }
-                                if (ctx.mounted) {
-                                  setDialogState(() => imageBusy = false);
-                                }
+                        alignment: Alignment.center,
+                        child: imageBusy
+                            ? const CircularProgressIndicator()
+                            : imagePath != null
+                                ? Align(
+                                    alignment: AlignmentDirectional.bottomEnd,
+                                    child: Container(
+                                      margin: const EdgeInsets.all(8),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
+                                      child: Text(tr('change'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                                    ),
+                                  )
+                                : Column(mainAxisSize: MainAxisSize.min, children: [
+                                    const Icon(Icons.add_a_photo_rounded, color: Color(0xFF1565D8), size: 34),
+                                    const SizedBox(height: 6),
+                                    Text(tr('product_photo'),
+                                        style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1565D8))),
+                                  ]),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    // 2) Nom et prix
+                    TextFormField(
+                      controller: title,
+                      maxLength: 120,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(labelText: tr('product_name'), counterText: ''),
+                      validator: (value) => (value == null || value.trim().isEmpty) ? tr('required') : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: price,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                      decoration: InputDecoration(labelText: tr('product_price'), suffixText: tr('tnd')),
+                      validator: (value) {
+                        final normalized = (value ?? '').trim().replaceAll(',', '.');
+                        final parsed = double.tryParse(normalized);
+                        return parsed == null || parsed < 0 || !RegExp(r'^\d+(\.\d{1,3})?$').hasMatch(normalized)
+                            ? tr('invalid_price')
+                            : null;
+                      },
+                    ),
+                    // 3) Le reste, rangé
+                    Theme(
+                      data: Theme.of(ctx).copyWith(dividerColor: Colors.transparent),
+                      child: ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: Text(tr('pf_more'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                        children: [
+                          TextFormField(
+                            controller: description,
+                            maxLength: 1000,
+                            decoration: InputDecoration(labelText: tr('product_description')),
+                            minLines: 1,
+                            maxLines: 3,
+                          ),
+                          SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            value: manageStock,
+                            onChanged: (v) => setDialogState(() => manageStock = v),
+                            title: Text(tr('pf_manage_stock'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                            subtitle: Text(tr('pf_manage_stock_sub'), style: const TextStyle(fontSize: 12)),
+                          ),
+                          if (manageStock)
+                            TextFormField(
+                              controller: stock,
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(labelText: tr('product_stock')),
+                              validator: (value) {
+                                if (!manageStock) return null;
+                                final parsed = int.tryParse(value ?? '');
+                                return parsed == null || parsed < 0 || parsed > 1000000 ? tr('invalid_stock') : null;
                               },
-                        icon: const Icon(Icons.add_photo_alternate_outlined),
-                        label: Text(
-                            imageBusy ? tr('loading') : tr('product_photo')),
-                      ),
-                      TextFormField(
-                        controller: title,
-                        maxLength: 120,
-                        decoration:
-                            InputDecoration(labelText: tr('product_name')),
-                        validator: (value) =>
-                            (value == null || value.trim().isEmpty)
-                                ? tr('required')
-                                : null,
-                      ),
-                      TextFormField(
-                        controller: description,
-                        maxLength: 1000,
-                        decoration: InputDecoration(
-                            labelText: tr('product_description')),
-                        minLines: 1,
-                        maxLines: 3,
-                      ),
-                      TextFormField(
-                        controller: price,
-                        keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true),
-                        decoration:
-                            InputDecoration(labelText: tr('product_price')),
-                        validator: (value) {
-                          final normalized =
-                              (value ?? '').trim().replaceAll(',', '.');
-                          final parsed = double.tryParse(normalized);
-                          return parsed == null ||
-                                  parsed < 0 ||
-                                  !RegExp(r'^\d+(\.\d{1,3})?$')
-                                      .hasMatch(normalized)
-                              ? tr('invalid_price')
-                              : null;
-                        },
-                      ),
-                      TextFormField(
-                        controller: stock,
-                        keyboardType: TextInputType.number,
-                        decoration:
-                            InputDecoration(labelText: tr('product_stock')),
-                        validator: (value) {
-                          final parsed = int.tryParse(value ?? '');
-                          return parsed == null ||
-                                  parsed < 0 ||
-                                  parsed > 1000000
-                              ? tr('invalid_stock')
-                              : null;
-                        },
-                      ),
-                      // Panier de la semaine (couffin) + étiquettes de saison
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        value: isBasket,
-                        onChanged: (v) => setDialogState(() => isBasket = v),
-                        title: Text(tr('bk_is_basket'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                        subtitle: Text(tr('bk_is_basket_sub'), style: const TextStyle(fontSize: 12)),
-                      ),
-                      if (isBasket)
-                        TextFormField(
-                          controller: basketContents,
-                          maxLength: 600,
-                          maxLines: 3,
-                          decoration: InputDecoration(labelText: tr('bk_contents'), hintText: tr('bk_contents_hint')),
-                        ),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Wrap(spacing: 6, children: [
-                          for (final t in const ['ramadan', 'aid'])
-                            FilterChip(
-                              label: Text(tr('tag_$t')),
-                              selected: tags.contains(t),
-                              onSelected: (v) => setDialogState(() => v ? tags.add(t) : tags.remove(t)),
                             ),
-                        ]),
+                          SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            value: isBasket,
+                            onChanged: (v) => setDialogState(() => isBasket = v),
+                            title: Text(tr('bk_is_basket'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                            subtitle: Text(tr('bk_is_basket_sub'), style: const TextStyle(fontSize: 12)),
+                          ),
+                          if (isBasket)
+                            TextFormField(
+                              controller: basketContents,
+                              maxLength: 600,
+                              maxLines: 3,
+                              decoration: InputDecoration(labelText: tr('bk_contents'), hintText: tr('bk_contents_hint')),
+                            ),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Wrap(spacing: 6, children: [
+                              for (final t in const ['ramadan', 'aid'])
+                                FilterChip(
+                                  label: Text(tr('tag_$t')),
+                                  selected: tags.contains(t),
+                                  onSelected: (v) => setDialogState(() => v ? tags.add(t) : tags.remove(t)),
+                                ),
+                            ]),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
                       ),
-                    ]),
-                  ),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 54,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF1565D8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                        ),
+                        onPressed: () {
+                          if (!formKey.currentState!.validate()) return;
+                          Navigator.pop(ctx, {
+                            'title': title.text.trim(),
+                            'description': description.text.trim().isEmpty ? null : description.text.trim(),
+                            'price': double.parse(price.text.replaceAll(',', '.')),
+                            'stock': manageStock ? int.parse(stock.text) : 9999,
+                            'image_path': imagePath,
+                            'is_basket': isBasket,
+                            'basket_contents':
+                                isBasket && basketContents.text.trim().isNotEmpty ? basketContents.text.trim() : null,
+                            'tags': tags.toList(),
+                          });
+                        },
+                        child: Text(tr('save')),
+                      ),
+                    ),
+                  ]),
                 ),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: Text(tr('cancel'))),
-                  FilledButton(
-                    onPressed: () {
-                      if (!formKey.currentState!.validate()) return;
-                      Navigator.pop(ctx, {
-                        'title': title.text.trim(),
-                        'description': description.text.trim().isEmpty
-                            ? null
-                            : description.text.trim(),
-                        'price': double.parse(price.text.replaceAll(',', '.')),
-                        'stock': int.parse(stock.text),
-                        'image_path': imagePath,
-                        'is_basket': isBasket,
-                        'basket_contents': isBasket && basketContents.text.trim().isNotEmpty
-                            ? basketContents.text.trim()
-                            : null,
-                        'tags': tags.toList(),
-                      });
-                    },
-                    child: Text(tr('save')),
-                  ),
-                ],
               )),
     );
     title.dispose();
@@ -427,7 +459,7 @@ class _CommerceProductsScreenState extends State<CommerceProductsScreen> {
                             title: Text(item['title'] as String,
                                 maxLines: 1, overflow: TextOverflow.ellipsis),
                             subtitle: Text(
-                                '${_isDaily(item) ? '☀️ ${tr('pod_badge')} · ' : ''}${_money(item['price'] as num)} · ${tr('product_stock')}: ${item['stock']}${active ? '' : ' · ${tr('product_archived')}'}'),
+                                '${_isDaily(item) ? '☀️ ${tr('pod_badge')} · ' : ''}${_money(item['price'] as num)} ${((item['stock'] as num?) ?? 0) >= 9999 ? '' : ' · ${tr('product_stock')}: ${item['stock']}'}${active ? '' : ' · ${tr('product_archived')}'}'),
                             trailing: PopupMenuButton<String>(
                               onSelected: (action) {
                                 if (action == 'edit') _edit(item);

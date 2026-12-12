@@ -1,0 +1,1 @@
+-- Toute la Tunisie : appliquée via MCP (colonne nationwide, pro_in_zone, set_nationwide, search_professionals, my_profile_completion, public_shop)
