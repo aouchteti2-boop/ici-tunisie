@@ -30,6 +30,8 @@ jobs:
             echo "MainActivity Houmti installée ($PKG)"
           fi
           sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="houmti_alerts"/>\n    </application>#' android/app/src/main/AndroidManifest.xml
+          # Appels (écran d'appel plein écran) : garder les classes du module d'appel
+          echo '-keep class com.hiennv.flutter_callkit_incoming.** { *; }' >> android/app/proguard-rules.pro
           # Nom affiché sous l'icône du téléphone
           sed -i 's/android:label="[^"]*"/android:label="Lena"/' android/app/src/main/AndroidManifest.xml
           # Firebase (notifications push) demande Android 6 minimum

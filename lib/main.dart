@@ -7,11 +7,14 @@ import 'core/lena_route.dart' show DesktopPage;
 import 'core/notifier.dart';
 import 'core/theme.dart';
 import 'features/auth/auth_screens.dart';
+import 'features/calls/callkit.dart';
 import 'features/geo/location_controller.dart';
 import 'features/home/home_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Appels : message push reçu app fermée → écran d'appel du téléphone (Android)
+  CallKit.registerBackground();
   await Future.wait([L10n.i.load(), LocationController.i.load(), AppTheme.load()]);
   if (Config.supabaseUrl.isEmpty || Config.supabaseAnonKey.isEmpty) {
     runApp(const MaterialApp(

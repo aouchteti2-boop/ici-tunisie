@@ -1,3 +1,5 @@
+import '../calls/call_history.dart';
+import '../calls/callkit.dart';
 import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -156,6 +158,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ..start();
     // Notifications push (téléphone qui sonne même application fermée)
     PushService.i.start();
+    // Android : écran d'appel natif (Répondre / Refuser) même app fermée
+    CallKit.init();
     // Retour de la page de paiement en ligne (version web)
     final back = OnlinePay.returnMessage();
     if (back != null) {
@@ -1935,6 +1939,9 @@ class _ProfileTabState extends State<_ProfileTab> {
               sub: tr('ch_live_sub'),
               onTap: () => Navigator.push(context, LenaRoute(
                   builder: (_) => Scaffold(appBar: AppBar(title: Text(tr('live_tab'))), body: const LiveScreen(embedded: true))))),
+        _row(Icons.call_rounded, tr('calls_title'),
+            sub: tr('calls_sub'),
+            onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const CallHistoryScreen()))),
         _row(Icons.support_agent_rounded, tr('lc_title'),
             sub: tr('lc_tile_sub'),
             onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const LenaChatScreen()))),

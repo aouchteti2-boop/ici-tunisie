@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'call_icons.dart';
+import 'callkit.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -39,6 +40,8 @@ const _red = Color(0xFFDC2626);
 class LenaCalls {
   /// Écran d'appel déjà ouvert (un seul appel à la fois)
   static String? activeCall;
+  static VoidCallback? _acceptActive;
+  static VoidCallback? _closeActive;
 
   /// Appeler quelqu'un gratuitement depuis l'app
   static Future<void> call(BuildContext context, String userId, {String? name, String? reason}) async {
@@ -49,22 +52,41 @@ class LenaCalls {
       await Navigator.push(context, LenaRoute(builder: (_) => CallScreen(callId: id, outgoing: true, name: name)));
     } catch (e) {
       if (context.mounted) {
-        showMsg(context, e is PostgrestException ? e.message : tr('call_failed'), error: true);
+        final m = e is PostgrestException ? e.message : '';
+      showMsg(context, m == 'BUSY' ? tr('call_busy') : (m.isNotEmpty ? m : tr('call_failed')), error: true);
       }
     }
   }
 
-  /// Appel entrant (notification en direct ou touchée) : ouvre l'écran qui sonne
-  static Future<void> incoming(String callId) async {
-    if (activeCall == callId) return;
+  /// Appel entrant (notification en direct, touchée, ou « Répondre » sur l'écran d'appel du téléphone)
+  static Future<void> incoming(String callId, {bool autoAccept = false}) async {
+    if (activeCall == callId) {
+      if (autoAccept) _acceptActive?.call();
+      return;
+    }
+    // Android en arrière-plan : c'est l'écran d'appel du téléphone qui sonne
+    if (!autoAccept && CallKit.available && WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
     final nav = appNavigatorKey.currentState;
     if (nav == null) return;
     try {
       final c = await supabase.rpc('call_get', params: {'p_call': callId});
-      if (c is! Map || c['status'] != 'ringing' || c['i_am_caller'] == true) return;
+      if (c is! Map || c['status'] != 'ringing' || c['i_am_caller'] == true) {
+        CallKit.end(callId);
+        return;
+      }
+      if (activeCall == callId) return;
       nav.push(LenaRoute(
-          builder: (_) => CallScreen(callId: callId, outgoing: false, name: '${c['other_name'] ?? ''}')));
+          builder: (_) => CallScreen(
+              callId: callId, outgoing: false, name: '${c['other_name'] ?? ''}', autoAccept: autoAccept)));
     } catch (_) {}
+  }
+
+  /// « Refuser » touché sur l'écran d'appel du téléphone
+  static Future<void> declineFromNative(String callId) async {
+    try {
+      await supabase.rpc('call_set', params: {'p_call': callId, 'p_status': 'declined'});
+    } catch (_) {}
+    if (activeCall == callId) _closeActive?.call();
   }
 }
 
@@ -133,7 +155,8 @@ class CallScreen extends StatefulWidget {
   final String callId;
   final bool outgoing;
   final String? name;
-  const CallScreen({super.key, required this.callId, required this.outgoing, this.name});
+  final bool autoAccept;
+  const CallScreen({super.key, required this.callId, required this.outgoing, this.name, this.autoAccept = false});
   @override
   State<CallScreen> createState() => _CallScreenState();
 }
@@ -154,11 +177,23 @@ class _CallScreenState extends State<CallScreen> {
   DateTime? _since;
   Timer? _tick;
   Timer? _timeout;
+  Timer? _ping;
+  Timer? _stats;
+  // Qualité : good / weak / reconnecting
+  String _quality = 'good';
+  int _lastLost = 0, _lastRecv = 0;
 
   @override
   void initState() {
     super.initState();
     LenaCalls.activeCall = widget.callId;
+    LenaCalls._acceptActive = () {
+      if (_status == 'ringing' && !_accepting) _accept();
+    };
+    LenaCalls._closeActive = () => _close();
+    _ping = Timer.periodic(const Duration(seconds: 20), (_) {
+      supabase.rpc('call_ping', params: {'p_call': widget.callId}).catchError((_) => null);
+    });
     _name = widget.name ?? '';
     _remote.initialize();
     _listen();
@@ -167,6 +202,8 @@ class _CallScreenState extends State<CallScreen> {
       _timeout = Timer(const Duration(seconds: 45), () {
         if (_status == 'ringing') _hangUp();
       });
+    } else if (widget.autoAccept) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _accept());
     } else {
       InAppNotifier.i.ringUrgent();
       _timeout = Timer(const Duration(seconds: 45), () {
@@ -183,7 +220,14 @@ class _CallScreenState extends State<CallScreen> {
   @override
   void dispose() {
     InAppNotifier.i.stopRinging();
-    if (LenaCalls.activeCall == widget.callId) LenaCalls.activeCall = null;
+    if (LenaCalls.activeCall == widget.callId) {
+      LenaCalls.activeCall = null;
+      LenaCalls._acceptActive = null;
+      LenaCalls._closeActive = null;
+    }
+    if (!widget.outgoing) CallKit.end(widget.callId);
+    _ping?.cancel();
+    _stats?.cancel();
     _tick?.cancel();
     _timeout?.cancel();
     final ch = _channel;
@@ -319,6 +363,13 @@ class _CallScreenState extends State<CallScreen> {
       }
     };
     pc.onConnectionState = (s) {
+      if (mounted && _status == 'accepted') {
+        if (s == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
+          setState(() => _quality = 'reconnecting');
+        } else if (s == RTCPeerConnectionState.RTCPeerConnectionStateConnected && _quality == 'reconnecting') {
+          setState(() => _quality = 'good');
+        }
+      }
       if (s == RTCPeerConnectionState.RTCPeerConnectionStateFailed && mounted && _status == 'accepted') {
         setState(() => _status = 'failed');
         supabase.rpc('call_set', params: {'p_call': widget.callId, 'p_status': 'failed'}).catchError((_) => null);
@@ -338,8 +389,13 @@ class _CallScreenState extends State<CallScreen> {
     await _send('offer', {'sdp': offer.sdp, 'type': offer.type});
   }
 
+  bool _accepting = false;
+
   Future<void> _accept() async {
+    if (_accepting) return;
+    _accepting = true;
     InAppNotifier.i.stopRinging();
+    CallKit.end(widget.callId);
     if (!await _prepare()) {
       _decline();
       return;
@@ -370,9 +426,37 @@ class _CallScreenState extends State<CallScreen> {
   void _startTimer() {
     _timeout?.cancel();
     _since ??= DateTime.now();
+    _stats ??= Timer.periodic(const Duration(seconds: 3), (_) => _checkQuality());
     _tick ??= Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
+  }
+
+  // Qualité de la connexion : temps de réponse + sons perdus
+  Future<void> _checkQuality() async {
+    final pc = _pc;
+    if (pc == null || !mounted || _status != 'accepted' || _quality == 'reconnecting') return;
+    try {
+      double? rtt;
+      int lost = 0, recv = 0;
+      for (final r in await pc.getStats()) {
+        final v = r.values;
+        if (r.type == 'candidate-pair' && (v['state'] == 'succeeded' || v['nominated'] == true || v['nominated'] == 'true')) {
+          final x = double.tryParse('${v['currentRoundTripTime'] ?? ''}');
+          if (x != null) rtt = x;
+        } else if (r.type == 'inbound-rtp' && '${v['kind'] ?? v['mediaType'] ?? 'audio'}' == 'audio') {
+          lost += int.tryParse('${v['packetsLost'] ?? 0}') ?? 0;
+          recv += int.tryParse('${v['packetsReceived'] ?? 0}') ?? 0;
+        }
+      }
+      final dl = lost - _lastLost, dr = recv - _lastRecv;
+      _lastLost = lost;
+      _lastRecv = recv;
+      final lossPct = dl + dr > 0 ? dl * 100 / (dl + dr) : 0;
+      final weak = (rtt != null && rtt > 0.6) || lossPct > 8 || (dr == 0 && recv > 0);
+      final q = weak ? 'weak' : 'good';
+      if (q != _quality && mounted) setState(() => _quality = q);
+    } catch (_) {}
   }
 
   void _close({bool delay = false}) {
@@ -480,6 +564,10 @@ class _CallScreenState extends State<CallScreen> {
               ),
               const SizedBox(height: 6),
               Text(_label, style: const TextStyle(color: Colors.white70, fontSize: 17, fontWeight: FontWeight.w600)),
+              if (_status == 'accepted') ...[
+                const SizedBox(height: 10),
+                _QualityPill(_quality),
+              ],
               // Le son de l'autre (invisible)
               Opacity(opacity: 0.01, child: SizedBox(width: 8, height: 8, child: RTCVideoView(_remote))),
               const Spacer(),
@@ -502,6 +590,34 @@ class _CallScreenState extends State<CallScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Pastille « Bonne connexion / Connexion faible / Reconnexion… »
+class _QualityPill extends StatelessWidget {
+  final String q;
+  const _QualityPill(this.q);
+  @override
+  Widget build(BuildContext context) {
+    final color = q == 'good' ? _green : _orange;
+    final bars = q == 'good' ? 4 : (q == 'weak' ? 2 : 1);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
+      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+        for (var i = 0; i < 4; i++)
+          Container(
+            width: 4,
+            height: 6.0 + i * 3,
+            margin: const EdgeInsets.only(right: 2),
+            decoration: BoxDecoration(
+                color: i < bars ? color : Colors.white30, borderRadius: BorderRadius.circular(2)),
+          ),
+        const SizedBox(width: 8),
+        Text(tr(q == 'good' ? 'call_q_good' : (q == 'weak' ? 'call_q_weak' : 'call_q_reco')),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+      ]),
     );
   }
 }

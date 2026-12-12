@@ -397,7 +397,7 @@ Deno.serve(async (req) => {
     if (!n) return new Response("no notification", { status: 200 });
     const prof = (await rest(`profiles?id=eq.${n.user_id}&select=language`))?.[0];
     const lang: Lang = prof?.language === "ar" ? "ar" : prof?.language === "en" ? "en" : "fr";
-    const tokens: { token: string }[] = (await rest(`device_tokens?user_id=eq.${n.user_id}&select=token`)) ?? [];
+    const tokens: { token: string; platform?: string | null }[] = (await rest(`device_tokens?user_id=eq.${n.user_id}&select=token,platform`)) ?? [];
     if (!tokens.length) return new Response("no device", { status: 200 });
 
     // Heures calmes choisies par l'utilisateur : pas de push (la notification reste dans l'app)
@@ -438,11 +438,21 @@ Deno.serve(async (req) => {
     const urgent = ["commerce_order_new", "cbooking_new", "booking_created", "request_received", "sos_request", "delivery_new", "delivery_arrived", "call_incoming"].includes(String(n.kind));
     let sent = 0;
     let lastErr = "";
-    for (const { token } of tokens) {
+    for (const { token, platform } of tokens) {
+      // Téléphones Android avec la nouvelle app : appel entrant en plein écran (même verrouillé).
+      // Message « données seules » : c'est l'app qui affiche l'écran d'appel, pas une simple notification.
+      const callKit = platform === "android_call" && (n.kind === "call_incoming" || n.kind === "call_missed");
+      const msg = callKit
+        ? {
+          token,
+          data: { id: String(n.id), kind: String(n.kind), data: JSON.stringify(n.data ?? {}), title: lang === "ar" ? "لنا" : "Lena", body },
+          android: { priority: "HIGH", ttl: "45s" },
+        }
+        : null;
       const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
         method: "POST",
         headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(msg ? { message: msg } : {
           message: {
             token,
             notification: { title: lang === "ar" ? "لنا" : "Lena", body },

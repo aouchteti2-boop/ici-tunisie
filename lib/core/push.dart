@@ -4,6 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'config.dart';
 import 'notifier.dart';
+import '../features/calls/callkit.dart';
 
 /// Notifications push (Firebase) : le téléphone sonne même quand l'application est fermée.
 /// Les clés viennent de GitHub (secrets FIREBASE_*). Sans clés, rien ne se passe et l'application marche normalement.
@@ -113,7 +114,7 @@ class PushService {
 
   Future<void> _register(String token) async {
     try {
-      await supabase.rpc('register_device', params: {'p_token': token, 'p_platform': kIsWeb ? 'web' : defaultTargetPlatform.name});
+      await supabase.rpc('register_device', params: {'p_token': token, 'p_platform': kIsWeb ? 'web' : (CallKit.platformTag ?? defaultTargetPlatform.name)});
       lastError = null;
       registered.value = true;
     } catch (e) {
