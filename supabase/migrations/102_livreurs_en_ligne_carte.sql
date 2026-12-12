@@ -1,0 +1,2 @@
+-- Petite carte « livreurs en ligne » (appliquée en prod via MCP ; voir drivers_live_map)
+-- Positions arrondies (~200 m), 15 km autour du point, positions de moins de 20 min.

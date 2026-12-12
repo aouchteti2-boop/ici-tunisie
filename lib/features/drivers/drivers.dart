@@ -875,7 +875,8 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
     if (km == null) return null;
     final base = (widget.driver?['base_price'] as num?)?.toDouble() ?? (_pricing['base'] as num? ?? 3).toDouble();
     final perKm = (_pricing['per_km'] as num? ?? 0.8).toDouble();
-    return ((base + perKm * km) * 2).ceil() / 2;
+    final v = ((base + perKm * km) * 10).round() / 10;
+    return math.max((_pricing['min'] as num? ?? 3).toDouble(), v);
   }
 
   Future<void> _pick(bool pickup) async {
@@ -1029,6 +1030,8 @@ class _DeliveryRequestScreenState extends State<DeliveryRequestScreen> {
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 32), children: [
+          // Les livreurs en ligne autour (pas quand on écrit à un livreur précis)
+          if (d == null && widget.orderId == null) OnlineDriversMap(around: _pickPos),
           if (d != null)
             Row(children: [
               DriverAvatar(d, size: 44),
@@ -2816,4 +2819,170 @@ class _SlideToConfirmState extends State<SlideToConfirm> {
           ]),
         );
       });
+}
+
+
+/// Petite carte des livreurs en ligne autour du client (positions arrondies), rafraîchie toutes les 20 s.
+class OnlineDriversMap extends StatefulWidget {
+  final LatLng? around;
+  const OnlineDriversMap({super.key, this.around});
+  @override
+  State<OnlineDriversMap> createState() => _OnlineDriversMapState();
+}
+
+class _OnlineDriversMapState extends State<OnlineDriversMap> {
+  final _map = MapController();
+  LatLng? _center;
+  List<DbRow> _drivers = [];
+  int? _count;
+  Timer? _t;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+    _t = Timer.periodic(const Duration(seconds: 20), (_) => _load());
+  }
+
+  @override
+  void didUpdateWidget(covariant OnlineDriversMap old) {
+    super.didUpdateWidget(old);
+    if (widget.around != null && widget.around != old.around) {
+      _center = widget.around;
+      if (_ready) _map.move(_center!, 13.5);
+      _load();
+    }
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _init() async {
+    _center = widget.around ?? await LocationController.i.center();
+    if (mounted) setState(() {});
+    _load();
+  }
+
+  Future<void> _load() async {
+    final c = _center;
+    if (c == null) {
+      if (mounted) setState(() => _count = 0);
+      return;
+    }
+    try {
+      final r = await supabase.rpc('drivers_live_map', params: {'p_lat': c.latitude, 'p_lng': c.longitude});
+      if (r is Map && mounted) {
+        setState(() {
+          _count = (r['count'] as num?)?.toInt() ?? 0;
+          _drivers = [for (final d in (r['drivers'] as List? ?? const [])) Map<String, dynamic>.from(d as Map)];
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _count ??= 0);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const blue = Color(0xFF1565D8), orange = Color(0xFFF2551D), ink = Color(0xFF0B1F3A);
+    final c = _center;
+    final n = _count;
+    final nearest = _drivers.isEmpty ? null : (_drivers.first['dist_m'] as num?);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [BoxShadow(color: ink.withValues(alpha: 0.06), blurRadius: 14, offset: const Offset(0, 4))],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          height: 170,
+          child: c == null
+              ? Container(color: AppColors.surface)
+              : FlutterMap(
+                  mapController: _map,
+                  options: MapOptions(
+                    initialCenter: c,
+                    initialZoom: 13.5,
+                    onMapReady: () => _ready = true,
+                    interactionOptions: const InteractionOptions(flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag),
+                  ),
+                  children: [
+                    const BaseMapLayer(),
+                    MarkerLayer(markers: [
+                      // Moi / le point de départ
+                      Marker(
+                        point: c,
+                        width: 22,
+                        height: 22,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: orange,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3),
+                            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6)],
+                          ),
+                        ),
+                      ),
+                      for (final d in _drivers)
+                        Marker(
+                          point: LatLng((d['lat'] as num).toDouble(), (d['lng'] as num).toDouble()),
+                          width: 34,
+                          height: 34,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: blue,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2.5),
+                              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))],
+                            ),
+                            child: Icon(vehicleIcon(d['vehicle'] as String?), size: 17, color: Colors.white),
+                          ),
+                        ),
+                    ]),
+                  ],
+                ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          child: Row(children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: (n ?? 0) > 0 ? const Color(0xFF16A34A) : AppColors.textSecondary,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: n == null
+                  ? Text(tr('odm_loading'), style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5))
+                  : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(
+                          n == 0
+                              ? tr('odm_none')
+                              : tr(n == 1 ? 'odm_one' : 'odm_many').replaceAll('{n}', '$n'),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: AppColors.text)),
+                      Text(
+                          n == 0
+                              ? tr('odm_none_sub')
+                              : nearest == null
+                                  ? ''
+                                  : tr('odm_nearest').replaceAll(
+                                      '{d}', nearest < 1000 ? '${nearest.round()} m' : '${(nearest / 1000).toStringAsFixed(1)} km'),
+                          style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+                    ]),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
 }
