@@ -241,13 +241,16 @@ class _CallScreenState extends State<CallScreen> {
   Future<void> _onSignal(Map<String, dynamic> r) async {
     final id = (r['id'] as num?)?.toInt();
     if (id == null || _seen.contains(id) || r['sender'] == myUidOrNull) return;
-    _seen.add(id);
-    final p = r['payload'] is Map ? Map<String, dynamic>.from(r['payload'] as Map) : <String, dynamic>{};
+    // Pas encore décroché (pas de connexion) : on ne marque pas le message comme lu,
+    // il sera relu au moment où on décroche (sinon l'offre est perdue et il n'y a pas de son)
     final pc = _pc;
     if (pc == null) return;
+    _seen.add(id);
+    final p = r['payload'] is Map ? Map<String, dynamic>.from(r['payload'] as Map) : <String, dynamic>{};
     try {
       switch (r['kind']) {
         case 'offer':
+          if (_remoteSet) return;
           await pc.setRemoteDescription(RTCSessionDescription(p['sdp'] as String?, p['type'] as String?));
           _remoteSet = true;
           await _flushIce();
@@ -306,7 +309,13 @@ class _CallScreenState extends State<CallScreen> {
       _send('ice', {'candidate': c.candidate, 'sdpMid': c.sdpMid, 'sdpMLineIndex': c.sdpMLineIndex});
     };
     pc.onTrack = (e) {
-      if (e.streams.isNotEmpty) _remote.srcObject = e.streams.first;
+      if (e.streams.isNotEmpty) {
+        for (final tr in e.streams.first.getAudioTracks()) {
+          tr.enabled = true;
+        }
+        _remote.srcObject = e.streams.first;
+        if (mounted) setState(() {});
+      }
     };
     pc.onConnectionState = (s) {
       if (s == RTCPeerConnectionState.RTCPeerConnectionStateFailed && mounted && _status == 'accepted') {
@@ -471,7 +480,7 @@ class _CallScreenState extends State<CallScreen> {
               const SizedBox(height: 6),
               Text(_label, style: const TextStyle(color: Colors.white70, fontSize: 17, fontWeight: FontWeight.w600)),
               // Le son de l'autre (invisible)
-              SizedBox(width: 1, height: 1, child: RTCVideoView(_remote)),
+              Opacity(opacity: 0.01, child: SizedBox(width: 8, height: 8, child: RTCVideoView(_remote))),
               const Spacer(),
               if (ringingIn)
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
