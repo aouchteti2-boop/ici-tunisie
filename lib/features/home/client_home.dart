@@ -50,6 +50,8 @@ class _ClientHomeState extends State<ClientHome> {
   List<DbRow>? _near;
   bool _far = false;
   bool _showAll = false;
+  // « À la une » : boutiques et pros mis en avant par l'admin (sponsorisés)
+  List<DbRow> _featured = const [];
 
   static bool _hasPic(DbRow p) => ((p['photo_path'] ?? p['cover_path']) as String?)?.isNotEmpty == true;
 
@@ -86,6 +88,9 @@ class _ClientHomeState extends State<ClientHome> {
   }
 
   Future<void> _load() async {
+    SearchRepo.featured(LocationController.i.governorateId).then((f) {
+      if (mounted) setState(() => _featured = f);
+    });
     try {
       final all = await CatalogRepo.categories();
       if (mounted) setState(() => _cats = {for (final c in all) '${c['slug']}': c});
@@ -272,6 +277,28 @@ class _ClientHomeState extends State<ClientHome> {
             },
           ),
           const SizedBox(height: 6),
+          // À la une (sponsorisé)
+          if (_featured.isNotEmpty) ...[
+            Row(children: [
+              Container(width: 4, height: 20, decoration: BoxDecoration(color: _blue, borderRadius: BorderRadius.circular(2))),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: Text(tr('featured_title'),
+                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.text))),
+              Text(tr('sponsored'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+            ]),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 178,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _featured.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (_, i) => _FeaturedCard(pro: _featured[i]),
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
           // 5) Près de toi
           Row(children: [
             Container(width: 4, height: 20, decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(2))),
@@ -404,4 +431,61 @@ class _Initial extends StatelessWidget {
         child: Text(name.characters.first.toUpperCase(),
             style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
       );
+}
+
+
+/// Carte « À la une » : grande photo (ou initiale colorée), nom, activité, étiquette Sponsorisé
+class _FeaturedCard extends StatelessWidget {
+  final DbRow pro;
+  const _FeaturedCard({required this.pro});
+  @override
+  Widget build(BuildContext context) {
+    final name = (pro['business_name'] as String?)?.trim() ?? '';
+    final photo = (pro['cover_path'] ?? pro['photo_path']) as String?;
+    final cat = pro['main_category'] is Map ? nameOf(Map<String, dynamic>.from(pro['main_category'] as Map)) : '';
+    final c = ShopRow.colorFor(name.isEmpty ? '?' : name);
+    return GestureDetector(
+      onTap: () {
+        tapFeedback();
+        Navigator.push(context, LenaRoute(builder: (_) => ProProfileScreen(proId: pro['user_id'] as String)));
+      },
+      child: SizedBox(
+        width: 150,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Stack(children: [
+              Container(
+                width: 150,
+                height: 118,
+                color: c,
+                alignment: Alignment.center,
+                child: photo != null
+                    ? Image.network(publicPhotoUrl(photo), width: 150, height: 118, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink())
+                    : Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                        style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w900)),
+              ),
+              PositionedDirectional(
+                start: 8,
+                top: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: const Color(0xFFF2551D), borderRadius: BorderRadius.circular(10)),
+                  child: Text('★ ${tr('sponsored')}',
+                      style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 6),
+          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: AppColors.text)),
+          if (cat.isNotEmpty)
+            Text(cat, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+        ]),
+      ),
+    );
+  }
 }

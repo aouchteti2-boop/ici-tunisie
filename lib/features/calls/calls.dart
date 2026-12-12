@@ -75,11 +75,23 @@ class FreeCallButton extends StatelessWidget {
   final bool dark;
   const FreeCallButton({super.key, required this.userId, this.name, this.reason, this.dark = false});
   @override
-  Widget build(BuildContext context) => IconButton.filled(
-        tooltip: tr('call_free'),
-        style: IconButton.styleFrom(backgroundColor: _green, foregroundColor: Colors.white),
-        onPressed: () => LenaCalls.call(context, userId, name: name, reason: reason),
-        icon: const Icon(Icons.wifi_calling_3_rounded),
+  Widget build(BuildContext context) => Tooltip(
+        message: tr('call_free'),
+        child: Material(
+          color: _green,
+          shape: const CircleBorder(),
+          elevation: 2,
+          shadowColor: _green.withValues(alpha: 0.4),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => LenaCalls.call(context, userId, name: name, reason: reason),
+            child: const SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(Icons.call_rounded, color: Colors.white, size: 22),
+            ),
+          ),
+        ),
       );
 }
 
