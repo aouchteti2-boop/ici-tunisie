@@ -10,7 +10,9 @@ import '../commerce/commerce_bookings.dart';
 import '../commerce/deals.dart' show TrustBadges;
 import '../commerce/rewards.dart' show ShopRewardsSection;
 import '../commerce/commerce_products.dart' show CommercePublicProducts;
-import '../calls/calls.dart' show FreeCallButton;
+import '../calls/calls.dart' show FreeCallButton, InAppMessageButton;
+import '../chat/chat_repo.dart';
+import '../commerce/commerce_orders.dart' show CommerceChatScreen;
 import '../../core/acting_shop.dart' show myUidOrNull;
 import '../map/base_map.dart';
 import '../promos/promos.dart' show OwnerPromos;
@@ -350,8 +352,25 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             ],
             const Spacer(),
             // Appel gratuit dans l'app (internet), sans montrer les numéros
-            if (widget.proId != myUidOrNull)
+            if (widget.proId != myUidOrNull) ...[
+              if (pro['account_kind'] == 'commerce') ...[
+                InAppMessageButton(onTap: () async {
+                  try {
+                    final id = await ChatRepo.openCommerce(widget.proId);
+                    if (!context.mounted) return;
+                    Navigator.push(
+                        context,
+                        LenaRoute(
+                            builder: (_) => CommerceChatScreen(
+                                conversationId: id, title: (pro['business_name'] as String?) ?? tr('commerce_chat'))));
+                  } catch (e) {
+                    if (context.mounted) showMsg(context, tr('error_generic'), error: true);
+                  }
+                }),
+                const SizedBox(width: 8),
+              ],
               FreeCallButton(userId: widget.proId, name: pro['business_name'] as String?),
+            ],
           ]),
           if (_cats.isNotEmpty)
             Text(_cats.map(nameOf).join(' · '),

@@ -67,6 +67,39 @@ class LenaCalls {
   }
 }
 
+/// Bouton rond générique (appel gratuit, message dans l'app…)
+class RoundAction extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String tooltip;
+  final VoidCallback onTap;
+  const RoundAction({super.key, required this.icon, required this.color, required this.tooltip, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: Material(
+          color: color,
+          shape: const CircleBorder(),
+          elevation: 2,
+          shadowColor: color.withValues(alpha: 0.4),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(width: 44, height: 44, child: Icon(icon, color: Colors.white, size: 22)),
+          ),
+        ),
+      );
+}
+
+/// Petit bouton rond bleu « Message dans l'app »
+class InAppMessageButton extends StatelessWidget {
+  final Future<void> Function() onTap;
+  const InAppMessageButton({super.key, required this.onTap});
+  @override
+  Widget build(BuildContext context) =>
+      RoundAction(icon: Icons.chat_bubble_rounded, color: _blue, tooltip: tr('msg_in_app'), onTap: () => onTap());
+}
+
 /// Petit bouton rond « Appeler gratuitement »
 class FreeCallButton extends StatelessWidget {
   final String userId;

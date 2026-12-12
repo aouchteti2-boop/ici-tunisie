@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'order_issue.dart';
 import '../../core/acting_shop.dart';
-import '../calls/calls.dart' show FreeCallButton;
+import '../calls/calls.dart' show FreeCallButton, InAppMessageButton;
 import 'package:latlong2/latlong.dart' show Distance, LatLng, LengthUnit;
 import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
@@ -27,7 +27,7 @@ import '../../core/glass.dart';
 import 'group_recurring.dart';
 import '../drivers/delivery_extras.dart' show DeliveryZoneScreen, ZonePreview, loadDeliveryZone, CommerceDriverCashScreen;
 import '../plus/quartier_plus.dart' show OrderExtrasValue, OrderExtrasForm, OrderExtrasInfo, saveOrderExtras, applyHappyHour, happyHourPercent;
-import '../drivers/drivers.dart' show DriversScreen, DeliveryDetailScreen, MapPointPicker;
+import '../drivers/drivers.dart' show DriversScreen, DeliveryDetailScreen, DeliveryChatScreen, MapPointPicker;
 
 String _orderMoney(num value) => '${value.toStringAsFixed(3)} ${tr('tnd')}';
 
@@ -1965,6 +1965,15 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                         Text(tr('od_driver'), style: const TextStyle(color: Color(0xFFB9C3D3), fontSize: 12.5)),
                       ]),
                     ),
+                    if (_jobId != null) ...[
+                      InAppMessageButton(
+                          onTap: () async => Navigator.push(
+                              context,
+                              LenaRoute(
+                                  builder: (_) => DeliveryChatScreen(
+                                      jobId: _jobId!, title: (_order['driver_name'] as String?) ?? tr('od_driver'))))),
+                      const SizedBox(width: 6),
+                    ],
                     if (_order['driver_id'] != null) ...[
                       FreeCallButton(userId: _order['driver_id'] as String, name: _order['driver_name'] as String?),
                       const SizedBox(width: 6),

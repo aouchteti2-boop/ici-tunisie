@@ -1944,6 +1944,7 @@ const Map<String, List<String>> _s = {
   'call_speaker': ['Haut-parleur', 'السمّاعة'],
   'n_call_incoming': ['Appel de', 'مكالمة من'],
   'n_call_missed': ['Appel manqué de', 'مكالمة فايتة من'],
+  'msg_in_app': ['Message dans l\'app', 'ميساج في التطبيقة'],
   'tour_welcome_b': ['En 30 secondes, voici comment trouver les commerces et les pros de votre 7ouma.', 'في 30 ثانية: كيفاش تلقى الحوانت والصنايعية متاع حومتك.'],
   'tour_welcome_pro_b': ['En 30 secondes, voici comment gérer votre activité et recevoir des clients.', 'في 30 ثانية: كيفاش تتصرّف في نشاطك وتجيك الحرفاء.'],
   'tour_home_b': ['Cherchez un produit ou un service, choisissez votre zone, ouvrez Maps, et retrouvez Daily, SOS et « Qui a ce produit ? ».', 'لوّج على منتج ولا خدمة، اختار زونك، حلّ Maps، ولقّى Daily وSOS و« شكون عندو المنتج؟ ».'],

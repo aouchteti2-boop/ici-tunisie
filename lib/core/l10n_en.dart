@@ -1720,6 +1720,7 @@ const Map<String, String> enStrings = {
   'call_speaker': 'Speaker',
   'n_call_incoming': 'Call from',
   'n_call_missed': 'Missed call from',
+  'msg_in_app': 'Message in the app',
   'tour_welcome_b': 'In 30 seconds, here\'s how to find the shops and pros of your 7ouma.',
   'tour_welcome_pro_b': 'In 30 seconds, here\'s how to run your business and get clients.',
   'tour_home_b': 'Search for a product or service, pick your area, open Maps, and find Daily, SOS and “Who has this product?”.',
