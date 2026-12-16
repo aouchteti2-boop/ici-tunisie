@@ -1195,32 +1195,70 @@ class _SocialOrdersSectionState extends State<SocialOrdersSection> {
   @override
   Widget build(BuildContext context) {
     if (_rows.isEmpty) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
-        child: Text(tr('so_my_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-      ),
-      for (final o in _rows.take(3))
-        Card(
-          child: ListTile(
-            leading: const CircleAvatar(backgroundColor: Color(0xFFFFEDE6), child: Icon(Icons.share_rounded, color: _orange)),
-            title: Text('${o['quantity']} × ${o['item']}', maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text('${o['number']} · ${tr('so_status_${o['status']}')}'),
-            trailing: o['status'] == 'quoted'
-                ? Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(10)),
-                    child: Text(tr('so_offer_short'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
-                  )
-                : const Icon(Icons.chevron_right_rounded),
-            onTap: () async {
-              await Navigator.push(context, LenaRoute(builder: (_) => SocialOrderScreen(id: '${o['id']}')));
-              _load();
-            },
-          ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
+          child: Text(tr('so_my_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
         ),
-      const SizedBox(height: 8),
-    ]);
+        for (final o in _rows.take(3)) ...[
+          _row(o),
+          const SizedBox(height: 8),
+        ],
+      ]),
+    );
+  }
+
+  Widget _row(Map<String, dynamic> o) {
+    final st = '${o['status']}';
+    final (Color fg, Color bg, IconData icon) = switch (st) {
+      'quoted' => (Colors.white, _orange, Icons.local_offer_rounded),
+      'confirmed' || 'shipping' => (_blue, AppColors.soft, Icons.two_wheeler_rounded),
+      'delivered' => (_green, const Color(0xFFDCFCE7), Icons.check_circle_rounded),
+      'requested' => (const Color(0xFFC2410C), const Color(0xFFFEEDE6), Icons.schedule_rounded),
+      _ => (AppColors.textSecondary, AppColors.surface, Icons.block_rounded),
+    };
+    final opts = '${o['options'] ?? ''}'.trim();
+    return Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () async {
+          await Navigator.push(context, LenaRoute(builder: (_) => SocialOrderScreen(id: '${o['id']}')));
+          _load();
+        },
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
+          child: Row(children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(color: st == 'quoted' ? const Color(0xFFFEEDE6) : bg, borderRadius: BorderRadius.circular(14)),
+              child: Icon(icon, color: st == 'quoted' ? _orange : fg),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${o['quantity']} × ${o['item']}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                Text([if (opts.isNotEmpty) opts, '${o['number']}'].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+              child: Text(st == 'quoted' ? tr('so_offer_short') : tr('so_status_$st'),
+                  style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 11.5)),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 }
 
@@ -1397,69 +1435,151 @@ class _SocialEntryCardState extends State<SocialEntryCard> with WidgetsBindingOb
     );
   }
 
+  Widget _netChip(IconData icon, String label) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(99)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: Colors.white),
+          const SizedBox(width: 5),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
+      );
+
+  Widget _step(int n, String label) => Expanded(
+        child: Row(children: [
+          Container(
+            width: 22,
+            height: 22,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(color: _orange, shape: BoxShape.circle),
+            child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(label, maxLines: 2, style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w600)),
+          ),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     if (!_show) return const SizedBox.shrink();
     final shareHint = !kIsWeb || isAndroidBrowser;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-          decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(24)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text.rich(
-              TextSpan(children: [
-                TextSpan(text: '${tr('so_hero_1')}\n'),
-                TextSpan(text: tr('so_hero_2'), style: const TextStyle(color: Color(0xFFFF8A57))),
-              ]),
-              style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.15, fontWeight: FontWeight.w900, letterSpacing: -.4),
-            ),
-            const SizedBox(height: 6),
-            Text(tr('so_entry_sub'), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 13.5, height: 1.35)),
-            const SizedBox(height: 14),
-            // La grande barre « coller le lien » : un seul geste
-            Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: _paste,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 6, 6),
-                  child: Row(children: [
-                    const Icon(Icons.link_rounded, color: _blue),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(tr('so_paste_ph'),
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B6B70), fontSize: 14)),
-                    ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                          backgroundColor: _orange,
-                          minimumSize: const Size(0, 44),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                      onPressed: _pasteTap,
-                      child: Text(tr('so_paste_btn'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                    ),
-                  ]),
-                ),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(26),
+          child: Container(
+            color: _ink,
+            child: Stack(children: [
+              // formes décoratives discrètes
+              PositionedDirectional(
+                end: -40,
+                top: -50,
+                child: Container(width: 170, height: 170, decoration: BoxDecoration(shape: BoxShape.circle, color: _blue.withValues(alpha: .35))),
               ),
-            ),
-            if (shareHint) ...[
-              const SizedBox(height: 10),
-              InkWell(
-                onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const ShareHelpScreen())),
-                child: Row(children: [
-                  const Icon(Icons.ios_share_rounded, size: 16, color: Color(0xFF9DB7DD)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(tr('so_share_hint'), style: const TextStyle(color: Color(0xFF9DB7DD), fontSize: 12.5)),
+              PositionedDirectional(
+                end: 40,
+                top: 60,
+                child: Container(width: 46, height: 46, decoration: BoxDecoration(shape: BoxShape.circle, color: _orange.withValues(alpha: .9))),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(99)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.bolt_rounded, size: 15, color: Color(0xFFFFB27A)),
+                        const SizedBox(width: 4),
+                        Text(tr('so_title'), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                      ]),
+                    ),
                   ),
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 70),
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: '${tr('so_hero_1')}\n'),
+                        TextSpan(text: tr('so_hero_2'), style: const TextStyle(color: Color(0xFFFF8A57))),
+                      ]),
+                      style: const TextStyle(color: Colors.white, fontSize: 27, height: 1.12, fontWeight: FontWeight.w900, letterSpacing: -.6),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(tr('so_entry_sub'), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 13.5, height: 1.35)),
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    _netChip(Icons.camera_alt_rounded, 'Instagram'),
+                    _netChip(Icons.facebook_rounded, 'Facebook'),
+                    _netChip(Icons.music_note_rounded, 'TikTok'),
+                    _netChip(Icons.language_rounded, tr('so_net_sites')),
+                  ]),
+                  const SizedBox(height: 14),
+                  // La grande barre « coller le lien » : un seul geste
+                  Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    elevation: 0,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: _paste,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 6, 6),
+                        child: Row(children: [
+                          const Icon(Icons.link_rounded, color: _blue),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(tr('so_paste_ph'),
+                                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B6B70), fontSize: 14)),
+                          ),
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                                backgroundColor: _orange,
+                                minimumSize: const Size(0, 46),
+                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                            onPressed: _pasteTap,
+                            icon: const Icon(Icons.content_paste_rounded, size: 18),
+                            label: Text(tr('so_paste_btn'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // Comment ça marche, en 3 étapes
+                  Row(children: [
+                    _step(1, tr('so_step_1')),
+                    const SizedBox(width: 8),
+                    _step(2, tr('so_step_2')),
+                    const SizedBox(width: 8),
+                    _step(3, tr('so_step_3')),
+                  ]),
+                  if (shareHint) ...[
+                    const SizedBox(height: 12),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const ShareHelpScreen())),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(children: [
+                          const Icon(Icons.ios_share_rounded, size: 16, color: Color(0xFF9DB7DD)),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text(tr('so_share_hint'), style: const TextStyle(color: Color(0xFF9DB7DD), fontSize: 12.5))),
+                          const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF9DB7DD)),
+                        ]),
+                      ),
+                    ),
+                  ],
                 ]),
               ),
-            ],
-          ]),
+            ]),
+          ),
         ),
         if (_copied != null) _copiedCard(_copied!),
       ]),

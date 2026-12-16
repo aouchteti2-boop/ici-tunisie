@@ -160,6 +160,25 @@ class _ClientHomeState extends State<ClientHome> {
         ),
       );
 
+  /// Titre de section : même style partout, avec « Voir tout » si utile
+  Widget _title(String text, {(String, VoidCallback)? action, String? trailing, double bottom = 10}) => Padding(
+        padding: EdgeInsets.only(bottom: bottom, left: 2, right: 2),
+        child: Row(children: [
+          Expanded(
+            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -.2, color: AppColors.text)),
+          ),
+          if (trailing != null)
+            Text(trailing, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+          if (action != null)
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 8)),
+              onPressed: action.$2,
+              child: Text(action.$1, style: const TextStyle(fontWeight: FontWeight.w800, color: _blue)),
+            ),
+        ]),
+      );
+
   Widget _bordered(Widget child) => DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
@@ -234,18 +253,28 @@ class _ClientHomeState extends State<ClientHome> {
             key: HomeTourKeys.offers,
             child: const LenaSearchBar(),
           ),
-          const SizedBox(height: 20),
-          // 3) Catégories en ronds
+          const SizedBox(height: 22),
+          // 3) Catégories, dans une carte
+          _title(tr('ch_sec_cats'), action: (tr('ch_see_all'), widget.onOpenAll)),
           KeyedSubtree(
             key: HomeTourKeys.choices,
-            child: Column(children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (var i = 0; i < 4; i++) _circle(i)]),
-              const SizedBox(height: 16),
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (var i = 4; i < 8; i++) _circle(i)]),
-            ]),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(8, 16, 8, 14),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (var i = 0; i < 4; i++) _circle(i)]),
+                const SizedBox(height: 16),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (var i = 4; i < 8; i++) _circle(i)]),
+              ]),
+            ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
           // 4) Un livreur pour moi : envoyer un objet ou faire acheter quelque chose
+          _title(tr('ch_sec_driver')),
           Row(children: [
             Expanded(child: _bordered(_sendCard(Icons.send_rounded, tr('ch_send'), tr('ch_send_sub'), _orange, false))),
             const SizedBox(width: 10),
@@ -266,15 +295,8 @@ class _ClientHomeState extends State<ClientHome> {
           const SizedBox(height: 6),
           // À la une (sponsorisé)
           if (_featured.isNotEmpty) ...[
-            Row(children: [
-              Container(width: 4, height: 20, decoration: BoxDecoration(color: _blue, borderRadius: BorderRadius.circular(2))),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: Text(tr('featured_title'),
-                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.text))),
-              Text(tr('sponsored'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
-            ]),
-            const SizedBox(height: 10),
+            const SizedBox(height: 4),
+            _title(tr('featured_title'), trailing: tr('sponsored')),
             SizedBox(
               height: 178,
               child: ListView.separated(
@@ -287,12 +309,7 @@ class _ClientHomeState extends State<ClientHome> {
             const SizedBox(height: 20),
           ],
           // 5) Près de toi
-          Row(children: [
-            Container(width: 4, height: 20, decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(2))),
-            const SizedBox(width: 8),
-            Text(_far ? tr('ch_near_far') : tr('ch_near'),
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.text)),
-          ]),
+          _title(_far ? tr('ch_near_far') : tr('ch_near'), bottom: 0),
           if (_far)
             Padding(
               padding: const EdgeInsets.only(top: 2),
