@@ -9,7 +9,8 @@ class LenaRoute<T> extends MaterialPageRoute<T> {
       : super(builder: (c) {
           final w = builder(c);
           final wrap = accountWrap;
-          return DesktopPage(child: w is AccountOnly && w.accountReason != null && wrap != null ? wrap(w) : w);
+          final locked = w is AccountOnly && (w as AccountOnly).accountReason != null;
+          return DesktopPage(child: locked && wrap != null ? wrap(w) : w);
         });
 
   /// Rempli par le mode invité : un écran « réservé aux comptes » ouvert par un visiteur
