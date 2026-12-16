@@ -24,26 +24,45 @@ const own = (u: URL): string => { // account name inside a full link
   const x = /tiktok/.test(u.hostname) ? (p[0]?.[0] === '@' ? p[0].slice(1) : '') : p[0];
   return x && /^[\w.]{2,60}$/.test(x) && !w.test(x) && !/^\d+$/.test(x) ? x : '';
 };
+// Post picture: fetched here (never by the phone) from the networks' own image servers only, sent back as data
+const IMG = /(^|\.)(cdninstagram\.com|fbcdn\.net|tiktokcdn(-[a-z]+)?\.com|tiktokcdn-[a-z]+\.com|ibyteimg\.com|ibytedtos\.com)$/;
+const picture = async (raw: string): Promise<string> => {
+  try {
+    let u = new URL(un(raw));
+    for (let i = 0; i < 4; i++) {
+      if (u.protocol !== 'https:' || u.port || !IMG.test(u.hostname)) return '';
+      const r = await fetch(u, { redirect: 'manual', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(6000) }), l = r.headers.get('location');
+      if (r.status > 299 && r.status < 400 && l) { u = new URL(l, u); continue; }
+      const ct = (r.headers.get('content-type') || '').split(';')[0].trim();
+      if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(ct)) return '';
+      const b = new Uint8Array(await r.arrayBuffer()); if (b.length > 700_000 || b.length < 200) return '';
+      let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode(...b.subarray(k, k + 0x8000));
+      return `data:${ct};base64,${btoa(s)}`;
+    }
+  } catch { /* no picture */ }
+  return '';
+};
 const read = async (raw: string) => {
   let u: any; try { u = new URL(raw); } catch { fail(400, 'link'); }
   if (u.protocol === 'http:') u.protocol = 'https:';
-  const a = await open(u), o: any = { shop: '', handle: own(a.u), text: '', link: a.u.origin + a.u.pathname };
+  const a = await open(u), o: any = { shop: '', handle: own(a.u), text: '', link: a.u.origin + a.u.pathname }; let img = '';
   if (/tiktok/.test(a.u.hostname)) {
     const r = await fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(o.link), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(8000) }), d = r.ok ? await r.json().catch(() => ({})) : {};
-    o.shop = d.author_name || ''; o.text = d.title || ''; o.handle = (d.author_url || '').split('@')[1] || o.handle;
+    o.shop = d.author_name || ''; o.text = d.title || ''; img = d.thumbnail_url || ''; o.handle = (d.author_url || '').split('@')[1] || o.handle;
     const j = (k: string) => { const m = a.h.match(new RegExp('"' + k + '":("(?:[^"\\\\]|\\\\.)*")')); try { return m ? JSON.parse(m[1]) : ''; } catch { return ''; } }; // data TikTok puts in its public page
-    o.shop ||= j('nickname'); o.text ||= j('desc') || meta(a.h, 'og:description') || meta(a.h, 'description');
+    o.shop ||= j('nickname'); img ||= meta(a.h, 'og:image'); o.text ||= j('desc') || meta(a.h, 'og:description') || meta(a.h, 'description');
   } else {
-    const title = meta(a.h, 'og:title'), desc = meta(a.h, 'og:description') || meta(a.h, 'description'), c = meta(a.h, 'og:url');
+    img = meta(a.h, 'og:image'); const title = meta(a.h, 'og:title'), desc = meta(a.h, 'og:description') || meta(a.h, 'description'), c = meta(a.h, 'og:url');
     try { if (c) { const cu = new URL(c); if (OK.test(cu.hostname)) o.handle ||= own(cu); } } catch {}
     if (/instagram/.test(a.u.hostname)) {
       const m = title.match(/^(.{1,80}?) (?:on|sur) Instagram\b/), q = desc.match(/ - ([\w.]{2,30}) (?:on|le) /);
       o.shop = m?.[1] || ''; o.handle ||= q?.[1] || ''; o.text = (desc.match(/: ["“]([\s\S]*)["”]\.?\s*$/) || title.match(/Instagram: ["“]([\s\S]*)["”]/) || [])[1] || '';
       const code = a.u.pathname.match(/\/(p|reel|tv)\/([\w-]+)/) || u.pathname.match(/\/(p|reel|tv)\/([\w-]+)/);
-      if (!o.handle && code) { // the public embed page Instagram offers to other sites
+      if ((!o.handle || !img) && code) { // the public embed page Instagram offers to other sites
         const e = await open(new URL(`https://www.instagram.com/${code[1]}/${code[2]}/embed/captioned/`));
-        o.handle = (e.h.match(/class="UsernameText"[^>]*>([\w.]{2,30})</) || e.h.match(/\\?"username\\?":\\?"([\w.]{2,30})\\?"/) || [])[1] || '';
-        const k = e.h.match(/class="Caption"[^>]*>([\s\S]*?)<div class="CaptionComments/); if (k) o.text = un(k[1].replace(/<a class="CaptionUsername[\s\S]*?<\/a>/, '').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')).trim();
+        img ||= (e.h.match(/class="EmbeddedMediaImage"[^>]*src="([^"]+)"/) || [])[1] || '';
+        o.handle ||= (e.h.match(/class="UsernameText"[^>]*>([\w.]{2,30})</) || e.h.match(/\\?"username\\?":\\?"([\w.]{2,30})\\?"/) || [])[1] || '';
+        const k = e.h.match(/class="Caption"[^>]*>([\s\S]*?)<div class="CaptionComments/); if (k && !o.text) o.text = un(k[1].replace(/<a class="CaptionUsername[\s\S]*?<\/a>/, '').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')).trim();
       }
     } else if (!/^(facebook|log in|log into|error|content not found)/i.test(title)) {
       const p = title.split(' | ').map(s => s.trim()).filter(s => s && !/^facebook$/i.test(s)); // "text | Page"
@@ -51,7 +70,7 @@ const read = async (raw: string) => {
     }
   }
   for (const k of ['shop', 'text']) o[k] = String(o[k]).slice(0, k === 'shop' ? 80 : 3000);
-  o.found = !!(o.shop || o.handle); return o;
+  o.found = !!(o.shop || o.handle); o.image = img ? await picture(img) : ''; return o;
 };
 Deno.serve(async (q) => {
   if (q.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });

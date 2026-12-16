@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -65,6 +66,7 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
   String? _network;
   bool _starting = true, _sessionFailed = false, _hidden = false, _reading = true, _readFailed = false, _sending = false;
   Map<String, dynamic> _post = {};
+  Uint8List? _picture; // photo du post, envoyée par le serveur (jamais chargée depuis le réseau social)
   String? _shopPhone;
   Map<String, dynamic>? _lenaShop;
   double? _lat, _lng;
@@ -161,6 +163,7 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
       if (!mounted) return;
       setState(() {
         _post = d;
+        _picture = _pictureOf(d['image']);
         _reading = false;
         _readFailed = d['found'] != true && text.isEmpty;
         final shop = '${d['shop'] ?? ''}'.trim();
@@ -223,6 +226,17 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
     }
   }
 
+  static Uint8List? _pictureOf(Object? v) {
+    final s = '${v ?? ''}';
+    final m = RegExp(r'^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$').firstMatch(s);
+    if (m == null) return null;
+    try {
+      return base64Decode(m.group(2)!);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Widget _postCard() {
     final icon = switch (_network) {
       'instagram' => Icons.camera_alt_rounded,
@@ -255,6 +269,31 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
           ),
         ]),
         const SizedBox(height: 10),
+        if (_reading)
+          Container(
+            height: 180,
+            margin: const EdgeInsets.only(bottom: 10),
+            decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(14)),
+            child: Center(child: Icon(icon, color: Colors.white24, size: 48)),
+          )
+        else if (_picture != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: GestureDetector(
+              onTap: () => launchUrl(Uri.parse(widget.link), mode: LaunchMode.externalApplication),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Image.memory(_picture!, fit: BoxFit.cover, gaplessPlayback: true,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (_reading)
           Row(children: [
             const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
