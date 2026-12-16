@@ -63,6 +63,12 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
   final _shop = TextEditingController(), _name = TextEditingController(), _phone = TextEditingController();
   final _address = TextEditingController();
   int _qty = 1;
+  // Taille et couleur : des choix à toucher, pas du texte à taper
+  String _sizeKind = 'clothes'; // clothes, shoes, none
+  String? _size, _color;
+  bool _colorOther = false;
+  final _colorText = TextEditingController();
+  List<String> _postColors = const [];
   String? _network;
   bool _starting = true, _sessionFailed = false, _hidden = false, _reading = true, _readFailed = false, _sending = false;
   Map<String, dynamic> _post = {};
@@ -80,7 +86,7 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
 
   @override
   void dispose() {
-    for (final c in [_item, _price, _options, _shop, _name, _phone, _address]) {
+    for (final c in [_item, _price, _options, _colorText, _shop, _name, _phone, _address]) {
       c.dispose();
     }
     super.dispose();
@@ -174,6 +180,7 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
           _price.text = p == p.roundToDouble() ? p.toStringAsFixed(0) : p.toStringAsFixed(3);
         }
         _shopPhone = guess.phone;
+        _guessChoices(text);
       });
       final ph = guess.phone;
       if (ph != null) {
@@ -199,7 +206,7 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
         'p_shop_handle': '${_post['handle'] ?? ''}',
         'p_shop_phone': _shopPhone,
         'p_item': _item.text.trim(),
-        'p_options': _options.text.trim(),
+        'p_options': _optionsValue(),
         'p_quantity': _qty,
         'p_price_seen': double.tryParse(_price.text.trim().replaceAll(',', '.')),
         'p_customer_name': _name.text.trim(),
@@ -235,6 +242,141 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
     } catch (_) {
       return null;
     }
+  }
+
+  static const _clothes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
+  static const _shoes = ['35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46'];
+  // clé, nom envoyé à l'équipe (français), couleur, mots reconnus dans le texte du post
+  static const _colors = <(String, String, Color, String)>[
+    ('black', 'Noir', Color(0xFF111111), 'noir|black|كحل|أسود|اسود'),
+    ('white', 'Blanc', Color(0xFFFFFFFF), 'blanc|white|أبيض|ابيض|بيض'),
+    ('grey', 'Gris', Color(0xFF9CA3AF), 'gris|grey|gray|رمادي|رمادية'),
+    ('beige', 'Beige', Color(0xFFE8D9B5), 'beige|بيج'),
+    ('brown', 'Marron', Color(0xFF7B4A2A), 'marron|brown|camel|بني|قهوي'),
+    ('red', 'Rouge', Color(0xFFDC2626), 'rouge|red|أحمر|احمر|حمر'),
+    ('pink', 'Rose', Color(0xFFF472B6), 'rose|pink|وردي|روز'),
+    ('blue', 'Bleu', Color(0xFF2563EB), 'bleu|blue|أزرق|ازرق|زرق'),
+    ('navy', 'Bleu marine', Color(0xFF1E2A5A), 'marine|navy|كحلي'),
+    ('green', 'Vert', Color(0xFF16A34A), 'vert|green|kaki|khaki|أخضر|اخضر|خضر'),
+    ('yellow', 'Jaune', Color(0xFFFACC15), 'jaune|yellow|أصفر|اصفر|صفر'),
+    ('orange', 'Orange', Color(0xFFF97316), 'orange|برتقالي|ورنجي'),
+    ('purple', 'Violet', Color(0xFF7C3AED), 'violet|mauve|purple|بنفسجي|موف'),
+    ('gold', 'Doré', Color(0xFFD4AF37), 'doré|dore|gold|ذهبي|دوري'),
+    ('silver', 'Argenté', Color(0xFFC0C0C0), 'argenté|argente|silver|فضي'),
+  ];
+
+  /// Le texte du post aide à choisir : pointures ou tailles, couleurs citées en premier.
+  void _guessChoices(String text) {
+    final low = text.toLowerCase();
+    if (RegExp(r'pointure|chaussure|basket|sneaker|سباط|صباط|حذاء|shoes?').hasMatch(low) ||
+        RegExp(r'(?<!\d)(3[5-9]|4[0-6])(?!\d)\s*(?:-|/|,|à|au|\s)\s*(3[5-9]|4[0-6])(?!\d)').hasMatch(low)) {
+      _sizeKind = 'shoes';
+    } else if (RegExp(r'(?<![a-z])(xs|s|m|l|xl|xxl|2xl|3xl)(?![a-z])', caseSensitive: false).hasMatch(text) ||
+        RegExp(r'taille|size|قياس|مقاس').hasMatch(low)) {
+      _sizeKind = 'clothes';
+    } else if (RegExp(r'parfum|perfume|عطر|montre|watch|ساعة|sac|bag|شكارة|bijou|collier|bracelet').hasMatch(low)) {
+      _sizeKind = 'none';
+    }
+    _postColors = [for (final c in _colors) if (RegExp(c.$4, caseSensitive: false).hasMatch(low)) c.$1];
+  }
+
+  String _optionsValue() {
+    final parts = <String>[];
+    if (_sizeKind != 'none' && _size != null) parts.add('${_sizeKind == 'shoes' ? 'Pointure' : 'Taille'} $_size');
+    final color = _colorOther ? _colorText.text.trim() : _colors.where((c) => c.$1 == _color).map((c) => c.$2).firstOrNull;
+    if (color != null && color.isNotEmpty) parts.add('Couleur $color');
+    final more = _options.text.trim();
+    if (more.isNotEmpty) parts.add(more);
+    final s = parts.join(' · ');
+    return s.length > 200 ? s.substring(0, 200) : s;
+  }
+
+  Widget _label(String key) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(tr(key), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+      );
+
+  Widget _sizePicker() {
+    final sizes = _sizeKind == 'shoes' ? _shoes : _clothes;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _label('so_size'),
+      SizedBox(width: double.infinity, child: SegmentedButton<String>(
+        segments: [
+          ButtonSegment(value: 'clothes', label: Text(tr('so_size_clothes'))),
+          ButtonSegment(value: 'shoes', label: Text(tr('so_size_shoes'))),
+          ButtonSegment(value: 'none', label: Text(tr('so_size_none'))),
+        ],
+        selected: {_sizeKind},
+        showSelectedIcon: false,
+        onSelectionChanged: (s) => setState(() {
+          _sizeKind = s.first;
+          _size = null;
+        }),
+      )),
+      if (_sizeKind != 'none') ...[
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final s in sizes)
+            ChoiceChip(
+              label: Text(s, style: const TextStyle(fontWeight: FontWeight.w800)),
+              selected: _size == s,
+              showCheckmark: false,
+              selectedColor: AppColors.primary,
+              labelStyle: TextStyle(color: _size == s ? Colors.white : null),
+              onSelected: (on) => setState(() => _size = on ? s : null),
+            ),
+        ]),
+      ],
+    ]);
+  }
+
+  Widget _colorPicker() {
+    final list = [..._colors.where((c) => _postColors.contains(c.$1)), ..._colors.where((c) => !_postColors.contains(c.$1))];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _label('so_color'),
+      if (_postColors.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(tr('so_color_post'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+        ),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final c in list)
+          ChoiceChip(
+            avatar: Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(color: c.$3, shape: BoxShape.circle, border: Border.all(color: Colors.black26)),
+            ),
+            label: Text(tr('col_${c.$1}')),
+            selected: !_colorOther && _color == c.$1,
+            showCheckmark: false,
+            side: _postColors.contains(c.$1) ? BorderSide(color: AppColors.primary, width: 1.5) : null,
+            onSelected: (on) => setState(() {
+              _colorOther = false;
+              _color = on ? c.$1 : null;
+            }),
+          ),
+        ChoiceChip(
+          avatar: const Icon(Icons.edit_rounded, size: 16),
+          label: Text(tr('so_color_other')),
+          selected: _colorOther,
+          showCheckmark: false,
+          onSelected: (on) => setState(() {
+            _colorOther = on;
+            if (on) _color = null;
+          }),
+        ),
+      ]),
+      if (_colorOther) ...[
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: _colorText,
+          autofocus: true,
+          maxLength: 40,
+          decoration: InputDecoration(labelText: tr('so_color'), counterText: ''),
+        ),
+      ],
+    ]);
   }
 
   Widget _postCard() {
@@ -403,10 +545,14 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
             ),
           ]),
           const SizedBox(height: 10),
+          _sizePicker(),
+          const SizedBox(height: 14),
+          _colorPicker(),
+          const SizedBox(height: 10),
           TextFormField(
             controller: _options,
-            maxLength: 200,
-            decoration: InputDecoration(labelText: tr('so_options'), hintText: tr('so_options_hint'), counterText: ''),
+            maxLength: 120,
+            decoration: InputDecoration(labelText: tr('so_more'), hintText: tr('so_more_hint'), counterText: ''),
           ),
           const SizedBox(height: 16),
           Text(tr('so_you'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
