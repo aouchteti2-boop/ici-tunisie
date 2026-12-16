@@ -1811,7 +1811,7 @@ const Map<String, String> enStrings = {
   'so_session_failed': 'Can\'t continue right now (internet?). The link is kept: try again.',
   'so_not_open': 'This feature is coming soon to Lena.',
   'so_reading': 'Reading the post…',
-  'so_read_failed': 'We couldn\'t read this post (private or deleted?). Type the shop and product yourself.',
+  'so_read_failed': 'This post can\'t be seen without an account (often on Facebook). Type the product and the price you saw: Lena checks with the seller.',
   'so_open_post': 'Open the post',
   'so_on_lena': 'This shop is on Lena',
   'so_shop': 'Shop',

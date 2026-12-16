@@ -40,7 +40,7 @@ const open = async (u: URL, max = 1.5e6): Promise<any> => { // follows redirects
   for (let i = 0; i < 6; i++) {
     if (!(await publicHost(u))) fail(400, 'host');
     const r = await fetch(u, { redirect: 'manual', headers: { 'User-Agent': UA, 'Accept-Language': 'fr,en;q=0.8,ar;q=0.6', Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.5' }, signal: AbortSignal.timeout(8000) }), l = r.headers.get('location');
-    if (r.status > 299 && r.status < 400 && l) { const n = new URL(l, u); if (SOCIAL.test(n.hostname) && /\/(accounts\/)?login/.test(n.pathname)) return { u, s: r.status, h: '', wall: true }; u = n; continue; }
+    if (r.status > 299 && r.status < 400 && l) { const n = new URL(l, u); if (SOCIAL.test(n.hostname) && /\/(accounts\/)?login|\/checkpoint/.test(n.pathname)) { let nx: URL | null = null; try { const v = n.searchParams.get('next'); if (v) { const x = new URL(v, n); if (SOCIAL.test(x.hostname)) nx = x; } } catch { /* none */ } return { u: nx || u, s: r.status, h: '', wall: true }; } u = n; continue; }
     let h = ''; const d = new TextDecoder(); for await (const c of (r.body || []) as any) { h += d.decode(c, { stream: true }); if (h.length > max) break; }
     return { u, s: r.status, h };
   }
@@ -167,6 +167,48 @@ const webProduct = async (a: any, o: any) => {
   o.shopColors = [...colors].filter(Boolean); o.shopSizes = [...sizes].filter(Boolean);
 };
 
+// Facebook: public "embedded post" page (the one websites use to show a public post)
+const fbCanon = (u: URL): URL => {
+  const x = new URL(u.href); x.hostname = 'www.facebook.com'; x.hash = '';
+  if (x.pathname === '/story.php') x.pathname = '/permalink.php';
+  const keep = ['story_fbid', 'id', 'v', 'fbid', 'set'];
+  for (const k of [...x.searchParams.keys()]) if (!keep.includes(k)) x.searchParams.delete(k);
+  return x;
+};
+const strip = (s: string) => un(s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/\n{3,}/g, '\n\n').trim();
+const facebookEmbed = async (u: URL, o: any) => {
+  const c = fbCanon(u);
+  if (/^\/(share|login|checkpoint)\b/.test(c.pathname) && !c.search) return; // short link we could not open
+  const video = /\/(watch|reel|reels|videos)\b/.test(c.pathname) || c.searchParams.has('v');
+  const plug = new URL(`https://www.facebook.com/plugins/${video ? 'video' : 'post'}.php`);
+  plug.searchParams.set('href', c.href); plug.searchParams.set('show_text', 'true'); plug.searchParams.set('width', '500');
+  let h = '';
+  try { const r = await open(plug); h = r.h || ''; } catch { return; }
+  if (!h) return;
+  // text of the post
+  const msg = h.match(/data-testid="post_message"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/) || h.match(/class="[^"]*userContent[^"]*"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/);
+  let text = msg ? strip(msg[1]) : '';
+  if (!text) { const ps = [...h.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => strip(m[1])).filter(Boolean); text = ps.join('\n'); }
+  if (text && !o.text) o.text = text;
+  // page or person who posted
+  const who = h.match(/class="[^"]*profileLink[^"]*"[^>]*>([^<]{2,80})</) || h.match(/<span class="_2_79 _50f7">([^<]{2,80})</) || h.match(/<a[^>]+href="https:\/\/www\.facebook\.com\/([\w.]{2,60})[^"]*"[^>]*><span[^>]*>([^<]{2,80})</);
+  if (who && !o.shop) o.shop = un(who[who.length - 1]).trim();
+  const hp = h.match(/href="https:\/\/www\.facebook\.com\/([\w.]{2,60})(?:\?|\/|")/); if (hp && !o.handle && !/^(plugins|sharer|login|watch|photo|groups|permalink|story|help|policies|privacy)/.test(hp[1])) o.handle = hp[1];
+  // largest picture of the post (not the small profile pictures)
+  if (!o.img) {
+    let best = '', bw = 0;
+    for (const m of h.matchAll(/<img\b[^>]*>/g)) {
+      const tag = m[0], src = un((tag.match(/src="([^"]+)"/) || [])[1] || '');
+      if (!/^https:\/\/[^/]*(fbcdn\.net)\//.test(src) || /[/_](p|s|c)\d{2,3}x\d{2,3}|\/cp0\/|emoji|rsrc\.php/.test(src)) continue;
+      const w = +((tag.match(/width="(\d+)"/) || [])[1] || 0) || (/scaledImage|_46-i|img _/.test(tag) ? 400 : 120);
+      if (w > bw) { bw = w; best = src; }
+    }
+    if (bw >= 150) o.img = best;
+    if (!o.img && video) { const p = h.match(/"(?:preferred_thumbnail|thumbnailImage)"[^}]*?"uri":"([^"]+)"/) || h.match(/<img[^>]+class="[^"]*_1p6f[^"]*"[^>]+src="([^"]+)"/); if (p) o.img = un(p[1].replace(/\\\//g, '/')); }
+  }
+  console.log('fb-embed', video ? 'video' : 'post', { text: !!o.text, shop: !!o.shop, img: !!o.img, size: h.length });
+};
+
 const own = (u: URL): string => { // account name inside a full link
   const p = u.pathname.split('/').filter(Boolean), w = /^(p|reels?|stories|share|explore|tv|accounts|direct|watch|groups|photo|marketplace|story|permalink|events|login|videos|people|profile|media|hashtag|embed|unsupportedbrowser|index|l|t)(\.php)?$/;
   const x = /tiktok/.test(u.hostname) ? (p[0]?.[0] === '@' ? p[0].slice(1) : '') : p[0];
@@ -208,9 +250,14 @@ const read = async (raw: string) => {
         o.handle ||= (e.h.match(/class="UsernameText"[^>]*>([\w.]{2,30})</) || e.h.match(/\\?"username\\?":\\?"([\w.]{2,30})\\?"/) || [])[1] || '';
         const k = e.h.match(/class="Caption"[^>]*>([\s\S]*?)<div class="CaptionComments/); if (k && !o.text) o.text = un(k[1].replace(/<a class="CaptionUsername[\s\S]*?<\/a>/, '').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')).trim();
       }
-    } else if (!/^(facebook|log in|log into|error|content not found)/i.test(title)) {
-      const p = title.split(' | ').map((s) => s.trim()).filter((s) => s && !/^facebook$/i.test(s)); // "text | Page"
-      o.shop = (p.length > 1 ? p.at(-1) : p[0] || '').replace(/ - .*$/, '').slice(0, 80); o.text = desc;
+    } else {
+      if (!a.wall && !/^(facebook|log in|log into|se connecter|connexion|error|content not found)/i.test(title)) {
+        const p = title.split(' | ').map((s) => s.trim()).filter((s) => s && !/^facebook$/i.test(s)); // "text | Page"
+        o.shop = (p.length > 1 ? p.at(-1) : p[0] || '').replace(/ - .*$/, '').slice(0, 80); o.text = desc;
+      } else o.img = '';
+      // Facebook cache souvent ses posts aux visiteurs : on lit la page « post intégré » qu'il offre aux autres sites
+      if (!o.text || !o.img || !o.shop) await facebookEmbed(a.u, o);
+      o.handle ||= own(a.u);
     }
   }
   o.shop = clip(o.shop, 80); o.text = String(o.text).slice(0, 3000); o.title = clip(o.title, 160);

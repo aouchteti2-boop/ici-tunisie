@@ -2035,7 +2035,7 @@ const Map<String, List<String>> _s = {
   'so_session_failed': ['Impossible de continuer pour l\'instant (internet ?). Le lien est gardé : réessaie.', 'ما نجمناش نكمّلو توّا (الإنترنت؟). الرابط محفوظ: عاود.'],
   'so_not_open': ['Cette fonction arrive bientôt sur Lena.', 'الخدمة هذي جاية قريب في لنا.'],
   'so_reading': ['Lecture du post…', 'قاعدين نقراو المنشور…'],
-  'so_read_failed': ['On n\'a pas pu lire ce post (privé ou supprimé ?). Écris toi-même la boutique et le produit.', 'ما نجمناش نقراو المنشور (خاص ولا تفسخ؟). اكتب انت الحانوت والمنتوج.'],
+  'so_read_failed': ['Ce post ne s\'affiche pas sans compte (souvent sur Facebook). Écris le produit et le prix vu : Lena vérifie avec le vendeur.', 'المنشور هذا ما يبانش بلا حساب (ياسر في فايسبوك). اكتب المنتوج والسوم اللي شفتو: لنا تثبّت مع البايع.'],
   'so_open_post': ['Ouvrir le post', 'حلّ المنشور'],
   'so_on_lena': ['Cette boutique est sur Lena', 'الحانوت هذا موجود في لنا'],
   'so_shop': ['Boutique', 'الحانوت'],
