@@ -9,7 +9,7 @@ void cleanShareUrl() {
     final path = (loc.getProperty<JSString>('pathname'.toJS)).toDart;
     final hash = (loc.getProperty<JSString>('hash'.toJS)).toDart;
     final hist = globalContext.getProperty<JSObject>('history'.toJS);
-    hist.callMethod<JSAny?>('replaceState'.toJS, [null, ''.toJS, '$path$hash'.toJS].toJS);
+    hist.callMethod<JSAny?>('replaceState'.toJS, null, ''.toJS, '$path$hash'.toJS);
   } catch (_) {}
 }
 
@@ -28,7 +28,7 @@ bool get isAndroidBrowser => _ua().contains('Android');
 /// Lena est déjà installée comme application (PWA)
 bool get isInstalledPwa {
   try {
-    final mm = globalContext.callMethod<JSObject>('matchMedia'.toJS, ['(display-mode: standalone)'.toJS]);
+    final mm = globalContext.callMethod<JSObject>('matchMedia'.toJS, '(display-mode: standalone)'.toJS);
     return mm.getProperty<JSBoolean>('matches'.toJS).toDart;
   } catch (_) {
     return false;

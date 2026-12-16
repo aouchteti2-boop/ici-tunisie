@@ -94,11 +94,11 @@ class PostGuess {
   final String? product;
   const PostGuess(this.price, this.phone, this.product);
 
-  static PostGuess from(String text) => PostGuess(price(text), phone(text), product(text));
+  static PostGuess from(String text) => PostGuess(findPrice(text), findPhone(text), findProduct(text));
 
   /// Prix : nombre suivi de DT, TND, dinar(s), د.ت ou دينار. « 89,000 DT » = 89 dinars.
   /// « 1 200 DT » est ambigu (1200 ou 200 ?) : on laisse vide.
-  static double? price(String t) {
+  static double? findPrice(String t) {
     final re = RegExp(r'(?<![\d.,])(\d[\d.,\s]{0,9}\d|\d)\s*(?:dt|tnd|dinars?|د\.?\s?ت|دينار)(?![a-z])', caseSensitive: false);
     for (final m in re.allMatches(t)) {
       var n = m.group(1)!;
@@ -119,7 +119,7 @@ class PostGuess {
   }
 
   /// Téléphone tunisien : 8 chiffres (2, 4, 5, 7 ou 9…), avec ou sans +216
-  static String? phone(String t) {
+  static String? findPhone(String t) {
     final re = RegExp(r'(?:\+?216[\s.-]?)?(?<!\d)([2-9]\d)[\s.-]?(\d{3})[\s.-]?(\d{3})(?!\d)');
     final m = re.firstMatch(t);
     if (m == null) return null;
@@ -127,7 +127,7 @@ class PostGuess {
   }
 
   /// Produit : première ligne utile, sans hashtags, liens ni emoji, 90 caractères maximum
-  static String? product(String t) {
+  static String? findProduct(String t) {
     for (var line in t.split(RegExp(r'[\n\r]+'))) {
       line = line
           .replaceAll(RegExp(r'https?://\S+'), ' ')

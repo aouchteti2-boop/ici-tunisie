@@ -296,10 +296,11 @@ String notificationText(Map<String, dynamic> n) {
   if (kind == 'call_missed') return '📵 ${tr('n_call_missed')} ${data['from'] ?? ''}';
   // Achats depuis un post
   if (kind.startsWith('social_')) {
-    final num = '${data['number'] ?? ''}';
+    final ref = '${data['number'] ?? ''}';
     final base = tr('n_$kind');
-    final total = data['total'] is num ? ' · ${(data['total'] as num).toStringAsFixed(3)} ${tr('tnd')}' : '';
-    return '$base${num.isEmpty ? '' : ' ($num)'}$total';
+    final amount = data['total'];
+    final total = amount is num ? ' · ${amount.toStringAsFixed(3)} ${tr('tnd')}' : '';
+    return '$base${ref.isEmpty ? '' : ' ($ref)'}$total';
   }
   if (kind.startsWith('delivery_') || kind.startsWith('driver_')) return tr('n_$kind');
   if (kind == 'cbooking_status')
