@@ -131,11 +131,10 @@ class _ClientHomeState extends State<ClientHome> {
 
   Widget _sendCard(IconData icon, String title, String sub, Color c, bool errand) => Pressable(
         child: Material(
-          color: AppColors.card,
+          color: c,
           borderRadius: BorderRadius.circular(20),
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
-            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AppColors.border)),
             onTap: () {
               tapFeedback();
               Navigator.push(context, LenaRoute(builder: (_) => DeliveryRequestScreen(errand: errand)));
@@ -146,14 +145,14 @@ class _ClientHomeState extends State<ClientHome> {
                 Container(
                   width: 42,
                   height: 42,
-                  decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(13)),
-                  child: Icon(icon, color: c, size: 22),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(13)),
+                  child: Icon(icon, color: Colors.white, size: 22),
                 ),
                 const SizedBox(height: 10),
                 Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900, fontSize: 15)),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
                 Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 12)),
               ]),
             ),
           ),
@@ -202,11 +201,11 @@ class _ClientHomeState extends State<ClientHome> {
               width: 62,
               height: 62,
               decoration: BoxDecoration(
-                color: c.withValues(alpha: 0.12),
+                color: c,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: c.withValues(alpha: 0.18)),
+                boxShadow: [BoxShadow(color: c.withValues(alpha: 0.30), blurRadius: 12, offset: const Offset(0, 5))],
               ),
-              child: Icon(_icons[i], color: c, size: 28),
+              child: Icon(_icons[i], color: Colors.white, size: 28),
             ),
             const SizedBox(height: 7),
             Text(tr(_labels[i]),
@@ -222,7 +221,9 @@ class _ClientHomeState extends State<ClientHome> {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
+    return ColoredBox(
+      color: AppTheme.dark ? AppColors.bg : const Color(0xFFEAF1FB),
+      child: RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: (const EdgeInsets.fromLTRB(20, 8, 20, 28))
@@ -263,7 +264,7 @@ class _ClientHomeState extends State<ClientHome> {
               decoration: BoxDecoration(
                 color: AppColors.card,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: AppColors.border),
+                boxShadow: const [BoxShadow(color: Color(0x140B1F3A), blurRadius: 16, offset: Offset(0, 6))],
               ),
               child: Column(children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (var i = 0; i < 4; i++) _circle(i)]),
@@ -276,9 +277,9 @@ class _ClientHomeState extends State<ClientHome> {
           // 4) Un livreur pour moi : envoyer un objet ou faire acheter quelque chose
           _title(tr('ch_sec_driver')),
           Row(children: [
-            Expanded(child: _bordered(_sendCard(Icons.send_rounded, tr('ch_send'), tr('ch_send_sub'), _orange, false))),
+            Expanded(child: _sendCard(Icons.send_rounded, tr('ch_send'), tr('ch_send_sub'), _orange, false)),
             const SizedBox(width: 10),
-            Expanded(child: _bordered(_sendCard(Icons.shopping_cart_rounded, tr('ch_errand'), tr('ch_errand_sub'), _blue, true))),
+            Expanded(child: _sendCard(Icons.shopping_cart_rounded, tr('ch_errand'), tr('ch_errand_sub'), _blue, true)),
           ]),
           const SizedBox(height: 18),
           // Profil à compléter (disparaît une fois complet)
@@ -334,7 +335,7 @@ class _ClientHomeState extends State<ClientHome> {
                           decoration: BoxDecoration(
                             color: AppColors.card,
                             borderRadius: BorderRadius.circular(22),
-                            border: Border.all(color: AppColors.border),
+                            boxShadow: const [BoxShadow(color: Color(0x140B1F3A), blurRadius: 16, offset: Offset(0, 6))],
                           ),
                           child: Column(children: [
                           for (final p in top) ShopRow(pro: p),
@@ -364,7 +365,7 @@ class _ClientHomeState extends State<ClientHome> {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 

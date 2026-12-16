@@ -681,7 +681,7 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
     }
     if (_hidden) return Scaffold(appBar: bar, body: _Center(icon: Icons.lock_clock_rounded, text: tr('so_not_open')));
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: AppTheme.dark ? AppColors.bg : const Color(0xFFEAF1FB),
       appBar: bar,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(color: AppColors.card, border: Border(top: BorderSide(color: AppColors.border))),
@@ -1231,7 +1231,10 @@ class _SocialOrdersSectionState extends State<SocialOrdersSection> {
         },
         child: Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.border)),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: const [BoxShadow(color: Color(0x120B1F3A), blurRadius: 14, offset: Offset(0, 5))],
+          ),
           child: Row(children: [
             Container(
               width: 46,
