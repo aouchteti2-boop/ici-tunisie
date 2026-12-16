@@ -122,6 +122,15 @@ const TEXTS: Record<string, [string, string]> = {
   low_stock: ["📦 Un produit arrive en rupture de stock", "📦 منتوج قرب يوفى من الستوك"],
   call_incoming: ["📞 Appel gratuit Lena : touchez pour répondre", "📞 مكالمة لنا بلاش: اضغط باش تجاوب"],
   call_missed: ["📵 Appel manqué : touchez pour rappeler", "📵 مكالمة فايتة: اضغط باش تعاود تكلّم"],
+  social_new: ["🛍️ Nouvelle demande « achat depuis un post »", "🛍️ طلب جديد « شراء من منشور »"],
+  social_offer_accepted: ["✅ Un client a accepté l'offre : lancez l'achat", "✅ حريف قبل العرض: ابدا الشراء"],
+  social_courier_lost: ["⚠️ Achat depuis un post : le livreur s'est désisté", "⚠️ شراء من منشور: الليفرور تراجع"],
+  social_offer_ready: ["💰 Votre prix final est prêt : acceptez ou refusez", "💰 السوم النهائي جاهز: اقبل ولا ارفض"],
+  social_offer_expiring: ["⏳ Votre offre expire dans 2 heures", "⏳ العرض متاعك يوفى بعد ساعتين"],
+  social_expired: ["Votre offre a expiré : demandez un nouveau prix", "العرض وفى: اطلب سوم جديد"],
+  social_unavailable: ["Désolé, ce produit n'est pas disponible", "سامحنا، المنتوج هذا موش متوفّر"],
+  social_shipped: ["🛵 Votre achat est en route", "🛵 الشراء متاعك في الثنية"],
+  social_delivered: ["✅ Votre achat est livré", "✅ الشراء متاعك توصل"],
 };
 
 // Anglais : textes simples (les textes détaillés restent en français / arabe)
@@ -148,6 +157,10 @@ const EN: Record<string, string> = {
   document_expiring: "📄 A document in your file expires soon",
   winback: "🎁 A shop is thinking of you", shop_daily_report: "📊 Your daily report is ready", low_stock: "📦 A product is running low",
   call_incoming: "📞 Free Lena call: tap to answer", call_missed: "📵 Missed call: tap to call back",
+  social_new: "🛍️ New \"buy from a post\" request", social_offer_accepted: "✅ A client accepted the offer: start the purchase",
+  social_courier_lost: "⚠️ Buy from a post: the driver dropped out", social_offer_ready: "💰 Your final price is ready: accept or refuse",
+  social_offer_expiring: "⏳ Your offer expires in 2 hours", social_expired: "Your offer expired: ask for a new price",
+  social_unavailable: "Sorry, this product isn't available", social_shipped: "🛵 Your purchase is on its way", social_delivered: "✅ Your purchase was delivered",
 };
 
 // Texte précis (heure du rendez-vous, nom de la boutique, début du message…)
@@ -259,7 +272,7 @@ function richText(kind: string, d: Record<string, unknown>, lang: Lang): string 
 // Même règle que notificationSourceKey dans lib/features/chat/notifications_screen.dart.
 function sourceKey(n: { id: string; data?: Record<string, unknown> | null }): string {
   const d = (n.data ?? {}) as Record<string, unknown>;
-  const keys: [string, string][] = [["conversation_id", "c"], ["order_id", "o"], ["booking_id", "b"], ["request_id", "r"],
+  const keys: [string, string][] = [["social_id", "so"], ["conversation_id", "c"], ["order_id", "o"], ["booking_id", "b"], ["request_id", "r"],
     ["ask_id", "a"], ["post_id", "p"], ["promotion_id", "pr"], ["owner_id", "u"], ["job_id", "j"]];
   for (const [k, p] of keys) {
     const v = d[k];
@@ -435,7 +448,7 @@ Deno.serve(async (req) => {
       }
     } catch { /* pas grave */ }
     // Nouvelle commande / réservation / demande / SOS / course : vibration longue et notification qui reste affichée
-    const urgent = ["commerce_order_new", "cbooking_new", "booking_created", "request_received", "sos_request", "delivery_new", "delivery_arrived", "call_incoming"].includes(String(n.kind));
+    const urgent = ["social_new", "social_offer_accepted", "commerce_order_new", "cbooking_new", "booking_created", "request_received", "sos_request", "delivery_new", "delivery_arrived", "call_incoming"].includes(String(n.kind));
     let sent = 0;
     let lastErr = "";
     for (const { token, platform } of tokens) {

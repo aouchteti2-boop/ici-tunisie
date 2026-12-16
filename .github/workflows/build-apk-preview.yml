@@ -1,0 +1,139 @@
+name: Build APK (aperçu Lena Test)
+# APK d'essai « Lena Test » : s'installe À CÔTÉ de Lena (autre identifiant), jamais publié sur lena.tn.
+# Téléchargement : GitHub > Actions > ce build > Artifacts > lena-test-apk.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/**']
+concurrency:
+  group: preview-apk
+  cancel-in-progress: true
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Générer les dossiers Android et iOS
+        run: |
+          flutter create --platforms=android,ios --org tn.ici --project-name ici_tunisie .
+          rm -f test/widget_test.dart
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          # Identifiant de l'application (Google Play) et icône Houmti
+          for f in android/app/build.gradle.kts android/app/build.gradle; do
+            if [ -f "$f" ]; then sed -i 's/applicationId = "tn.ici.ici_tunisie"/applicationId = "tn.houmti.app.preview"/; s/applicationId "tn.ici.ici_tunisie"/applicationId "tn.houmti.app.preview"/' "$f"; grep -n "applicationId" "$f" || true; fi
+          done
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp assets/icon/mipmap-$d/ic_launcher.png android/app/src/main/res/mipmap-$d/ic_launcher.png
+          done
+          # Notifications avec son + bandeau : canal Android « houmti_alerts » (créé au démarrage)
+          MA=$(find android/app/src/main -name MainActivity.kt | head -1)
+          if [ -n "$MA" ]; then
+            PKG=$(grep -m1 '^package ' "$MA" | sed 's/^package //')
+            sed "s/^package PACKAGE_NAME/package $PKG/" android_extra/MainActivity.kt > "$MA"
+            echo "MainActivity Houmti installée ($PKG)"
+          fi
+          sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="houmti_alerts"/>\n    </application>#' android/app/src/main/AndroidManifest.xml
+          # Appels (écran d'appel plein écran) : garder les classes du module d'appel
+          echo '-keep class com.hiennv.flutter_callkit_incoming.** { *; }' >> android/app/proguard-rules.pro
+          # « Partager → Lena » : Lena apparaît dans le menu Partager (lien d'un post Instagram, Facebook, TikTok)
+          sed -i '0,/<\/activity>/s#</activity>#    <intent-filter>\n                <action android:name="android.intent.action.SEND"/>\n                <category android:name="android.intent.category.DEFAULT"/>\n                <data android:mimeType="text/plain"/>\n            </intent-filter>\n        </activity>#' android/app/src/main/AndroidManifest.xml
+          grep -n "android.intent.action.SEND" android/app/src/main/AndroidManifest.xml || echo "::warning::partage non ajouté"
+          # Nom affiché sous l'icône du téléphone
+          sed -i 's/android:label="[^"]*"/android:label="Lena Test"/' android/app/src/main/AndroidManifest.xml
+          # Firebase (notifications push) demande Android 6 minimum
+          for f in android/app/build.gradle.kts android/app/build.gradle; do
+            if [ -f "$f" ]; then
+              sed -i 's/minSdk = flutter.minSdkVersion/minSdk = maxOf(flutter.minSdkVersion, 23)/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion Math.max(flutter.minSdkVersion, 23)/' "$f"
+              grep -n "minSdk" "$f" || true
+            fi
+          done
+      - name: Signature stable (même clé à chaque version, si configurée)
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE_BASE64" ]; then echo "::warning::Secret UPLOAD_KEYSTORE_BASE64 absent : APK signé avec une clé temporaire (il faudra désinstaller avant chaque mise à jour)"; exit 0; fi
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
+          python3 - <<'PY'
+          import os, re
+          for f in ['android/app/build.gradle.kts', 'android/app/build.gradle']:
+              if not os.path.exists(f):
+                  continue
+              t = open(f).read()
+              if f.endswith('.kts'):
+                  block = """
+              signingConfigs {
+                  create("release") {
+                      storeFile = file("upload.jks")
+                      storePassword = System.getenv("UPLOAD_STORE_PASSWORD")
+                      keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
+                      keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+                  }
+              }
+          """
+                  t = t.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+              else:
+                  block = """
+              signingConfigs {
+                  release {
+                      storeFile file("upload.jks")
+                      storePassword System.getenv("UPLOAD_STORE_PASSWORD")
+                      keyAlias System.getenv("UPLOAD_KEY_ALIAS")
+                      keyPassword System.getenv("UPLOAD_KEY_PASSWORD")
+                  }
+              }
+          """
+                  t = t.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
+              t = re.sub(r'android\s*\{', 'android {' + block, t, count=1)
+              open(f, 'w').write(t)
+              print('signature stable configurée dans', f)
+          PY
+      - run: flutter pub get
+      - name: Nettoyer les clés Firebase
+        # Enlève espaces, guillemets, virgules et points-virgules collés par erreur autour des clés
+        env:
+          RAW_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          RAW_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          RAW_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
+          RAW_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os
+          clean = lambda n: os.environ.get(n, '').strip().strip('"\'` ,;\n\r\t').strip()
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              for k in ['API_KEY', 'APP_ID', 'SENDER_ID', 'PROJECT_ID']:
+                  env.write(f'FB_{k}={clean("RAW_" + k)}\n')
+          PY
+      - name: Analyse du code (ne bloque pas le build)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        continue-on-error: true
+      - name: Tests (ne bloquent pas le build)
+        run: flutter test
+        continue-on-error: true
+      - name: Construire l'APK
+        env:
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+        run: >-
+          flutter build apk --release --split-per-abi
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          --dart-define=FIREBASE_API_KEY=$FB_API_KEY
+          --dart-define=FIREBASE_APP_ID=$FB_APP_ID
+          --dart-define=FIREBASE_SENDER_ID=$FB_SENDER_ID
+          --dart-define=FIREBASE_PROJECT_ID=$FB_PROJECT_ID
+          --dart-define=CARTO_KEY=${{ secrets.CARTO_KEY }}
+          --dart-define=LENA_PREVIEW=true
+      - continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: lena-test-apk
+          retention-days: 7
+          path: build/app/outputs/flutter-apk/app-*-release.apk

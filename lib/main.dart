@@ -1,3 +1,5 @@
+import 'features/social/share_intake.dart';
+import 'features/social/social_screens.dart' show ShareListener;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -38,6 +40,8 @@ Future<void> main() async {
   // Mode invité allumé ou pas (réglage serveur, lu sans compte ; 2 s maximum)
   await GuestMode.load().timeout(const Duration(seconds: 2), onTimeout: () {});
   VisitorGate.install();
+  // « Partager → Lena » : lien d'un post reçu au démarrage (PWA ou APK)
+  await ShareIntake.i.init();
   runApp(const IciApp());
 }
 
@@ -146,9 +150,9 @@ class _GateState extends State<Gate> {
                       final guest = session?.user.isAnonymous == true;
                       return session == null || guest
                           ? (GuestMode.enabled || guest
-                              ? const GuestShell()
+                              ? const ShareListener(child: GuestShell())
                               : const DesktopPage(maxWidth: 560, child: WelcomeScreen()))
-                          : HomeScreen(key: ValueKey('home-${session.user.id}'));
+                          : ShareListener(child: HomeScreen(key: ValueKey('home-${session.user.id}')));
                     },
                   );
                 },

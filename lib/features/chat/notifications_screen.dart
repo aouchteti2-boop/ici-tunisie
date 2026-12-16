@@ -1,3 +1,4 @@
+import '../social/social_screens.dart' show SocialOrderScreen;
 import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
@@ -112,6 +113,7 @@ class _MessagesButtonState extends State<MessagesButton> {
 }
 
 IconData notificationIcon(String kind) {
+  if (kind.startsWith('social_')) return Icons.share_rounded;
   if (kind == 'staff_added') return Icons.groups_2_outlined;
   if (kind == 'role_changed') return Icons.manage_accounts_outlined;
   if (kind.startsWith('delivery_') || kind.startsWith('driver_')) return Icons.two_wheeler_outlined;
@@ -292,6 +294,13 @@ String notificationText(Map<String, dynamic> n) {
   if (kind == 'driver_review') return '${tr('n_driver_review')} (★ ${data['rating'] ?? ''})';
   if (kind == 'call_incoming') return '📞 ${tr('n_call_incoming')} ${data['from'] ?? ''}';
   if (kind == 'call_missed') return '📵 ${tr('n_call_missed')} ${data['from'] ?? ''}';
+  // Achats depuis un post
+  if (kind.startsWith('social_')) {
+    final num = '${data['number'] ?? ''}';
+    final base = tr('n_$kind');
+    final total = data['total'] is num ? ' · ${(data['total'] as num).toStringAsFixed(3)} ${tr('tnd')}' : '';
+    return '$base${num.isEmpty ? '' : ' ($num)'}$total';
+  }
   if (kind.startsWith('delivery_') || kind.startsWith('driver_')) return tr('n_$kind');
   if (kind == 'cbooking_status')
     return '${tr('n_cbooking_status')} ${tr('cbs_${data['status']}')}';
@@ -882,6 +891,12 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
   }
   if (k.startsWith('driver_cash') || k.startsWith('driver_statement')) {
     Navigator.push(context, LenaRoute(builder: (_) => const DriverCashScreen()));
+    return;
+  }
+  // Achat depuis un post : la demande (côté équipe, l'admin web)
+  if (k.startsWith('social_') && data['social_id'] is String &&
+      !const ['social_new', 'social_offer_accepted'].contains(k)) {
+    Navigator.push(context, LenaRoute(builder: (_) => SocialOrderScreen(id: data['social_id'] as String)));
     return;
   }
   // Appels gratuits : décrocher, ou rappeler après un appel manqué

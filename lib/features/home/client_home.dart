@@ -1,3 +1,4 @@
+import '../social/social_screens.dart' show SocialEntryCard;
 import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 
@@ -231,6 +232,8 @@ class _ClientHomeState extends State<ClientHome> {
             ]),
           ),
           const SizedBox(height: 18),
+          // Acheter depuis un post Instagram / Facebook / TikTok
+          const SocialEntryCard(),
           // 4) Un livreur pour moi : envoyer un objet ou faire acheter quelque chose
           Row(children: [
             Expanded(child: _sendCard(Icons.send_rounded, tr('ch_send'), tr('ch_send_sub'), _orange, false)),
