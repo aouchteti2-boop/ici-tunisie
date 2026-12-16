@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Lena — Réponse du vendeur</title>
+<meta name="theme-color" content="#0B1F3A">
+<style>
+  :root { --blue:#1565D8; --orange:#F2551D; --navy:#0B1F3A; --green:#16A34A; --text:#0F0F0F; --muted:#6B6B70; --line:#E4E4E7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--text); background:#F7F7F8; }
+  main { max-width:480px; margin:0 auto; min-height:100vh; background:#fff; padding:18px 18px 28px; display:flex; flex-direction:column; gap:14px; }
+  .top { display:flex; align-items:center; gap:10px; }
+  .logo { width:38px; height:38px; border-radius:11px; background:var(--blue); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:18px; flex:none; }
+  .top h1 { margin:0; font-size:17px; font-weight:900; } .top p { margin:2px 0 0; font-size:13px; color:var(--muted); }
+  .lang { margin-inline-start:auto; height:36px; padding:0 12px; border-radius:10px; border:1px solid var(--line); background:#fff; font:700 13px inherit; }
+  .card { border:1px solid var(--line); border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:4px; }
+  .item { font-weight:800; font-size:16px; } .sub { font-size:14px; color:#3B4B63; } .muted { font-size:13px; color:var(--muted); }
+  a { color:var(--blue); font-weight:700; text-decoration:none; }
+  h2 { margin:6px 0 0; font-size:16px; font-weight:800; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .pick { height:52px; border-radius:14px; border:1.5px solid var(--line); background:#fff; font:800 15px inherit; color:var(--text); cursor:pointer; }
+  .pick.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  label { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:700; color:var(--muted); }
+  input { height:50px; border:1.5px solid var(--line); border-radius:12px; padding:0 12px; font:700 16px inherit; color:var(--text); width:100%; }
+  input:focus { outline:none; border-color:var(--blue); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { height:42px; padding:0 14px; border-radius:12px; border:1.5px solid var(--line); background:#fff; font:700 14px inherit; cursor:pointer; }
+  .chip.on { border-color:var(--blue); background:#EAF2FD; color:var(--blue); }
+  .note { font-size:13px; color:#3B4B63; display:flex; gap:8px; align-items:center; }
+  .send { height:56px; border:0; border-radius:16px; background:var(--orange); color:#fff; font:800 17px inherit; cursor:pointer; margin-top:4px; }
+  .send:disabled { opacity:.6; }
+  .err { color:#B3261E; font-size:14px; font-weight:700; min-height:18px; }
+  .invite { background:var(--navy); color:#fff; border-radius:16px; padding:14px; display:flex; gap:10px; align-items:center; }
+  .invite b { display:block; font-size:14.5px; } .invite span { font-size:12.5px; color:#9DB7DD; }
+  .invite a { margin-inline-start:auto; background:#fff; color:var(--navy); border-radius:12px; padding:11px 14px; font-weight:800; font-size:13px; flex:none; }
+  .done { text-align:center; padding:40px 10px; display:flex; flex-direction:column; gap:10px; align-items:center; }
+  .done .ok { width:64px; height:64px; border-radius:50%; background:#DCFCE7; display:flex; align-items:center; justify-content:center; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div class="logo">L</div>
+    <div><h1 data-t="title"></h1><p data-t="sub"></p></div>
+    <button class="lang" id="lang" type="button"></button>
+  </div>
+
+  <div id="loading" class="muted" data-t="loading"></div>
+  <div id="bad" class="done" hidden><b data-t="bad"></b></div>
+
+  <section id="form" hidden style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <div class="item" id="item"></div>
+      <div class="sub" id="opts"></div>
+      <a id="post" target="_blank" rel="noopener noreferrer" data-t="post"></a>
+    </div>
+    <h2 data-t="q"></h2>
+    <div class="two">
+      <button class="pick on" id="yes" type="button" data-t="yes"></button>
+      <button class="pick" id="no" type="button" data-t="no"></button>
+    </div>
+    <div id="yesBox" style="display:flex;flex-direction:column;gap:12px">
+      <label><span data-t="price"></span><input id="price" inputmode="decimal" autocomplete="off"></label>
+      <label><span data-t="pickup"></span><input id="pickup" maxlength="200" autocomplete="street-address"></label>
+      <div class="note">✓ <span data-t="pays"></span></div>
+    </div>
+    <div id="noBox" hidden class="chips"></div>
+    <div class="err" id="err" role="alert"></div>
+    <button class="send" id="send" type="button" data-t="send"></button>
+  </section>
+
+  <section id="thanks" class="done" hidden>
+    <div class="ok"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
+    <b data-t="thanks"></b><span class="muted" data-t="thanks2"></span>
+  </section>
+
+  <div class="invite" id="invite" hidden>
+    <div><b id="invT"></b><span data-t="inv2"></span></div>
+    <a href="./" data-t="open"></a>
+  </div>
+</main>
+<script>
+(function () {
+  // Clé publique (anon) : la même que celle de l'application ; la base ne laisse lire que cette demande, via son lien secret.
+  var URL_ = 'https://txkycgjddpucjeyluusl.supabase.co';
+  var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR4a3ljZ2pkZHB1Y2pleWx1dXNsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMDA5NzgsImV4cCI6MjEwOTg3Njk3OH0.eHN6nAF_oXwc3M4KmoZGg0liB97S_W3sQOhV8s0ktLM';
+  var T = {
+    fr: { title:'Un client Lena veut acheter', sub:'Réponds en 1 minute, sans compte', loading:'Chargement…', bad:'Ce lien n\u2019est plus valable.',
+      post:'Voir ton post', q:'C\u2019est disponible ?', yes:'Oui, disponible', no:'Non', price:'Prix exact (DT)', pickup:'Où le livreur récupère le produit',
+      pays:'Le livreur Lena paie le produit sur place', send:'Envoyer à Lena', thanks:'Merci, c\u2019est envoyé !', thanks2:'Lena confirme avec le client et t\u2019envoie le livreur.',
+      inv:'{n} clients ont demandé tes produits', inv2:'Ouvre ta boutique gratuite sur Lena : ils commandent sans attendre', open:'Ouvrir', lang:'عربي',
+      r:['Taille épuisée','Couleur épuisée','Plus en stock','Autre'], need_price:'Écris le prix exact.', need_pickup:'Écris où récupérer le produit.', net:'Pas de connexion, réessaie.' },
+    ar: { title:'حريف في لنا يحب يشري', sub:'جاوب في دقيقة، بلا حساب', loading:'...', bad:'الرابط هذا ما عادش صالح.',
+      post:'شوف المنشور متاعك', q:'متوفّر؟', yes:'إيه، متوفّر', no:'لا', price:'السوم بالضبط (د.ت)', pickup:'وين الليفرور ياخذ المنتوج',
+      pays:'ليفرور لنا يخلّص المنتوج في البلاصة', send:'ابعث للنا', thanks:'يعيشك، تبعثت!', thanks2:'لنا تأكّد مع الحريف وتبعثلك الليفرور.',
+      inv:'{n} حرفاء طلبو منتوجاتك', inv2:'حلّ حانوتك في لنا بلاش: يطلبو من غير ما يستناو', open:'حلّ', lang:'Français',
+      r:['القياس وفى','اللون وفى','ما عادش موجود','حاجة أخرى'], need_price:'اكتب السوم بالضبط.', need_pickup:'اكتب وين ياخذ المنتوج.', net:'ما فماش كونكسيون، عاود.' }
+  };
+  var lang = (navigator.language || 'fr').slice(0, 2) === 'ar' ? 'ar' : 'fr';
+  var token = new URLSearchParams(location.search).get('t') || '';
+  var data = null, available = true, reason = '';
+  var $ = function (id) { return document.getElementById(id); };
+
+  function paint() {
+    var t = T[lang];
+    document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t[el.getAttribute('data-t')] || ''; });
+    $('lang').textContent = t.lang;
+    var box = $('noBox'); box.textContent = '';
+    t.r.forEach(function (label) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (reason === label ? ' on' : ''); b.textContent = label;
+      b.onclick = function () { reason = label; paint(); }; box.appendChild(b);
+    });
+    if (data && data.requests >= 2) { $('invT').textContent = t.inv.replace('{n}', data.requests); $('invite').hidden = false; }
+  }
+  function rpc(fn, body) {
+    return fetch(URL_ + '/rest/v1/rpc/' + fn, { method:'POST', headers:{ apikey:KEY, Authorization:'Bearer ' + KEY, 'Content-Type':'application/json' }, body:JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.message) || 'error'); return j; }); });
+  }
+  function setAvail(v) { available = v; $('yes').classList.toggle('on', v); $('no').classList.toggle('on', !v); $('yesBox').hidden = !v; $('noBox').hidden = v; $('err').textContent = ''; }
+  $('yes').onclick = function () { setAvail(true); };
+  $('no').onclick = function () { setAvail(false); };
+  $('lang').onclick = function () { lang = lang === 'ar' ? 'fr' : 'ar'; paint(); };
+  $('send').onclick = function () {
+    var t = T[lang], price = parseFloat(($('price').value || '').replace(',', '.').replace(/[^\d.]/g, '')), pickup = $('pickup').value.trim();
+    if (available && !(price > 0)) { $('err').textContent = t.need_price; return; }
+    if (available && pickup.length < 3) { $('err').textContent = t.need_pickup; return; }
+    $('send').disabled = true; $('err').textContent = '';
+    rpc('social_seller_answer', { p_token:token, p_available:available, p_price:available ? price : null, p_pickup_address:available ? pickup : null, p_reason:available ? null : reason })
+      .then(function () { $('form').hidden = true; $('thanks').hidden = false; })
+      .catch(function (e) { $('err').textContent = e && e.message && e.message !== 'error' ? e.message : t.net; $('send').disabled = false; });
+  };
+  paint();
+  if (token.length < 10) { $('loading').hidden = true; $('bad').hidden = false; return; }
+  rpc('social_seller_view', { p_token:token }).then(function (d) {
+    $('loading').hidden = true;
+    if (!d) { $('bad').hidden = false; return; }
+    data = d;
+    $('item').textContent = d.quantity + ' × ' + d.item;
+    $('opts').textContent = d.options || '';
+    if (/^https:\/\//i.test(d.post_url || '')) $('post').href = d.post_url; else $('post').hidden = true;
+    if (d.price_seen) $('price').value = d.price_seen;
+    if (!d.open || (d.answer && d.answer.available !== undefined)) { $('thanks').hidden = false; }
+    else { $('form').hidden = false; }
+    paint();
+  }).catch(function () { $('loading').textContent = T[lang].net; });
+})();
+</script>
+</body>
+</html>

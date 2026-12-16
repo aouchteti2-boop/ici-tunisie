@@ -216,6 +216,8 @@ class _ClientHomeState extends State<ClientHome> {
             style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.8, color: AppColors.text),
           ),
           const SizedBox(height: 14),
+          // Le cœur de Lena : acheter ce qu'on a vu sur Instagram, Facebook, TikTok ou un site
+          const SocialEntryCard(),
           // 2) Une seule grande recherche
           KeyedSubtree(
             key: HomeTourKeys.offers,
@@ -232,8 +234,6 @@ class _ClientHomeState extends State<ClientHome> {
             ]),
           ),
           const SizedBox(height: 18),
-          // Acheter depuis un post Instagram / Facebook / TikTok
-          const SocialEntryCard(),
           // 4) Un livreur pour moi : envoyer un objet ou faire acheter quelque chose
           Row(children: [
             Expanded(child: _sendCard(Icons.send_rounded, tr('ch_send'), tr('ch_send_sub'), _orange, false)),

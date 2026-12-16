@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -78,6 +80,8 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
   Uint8List? _picture; // photo du post, envoyée par le serveur (jamais chargée depuis le réseau social)
   String? _shopPhone;
   Map<String, dynamic>? _lenaShop;
+  Map<String, dynamic>? _est; // estimation immédiate (produit + livraison)
+  Timer? _estTimer;
   double? _lat, _lng;
 
   @override
@@ -89,6 +93,7 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
 
   @override
   void dispose() {
+    _estTimer?.cancel();
     for (final c in [_item, _price, _options, _colorText, _shop, _name, _phone, _address]) {
       c.dispose();
     }
@@ -204,6 +209,7 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
           text: '$title\n$text',
         );
       });
+      _estimateSoon();
       final phone = _shopPhone;
       if (phone != null) {
         final s = await supabase.rpc('shop_by_phone', params: {'p_phone': phone});
@@ -215,6 +221,67 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
         _readFailed = true;
       });
     }
+  }
+
+  void _estimateSoon() {
+    _estTimer?.cancel();
+    _estTimer = Timer(const Duration(milliseconds: 450), () async {
+      final price = double.tryParse(_price.text.replaceAll(',', '.').replaceAll(RegExp(r'[^0-9.]'), ''));
+      try {
+        final r = await supabase.rpc('social_estimate', params: {
+          'p_network': _network,
+          'p_handle': '${_post['handle'] ?? ''}',
+          'p_phone': _shopPhone,
+          'p_price': price,
+          'p_quantity': _qty,
+          'p_lat': _lat,
+          'p_lng': _lng,
+        });
+        if (mounted) setState(() => _est = r is Map ? Map<String, dynamic>.from(r) : null);
+      } catch (_) {}
+    });
+  }
+
+  String _dtN(Object? v) => v is num ? '${_fmt(v.toDouble())} ${tr('tnd')}' : '—';
+
+  /// Estimation immédiate : le client voit tout de suite un ordre de prix (Lena confirme ensuite)
+  Widget _estimateCard() {
+    final e = _est!;
+    final exact = e['delivery_exact'] == true;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(18)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(tr('so_est_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
+          Text(tr('so_est_confirm'), style: const TextStyle(color: _blue, fontWeight: FontWeight.w700, fontSize: 12)),
+        ]),
+        const SizedBox(height: 8),
+        if (e['goods'] != null) _estRow('${tr('so_est_goods')} × $_qty', _dtN(e['goods'])),
+        _estRow(tr(exact ? 'so_est_delivery' : 'so_est_delivery_from'), exact ? _dtN(e['delivery']) : '${tr('so_from')} ${_dtN(e['delivery'])}'),
+        if (e['total'] != null) ...[
+          const Divider(height: 18),
+          Row(children: [
+            Expanded(child: Text(tr(exact ? 'so_est_total' : 'so_est_total_from'), style: const TextStyle(fontWeight: FontWeight.w800))),
+            Text(_dtN(e['total']), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: _ink)),
+          ]),
+        ] else
+          Text(tr('so_est_no_price'), style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+        const SizedBox(height: 6),
+        Text(tr('so_est_cash'), style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+      ]),
+    );
+  }
+
+  Widget _estRow(String a, String b) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [Expanded(child: Text(a)), Text(b, style: const TextStyle(fontWeight: FontWeight.w700))]),
+      );
+
+  String _summary() {
+    final o = _optionsValue();
+    if (o.isEmpty && _qty == 1) return tr('so_price_first');
+    return [if (o.isNotEmpty) o, '$_qty ${tr('so_pieces')}'].join(' · ');
   }
 
   static String _fmt(double p) => p == p.roundToDouble() ? p.toStringAsFixed(0) : p.toStringAsFixed(3);
@@ -500,6 +567,20 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
               Text(_post['handle'] != null && '${_post['handle']}'.isNotEmpty ? '@${_post['handle']} · $net' : net,
                   style: const TextStyle(color: Color(0xFF9DB7DD), fontSize: 12.5)),
+              if (_lenaShop != null || _est?['seller_known'] == true)
+                Padding(
+                  padding: const EdgeInsets.only(top: 5),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: _green, borderRadius: BorderRadius.circular(99)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.verified_rounded, color: Colors.white, size: 13),
+                      const SizedBox(width: 4),
+                      Text(tr(_lenaShop != null ? 'so_badge_shop' : 'so_badge_known'),
+                          style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                ),
             ]),
           ),
           IconButton(
@@ -582,7 +663,8 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(tr('so_price_first'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+            Text(_summary(), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
             const SizedBox(height: 6),
             SizedBox(
               height: 54,
@@ -635,6 +717,7 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
             Expanded(
               child: TextFormField(
                 controller: _price,
+                onChanged: (_) => _estimateSoon(),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(labelText: tr('so_price_seen'), suffixText: tr('tnd')),
               ),
@@ -644,9 +727,9 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
             Container(
               decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(14)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(onPressed: _qty > 1 ? () => setState(() => _qty--) : null, icon: const Icon(Icons.remove_rounded)),
+                IconButton(onPressed: _qty > 1 ? () { setState(() => _qty--); _estimateSoon(); } : null, icon: const Icon(Icons.remove_rounded)),
                 Text('$_qty', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-                IconButton(onPressed: _qty < 20 ? () => setState(() => _qty++) : null, icon: const Icon(Icons.add_rounded)),
+                IconButton(onPressed: _qty < 20 ? () { setState(() => _qty++); _estimateSoon(); } : null, icon: const Icon(Icons.add_rounded)),
               ]),
             ),
           ]),
@@ -666,6 +749,7 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
             maxLength: 120,
             decoration: InputDecoration(labelText: tr('so_more'), hintText: tr('so_more_hint'), counterText: ''),
           ),
+          if (_est != null) ...[const SizedBox(height: 16), _estimateCard()],
           const SizedBox(height: 16),
           Text(tr('so_you'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           const SizedBox(height: 8),
@@ -777,6 +861,14 @@ class _SocialOrderScreenState extends State<SocialOrderScreen> {
     }
   }
 
+  static String? _until(Object? iso) {
+    final d = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+    if (d == null) return null;
+    final hm = '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+    final now = DateTime.now();
+    return d.day == now.day && d.month == now.month ? hm : '${d.day}/${d.month} $hm';
+  }
+
   Widget _row(String a, String b, {bool big = false}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
@@ -874,6 +966,9 @@ class _SocialOrderScreenState extends State<SocialOrderScreen> {
                   _row(tr(seller ? 'so_shipped_by_shop' : 'so_delivery_lena'), _dt(o['delivery_fee'])),
                   const Divider(height: 20),
                   _row(tr('so_total_cash'), _dt(total), big: true),
+                  if (_until(o['quote_expires_at']) != null)
+                    Text('${tr('so_valid_until')} ${_until(o['quote_expires_at'])}',
+                        style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
                   if (o['quote_note'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${o['quote_note']}')),
                   const SizedBox(height: 14),
                   SizedBox(
@@ -912,8 +1007,60 @@ class _SocialOrderScreenState extends State<SocialOrderScreen> {
               onPressed: _busy ? null : () => _do(() => supabase.rpc('social_order_rebook', params: {'p_id': widget.id})),
               child: Text(tr('so_find_courier')),
             ),
+          // Photo du produit prise par le livreur chez le vendeur
+          if (o['pickup_photo'] != null && '${o['pickup_photo']}'.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _PickupPhoto(path: '${o['pickup_photo']}'),
+          ],
+          if (const ['quoted', 'confirmed', 'shipping'].contains(st)) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: const Color(0xFFFEEDE6), borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                const Icon(Icons.verified_user_rounded, color: Color(0xFFC2410C)),
+                const SizedBox(width: 10),
+                Expanded(child: Text(tr('so_door_check'), style: const TextStyle(color: Color(0xFF7C2D12), fontSize: 13.5))),
+              ]),
+            ),
+          ],
           const SizedBox(height: 10),
           Text(tr('so_cash_note'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Photo prise par le livreur au retrait chez le vendeur (lien privé de 5 minutes)
+class _PickupPhoto extends StatelessWidget {
+  final String path;
+  const _PickupPhoto({required this.path});
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.photo_camera_rounded, color: _blue),
+            const SizedBox(width: 8),
+            Expanded(child: Text(tr('so_pickup_photo'), style: const TextStyle(fontWeight: FontWeight.w900))),
+          ]),
+          const SizedBox(height: 10),
+          FutureBuilder<String>(
+            future: supabase.storage.from('delivery-proofs').createSignedUrl(path, 300),
+            builder: (_, s) => ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: s.hasData
+                  ? Image.network(s.data!, height: 220, width: double.infinity, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Text(tr('so_photo_failed')))
+                  : Container(height: 220, color: AppColors.surface, alignment: Alignment.center,
+                      child: s.hasError ? Text(tr('so_photo_failed')) : const CircularProgressIndicator()),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(tr('so_pickup_photo_sub'), style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
         ]),
       ),
     );
@@ -986,20 +1133,76 @@ class SocialEntryCard extends StatefulWidget {
   State<SocialEntryCard> createState() => _SocialEntryCardState();
 }
 
-class _SocialEntryCardState extends State<SocialEntryCard> {
+class _SocialEntryCardState extends State<SocialEntryCard> with WidgetsBindingObserver {
   bool _show = false;
+  String? _copied; // lien copié trouvé dans le presse-papiers (application Android)
+  static const _seenKey = 'so_clip_seen';
 
   @override
   void initState() {
     super.initState();
-    // Visible si la fonction est ouverte (ou aperçu / admin). Sans session : on regarde une fois connecté.
+    WidgetsBinding.instance.addObserver(this);
+    // Visible si la fonction est ouverte (ou aperçu / admin). Sans session : le serveur dira non à l'envoi.
     if (supabase.auth.currentSession == null) {
-      _show = true; // le serveur dira non au moment d'envoyer si ce n'est pas encore ouvert
+      _show = true;
+      _checkClipboard();
     } else {
       SocialFeature.visible().then((v) {
-        if (mounted) setState(() => _show = v);
+        if (!mounted) return;
+        setState(() => _show = v);
+        if (v) _checkClipboard();
       });
     }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _show) _checkClipboard();
+  }
+
+  /// Application Android : si on vient de copier le lien d'un post ou d'un produit, on propose de l'acheter.
+  /// (Sur le web, lire le presse-papiers demande une autorisation : on attend que l'utilisateur touche « Coller ».)
+  Future<void> _checkClipboard() async {
+    if (kIsWeb) return;
+    try {
+      final d = await Clipboard.getData(Clipboard.kTextPlain);
+      final link = ShareIntake.firstLink([d?.text]);
+      if (link == null || ShareIntake.networkOf(link) == null) return;
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(_seenKey) == link) return;
+      if (mounted) setState(() => _copied = link);
+    } catch (_) {}
+  }
+
+  Future<void> _forget(String link) async {
+    setState(() => _copied = null);
+    try {
+      (await SharedPreferences.getInstance()).setString(_seenKey, link);
+    } catch (_) {}
+  }
+
+  void _open(String link) {
+    _forget(link);
+    openSocialRequest(context, link);
+  }
+
+  /// « Coller » : le lien copié s'il y en a un, sinon la fenêtre pour coller à la main
+  Future<void> _pasteTap() async {
+    try {
+      final d = await Clipboard.getData(Clipboard.kTextPlain);
+      final link = ShareIntake.firstLink([d?.text]);
+      if (link != null && ShareIntake.networkOf(link) != null && mounted) {
+        _open(link);
+        return;
+      }
+    } catch (_) {}
+    if (mounted) _paste();
   }
 
   void _paste() {
@@ -1016,7 +1219,7 @@ class _SocialEntryCardState extends State<SocialEntryCard> {
             controller: c,
             autofocus: true,
             keyboardType: TextInputType.url,
-            decoration: InputDecoration(hintText: 'https://www.instagram.com/p/…'),
+            decoration: const InputDecoration(hintText: 'https://www.instagram.com/p/…'),
           ),
           const SizedBox(height: 12),
           FilledButton(
@@ -1044,38 +1247,123 @@ class _SocialEntryCardState extends State<SocialEntryCard> {
     );
   }
 
+  Widget _copiedCard(String link) {
+    final net = ShareIntake.networkOf(link);
+    final host = (Uri.tryParse(link)?.host ?? '').replaceFirst('www.', '');
+    final label = switch (net) { 'instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok', _ => host };
+    final icon = switch (net) {
+      'instagram' => Icons.camera_alt_rounded,
+      'tiktok' => Icons.music_note_rounded,
+      'facebook' => Icons.facebook_rounded,
+      _ => Icons.language_rounded,
+    };
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _blue, width: 1.5),
+        boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 18, offset: Offset(0, 6))],
+      ),
+      child: Row(children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(14)),
+          child: Icon(icon, color: _blue),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('so_copied_title'),
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _blue, letterSpacing: .3)),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+            Text(link.replaceFirst(RegExp(r'^https?://(www\.)?'), ''),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: _blue, minimumSize: const Size(0, 44)),
+          onPressed: () => _open(link),
+          child: Text(tr('so_buy'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+        IconButton(
+          tooltip: tr('close'),
+          onPressed: () => _forget(link),
+          icon: Icon(Icons.close_rounded, color: AppColors.textSecondary),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_show) return const SizedBox.shrink();
+    final shareHint = !kIsWeb || isAndroidBrowser;
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
-      child: Material(
-        color: _ink,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: _paste,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(color: _orange, shape: BoxShape.circle),
-                child: const Icon(Icons.share_rounded, color: Colors.white),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+          decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(24)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '${tr('so_hero_1')}\n'),
+                TextSpan(text: tr('so_hero_2'), style: const TextStyle(color: Color(0xFFFF8A57))),
+              ]),
+              style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.15, fontWeight: FontWeight.w900, letterSpacing: -.4),
+            ),
+            const SizedBox(height: 6),
+            Text(tr('so_entry_sub'), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 13.5, height: 1.35)),
+            const SizedBox(height: 14),
+            // La grande barre « coller le lien » : un seul geste
+            Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: _paste,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 6, 6),
+                  child: Row(children: [
+                    const Icon(Icons.link_rounded, color: _blue),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(tr('so_paste_ph'),
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B6B70), fontSize: 14)),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: _orange,
+                          minimumSize: const Size(0, 44),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                      onPressed: _pasteTap,
+                      child: Text(tr('so_paste_btn'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                  ]),
+                ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(tr('so_title'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
-                  Text(tr('so_entry_sub'), style: const TextStyle(color: Color(0xFF9DB7DD), fontSize: 12.5)),
+            ),
+            if (shareHint) ...[
+              const SizedBox(height: 10),
+              InkWell(
+                onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const ShareHelpScreen())),
+                child: Row(children: [
+                  const Icon(Icons.ios_share_rounded, size: 16, color: Color(0xFF9DB7DD)),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(tr('so_share_hint'), style: const TextStyle(color: Color(0xFF9DB7DD), fontSize: 12.5)),
+                  ),
                 ]),
               ),
-              const Icon(Icons.chevron_right_rounded, color: Colors.white),
-            ]),
-          ),
+            ],
+          ]),
         ),
-      ),
+        if (_copied != null) _copiedCard(_copied!),
+      ]),
     );
   }
 }

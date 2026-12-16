@@ -896,7 +896,7 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
   }
   // Achat depuis un post : la demande (côté équipe, l'admin web)
   if (k.startsWith('social_') && data['social_id'] is String &&
-      !const ['social_new', 'social_offer_accepted'].contains(k)) {
+      !const ['social_new', 'social_offer_accepted', 'social_seller_answered', 'social_courier_lost'].contains(k)) {
     Navigator.push(context, LenaRoute(builder: (_) => SocialOrderScreen(id: data['social_id'] as String)));
     return;
   }
