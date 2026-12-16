@@ -11,7 +11,7 @@ import '../../core/validators.dart';
 import '../../core/widgets.dart';
 import 'terms_screen.dart';
 import '../../core/glass.dart';
-import '../guest/visitor.dart' show AuthFlow;
+import '../guest/visitor.dart' show AuthFlow, isGuestSession;
 
 // Après connexion : retour là où le visiteur était (sinon à l'accueil)
 void _backToRoot(BuildContext c) => AuthFlow.backAfterLogin(c);
@@ -263,8 +263,24 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
+      // Invité qui se connecte à son compte : secret à usage unique créé PENDANT la session invité,
+      // rendu juste après la connexion pour rattacher ses commandes (jamais par numéro de téléphone)
+      String? claim;
+      if (isGuestSession) {
+        try {
+          claim = await supabase.rpc('guest_claim_start') as String?;
+        } catch (_) {}
+      }
       await supabase.auth
           .signInWithPassword(email: _email.text.trim(), password: _pwd.text);
+      if (claim != null) {
+        try {
+          final n = await supabase.rpc('guest_claim_finish', params: {'p_token': claim});
+          if (mounted && n is num && n > 0) showMsg(context, tr('guest_merged'));
+        } catch (e) {
+          if (mounted) showMsg(context, _errText(e), error: true);
+        }
+      }
       if (mounted) _backToRoot(context);
     } on AuthException catch (e) {
       if (!mounted) return;
@@ -377,6 +393,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _loading = true);
     try {
       final email = _email.text.trim();
+      if (isGuestSession) {
+        // Invité → membre : même identifiant, les commandes restent. E-mail à confirmer, puis mot de passe.
+        await supabase.auth.updateUser(UserAttributes(email: email, data: {
+          'first_name': _first.text.trim(),
+          'last_name': _last.text.trim(),
+          'phone': normalizeTnPhone(_phone.text),
+          'language': L10n.i.locale.languageCode,
+        }));
+        try {
+          await supabase.from('profiles').update({
+            'first_name': _first.text.trim(),
+            'last_name': _last.text.trim(),
+            'phone': normalizeTnPhone(_phone.text),
+          }).eq('id', supabase.auth.currentUser!.id);
+          await supabase.rpc('accept_terms', params: {'p_version': termsVersion});
+        } catch (_) {}
+        if (!mounted) return;
+        Navigator.push(context,
+            LenaRoute(builder: (_) => VerifyOtpScreen(email: email, convertPassword: _pwd.text)));
+        return;
+      }
       final res = await supabase.auth.signUp(
         email: email,
         password: _pwd.text,
@@ -477,9 +514,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // Étape 1 : qui je suis, e-mail, mot de passe
   List<Widget> _stepAccount() => [
         _dots(),
-        _role('client', Icons.shopping_bag_outlined, tr('role_client_title'), tr('role_client_sub')),
-        _role('professional', Icons.storefront_outlined, tr('role_pro_title'), tr('role_pro_sub')),
-        _role('driver', Icons.two_wheeler_outlined, tr('role_driver_title'), tr('role_driver_sub')),
+        // Un invité qui crée son compte garde ses commandes : il reste client
+        if (isGuestSession)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(tr('guest_keep_sub'), style: TextStyle(color: AppColors.textSecondary)),
+          )
+        else ...[
+          _role('client', Icons.shopping_bag_outlined, tr('role_client_title'), tr('role_client_sub')),
+          _role('professional', Icons.storefront_outlined, tr('role_pro_title'), tr('role_pro_sub')),
+          _role('driver', Icons.two_wheeler_outlined, tr('role_driver_title'), tr('role_driver_sub')),
+        ],
         const SizedBox(height: 18),
         Form(
           key: _form1,
@@ -575,7 +620,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 class VerifyOtpScreen extends StatefulWidget {
   final String email;
   final int cooldown;
-  const VerifyOtpScreen({super.key, required this.email, this.cooldown = 60});
+
+  /// Invité qui crée son compte : code de confirmation de l'e-mail, puis ce mot de passe
+  final String? convertPassword;
+  const VerifyOtpScreen({super.key, required this.email, this.cooldown = 60, this.convertPassword});
   @override
   State<VerifyOtpScreen> createState() => _VerifyOtpScreenState();
 }
@@ -615,9 +663,38 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
     if (_code.text.trim().isEmpty) return;
     setState(() => _loading = true);
     try {
+      final convert = widget.convertPassword;
       await supabase.auth.verifyOTP(
-          email: widget.email, token: _code.text.trim(), type: OtpType.signup);
+          email: widget.email,
+          token: _code.text.trim(),
+          type: convert != null ? OtpType.emailChange : OtpType.signup);
+      if (convert != null) await _finishConvert(convert);
       if (mounted) _backToRoot(context);
+    } catch (e) {
+      if (mounted) showMsg(context, _errText(e), error: true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// Invité → membre : l'e-mail est confirmé, on pose le mot de passe (même compte, mêmes commandes)
+  Future<void> _finishConvert(String password) async {
+    await supabase.auth.updateUser(UserAttributes(password: password));
+    if (mounted) showMsg(context, tr('guest_converted'));
+  }
+
+  /// L'e-mail peut contenir un lien au lieu d'un code : après l'avoir touché, on vérifie ici
+  Future<void> _checkLink() async {
+    setState(() => _loading = true);
+    try {
+      await supabase.auth.refreshSession();
+      final u = supabase.auth.currentUser;
+      if (u != null && u.isAnonymous != true && u.email == widget.email) {
+        await _finishConvert(widget.convertPassword!);
+        if (mounted) _backToRoot(context);
+      } else if (mounted) {
+        showMsg(context, tr('guest_link_not_yet'), error: true);
+      }
     } catch (e) {
       if (mounted) showMsg(context, _errText(e), error: true);
     } finally {
@@ -627,6 +704,12 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
 
   Future<void> _resend() async {
     try {
+      if (widget.convertPassword != null) {
+        await supabase.auth.updateUser(UserAttributes(email: widget.email));
+        setState(() => _left = 60);
+        _startTimer();
+        return;
+      }
       await supabase.auth.resend(type: OtpType.signup, email: widget.email);
       setState(() => _left = 60);
       _startTimer();
@@ -654,6 +737,8 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
               child: Text(
                   _left > 0 ? '${tr('resend_in')} $_left s' : tr('resend')),
             ),
+            if (widget.convertPassword != null)
+              TextButton(onPressed: _loading ? null : _checkLink, child: Text(tr('guest_link_done'))),
           ]),
         ),
       );

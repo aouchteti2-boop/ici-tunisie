@@ -142,8 +142,10 @@ class _GateState extends State<Gate> {
                       final session = supabase.auth.currentSession;
                       // Une clé par compte : changer de compte recharge tout l'accueil (rôle client / pro / livreur)
                       // Sans compte : Lena s'ouvre directement (mode invité), sinon l'écran de bienvenue
-                      return session == null
-                          ? (GuestMode.enabled
+                      // Invité (session anonyme) : même écran sans compte, avec ses commandes
+                      final guest = session?.user.isAnonymous == true;
+                      return session == null || guest
+                          ? (GuestMode.enabled || guest
                               ? const GuestShell()
                               : const DesktopPage(maxWidth: 560, child: WelcomeScreen()))
                           : HomeScreen(key: ValueKey('home-${session.user.id}'));

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config.dart';
@@ -11,8 +12,45 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../auth/auth_screens.dart';
 
-/// Visiteur = personne non connectée qui regarde Lena sans compte.
-bool get isVisitor => supabase.auth.currentSession == null;
+/// Session invité (connexion anonyme Supabase) : commandes possibles, pas de compte.
+bool get isGuestSession => supabase.auth.currentUser?.isAnonymous == true;
+
+/// Visiteur = pas de vrai compte : personne non connectée, ou invité.
+bool get isVisitor => supabase.auth.currentSession == null || isGuestSession;
+
+/// Démarre la session invité en silence (seulement au moment de commander).
+/// Réutilise la session existante : on ne crée pas un utilisateur à chaque visite.
+Future<bool> ensureGuestSession() async {
+  if (supabase.auth.currentSession != null) return true;
+  try {
+    await supabase.auth.signInAnonymously(data: {'language': L10n.i.locale.languageCode});
+    return supabase.auth.currentSession != null;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Nom et téléphone de l'invité, gardés sur ce téléphone
+class GuestPrefs {
+  static Future<(String, String)> load() async {
+    final p = await SharedPreferences.getInstance();
+    return (p.getString('guest_name') ?? '', p.getString('guest_phone') ?? '');
+  }
+
+  static Future<void> save(String name, String phone) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('guest_name', name);
+    await p.setString('guest_phone', phone);
+  }
+
+  /// « Créez un compte… » n'est proposé qu'une fois
+  static Future<bool> takeAccountOffer() async {
+    final p = await SharedPreferences.getInstance();
+    if (p.getBool('guest_offer_done') == true) return false;
+    await p.setBool('guest_offer_done', true);
+    return true;
+  }
+}
 
 /// Mode invité : réglage serveur `guest_mode` (éteint par défaut).
 /// La version d'aperçu (LENA_PREVIEW) l'allume toujours pour les tests.
@@ -138,7 +176,7 @@ class VisitorGate extends StatefulWidget {
   const VisitorGate({super.key, required this.screen, required this.reasonKey});
 
   static void install() {
-    LenaRoute.accountWrap = (w) => VisitorGate(screen: w, reasonKey: (w as AccountOnly).accountReason);
+    LenaRoute.accountWrap = (w) => VisitorGate(screen: w, reasonKey: (w as AccountOnly).accountReason ?? 'acc_why_profile');
   }
 
   @override
@@ -170,4 +208,70 @@ class _VisitorGateState extends State<VisitorGate> {
       body: AccountNeededPage(reasonKey: widget.reasonKey),
     );
   }
+}
+
+/// Après la commande d'un invité : le numéro, et une seule fois « Créez un compte… »
+Future<void> showGuestOrderDone(BuildContext context, String orderId) async {
+  String number = '';
+  try {
+    final r = await supabase.from('commerce_orders').select('number').eq('id', orderId).maybeSingle();
+    number = '${r?['number'] ?? ''}';
+  } catch (_) {}
+  final offer = await GuestPrefs.takeAccountOffer();
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (d) => AlertDialog(
+      icon: const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 48),
+      title: Text(number.isEmpty ? tr('guest_order_sent') : '${tr('guest_order_sent')} · n° $number'),
+      content: Text(offer ? '${tr('guest_order_find')}\n\n${tr('guest_offer_account')}' : tr('guest_order_find')),
+      actions: offer
+          ? [
+              TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('acc_later'))),
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(d);
+                  _openAuth(context, register: true);
+                },
+                child: Text(tr('register')),
+              ),
+            ]
+          : [FilledButton(onPressed: () => Navigator.pop(d), child: Text(tr('ok')))],
+    ),
+  );
+}
+
+/// Quitter le mode invité : prévenir que les commandes ne seront plus visibles sur ce téléphone
+Future<void> guestSignOut(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: Text(tr('guest_leave_title')),
+      content: Text(tr('guest_leave_warn')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('cancel'))),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+          onPressed: () => Navigator.pop(d, true),
+          child: Text(tr('guest_leave_btn')),
+        ),
+      ],
+    ),
+  );
+  if (ok == true) await supabase.auth.signOut();
+}
+
+/// Petite étiquette « Client invité » (commande passée sans compte)
+class GuestBadge extends StatelessWidget {
+  const GuestBadge({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF2551D).withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(tr('guest_badge'),
+            style: const TextStyle(color: Color(0xFFF2551D), fontWeight: FontWeight.w800, fontSize: 11.5)),
+      );
 }

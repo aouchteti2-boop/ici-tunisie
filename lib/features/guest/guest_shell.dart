@@ -1,7 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/glass.dart';
+import '../../core/config.dart';
 import '../../core/l10n.dart';
+import '../../core/notifier.dart';
+import '../../core/push.dart';
+import '../auth/auth_screens.dart';
+import '../bookings/booking_screens.dart' show RequestsHub;
+import '../calls/callkit.dart';
+import '../chat/notifications_screen.dart' show notificationText, notificationIcon, openNotification, NotificationsScreen;
 import '../../core/lena_route.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
@@ -21,10 +31,40 @@ class GuestShell extends StatefulWidget {
 
 class _GuestShellState extends State<GuestShell> {
   int _tab = 0;
+  StreamSubscription<AuthState>? _sub;
+  bool _servicesOn = false;
+
+  /// Invité avec commandes : notifications (son, push) comme un client
+  void _startServices() {
+    if (_servicesOn || !isGuestSession) return;
+    _servicesOn = true;
+    InAppNotifier.i
+      ..textOf = notificationText
+      ..iconOf = notificationIcon
+      ..onOpen = openNotification
+      ..onOpenAll = ((ctx) {
+        Navigator.push(ctx, LenaRoute(builder: (_) => const NotificationsScreen()));
+      })
+      ..start();
+    PushService.i.start();
+    CallKit.init();
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    _startServices();
+    _sub = supabase.auth.onAuthStateChange.listen((_) {
+      if (!mounted) return;
+      _startServices();
+      setState(() {});
+    });
     // Le visiteur choisit sa zone une fois ; elle reste sur ce téléphone
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) askZoneOnce(context);
@@ -41,7 +81,8 @@ class _GuestShellState extends State<GuestShell> {
     final pages = <Widget>[
       ClientHome(firstName: '', onOpenAll: _openCategories, onOpenProfile: () => setState(() => _tab = 3)),
       ExploreView(initial: SearchFilters.withLocation()),
-      const SafeArea(child: AccountNeededPage(reasonKey: 'acc_why_orders')),
+      // Invité qui a commandé : ses commandes sur ce téléphone ; sinon « connecte-toi »
+      isGuestSession ? const RequestsHub(pro: false) : const SafeArea(child: AccountNeededPage(reasonKey: 'acc_why_orders')),
       const _GuestProfile(),
     ];
     return Scaffold(
@@ -85,12 +126,37 @@ class _GuestProfile extends StatelessWidget {
           const SizedBox(height: 6),
           Text(tr('guest_sub'), style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
           const SizedBox(height: 18),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: AccountNeeded(reasonKey: 'acc_why_profile'),
+          if (isGuestSession) ...[
+            // Invité : garder ses commandes en créant un compte, ou les rattacher à un compte existant
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(tr('guest_keep_title'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppColors.text)),
+                  const SizedBox(height: 4),
+                  Text(tr('guest_keep_sub'), style: TextStyle(color: AppColors.textSecondary)),
+                  const SizedBox(height: 14),
+                  FilledButton(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                    onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => const RegisterScreen())),
+                    child: Text(tr('guest_create_keep')),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                    onPressed: () => Navigator.push(context, LenaRoute(builder: (_) => const LoginScreen())),
+                    child: Text(tr('guest_have_account')),
+                  ),
+                ]),
+              ),
             ),
-          ),
+          ] else
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: AccountNeeded(reasonKey: 'acc_why_profile'),
+              ),
+            ),
           const SizedBox(height: 14),
           Card(
             child: ListTile(
@@ -116,6 +182,14 @@ class _GuestProfile extends StatelessWidget {
               onTap: () => askZoneOnce(context, force: true),
             ),
           ),
+          if (isGuestSession)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.logout_rounded, color: Color(0xFFDC2626)),
+                title: Text(tr('guest_leave_btn'), style: const TextStyle(color: Color(0xFFDC2626))),
+                onTap: () => guestSignOut(context),
+              ),
+            ),
         ]),
       );
 }

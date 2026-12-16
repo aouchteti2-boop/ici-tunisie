@@ -9,7 +9,7 @@ class LenaRoute<T> extends MaterialPageRoute<T> {
       : super(builder: (c) {
           final w = builder(c);
           final wrap = accountWrap;
-          return DesktopPage(child: w is AccountOnly && wrap != null ? wrap(w) : w);
+          return DesktopPage(child: w is AccountOnly && w.accountReason != null && wrap != null ? wrap(w) : w);
         });
 
   /// Rempli par le mode invité : un écran « réservé aux comptes » ouvert par un visiteur
@@ -18,9 +18,9 @@ class LenaRoute<T> extends MaterialPageRoute<T> {
 }
 
 /// Écran qui demande un compte (ou une session invité). [accountReason] : clé de traduction
-/// de la phrase qui explique pourquoi.
+/// de la phrase qui explique pourquoi ; null = ouvert aussi aux invités.
 abstract class AccountOnly {
-  String get accountReason;
+  String? get accountReason;
 }
 
 class DesktopPage extends StatelessWidget {

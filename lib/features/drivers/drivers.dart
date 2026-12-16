@@ -1,3 +1,4 @@
+import '../guest/visitor.dart' show GuestBadge;
 import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -1989,8 +1990,13 @@ class _DeliveryDetailScreenState extends State<DeliveryDetailScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text((j['shop_name'] as String?) ?? (j['requester_name'] as String?) ?? '',
-                        style: const TextStyle(fontWeight: FontWeight.w900)),
+                    Row(children: [
+                      Flexible(
+                        child: Text((j['shop_name'] as String?) ?? (j['requester_name'] as String?) ?? '',
+                            style: const TextStyle(fontWeight: FontWeight.w900)),
+                      ),
+                      if (j['requester_is_guest'] == true) ...[const SizedBox(width: 6), const GuestBadge()],
+                    ]),
                     Text(phone ?? tr('dj_phone_after_accept'), style: TextStyle(color: AppColors.textSecondary)),
                   ]),
                 ),

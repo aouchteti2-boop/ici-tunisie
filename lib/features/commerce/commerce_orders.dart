@@ -1,3 +1,5 @@
+import '../guest/visitor.dart' show GuestMode, GuestPrefs, isGuestSession, ensureGuestSession, AccountNeededPage, showGuestOrderDone, GuestBadge;
+import '../auth/terms_screen.dart' show TermsOfUseScreen;
 import 'package:ici_tunisie/core/lena_route.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -40,8 +42,9 @@ String _orderDate(dynamic value) {
 String _orderStatus(String status) => tr('commerce_order_$status');
 
 class CommerceCheckoutScreen extends StatefulWidget implements AccountOnly {
+  // Mode invité allumé : on commande sans compte (session invité créée au passage)
   @override
-  String get accountReason => 'acc_why_order';
+  String? get accountReason => GuestMode.enabled ? null : 'acc_why_order';
 
   final String commerceId;
   final List<Map<String, dynamic>> initialItems;
@@ -90,6 +93,23 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
   LatLng? _point;
   List<LatLng>? _area;
   bool? _pointInside;
+
+  /// Visiteur sans compte : on ouvre la session invité, puis on charge la commande
+  bool _guestFailed = false;
+  Future<void> _start() async {
+    if (supabase.auth.currentSession == null) {
+      final ok = await ensureGuestSession();
+      if (!ok) {
+        if (mounted) setState(() {
+          _loading = false;
+          _guestFailed = true;
+        });
+        return;
+      }
+    }
+    _load();
+    _loadAddresses();
+  }
 
   /// Mes adresses enregistrées : une puce chacune (Maison · Travail · + Nouvelle)
   List<Map<String, dynamic>> _myAddresses = [];
@@ -234,8 +254,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
-    _loadAddresses();
+    _start();
     loadDeliveryZone(widget.commerceId).then((z) {
       if (mounted) setState(() => _area = z);
     });
@@ -363,6 +382,14 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
               '${profile['first_name'] ?? ''} ${profile['last_name'] ?? ''}'
                   .trim();
           _phone.text = (profile['phone'] as String?) ?? '';
+        }
+        // Invité : nom et téléphone gardés sur ce téléphone
+        if (_name.text.isEmpty || _phone.text.isEmpty) {
+          GuestPrefs.load().then((g) {
+            if (!mounted) return;
+            if (_name.text.isEmpty) _name.text = g.$1;
+            if (_phone.text.isEmpty) _phone.text = g.$2;
+          });
         }
         final zones = _zones;
         if (zones.isNotEmpty) _zone = zones.first;
@@ -545,6 +572,10 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
     }
     setState(() => _saving = true);
     try {
+      // Invité : il accepte les conditions en commandant (version enregistrée)
+      if (isGuestSession) {
+        await supabase.rpc('accept_terms', params: {'p_version': '2026-11-v1'});
+      }
       final orderId = await supabase.rpc('create_commerce_order', params: {
         'p_commerce': widget.commerceId,
         'p_fulfillment': _fulfillment,
@@ -585,8 +616,16 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
         } catch (_) {}
       }
       Cart.i.clearCommerce(widget.commerceId);
+      if (isGuestSession) {
+        await GuestPrefs.save(_name.text.trim(), _phone.text.trim());
+      }
       if (!mounted) return;
       if (_payOnline) showMsg(context, tr('pay_online_after_accept'));
+      // Invité : numéro de la commande + une seule fois « Créez un compte… » (facile à ignorer)
+      if (isGuestSession && orderId is String && widget.groupCode == null) {
+        await showGuestOrderDone(context, orderId);
+        if (!mounted) return;
+      }
       if (group != null) {
         showMsg(context, tr('go_placed'));
         Navigator.pop(context);
@@ -609,6 +648,12 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
       return Scaffold(
           appBar: GlassAppBar(title: Text(tr('checkout_title'))),
           body: const Center(child: CircularProgressIndicator()));
+    }
+    if (_guestFailed) {
+      // Connexion invité impossible (hors ligne ou pas encore ouverte) : on garde le panier
+      return Scaffold(
+          appBar: GlassAppBar(title: Text(tr('checkout_title'))),
+          body: const AccountNeededPage(reasonKey: 'guest_start_failed'));
     }
     if (_failed) {
       return Scaffold(
@@ -647,7 +692,19 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           decoration: BoxDecoration(color: AppColors.card, border: Border(top: BorderSide(color: AppColors.border))),
-          child: SizedBox(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          // Invité : les conditions, avec un lien
+          if (isGuestSession)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: InkWell(
+                onTap: () => Navigator.push(context, LenaRoute(builder: (_) => const TermsOfUseScreen())),
+                child: Text(tr('guest_terms_line'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, decoration: TextDecoration.underline)),
+              ),
+            ),
+          SizedBox(
             height: 54,
             child: FilledButton(
               style: FilledButton.styleFrom(
@@ -665,6 +722,7 @@ class _CommerceCheckoutScreenState extends State<CommerceCheckoutScreen> {
                     ]),
             ),
           ),
+          ]),
         ),
       ),
       body: Form(
@@ -1426,10 +1484,18 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
                                       ? Icons.delivery_dining_outlined
                                       : Icons.storefront_outlined,
                                   color: AppColors.primary),
-                              title: Text(
-                                  '${order['number']} · ${widget.merchant ? order['customer_name'] : order['seller_name']}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis),
+                              title: Row(children: [
+                                Flexible(
+                                  child: Text(
+                                      '${order['number']} · ${widget.merchant ? order['customer_name'] : order['seller_name']}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis),
+                                ),
+                                if (widget.merchant && order['client_is_guest'] == true) ...[
+                                  const SizedBox(width: 6),
+                                  const GuestBadge(),
+                                ],
+                              ]),
                               subtitle: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -2031,7 +2097,11 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
           card([
             title(widget.merchant ? tr('order_client') : tr('order_shop'), Icons.person_rounded),
             if (widget.merchant) ...[
-              Text('${_order['customer_name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              Row(children: [
+                Flexible(child: Text('${_order['customer_name']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+                // Commande sans compte : appeler le numéro pour confirmer si besoin
+                if (_order['client_is_guest'] == true) ...[const SizedBox(width: 8), const GuestBadge()],
+              ]),
               const SizedBox(height: 6),
               Row(children: [
                 Expanded(child: Text('${_order['customer_phone']}')),
