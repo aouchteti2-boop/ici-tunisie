@@ -30,13 +30,16 @@ class ShareIntake extends ChangeNotifier {
     return null;
   }
 
-  /// Réseau du lien (instagram / facebook / tiktok) ou null si un autre site
+  /// Réseau du lien (instagram / facebook / tiktok), « web » pour un autre site, null si ce n'est pas un lien web
   static String? networkOf(String link) {
     final h = Uri.tryParse(link)?.host.toLowerCase() ?? '';
     bool on(String d) => h == d || h.endsWith('.$d');
     if (on('instagram.com')) return 'instagram';
     if (on('facebook.com') || on('fb.watch') || on('fb.me')) return 'facebook';
     if (on('tiktok.com')) return 'tiktok';
+    // Page d'un site (boutique en ligne…) : adresse web publique avec un vrai nom de domaine
+    final u = Uri.tryParse(link);
+    if (u != null && (u.scheme == 'https' || u.scheme == 'http') && RegExp(r'^[a-z0-9.-]+\.[a-z]{2,}$').hasMatch(h)) return 'web';
     return null;
   }
 

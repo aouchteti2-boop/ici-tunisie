@@ -68,7 +68,10 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
   String? _size, _color;
   bool _colorOther = false;
   final _colorText = TextEditingController();
-  List<String> _postColors = const [];
+  List<String> _postColors = const [], _otherColors = const [], _sizeChoices = const [];
+  String _colorSource = '', _sizeSource = '';
+  bool _kindSure = false, _showAllSizes = false, _showAllColors = false;
+  String? _foreignPrice; // prix affiché dans une autre monnaie (site étranger)
   String? _network;
   bool _starting = true, _sessionFailed = false, _hidden = false, _reading = true, _readFailed = false, _sending = false;
   Map<String, dynamic> _post = {};
@@ -154,7 +157,7 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
     });
   }
 
-  /// Lena lit le post (texte public seulement) et remplit ce qu'elle trouve
+  /// Lena lit le post ou la page produit (contenu public seulement) et adapte le formulaire
   Future<void> _read() async {
     setState(() {
       _reading = true;
@@ -165,26 +168,45 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
       final d = r.data is Map ? Map<String, dynamic>.from(r.data as Map) : <String, dynamic>{};
       if (d['error'] != null) throw Exception(d['error']);
       final text = '${d['text'] ?? ''}';
-      final guess = PostGuess.from(text);
+      final title = '${d['title'] ?? ''}'.trim();
+      final guess = PostGuess.from('$title\n$text');
+      List<String> strs(Object? v) => v is List ? [for (final x in v) '$x'.trim()].where((x) => x.isNotEmpty).toList() : const [];
       if (!mounted) return;
       setState(() {
         _post = d;
+        if (d['network'] is String && const ['instagram', 'facebook', 'tiktok', 'web'].contains(d['network'])) _network = d['network'] as String;
         _picture = _pictureOf(d['image']);
         _reading = false;
-        _readFailed = d['found'] != true && text.isEmpty;
+        _readFailed = d['found'] != true && text.isEmpty && title.isEmpty;
         final shop = '${d['shop'] ?? ''}'.trim();
-        _shop.text = shop.isNotEmpty ? shop : '${d['handle'] ?? ''}';
-        if (_item.text.isEmpty && guess.product != null) _item.text = guess.product!;
-        if (_price.text.isEmpty && guess.price != null) {
-          final p = guess.price!;
-          _price.text = p == p.roundToDouble() ? p.toStringAsFixed(0) : p.toStringAsFixed(3);
+        if (_shop.text.isEmpty) _shop.text = shop.isNotEmpty ? shop : '${d['handle'] ?? ''}';
+        // Produit : le nom donné par la boutique, sinon deviné dans le texte
+        if (_item.text.isEmpty) {
+          final name = title.isNotEmpty && title.length <= 120 ? title : guess.product;
+          if (name != null && name.isNotEmpty) _item.text = name;
         }
-        _shopPhone = guess.phone;
-        _guessChoices(text);
+        // Prix : seulement s'il est en dinars ; sinon on montre le prix affiché, sans le reprendre
+        final cur = '${d['currency'] ?? ''}'.toUpperCase();
+        final serverPrice = d['price'] is num ? (d['price'] as num).toDouble() : null;
+        final dinars = cur.isEmpty || cur == 'TND' || cur == 'DT';
+        final price = serverPrice != null && dinars ? serverPrice : guess.price;
+        if (serverPrice != null && !dinars) _foreignPrice = '${_fmt(serverPrice)} $cur';
+        if (_price.text.isEmpty && price != null) _price.text = _fmt(price);
+        final ph = '${d['phone'] ?? ''}';
+        _shopPhone = guess.phone ?? (ph.length == 8 ? ph : null);
+        _adapt(
+          kind: '${d['kind'] ?? ''}',
+          sizes: strs(d['sizes']),
+          sizeSource: '${d['size_source'] ?? ''}',
+          colors: strs(d['colors']),
+          colorSource: '${d['color_source'] ?? ''}',
+          otherColors: strs(d['other_colors']),
+          text: '$title\n$text',
+        );
       });
-      final ph = guess.phone;
-      if (ph != null) {
-        final s = await supabase.rpc('shop_by_phone', params: {'p_phone': ph});
+      final phone = _shopPhone;
+      if (phone != null) {
+        final s = await supabase.rpc('shop_by_phone', params: {'p_phone': phone});
         if (s is Map && mounted) setState(() => _lenaShop = Map<String, dynamic>.from(s));
       }
     } catch (_) {
@@ -194,6 +216,8 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
       });
     }
   }
+
+  static String _fmt(double p) => p == p.roundToDouble() ? p.toStringAsFixed(0) : p.toStringAsFixed(3);
 
   Future<void> _send() async {
     if (!_form.currentState!.validate()) return;
@@ -246,38 +270,59 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
 
   static const _clothes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
   static const _shoes = ['35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46'];
-  // clé, nom envoyé à l'équipe (français), couleur, mots reconnus dans le texte du post
+  // clé, nom envoyé à l'équipe (français), couleur, mots reconnus dans le texte (si le serveur n'a rien trouvé)
   static const _colors = <(String, String, Color, String)>[
-    ('black', 'Noir', Color(0xFF111111), 'noir|black|كحل|أسود|اسود'),
-    ('white', 'Blanc', Color(0xFFFFFFFF), 'blanc|white|أبيض|ابيض|بيض'),
-    ('grey', 'Gris', Color(0xFF9CA3AF), 'gris|grey|gray|رمادي|رمادية'),
-    ('beige', 'Beige', Color(0xFFE8D9B5), 'beige|بيج'),
-    ('brown', 'Marron', Color(0xFF7B4A2A), 'marron|brown|camel|بني|قهوي'),
-    ('red', 'Rouge', Color(0xFFDC2626), 'rouge|red|أحمر|احمر|حمر'),
-    ('pink', 'Rose', Color(0xFFF472B6), 'rose|pink|وردي|روز'),
-    ('blue', 'Bleu', Color(0xFF2563EB), 'bleu|blue|أزرق|ازرق|زرق'),
-    ('navy', 'Bleu marine', Color(0xFF1E2A5A), 'marine|navy|كحلي'),
-    ('green', 'Vert', Color(0xFF16A34A), 'vert|green|kaki|khaki|أخضر|اخضر|خضر'),
-    ('yellow', 'Jaune', Color(0xFFFACC15), 'jaune|yellow|أصفر|اصفر|صفر'),
-    ('orange', 'Orange', Color(0xFFF97316), 'orange|برتقالي|ورنجي'),
-    ('purple', 'Violet', Color(0xFF7C3AED), 'violet|mauve|purple|بنفسجي|موف'),
-    ('gold', 'Doré', Color(0xFFD4AF37), 'doré|dore|gold|ذهبي|دوري'),
-    ('silver', 'Argenté', Color(0xFFC0C0C0), 'argenté|argente|silver|فضي'),
+    ('black', 'Noir', Color(0xFF111111), r'noir|black|كحل|أسود|اسود'),
+    ('white', 'Blanc', Color(0xFFFFFFFF), r'blanc|white|أبيض|ابيض'),
+    ('grey', 'Gris', Color(0xFF9CA3AF), r'gris|grey|gray|رمادي'),
+    ('beige', 'Beige', Color(0xFFE8D9B5), r'beige|بيج'),
+    ('brown', 'Marron', Color(0xFF7B4A2A), r'marron|brown|camel|بني|قهوي'),
+    ('red', 'Rouge', Color(0xFFDC2626), r'rouge|red|bordeaux|أحمر|احمر'),
+    ('pink', 'Rose', Color(0xFFF472B6), r'\brose\b|pink|وردي|روز'),
+    ('blue', 'Bleu', Color(0xFF2563EB), r'bleu(?!\s+marine)|blue|أزرق|ازرق'),
+    ('navy', 'Bleu marine', Color(0xFF1E2A5A), r'marine|navy|كحلي'),
+    ('green', 'Vert', Color(0xFF16A34A), r'vert|green|kaki|khaki|أخضر|اخضر'),
+    ('yellow', 'Jaune', Color(0xFFFACC15), r'jaune|yellow|أصفر|اصفر'),
+    ('orange', 'Orange', Color(0xFFF97316), r'orange|برتقالي'),
+    ('purple', 'Violet', Color(0xFF7C3AED), r'violet|mauve|purple|بنفسجي|موف'),
+    ('gold', 'Doré', Color(0xFFD4AF37), r'doré|dore|gold|ذهبي'),
+    ('silver', 'Argenté', Color(0xFFC0C0C0), r'argenté|argente|silver|فضي'),
   ];
 
-  /// Le texte du post aide à choisir : pointures ou tailles, couleurs citées en premier.
-  void _guessChoices(String text) {
+  /// Le formulaire s'adapte à ce que dit le post : type de taille, tailles et couleurs proposées.
+  void _adapt({
+    required String kind,
+    required List<String> sizes,
+    required String sizeSource,
+    required List<String> colors,
+    required String colorSource,
+    required List<String> otherColors,
+    required String text,
+  }) {
     final low = text.toLowerCase();
-    if (RegExp(r'pointure|chaussure|basket|sneaker|سباط|صباط|حذاء|shoes?').hasMatch(low) ||
-        RegExp(r'(?<!\d)(3[5-9]|4[0-6])(?!\d)\s*(?:-|/|,|à|au|\s)\s*(3[5-9]|4[0-6])(?!\d)').hasMatch(low)) {
-      _sizeKind = 'shoes';
-    } else if (RegExp(r'(?<![a-z])(xs|s|m|l|xl|xxl|2xl|3xl)(?![a-z])', caseSensitive: false).hasMatch(text) ||
-        RegExp(r'taille|size|قياس|مقاس').hasMatch(low)) {
-      _sizeKind = 'clothes';
-    } else if (RegExp(r'parfum|perfume|عطر|montre|watch|ساعة|sac|bag|شكارة|bijou|collier|bracelet').hasMatch(low)) {
-      _sizeKind = 'none';
+    // Type de taille
+    if (const ['clothes', 'shoes', 'none'].contains(kind)) {
+      _sizeKind = kind;
+      _kindSure = true;
+    } else if (sizes.isNotEmpty) {
+      _sizeKind = sizes.every((s) => RegExp(r'^\d{2}$').hasMatch(s)) ? 'shoes' : 'clothes';
+      _kindSure = true;
     }
-    _postColors = [for (final c in _colors) if (RegExp(c.$4, caseSensitive: false).hasMatch(low)) c.$1];
+    // Tailles proposées par la boutique ou citées dans le post
+    _sizeChoices = sizes.take(16).toList();
+    _sizeSource = sizeSource;
+    if (_sizeChoices.length == 1) _size = _sizeChoices.first;
+    // Couleurs : de la boutique, du texte, ou de la photo (simple suggestion)
+    var keys = colors.where((k) => _colors.any((c) => c.$1 == k)).toList();
+    var source = colorSource;
+    if (keys.isEmpty) {
+      keys = [for (final c in _colors) if (RegExp(c.$4, caseSensitive: false).hasMatch(low)) c.$1];
+      if (keys.isNotEmpty) source = 'text';
+    }
+    _postColors = keys;
+    _colorSource = source;
+    _otherColors = otherColors.take(8).toList();
+    if (keys.length == 1 && _otherColors.isEmpty && source != 'photo') _color = keys.first;
   }
 
   String _optionsValue() {
@@ -291,83 +336,134 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
     return s.length > 200 ? s.substring(0, 200) : s;
   }
 
-  Widget _label(String key) => Padding(
+  Widget _label(String key, {Widget? trailing}) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(tr(key), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        child: Row(children: [
+          Expanded(child: Text(tr(key), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+          if (trailing != null) trailing,
+        ]),
+      );
+
+  Widget _hint(String key) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          Icon(Icons.auto_awesome_rounded, size: 15, color: AppColors.primary),
+          const SizedBox(width: 6),
+          Expanded(child: Text(tr(key), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5))),
+        ]),
+      );
+
+  Widget _chip(String label, bool selected, ValueChanged<bool> onSelected, {Widget? avatar, bool outlined = false}) => ChoiceChip(
+        avatar: avatar,
+        label: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: selected ? Colors.white : null)),
+        selected: selected,
+        showCheckmark: false,
+        selectedColor: AppColors.primary,
+        side: outlined && !selected ? BorderSide(color: AppColors.primary, width: 1.5) : null,
+        onSelected: onSelected,
       );
 
   Widget _sizePicker() {
-    final sizes = _sizeKind == 'shoes' ? _shoes : _clothes;
+    // Produit sans taille (parfum, montre, sac…) : rien à choisir, un petit lien si besoin
+    if (_kindSure && _sizeKind == 'none') {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          onPressed: () => setState(() {
+            _kindSure = false;
+            _sizeKind = 'clothes';
+          }),
+          icon: const Icon(Icons.straighten_rounded, size: 18),
+          label: Text(tr('so_size_add')),
+        ),
+      );
+    }
+    final full = _sizeKind == 'shoes' ? _shoes : _clothes;
+    final fromPost = _sizeChoices.isNotEmpty && !_showAllSizes;
+    final sizes = fromPost ? _sizeChoices : [..._sizeChoices, ...full.where((s) => !_sizeChoices.contains(s))];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _label('so_size'),
-      SizedBox(width: double.infinity, child: SegmentedButton<String>(
-        segments: [
-          ButtonSegment(value: 'clothes', label: Text(tr('so_size_clothes'))),
-          ButtonSegment(value: 'shoes', label: Text(tr('so_size_shoes'))),
-          ButtonSegment(value: 'none', label: Text(tr('so_size_none'))),
-        ],
-        selected: {_sizeKind},
-        showSelectedIcon: false,
-        onSelectionChanged: (s) => setState(() {
-          _sizeKind = s.first;
-          _size = null;
-        }),
-      )),
-      if (_sizeKind != 'none') ...[
+      _label(_sizeKind == 'shoes' ? 'so_size_shoes' : 'so_size',
+          trailing: _kindSure
+              ? TextButton(onPressed: () => setState(() => _kindSure = false), child: Text(tr('so_size_change')))
+              : null),
+      if (!_kindSure) ...[
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<String>(
+            segments: [
+              ButtonSegment(value: 'clothes', label: Text(tr('so_size_clothes'))),
+              ButtonSegment(value: 'shoes', label: Text(tr('so_size_shoes'))),
+              ButtonSegment(value: 'none', label: Text(tr('so_size_none'))),
+            ],
+            selected: {_sizeKind},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setState(() {
+              _sizeKind = s.first;
+              _size = null;
+              _showAllSizes = true;
+            }),
+          ),
+        ),
         const SizedBox(height: 10),
+      ],
+      if (fromPost) _hint(_sizeSource == 'shop' ? 'so_sizes_shop' : 'so_sizes_post'),
+      if (_sizeKind != 'none')
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final s in sizes)
-            ChoiceChip(
-              label: Text(s, style: const TextStyle(fontWeight: FontWeight.w800)),
-              selected: _size == s,
-              showCheckmark: false,
-              selectedColor: AppColors.primary,
-              labelStyle: TextStyle(color: _size == s ? Colors.white : null),
-              onSelected: (on) => setState(() => _size = on ? s : null),
+          for (final s in sizes) _chip(s, _size == s, (on) => setState(() => _size = on ? s : null), outlined: !fromPost && _sizeChoices.contains(s)),
+          if (fromPost)
+            ActionChip(
+              avatar: const Icon(Icons.add_rounded, size: 16),
+              label: Text(tr('so_size_other')),
+              onPressed: () => setState(() => _showAllSizes = true),
             ),
         ]),
-      ],
     ]);
   }
 
   Widget _colorPicker() {
-    final list = [..._colors.where((c) => _postColors.contains(c.$1)), ..._colors.where((c) => !_postColors.contains(c.$1))];
+    final fromPost = (_postColors.isNotEmpty || _otherColors.isNotEmpty) && !_showAllColors;
+    final list = fromPost
+        ? _colors.where((c) => _postColors.contains(c.$1)).toList()
+        : [..._colors.where((c) => _postColors.contains(c.$1)), ..._colors.where((c) => !_postColors.contains(c.$1))];
+    Widget dot(Color c) => Container(
+          width: 18,
+          height: 18,
+          decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: Colors.black26)),
+        );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _label('so_color'),
-      if (_postColors.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text(tr('so_color_post'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
-        ),
+      if (_postColors.isNotEmpty || _otherColors.isNotEmpty)
+        _hint(switch (_colorSource) { 'shop' => 'so_colors_shop', 'photo' => 'so_colors_photo', _ => 'so_colors_text' }),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final c in list)
-          ChoiceChip(
-            avatar: Container(
-              width: 18,
-              height: 18,
-              decoration: BoxDecoration(color: c.$3, shape: BoxShape.circle, border: Border.all(color: Colors.black26)),
-            ),
-            label: Text(tr('col_${c.$1}')),
-            selected: !_colorOther && _color == c.$1,
-            showCheckmark: false,
-            side: _postColors.contains(c.$1) ? BorderSide(color: AppColors.primary, width: 1.5) : null,
-            onSelected: (on) => setState(() {
-              _colorOther = false;
-              _color = on ? c.$1 : null;
-            }),
-          ),
-        ChoiceChip(
-          avatar: const Icon(Icons.edit_rounded, size: 16),
-          label: Text(tr('so_color_other')),
-          selected: _colorOther,
-          showCheckmark: false,
-          onSelected: (on) => setState(() {
-            _colorOther = on;
-            if (on) _color = null;
-          }),
-        ),
+          _chip(tr('col_${c.$1}'), !_colorOther && _color == c.$1, (on) => setState(() {
+                _colorOther = false;
+                _color = on ? c.$1 : null;
+              }),
+              avatar: dot(c.$3), outlined: !fromPost && _postColors.contains(c.$1)),
+        // Noms de couleurs de la boutique que la palette ne connaît pas (ex. « Bordeaux mat »)
+        for (final n in _otherColors)
+          _chip(n, _colorOther && _colorText.text == n, (on) => setState(() {
+                _color = null;
+                _colorOther = on;
+                _colorText.text = on ? n : '';
+              }),
+              avatar: const Icon(Icons.palette_outlined, size: 16)),
+        if (fromPost)
+          ActionChip(
+            avatar: const Icon(Icons.add_rounded, size: 16),
+            label: Text(tr('so_color_more')),
+            onPressed: () => setState(() => _showAllColors = true),
+          )
+        else
+          _chip(tr('so_color_other'), _colorOther && !_otherColors.contains(_colorText.text), (on) => setState(() {
+                _colorOther = on;
+                _colorText.text = '';
+                if (on) _color = null;
+              }),
+              avatar: const Icon(Icons.edit_rounded, size: 16)),
       ]),
-      if (_colorOther) ...[
+      if (_colorOther && !_otherColors.contains(_colorText.text)) ...[
         const SizedBox(height: 8),
         TextFormField(
           controller: _colorText,
@@ -383,9 +479,11 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
     final icon = switch (_network) {
       'instagram' => Icons.camera_alt_rounded,
       'tiktok' => Icons.music_note_rounded,
+      'web' => Icons.language_rounded,
       _ => Icons.facebook_rounded,
     };
-    final net = switch (_network) { 'instagram' => 'Instagram', 'tiktok' => 'TikTok', _ => 'Facebook' };
+    final site = '${_post['site'] ?? ''}'.isNotEmpty ? '${_post['site']}' : (Uri.tryParse(widget.link)?.host ?? '').replaceFirst('www.', '');
+    final net = switch (_network) { 'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'web' => site, _ => 'Facebook' };
     final text = '${_post['text'] ?? ''}'.trim();
     return Container(
       padding: const EdgeInsets.all(14),
@@ -444,8 +542,16 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
           ])
         else if (_readFailed)
           Text(tr('so_read_failed'), style: const TextStyle(color: Color(0xFFFFC7B5)))
-        else if (text.isNotEmpty)
-          Text(text, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70)),
+        else ...[
+          if ('${_post['title'] ?? ''}'.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text('${_post['title']}'.trim(), maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+            ),
+          if (text.isNotEmpty)
+            Text(text, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70)),
+        ],
       ]),
     );
   }
@@ -544,7 +650,13 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
               ]),
             ),
           ]),
-          const SizedBox(height: 10),
+          if (_foreignPrice != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(tr('so_price_foreign').replaceAll('{p}', _foreignPrice!),
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+            ),
+          const SizedBox(height: 14),
           _sizePicker(),
           const SizedBox(height: 14),
           _colorPicker(),
