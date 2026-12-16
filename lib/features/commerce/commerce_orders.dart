@@ -39,7 +39,10 @@ String _orderDate(dynamic value) {
 
 String _orderStatus(String status) => tr('commerce_order_$status');
 
-class CommerceCheckoutScreen extends StatefulWidget {
+class CommerceCheckoutScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_order';
+
   final String commerceId;
   final List<Map<String, dynamic>> initialItems;
 
@@ -2332,7 +2335,10 @@ class _CommerceReviewsScreenState extends State<CommerceReviewsScreen> {
       );
 }
 
-class CommerceChatScreen extends StatefulWidget {
+class CommerceChatScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_messages';
+
   final String conversationId;
   final String title;
   const CommerceChatScreen(

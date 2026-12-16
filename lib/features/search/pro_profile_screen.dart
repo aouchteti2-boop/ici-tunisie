@@ -1,3 +1,4 @@
+import '../guest/visitor.dart' show requireAccount;
 import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/commerce_caps.dart';
@@ -365,6 +366,7 @@ class _ProProfileScreenState extends State<ProProfileScreen> {
             if (widget.proId != myUidOrNull) ...[
               if (pro['account_kind'] == 'commerce') ...[
                 InAppMessageButton(onTap: () async {
+                  if (!await requireAccount(context, 'acc_why_messages')) return;
                   try {
                     final id = await ChatRepo.openCommerce(widget.proId);
                     if (!context.mounted) return;

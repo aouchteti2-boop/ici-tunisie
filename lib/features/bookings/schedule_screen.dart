@@ -10,7 +10,10 @@ import 'bookings_common.dart';
 import '../../core/glass.dart';
 
 // C22 / C28 — Choix du rendez-vous parmi les créneaux réellement disponibles
-class ScheduleScreen extends StatefulWidget {
+class ScheduleScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_booking';
+
   final String? requestId;
   final String? bookingId;
   final String proId;

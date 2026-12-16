@@ -77,7 +77,10 @@ class _Avatar extends StatelessWidget {
 // ----------------------------------------------------------------------------------------------
 // C35 / P21 — Conversation (temps réel, style messagerie)
 // ----------------------------------------------------------------------------------------------
-class ChatScreen extends StatefulWidget {
+class ChatScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_messages';
+
   final String conversationId;
   final String title;
   const ChatScreen({super.key, required this.conversationId, required this.title});
@@ -593,7 +596,10 @@ class ChatPhoto extends StatelessWidget {
 // ----------------------------------------------------------------------------------------------
 // Liste des conversations
 // ----------------------------------------------------------------------------------------------
-class ConversationsScreen extends StatefulWidget {
+class ConversationsScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_messages';
+
   const ConversationsScreen({super.key});
   @override
   State<ConversationsScreen> createState() => _ConversationsScreenState();

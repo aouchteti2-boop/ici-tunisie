@@ -1,3 +1,4 @@
+import '../guest/visitor.dart' show requireAccount;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/acting_shop.dart';
@@ -33,6 +34,11 @@ class FavoritesController extends ChangeNotifier {
   }
 
   Future<void> toggle(String proId) async {
+    // Visiteur : les favoris demandent un compte
+    if (myUidOrNull == null) {
+      await requireAccount(null, 'acc_why_fav');
+      return;
+    }
     final uid = myUid;
     if (ids.contains(proId)) {
       await supabase.from('favorites').delete().eq('user_id', uid).eq('professional_id', proId);

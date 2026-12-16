@@ -8,6 +8,8 @@ import 'core/notifier.dart';
 import 'core/theme.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/calls/callkit.dart';
+import 'features/guest/guest_shell.dart';
+import 'features/guest/visitor.dart' show GuestMode, VisitorGate;
 import 'features/geo/location_controller.dart';
 import 'features/home/home_screen.dart';
 
@@ -33,6 +35,9 @@ Future<void> main() async {
   }
   await Supabase.initialize(
       url: Config.supabaseUrl, anonKey: Config.supabaseAnonKey);
+  // Mode invité allumé ou pas (réglage serveur, lu sans compte ; 2 s maximum)
+  await GuestMode.load().timeout(const Duration(seconds: 2), onTimeout: () {});
+  VisitorGate.install();
   runApp(const IciApp());
 }
 
@@ -57,7 +62,17 @@ class IciApp extends StatelessWidget {
           ],
           theme: buildTheme(L10n.i.locale),
           // Responsive : taille de texte maîtrisée + colonne centrée sur tablette / ordinateur
-          builder: (context, child) => ResponsiveFrame(child: child ?? const SizedBox()),
+          builder: (context, child) {
+            final framed = ResponsiveFrame(child: child ?? const SizedBox());
+            // Version d'aperçu : bandeau orange « APERÇU » pour ne pas la confondre avec lena.tn
+            if (!GuestMode.preview) return framed;
+            return Banner(
+              message: 'APERÇU',
+              location: BannerLocation.topEnd,
+              color: const Color(0xFFF2551D),
+              child: framed,
+            );
+          },
           home: const Gate(),
         ),
       );
@@ -126,8 +141,11 @@ class _GateState extends State<Gate> {
                         return const SplashScreen();
                       final session = supabase.auth.currentSession;
                       // Une clé par compte : changer de compte recharge tout l'accueil (rôle client / pro / livreur)
+                      // Sans compte : Lena s'ouvre directement (mode invité), sinon l'écran de bienvenue
                       return session == null
-                          ? const DesktopPage(maxWidth: 560, child: WelcomeScreen())
+                          ? (GuestMode.enabled
+                              ? const GuestShell()
+                              : const DesktopPage(maxWidth: 560, child: WelcomeScreen()))
                           : HomeScreen(key: ValueKey('home-${session.user.id}'));
                     },
                   );

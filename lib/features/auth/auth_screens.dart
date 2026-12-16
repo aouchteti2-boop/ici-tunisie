@@ -11,8 +11,10 @@ import '../../core/validators.dart';
 import '../../core/widgets.dart';
 import 'terms_screen.dart';
 import '../../core/glass.dart';
+import '../guest/visitor.dart' show AuthFlow;
 
-void _backToRoot(BuildContext c) => Navigator.of(c).popUntil((r) => r.isFirst);
+// Après connexion : retour là où le visiteur était (sinon à l'accueil)
+void _backToRoot(BuildContext c) => AuthFlow.backAfterLogin(c);
 
 String _errText(Object e) =>
     e is AuthException ? e.message : tr('error_generic');

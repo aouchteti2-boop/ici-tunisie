@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart' show AccountOnly;
 import 'package:flutter/material.dart';
 import '../../core/config.dart';
 import '../../core/acting_shop.dart';
@@ -40,7 +41,10 @@ Color _statusColor(String s) {
 // ----------------------------------------------------------------------------------------------
 // Le client réserve chez un commerce : prestation (optionnelle) → jour → heure → confirmer
 // ----------------------------------------------------------------------------------------------
-class CommerceBookingScreen extends StatefulWidget {
+class CommerceBookingScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_booking';
+
   final DbRow pro;
   const CommerceBookingScreen({super.key, required this.pro});
   @override

@@ -1,3 +1,4 @@
+import '../guest/visitor.dart' show requireAccount;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -45,6 +46,8 @@ class LenaCalls {
 
   /// Appeler quelqu'un gratuitement depuis l'app
   static Future<void> call(BuildContext context, String userId, {String? name, String? reason}) async {
+    if (!await requireAccount(context, 'acc_why_calls')) return;
+    if (!context.mounted) return;
     if (userId == myUidOrNull) return;
     try {
       final id = await supabase.rpc('call_start', params: {'p_callee': userId, 'p_context': reason}) as String;

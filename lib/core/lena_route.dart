@@ -6,7 +6,21 @@ import 'theme.dart';
 /// sur un fond doux ; sur téléphone et tablette, rien ne change.
 class LenaRoute<T> extends MaterialPageRoute<T> {
   LenaRoute({required WidgetBuilder builder, super.settings, super.maintainState, super.fullscreenDialog})
-      : super(builder: (c) => DesktopPage(child: builder(c)));
+      : super(builder: (c) {
+          final w = builder(c);
+          final wrap = accountWrap;
+          return DesktopPage(child: w is AccountOnly && wrap != null ? wrap(w) : w);
+        });
+
+  /// Rempli par le mode invité : un écran « réservé aux comptes » ouvert par un visiteur
+  /// affiche d'abord « Se connecter », puis l'écran lui-même une fois connecté.
+  static Widget Function(Widget screen)? accountWrap;
+}
+
+/// Écran qui demande un compte (ou une session invité). [accountReason] : clé de traduction
+/// de la phrase qui explique pourquoi.
+abstract class AccountOnly {
+  String get accountReason;
 }
 
 class DesktopPage extends StatelessWidget {

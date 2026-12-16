@@ -366,7 +366,10 @@ String notificationText(Map<String, dynamic> n) {
 }
 
 // C36 / P22 — Notifications : classées par jour, filtres, sélection multiple pour supprimer
-class NotificationsScreen extends StatefulWidget {
+class NotificationsScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_notifs';
+
   const NotificationsScreen({super.key});
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();

@@ -25,7 +25,10 @@ class _Photo {
 }
 
 // C18 à C24 — Nouvelle demande de devis (1 à 5 professionnels)
-class NewRequestScreen extends StatefulWidget {
+class NewRequestScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_request';
+
   final List<DbRow> pros;
   final String? categoryId;
   /// Texte déjà écrit par le client (Houmti One Request)

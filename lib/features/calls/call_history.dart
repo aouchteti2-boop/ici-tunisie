@@ -9,7 +9,10 @@ import 'calls.dart' show LenaCalls;
 import 'callkit.dart';
 
 /// Mes appels : récents, manqués, rappeler, bloquer
-class CallHistoryScreen extends StatefulWidget {
+class CallHistoryScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_calls';
+
   const CallHistoryScreen({super.key});
   @override
   State<CallHistoryScreen> createState() => _CallHistoryScreenState();

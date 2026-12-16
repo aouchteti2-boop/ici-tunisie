@@ -1,3 +1,4 @@
+import 'package:ici_tunisie/core/lena_route.dart' show AccountOnly;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -7,7 +8,10 @@ import '../../core/config.dart';
 import '../../core/theme.dart';
 
 /// Conversation avec l'équipe Lena (messages envoyés depuis le tableau de bord admin, réponses de l'utilisateur).
-class LenaChatScreen extends StatefulWidget {
+class LenaChatScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_messages';
+
   const LenaChatScreen({super.key});
   @override
   State<LenaChatScreen> createState() => _LenaChatScreenState();

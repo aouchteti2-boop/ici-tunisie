@@ -11,7 +11,10 @@ import '../geo/geo_picker.dart';
 import '../../core/glass.dart';
 
 // C09 — Mes adresses
-class AddressesScreen extends StatefulWidget {
+class AddressesScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_profile';
+
   const AddressesScreen({super.key});
   @override
   State<AddressesScreen> createState() => _AddressesScreenState();

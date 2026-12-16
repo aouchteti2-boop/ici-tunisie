@@ -828,7 +828,10 @@ class _DriverPublicScreenState extends State<DriverPublicScreen> {
 }
 
 // ------------------------------------------------------------------ Demander une course
-class DeliveryRequestScreen extends StatefulWidget {
+class DeliveryRequestScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_delivery';
+
   final DbRow? driver;
   final String? orderId;
   final String? pickup;
@@ -2692,7 +2695,10 @@ class _DriverSetupScreenState extends State<DriverSetupScreen> {
 }
 
 // ------------------------------------------------------------------ Discussion livreur ↔ client
-class DeliveryChatScreen extends StatefulWidget {
+class DeliveryChatScreen extends StatefulWidget implements AccountOnly {
+  @override
+  String get accountReason => 'acc_why_messages';
+
   final String jobId;
   final String title;
   const DeliveryChatScreen({super.key, required this.jobId, required this.title});
