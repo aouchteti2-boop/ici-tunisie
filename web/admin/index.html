@@ -1619,6 +1619,11 @@ function openSocial(o) {
     setWa(); msg.oninput = setWa;
     ov.querySelector('#so-lang').onchange = (e) => { msg.value = soSellerMsg(o, e.target.value, link); setWa(); };
     // Lien de réponse du vendeur + ce qu'on sait de lui (adresse de retrait) + sa réponse
+    // Livraison à prix fixe (réglage social_orders.delivery_fee, 10 DT par défaut)
+    if (canQuote) rpc('social_orders_settings').then((st) => {
+      const el = ov.querySelector('#so-fee');
+      if (el && !el.value && st && st.delivery_fee != null) el.value = st.delivery_fee;
+    }).catch(() => {});
     if (canQuote) rpc('admin_social_seller_link', { p_id: o.id }).then((r) => {
       if (!r || !r.token) return;
       link = soSellerUrl(r.token);

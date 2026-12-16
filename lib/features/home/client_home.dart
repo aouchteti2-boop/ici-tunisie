@@ -1,4 +1,4 @@
-import '../social/social_screens.dart' show SocialEntryCard;
+import '../social/social_screens.dart' show SocialEntryCard, SocialOrdersSection;
 import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
 
@@ -131,10 +131,11 @@ class _ClientHomeState extends State<ClientHome> {
 
   Widget _sendCard(IconData icon, String title, String sub, Color c, bool errand) => Pressable(
         child: Material(
-          color: c,
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(20),
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
+            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AppColors.border)),
             onTap: () {
               tapFeedback();
               Navigator.push(context, LenaRoute(builder: (_) => DeliveryRequestScreen(errand: errand)));
@@ -143,20 +144,28 @@ class _ClientHomeState extends State<ClientHome> {
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), shape: BoxShape.circle),
-                  child: Icon(icon, color: Colors.white, size: 21),
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(13)),
+                  child: Icon(icon, color: c, size: 22),
                 ),
                 const SizedBox(height: 10),
                 Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                    style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w900, fontSize: 15)),
                 Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12)),
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
               ]),
             ),
           ),
         ),
+      );
+
+  Widget _bordered(Widget child) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: child,
       );
 
   Widget _circle(int i) {
@@ -171,14 +180,14 @@ class _ClientHomeState extends State<ClientHome> {
           behavior: HitTestBehavior.opaque,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
-              width: 60,
-              height: 60,
+              width: 62,
+              height: 62,
               decoration: BoxDecoration(
-                color: c,
-                shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: c.withValues(alpha: 0.28), blurRadius: 12, offset: const Offset(0, 5))],
+                color: c.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: c.withValues(alpha: 0.18)),
               ),
-              child: Icon(_icons[i], color: Colors.white, size: 28),
+              child: Icon(_icons[i], color: c, size: 28),
             ),
             const SizedBox(height: 7),
             Text(tr(_labels[i]),
@@ -213,11 +222,13 @@ class _ClientHomeState extends State<ClientHome> {
             ]),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.8, color: AppColors.text),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -0.5, color: AppColors.text),
           ),
           const SizedBox(height: 14),
           // Le cœur de Lena : acheter ce qu'on a vu sur Instagram, Facebook, TikTok ou un site
           const SocialEntryCard(),
+          // Mes achats depuis un post en cours (rien s'il n'y en a pas)
+          const SocialOrdersSection(),
           // 2) Une seule grande recherche
           KeyedSubtree(
             key: HomeTourKeys.offers,
@@ -236,9 +247,9 @@ class _ClientHomeState extends State<ClientHome> {
           const SizedBox(height: 18),
           // 4) Un livreur pour moi : envoyer un objet ou faire acheter quelque chose
           Row(children: [
-            Expanded(child: _sendCard(Icons.send_rounded, tr('ch_send'), tr('ch_send_sub'), _orange, false)),
+            Expanded(child: _bordered(_sendCard(Icons.send_rounded, tr('ch_send'), tr('ch_send_sub'), _orange, false))),
             const SizedBox(width: 10),
-            Expanded(child: _sendCard(Icons.shopping_cart_rounded, tr('ch_errand'), tr('ch_errand_sub'), _black, true)),
+            Expanded(child: _bordered(_sendCard(Icons.shopping_cart_rounded, tr('ch_errand'), tr('ch_errand_sub'), _blue, true))),
           ]),
           const SizedBox(height: 18),
           // Profil à compléter (disparaît une fois complet)
@@ -300,7 +311,15 @@ class _ClientHomeState extends State<ClientHome> {
                       )
                     : Builder(builder: (context) {
                         final (top, rest) = _ranked(_near!);
-                        return Column(children: [
+                        return Container(
+                          margin: const EdgeInsets.only(top: 6),
+                          padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
+                          decoration: BoxDecoration(
+                            color: AppColors.card,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Column(children: [
                           for (final p in top) ShopRow(pro: p),
                           if (_showAll) for (final p in rest) ShopRow(pro: p),
                           if (rest.isNotEmpty && !_showAll)
@@ -323,7 +342,7 @@ class _ClientHomeState extends State<ClientHome> {
                                 ),
                               ),
                             ),
-                        ]);
+                        ]));
                       }),
           ),
         ],

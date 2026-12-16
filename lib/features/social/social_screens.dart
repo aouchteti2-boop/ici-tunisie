@@ -81,6 +81,7 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
   String? _shopPhone;
   Map<String, dynamic>? _lenaShop;
   Map<String, dynamic>? _est; // estimation immédiate (produit + livraison)
+  bool _editDelivery = false;
   Timer? _estTimer;
   double? _lat, _lng;
 
@@ -249,8 +250,12 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
     final e = _est!;
     final exact = e['delivery_exact'] == true;
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(18)),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: AppColors.soft,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _blue.withValues(alpha: .25)),
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: Text(tr('so_est_title'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
@@ -554,10 +559,14 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
     final text = '${_post['text'] ?? ''}'.trim();
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(
+        color: _ink,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [BoxShadow(color: Color(0x260B1F3A), blurRadius: 24, offset: Offset(0, 10))],
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          CircleAvatar(radius: 18, backgroundColor: Colors.white12, child: Icon(icon, color: Colors.white, size: 19)),
+          CircleAvatar(radius: 20, backgroundColor: Colors.white12, child: Icon(icon, color: Colors.white, size: 20)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -599,19 +608,33 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
           )
         else if (_picture != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 12),
             child: GestureDetector(
               onTap: () => launchUrl(Uri.parse(widget.link), mode: LaunchMode.externalApplication),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 320),
-                  child: SizedBox(
+                borderRadius: BorderRadius.circular(16),
+                child: Stack(children: [
+                  Container(
                     width: double.infinity,
-                    child: Image.memory(_picture!, fit: BoxFit.cover, gaplessPlayback: true,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                    constraints: const BoxConstraints(maxHeight: 340),
+                    color: const Color(0xFFEAF2FD),
+                    child: Image.memory(_picture!, fit: BoxFit.cover, width: double.infinity, gaplessPlayback: true,
+                        errorBuilder: (_, __, ___) => const SizedBox(height: 120)),
                   ),
-                ),
+                  PositionedDirectional(
+                    end: 10,
+                    bottom: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(color: _ink.withValues(alpha: .85), borderRadius: BorderRadius.circular(99)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.open_in_new_rounded, color: Colors.white, size: 14),
+                        const SizedBox(width: 5),
+                        Text(tr('so_open_post'), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                      ]),
+                    ),
+                  ),
+                ]),
               ),
             ),
           ),
@@ -658,38 +681,44 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
     }
     if (_hidden) return Scaffold(appBar: bar, body: _Center(icon: Icons.lock_clock_rounded, text: tr('so_not_open')));
     return Scaffold(
+      backgroundColor: AppColors.bg,
       appBar: bar,
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(_summary(), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 54,
-              width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                    backgroundColor: _orange, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                onPressed: _sending ? null : _send,
-                child: _sending
-                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text(tr('so_send'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(color: AppColors.card, border: Border(top: BorderSide(color: AppColors.border))),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(_summary(), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 56,
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: _blue, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+                  onPressed: _sending ? null : _send,
+                  child: _sending
+                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Text(tr('so_send'), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
+                ),
               ),
-            ),
-          ]),
+            ]),
+          ),
         ),
       ),
       body: Form(
         key: _form,
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 20), children: [
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 24), children: [
           _postCard(),
           if (_lenaShop != null) ...[
             const SizedBox(height: 10),
-            Card(
-              color: const Color(0xFFE8F0FC),
+            Material(
+              color: AppColors.soft,
+              borderRadius: BorderRadius.circular(18),
               child: ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                 leading: const Icon(Icons.storefront_rounded, color: _blue),
                 title: Text(tr('so_on_lena'), style: const TextStyle(fontWeight: FontWeight.w900)),
                 subtitle: Text('${_lenaShop!['business_name'] ?? ''}'),
@@ -700,83 +729,153 @@ class _SocialRequestScreenState extends State<SocialRequestScreen> {
             ),
           ],
           const SizedBox(height: 14),
-          TextFormField(
-            controller: _shop,
-            maxLength: 80,
-            decoration: InputDecoration(labelText: tr('so_shop'), counterText: ''),
-          ),
-          const SizedBox(height: 10),
-          TextFormField(
-            controller: _item,
-            maxLength: 120,
-            decoration: InputDecoration(labelText: tr('so_item'), counterText: ''),
-            validator: (v) => (v ?? '').trim().length < 2 ? tr('required') : null,
-          ),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-              child: TextFormField(
-                controller: _price,
-                onChanged: (_) => _estimateSoon(),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: tr('so_price_seen'), suffixText: tr('tnd')),
-              ),
+          // L'article : produit, prix, quantité, taille, couleur
+          _section(icon: Icons.shopping_bag_outlined, title: tr('so_sec_item'), children: [
+            TextFormField(
+              controller: _item,
+              maxLength: 120,
+              decoration: InputDecoration(labelText: tr('so_item'), counterText: ''),
+              validator: (v) => (v ?? '').trim().length < 2 ? tr('required') : null,
             ),
-            const SizedBox(width: 10),
-            // Quantité 1 à 20
-            Container(
-              decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(14)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(onPressed: _qty > 1 ? () { setState(() => _qty--); _estimateSoon(); } : null, icon: const Icon(Icons.remove_rounded)),
-                Text('$_qty', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-                IconButton(onPressed: _qty < 20 ? () { setState(() => _qty++); _estimateSoon(); } : null, icon: const Icon(Icons.add_rounded)),
-              ]),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _price,
+                  onChanged: (_) => _estimateSoon(),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: tr('so_price_seen'), suffixText: tr('tnd')),
+                ),
+              ),
+              const SizedBox(width: 10),
+              _qtyStepper(),
+            ]),
+            if (_foreignPrice != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(tr('so_price_foreign').replaceAll('{p}', _foreignPrice!),
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+              ),
+            const SizedBox(height: 16),
+            _sizePicker(),
+            const SizedBox(height: 16),
+            _colorPicker(),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _options,
+              maxLength: 120,
+              decoration: InputDecoration(labelText: tr('so_more'), hintText: tr('so_more_hint'), counterText: ''),
             ),
           ]),
-          if (_foreignPrice != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(tr('so_price_foreign').replaceAll('{p}', _foreignPrice!),
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+          if (_est != null) ...[const SizedBox(height: 14), _estimateCard()],
+          const SizedBox(height: 14),
+          _deliveryCard(),
+          const SizedBox(height: 10),
+          // Le vendeur : rempli depuis le post, modifiable
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+              leading: Icon(Icons.storefront_outlined, color: AppColors.textSecondary),
+              title: Text('${tr('so_shop')} : ${_shop.text.isEmpty ? '—' : _shop.text}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary)),
+              children: [
+                TextFormField(
+                  controller: _shop,
+                  maxLength: 80,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(labelText: tr('so_shop'), counterText: ''),
+                ),
+              ],
             ),
-          const SizedBox(height: 14),
-          _sizePicker(),
-          const SizedBox(height: 14),
-          _colorPicker(),
-          const SizedBox(height: 10),
-          TextFormField(
-            controller: _options,
-            maxLength: 120,
-            decoration: InputDecoration(labelText: tr('so_more'), hintText: tr('so_more_hint'), counterText: ''),
-          ),
-          if (_est != null) ...[const SizedBox(height: 16), _estimateCard()],
-          const SizedBox(height: 16),
-          Text(tr('so_you'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-          const SizedBox(height: 8),
-          TextFormField(
-            controller: _name,
-            decoration: InputDecoration(labelText: tr('so_name')),
-            validator: (v) => (v ?? '').trim().length < 2 ? tr('required') : null,
-          ),
-          const SizedBox(height: 10),
-          TextFormField(
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(labelText: tr('phone'), prefixText: '+216 '),
-            validator: vPhone,
-          ),
-          const SizedBox(height: 10),
-          TextFormField(
-            controller: _address,
-            maxLength: 300,
-            minLines: 1,
-            maxLines: 3,
-            decoration: InputDecoration(labelText: tr('so_address'), counterText: ''),
-            validator: (v) => (v ?? '').trim().length < 3 ? tr('required') : null,
           ),
         ]),
       ),
     );
+  }
+
+  Widget _section({required IconData icon, required String title, required List<Widget> children}) => Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, color: _blue, size: 19),
+            ),
+            const SizedBox(width: 10),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+          ]),
+          const SizedBox(height: 14),
+          ...children,
+        ]),
+      );
+
+  Widget _qtyStepper() {
+    Widget b(IconData i, VoidCallback? f, String label) => SizedBox(
+          width: 44,
+          height: 52,
+          child: IconButton(tooltip: label, onPressed: f, icon: Icon(i, size: 20)),
+        );
+    return Container(
+      height: 56,
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        b(Icons.remove_rounded, _qty > 1 ? () { setState(() => _qty--); _estimateSoon(); } : null, tr('so_less')),
+        SizedBox(width: 24, child: Text('$_qty', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18))),
+        b(Icons.add_rounded, _qty < 20 ? () { setState(() => _qty++); _estimateSoon(); } : null, tr('so_more_qty')),
+      ]),
+    );
+  }
+
+  /// « Livré à » : une ligne compacte quand tout est rempli, les champs sinon
+  Widget _deliveryCard() {
+    final complete = _name.text.trim().length >= 2 && vPhone(_phone.text) == null && _address.text.trim().length >= 3;
+    final compact = complete && !_editDelivery;
+    return _section(icon: Icons.location_on_outlined, title: tr('so_sec_delivery'), children: [
+      if (compact)
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${_name.text.trim()} · ${_phone.text.trim()}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+              const SizedBox(height: 2),
+              Text(_address.text.trim(), maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            ]),
+          ),
+          TextButton(onPressed: () => setState(() => _editDelivery = true), child: Text(tr('edit'))),
+        ])
+      else ...[
+        TextFormField(
+          controller: _name,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(labelText: tr('so_name')),
+          validator: (v) => (v ?? '').trim().length < 2 ? tr('required') : null,
+        ),
+        const SizedBox(height: 10),
+        TextFormField(
+          controller: _phone,
+          keyboardType: TextInputType.phone,
+          decoration: InputDecoration(labelText: tr('phone'), prefixText: '+216 '),
+          validator: vPhone,
+        ),
+        const SizedBox(height: 10),
+        TextFormField(
+          controller: _address,
+          maxLength: 300,
+          minLines: 1,
+          maxLines: 3,
+          decoration: InputDecoration(labelText: tr('so_address'), counterText: ''),
+          validator: (v) => (v ?? '').trim().length < 3 ? tr('required') : null,
+        ),
+      ],
+    ]);
   }
 }
 
