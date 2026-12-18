@@ -44,6 +44,11 @@ class _ClientShellState extends State<ClientShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final q = Uri.base.queryParameters;
       if ((q['login_error'] ?? '').isNotEmpty) toast(context, q['login_error']!, error: true);
+      // Liens directs : ?tab=1 (onglet), ?screen=login, ?dark=1
+      final tab = int.tryParse(q['tab'] ?? '');
+      if (tab != null && tab >= 0 && tab <= 4) go(tab);
+      if (q['dark'] == '1' && !AppState.i.dark) AppState.i.setDark(true);
+      if (q['screen'] == 'login' && !AppState.i.signedIn) ensureSignedIn(context);
       if ((q['p'] ?? '').length == 36) {
         Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: q['p']!)));
       } else if ((q['s'] ?? '').length == 36) {

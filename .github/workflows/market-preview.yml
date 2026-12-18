@@ -81,6 +81,22 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: python3 tool/share_pages.py build/web
+      - name: Captures d'écran (vérification du design)
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          mkdir -p /tmp/shots /tmp/pw && cp tool/shots.mjs /tmp/pw/
+          (cd build/web && python3 -m http.server 8099 >/dev/null 2>&1 &)
+          cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          node shots.mjs http://localhost:8099 /tmp/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-ecran
+          path: /tmp/shots
+          retention-days: 7
       - name: Publier l'aperçu (lien privé, 30 jours)
         id: preview
         uses: FirebaseExtended/action-hosting-deploy@v0
