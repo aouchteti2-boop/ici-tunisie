@@ -1,5 +1,6 @@
 // Administration LENA : tableau de bord, vérification commerçants (badge, abonnement), sociétés, commandes, clients, réglages.
 import 'package:flutter/material.dart';
+import 'auth.dart';
 import 'core.dart';
 import 'i18n.dart';
 import 'orders.dart';
@@ -15,6 +16,7 @@ class AdminHome extends StatelessWidget {
         child: Scaffold(
           appBar: AppBar(
             title: Text(t('space_admin')),
+            actions: const [AccountButton(), SizedBox(width: 8)],
             bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
               Tab(text: t('a_dashboard')),
               Tab(text: t('a_merchants')),

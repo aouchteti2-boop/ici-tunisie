@@ -61,7 +61,7 @@ class _ClientShellState extends State<ClientShell> {
         builder: (_, __) {
           final wide = MediaQuery.sizeOf(context).width >= 900;
           final pages = IndexedStack(index: _i, children: [
-            HomeTab(onSearch: () => go(1)),
+            HomeTab(onSearch: () => go(1), onTab: go),
             const SearchTab(),
             CartTab(onShop: () => go(0)),
             const OrdersTab(),
@@ -78,6 +78,12 @@ class _ClientShellState extends State<ClientShell> {
                   labelType: NavigationRailLabelType.all,
                   backgroundColor: Theme.of(context).colorScheme.surface,
                   indicatorColor: cSoft,
+                  trailing: Expanded(
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(padding: const EdgeInsets.only(bottom: 16), child: AccountButton(onTab: go)),
+                    ),
+                  ),
                   leading: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Container(
@@ -126,7 +132,8 @@ class _ClientShellState extends State<ClientShell> {
 // ------------------------------------------------------------------ Accueil
 class HomeTab extends StatefulWidget {
   final VoidCallback onSearch;
-  const HomeTab({super.key, required this.onSearch});
+  final void Function(int)? onTab;
+  const HomeTab({super.key, required this.onSearch, this.onTab});
   @override
   State<HomeTab> createState() => _HomeTabState();
 }
@@ -145,7 +152,7 @@ class _HomeTabState extends State<HomeTab> {
           return RefreshIndicator(
             onRefresh: () async => setState(() => _f = _load()),
             child: CustomScrollView(slivers: [
-              SliverToBoxAdapter(child: _Hero(onSearch: widget.onSearch)),
+              SliverToBoxAdapter(child: _Hero(onSearch: widget.onSearch, onTab: widget.onTab)),
               if (s.connectionState != ConnectionState.done)
                 SliverPadding(
                   padding: const EdgeInsets.all(16),
@@ -239,7 +246,8 @@ class _HomeTabState extends State<HomeTab> {
 
 class _Hero extends StatelessWidget {
   final VoidCallback onSearch;
-  const _Hero({required this.onSearch});
+  final void Function(int)? onTab;
+  const _Hero({required this.onSearch, this.onTab});
   @override
   Widget build(BuildContext context) => Container(
         padding: EdgeInsets.fromLTRB(18, MediaQuery.paddingOf(context).top + 16, 18, 20),
@@ -270,6 +278,7 @@ class _Hero extends StatelessWidget {
                 ),
               ),
             ),
+            AccountButton(onTab: onTab, light: true),
           ]),
           const SizedBox(height: 14),
           Text(t('hero_title'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24)),
@@ -1416,10 +1425,7 @@ class ProfileTab extends StatelessWidget {
         ]),
         if (st.signedIn)
           TextButton.icon(
-            onPressed: () async {
-              await sb.auth.signOut();
-              await st.refresh();
-            },
+            onPressed: () => signOut(context),
             icon: const Icon(Icons.logout_rounded, color: cRed),
             label: Text(t('sign_out'), style: const TextStyle(color: cRed)),
           ),

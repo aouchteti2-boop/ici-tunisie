@@ -71,61 +71,201 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(),
-        body: Form(
-          key: _form,
-          child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-            const Center(child: _Logo(size: 64)),
-            const SizedBox(height: 14),
-            Text(_signUp ? t('sign_up') : t('welcome_back'), textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 24)),
-            const SizedBox(height: 4),
-            Text(t('same_login_note'), textAlign: TextAlign.center, style: const TextStyle(color: cMuted)),
-            const SizedBox(height: 18),
-            SegmentedButton<bool>(
-              segments: [ButtonSegment(value: false, label: Text(t('sign_in'))), ButtonSegment(value: true, label: Text(t('sign_up')))],
-              selected: {_signUp},
-              showSelectedIcon: false,
-              onSelectionChanged: (s) => setState(() => _signUp = s.first),
+  bool _showPass = false;
+
+  Widget _form_(BuildContext context) => Form(
+        key: _form,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // Onglets Se connecter / Créer un compte
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(16)),
+            child: Row(children: [
+              for (final up in [false, true])
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => _signUp = up),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      decoration: BoxDecoration(
+                        color: _signUp == up ? Theme.of(context).colorScheme.surface : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: _signUp == up ? const [BoxShadow(color: Color(0x140B1F3A), blurRadius: 8, offset: Offset(0, 2))] : null,
+                      ),
+                      child: Text(up ? t('sign_up') : t('sign_in'), textAlign: TextAlign.center,
+                          style: TextStyle(fontWeight: FontWeight.w900, color: _signUp == up ? cBlue : cMuted)),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 22),
+          const SocialButtons(),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            child: _signUp
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextFormField(
+                      controller: _name,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(labelText: t('name'), prefixIcon: const Icon(Icons.person_outline_rounded)),
+                      validator: vReq,
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+          TextFormField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            decoration: InputDecoration(labelText: t('email'), prefixIcon: const Icon(Icons.alternate_email_rounded)),
+            validator: (v) => (v ?? '').contains('@') ? null : t('email'),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _pass,
+            obscureText: !_showPass,
+            autofillHints: [_signUp ? AutofillHints.newPassword : AutofillHints.password],
+            onFieldSubmitted: (_) => _go(),
+            decoration: InputDecoration(
+              labelText: t('password'),
+              prefixIcon: const Icon(Icons.lock_outline_rounded),
+              suffixIcon: IconButton(
+                onPressed: () => setState(() => _showPass = !_showPass),
+                icon: Icon(_showPass ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+              ),
             ),
-            const SizedBox(height: 20),
-            const SocialButtons(),
-            if (_signUp) ...[
-              TextFormField(controller: _name, decoration: InputDecoration(labelText: t('name')), validator: vReq),
-              const SizedBox(height: 12),
-            ],
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              decoration: InputDecoration(labelText: t('email')),
-              validator: (v) => (v ?? '').contains('@') ? null : t('email'),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _pass,
-              obscureText: true,
-              autofillHints: const [AutofillHints.password],
-              decoration: InputDecoration(labelText: t('password')),
-              validator: (v) => (v ?? '').length >= 6 ? null : '6+',
-            ),
-            const SizedBox(height: 20),
-            MainButton(_signUp ? t('sign_up') : t('sign_in'), busy: _busy, onPressed: _go, icon: Icons.login_rounded),
-            const SizedBox(height: 8),
-            if (!_signUp)
-              TextButton(
+            validator: (v) => (v ?? '').length >= 6 ? null : t('pass_min'),
+          ),
+          if (!_signUp)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
                 onPressed: () async {
                   final e = _email.text.trim().contains('@') ? _email.text.trim() : await askText(context, t('forgot'), label: t('email'));
                   if (e == null || !e.contains('@') || !context.mounted) return;
                   await run(context, () => sb.auth.resetPasswordForEmail(e), done: t('reset_sent'));
                 },
-                child: Text(t('forgot'), style: const TextStyle(color: cMuted)),
+                child: Text(t('forgot'), style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
               ),
+            )
+          else
+            const SizedBox(height: 16),
+          MainButton(_signUp ? t('sign_up') : t('sign_in'), busy: _busy, onPressed: _go,
+              icon: _signUp ? Icons.person_add_alt_1_rounded : Icons.arrow_forward_rounded, color: _signUp ? cOrange : cBlue),
+          const SizedBox(height: 14),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Icon(Icons.lock_rounded, size: 14, color: cMuted),
+            const SizedBox(width: 6),
+            Flexible(child: Text(t('same_login_note'), style: const TextStyle(color: cMuted, fontSize: 12))),
           ]),
-        ),
+        ]),
       );
+
+  /// Bandeau de marque (haut sur téléphone, à gauche sur grand écran)
+  Widget _brand(BuildContext context, {required bool wide}) => Container(
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(28, wide ? 48 : MediaQuery.paddingOf(context).top + 18, 28, wide ? 48 : 56),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1565D8), Color(0xFF0B3D91), cNavy]),
+        ),
+        child: Stack(children: [
+          // cercles décoratifs
+          const Positioned(right: -40, top: -30, child: _Bubble(140, Color(0x1FFFFFFF))),
+          const Positioned(right: 60, bottom: -50, child: _Bubble(90, Color(0x33F2551D))),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: wide ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
+            if (!wide)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: IconButton(
+                  style: IconButton.styleFrom(backgroundColor: const Color(0x26FFFFFF)),
+                  onPressed: () => Navigator.maybePop(context),
+                  icon: const Icon(Icons.close_rounded, color: Colors.white),
+                ),
+              ),
+            SizedBox(height: wide ? 0 : 14),
+            Row(children: [
+              Container(
+                width: 52, height: 52, alignment: Alignment.center,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16),
+                    boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 16, offset: Offset(0, 6))]),
+                child: const Text('L', style: TextStyle(color: cBlue, fontWeight: FontWeight.w900, fontSize: 28)),
+              ),
+              const SizedBox(width: 12),
+              const Text('LENA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 26, letterSpacing: 2)),
+            ]),
+            const SizedBox(height: 20),
+            Text(_signUp ? t('join_title') : t('welcome_back'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 28, height: 1.15)),
+            const SizedBox(height: 8),
+            Text(t('login_pitch'), style: const TextStyle(color: Color(0xFFD6E4FA), fontSize: 15)),
+            if (wide) ...[
+              const SizedBox(height: 28),
+              for (final k in const ['pitch_1', 'pitch_2', 'pitch_3'])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(children: [
+                    const CircleAvatar(radius: 13, backgroundColor: cOrange, child: Icon(Icons.check_rounded, size: 16, color: Colors.white)),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(t(k), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+                  ]),
+                ),
+            ],
+          ]),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 860;
+    if (wide) {
+      return Scaffold(
+        body: Row(children: [
+          Expanded(child: _brand(context, wide: true)),
+          Expanded(
+            child: Stack(children: [
+              Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(40),
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: _form_(context)),
+                ),
+              ),
+              PositionedDirectional(top: 16, end: 16, child: IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.close_rounded))),
+            ]),
+          ),
+        ]),
+      );
+    }
+    return Scaffold(
+      body: SingleChildScrollView(
+        child: Column(children: [
+          _brand(context, wide: false),
+          Transform.translate(
+            offset: const Offset(0, -28),
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 22),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: const [BoxShadow(color: Color(0x1F0B1F3A), blurRadius: 24, offset: Offset(0, 10))],
+              ),
+              child: _form_(context),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  final double size;
+  final Color color;
+  const _Bubble(this.size, this.color);
+  @override
+  Widget build(BuildContext context) => Container(width: size, height: size, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
 }
 
 class _Logo extends StatelessWidget {
@@ -235,5 +375,89 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
             ],
           ]),
         ),
+      );
+}
+
+/// Déconnexion depuis n'importe quel écran
+Future<void> signOut(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: Text(t('sign_out')),
+      content: Text(t('sign_out_q')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(t('cancel'))),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: cRed), onPressed: () => Navigator.pop(d, true), child: Text(t('sign_out'))),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  await sb.auth.signOut();
+  await AppState.i.refresh();
+  if (context.mounted) {
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    toast(context, t('signed_out'));
+  }
+}
+
+/// Avatar de compte : menu rapide (commandes, profil, déconnexion) ou bouton « Se connecter »
+class AccountButton extends StatelessWidget {
+  final void Function(int tab)? onTab;
+  final bool light;
+  const AccountButton({super.key, this.onTab, this.light = false});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: AppState.i,
+        builder: (context, _) {
+          final st = AppState.i;
+          if (!st.signedIn) {
+            return TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: light ? Colors.white : cBlue, backgroundColor: light ? const Color(0x26FFFFFF) : null),
+              onPressed: () => ensureSignedIn(context),
+              icon: const Icon(Icons.login_rounded, size: 18),
+              label: Text(t('sign_in'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            );
+          }
+          final name = '${st.account['full_name'] ?? sb.auth.currentUser?.email ?? ''}'.trim();
+          final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
+          return PopupMenuButton<String>(
+            tooltip: t('account_menu'),
+            offset: const Offset(0, 48),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            onSelected: (v) {
+              switch (v) {
+                case 'orders':
+                  onTab?.call(3);
+                case 'profile':
+                  onTab?.call(4);
+                case 'out':
+                  signOut(context);
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                enabled: false,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name, style: const TextStyle(fontWeight: FontWeight.w900)),
+                  Text(st.phoneVerified ? t('phone_verified') : t('phone_not_verified'), style: const TextStyle(fontSize: 12, color: cMuted)),
+                ]),
+              ),
+              const PopupMenuDivider(),
+              if (onTab != null) PopupMenuItem(value: 'orders', child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.receipt_long_outlined), title: Text(t('my_orders')))),
+              if (onTab != null) PopupMenuItem(value: 'profile', child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.person_outline_rounded), title: Text(t('tab_profile')))),
+              PopupMenuItem(value: 'out', child: ListTile(dense: true, contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.logout_rounded, color: cRed), title: Text(t('sign_out'), style: const TextStyle(color: cRed)))),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: CircleAvatar(
+                radius: 18,
+                backgroundColor: light ? Colors.white : cBlue,
+                child: Text(initial, style: TextStyle(color: light ? cBlue : Colors.white, fontWeight: FontWeight.w900)),
+              ),
+            ),
+          );
+        },
       );
 }

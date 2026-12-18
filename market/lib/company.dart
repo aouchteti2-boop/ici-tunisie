@@ -1,5 +1,6 @@
 // Espace société de livraison : inscription, vue d'ensemble et finance, colis à affecter, livreurs.
 import 'package:flutter/material.dart';
+import 'auth.dart';
 import 'core.dart';
 import 'i18n.dart';
 import 'orders.dart';
@@ -35,7 +36,7 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
           }
           final pages = [_Overview(d: d, onReload: _reload), const _Parcels(), _Drivers(d: d, onReload: _reload)];
           return Scaffold(
-            appBar: AppBar(title: Text('${c['name']}')),
+            appBar: AppBar(title: Text('${c['name']}'), actions: const [AccountButton(), SizedBox(width: 8)]),
             body: pages[_tab],
             bottomNavigationBar: NavigationBar(
               selectedIndex: _tab,

@@ -577,4 +577,13 @@ const Map<String, List<String>> _t = {
   's_phone_checked': ['Numéro confirmé par appel', 'النومرو تثبّت بالتليفون', 'Number confirmed by call'],
   'welcome_back': ['Bon retour sur LENA', 'مرحبا بيك من جديد', 'Welcome back to LENA'],
   'quick_login': ['Connexion rapide avec', 'دخول سريع بـ', 'Quick sign-in with'],
+  'join_title': ['Rejoignez LENA', 'انضمّ لـ لنا', 'Join LENA'],
+  'login_pitch': ['Achetez en confiance auprès de boutiques vérifiées, partout en Tunisie.', 'اشري بثقة من حوانت موثّقة، في تونس الكل.', 'Shop with confidence from verified stores across Tunisia.'],
+  'pitch_1': ['Boutiques vérifiées par LENA', 'حوانت موثّقة من لنا', 'Stores verified by LENA'],
+  'pitch_2': ['Un contrat d\'achat pour chaque commande', 'عقد شراء لكل طلب', 'A purchase agreement for every order'],
+  'pitch_3': ['Paiement à la livraison', 'الخلاص عند التوصيل', 'Pay on delivery'],
+  'pass_min': ['6 caractères minimum', '6 حروف على الأقل', 'At least 6 characters'],
+  'account_menu': ['Mon compte', 'حسابي', 'My account'],
+  'sign_out_q': ['Voulez-vous vous déconnecter ?', 'تحب تخرج من حسابك؟', 'Do you want to sign out?'],
+  'signed_out': ['Vous êtes déconnecté.', 'خرجت من حسابك.', 'You are signed out.'],
 };

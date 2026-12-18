@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'client.dart' show catName, ProductScreen;
+import 'auth.dart';
 import 'core.dart';
 import 'i18n.dart';
 import 'orders.dart';
@@ -47,6 +48,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
           ];
           return Scaffold(
             appBar: AppBar(title: Text('${m['name']}'), actions: [
+              const AccountButton(),
               if (m['verification'] == 'approved') const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: VerifiedBadge(small: true)),
             ]),
             body: pages[_tab],

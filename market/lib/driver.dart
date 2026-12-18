@@ -1,5 +1,6 @@
 // Espace livreur : mes colis et étapes de livraison (code client, montant encaissé, photo, raison de refus).
 import 'package:flutter/material.dart';
+import 'auth.dart';
 import 'core.dart';
 import 'i18n.dart';
 import 'orders.dart';
@@ -21,7 +22,7 @@ class _DriverHomeState extends State<DriverHome> with AutoReload {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(t('space_driver'))),
+        appBar: AppBar(title: Text(t('space_driver')), actions: const [AccountButton(), SizedBox(width: 8)]),
         body: RefreshIndicator(
           onRefresh: () async => _reload(),
           child: FutureBuilder(
