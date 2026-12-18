@@ -272,8 +272,8 @@ class _Hero extends StatelessWidget {
           child: Stack(clipBehavior: Clip.none, children: [
           PositionedDirectional(end: -60, top: -40, child: Container(width: 190, height: 190,
               decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .08)))),
-          PositionedDirectional(end: 70, top: 96, child: Container(width: 38, height: 38,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: cOrange.withValues(alpha: .85)))),
+          PositionedDirectional(end: 18, top: 150, child: Container(width: 14, height: 14,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: cOrange.withValues(alpha: .7)))),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
           Row(children: [

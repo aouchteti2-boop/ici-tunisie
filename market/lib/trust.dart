@@ -1120,8 +1120,8 @@ class SeenElsewhereCard extends StatelessWidget {
             child: Stack(children: [
               PositionedDirectional(end: -40, top: -50,
                   child: Container(width: 170, height: 170, decoration: BoxDecoration(shape: BoxShape.circle, color: cBlue.withValues(alpha: .35)))),
-              PositionedDirectional(end: 40, top: 60,
-                  child: Container(width: 46, height: 46, decoration: BoxDecoration(shape: BoxShape.circle, color: cOrange.withValues(alpha: .9)))),
+              PositionedDirectional(end: 14, top: 14,
+                  child: Container(width: 18, height: 18, decoration: BoxDecoration(shape: BoxShape.circle, color: cOrange.withValues(alpha: .9)))),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1145,7 +1145,7 @@ class SeenElsewhereCard extends StatelessWidget {
                         TextSpan(text: '${t('se_hero_1')}\n'),
                         TextSpan(text: t('se_hero_2'), style: const TextStyle(color: Color(0xFFFF8A57))),
                       ]),
-                      style: const TextStyle(color: Colors.white, fontSize: 27, height: 1.12, fontWeight: FontWeight.w900, letterSpacing: -.6),
+                      style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.12, fontWeight: FontWeight.w900, letterSpacing: -.6),
                     ),
                   ),
                   const SizedBox(height: 8),
