@@ -130,6 +130,10 @@ jobs:
               </activity>''', 1)
               open(f, 'w').write(s)
           PY2
+          # Le contrôle « lint » d'Android plante sur une bibliothèque Firebase : on ne l'exécute pas pour l'APK de test
+          f=android/build.gradle.kts; [ -f $f ] || f=android/build.gradle
+          printf '\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital")) enabled = false\n    }\n}\n' >> $f
+          tail -6 $f
       - run: flutter pub get
       - name: Construire l'APK de test
         run: >-
