@@ -610,4 +610,7 @@ const Map<String, List<String>> _t = {
   'c_add_company': ['Ajouter une société', 'زيد شركة', 'Add a company'],
   'c_owner_email': ['E-mail du compte du responsable', 'إيميل حساب المسؤول', 'Manager account email'],
   'c_owner_hint': ['Le responsable crée d\'abord son compte dans l\'application.', 'المسؤول يعمل حسابو في التطبيق قبل.', 'The manager first creates an account in the app.'],
+  'no_coverage_warn': ['Livraison pas encore disponible à {gov}. Vous pouvez commander : LENA vous contactera dès qu\'un livreur couvre votre zone.', 'التوصيل مازال موش متوفّر في {gov}. تنجم تطلب: LENA تكلّمك كيف يولّي فما موزّع في منطقتك.', 'Delivery isn\'t available in {gov} yet. You can still order: LENA will contact you as soon as a courier covers your area.'],
+  'uncovered_title': ['{n} gouvernorat(s) sans société de livraison', '{n} ولاية بلاش شركة توصيل', '{n} governorate(s) without a delivery company'],
+  'n_mk_no_coverage': ['Commande {number} à {governorate} : aucune société ne livre là', 'الطلب {number} في {governorate}: حتى شركة ما توصّل غادي', 'Order {number} in {governorate}: no company delivers there'],
 };

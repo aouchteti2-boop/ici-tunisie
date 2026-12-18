@@ -177,7 +177,6 @@ class _HomeTabState extends State<HomeTab> {
           return RefreshIndicator(
             onRefresh: () async => setState(() => _f = _load()),
             child: Stack(children: [
-              const Positioned.fill(child: Blobs()),
               CustomScrollView(slivers: [
               SliverToBoxAdapter(child: _Hero(onSearch: widget.onSearch, onTab: widget.onTab)),
               if (s.connectionState != ConnectionState.done)
@@ -697,8 +696,20 @@ class StoreScreen extends StatelessWidget {
                     icon: const CircleAvatar(backgroundColor: Colors.white, child: Icon(Icons.ios_share_rounded, color: cNavy, size: 20)),
                   ),
                 ],
-                flexibleSpace: FlexibleSpaceBar(
-                  background: m['cover'] != null ? NetImage(m['cover'] as String?, radius: 0) : Container(color: cBlue),
+                backgroundColor: Colors.transparent,
+                flexibleSpace: ClipPath(
+                  clipper: WaveClipper(),
+                  child: FlexibleSpaceBar(
+                    background: m['cover'] != null
+                        ? NetImage(m['cover'] as String?, radius: 0)
+                        : Container(
+                            decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2A7BF0), cBlue, Color(0xFF0B3D91)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+                            child: Stack(children: [
+                              Positioned(right: -50, top: -40, child: Container(width: 180, height: 180, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .08)))),
+                              Positioned(left: 30, bottom: 40, child: Container(width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, color: cOrange.withValues(alpha: .8)))),
+                            ]),
+                          ),
+                  ),
                 ),
               ),
               SliverPadding(
@@ -1092,6 +1103,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   List<String> _changes = const [];
   Map<String, dynamic>? _promo;
   final Map<String, Future<dynamic>> _fees = {};
+  final Map<String, Future<dynamic>> _cov = {};
+  Future<dynamic> _covered(String? gov) => _cov.putIfAbsent('${gov ?? ''}', () => gov == null ? Future.value(true) : sb.rpc('mk_delivery_covered', params: {'p_gov': gov}));
   Future<dynamic> _fee(String? gov) => _fees.putIfAbsent('${gov ?? ''}', () => sb.rpc('mk_delivery_fee', params: {'p_merchant': widget.merchantId, 'p_governorate': gov}));
   final String _key = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
 
@@ -1226,6 +1239,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         },
                       ),
                     ]),
+                    FutureBuilder(
+                      future: _covered(selAddr?['governorate'] as String?),
+                      builder: (_, c) => c.data == false
+                          ? Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(color: cOrange.withValues(alpha: .10), borderRadius: BorderRadius.circular(20), border: Border.all(color: cOrange.withValues(alpha: .35))),
+                              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                const Icon(Icons.local_shipping_outlined, color: cOrange),
+                                const SizedBox(width: 10),
+                                Expanded(child: Text(tf('no_coverage_warn', {'gov': '${selAddr?['governorate'] ?? ''}'}), style: const TextStyle(fontWeight: FontWeight.w700, height: 1.3))),
+                              ]),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                     PromoField(merchantId: widget.merchantId, subtotal: sub, onChanged: (v) => setState(() => _promo = v)),
                     // 4. Paiement
                     Box(children: [

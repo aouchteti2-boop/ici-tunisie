@@ -297,6 +297,22 @@ class _Companies extends StatelessWidget {
               child: FilledButton.icon(onPressed: () => _edit(context, null, reload), icon: const Icon(Icons.add_business_rounded), label: Text(t('c_add_company'))),
             ),
             const SizedBox(height: 12),
+            FutureBuilder(
+              future: sb.rpc('mk_admin_uncovered', params: {'p_govs': AppState.i.governorates}),
+              builder: (_, f) {
+                final u = [for (final g in (f.data as List? ?? const [])) '$g'];
+                if (u.isEmpty) return const SizedBox.shrink();
+                return Box(children: [
+                  Row(children: [
+                    const Icon(Icons.warning_amber_rounded, color: cOrange),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(tf('uncovered_title', {'n': u.length}), style: const TextStyle(fontWeight: FontWeight.w900))),
+                  ]),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 6, runSpacing: 6, children: [for (final g in u) Pill(g, fg: cOrange)]),
+                ]);
+              },
+            ),
             if (l.isEmpty) EmptyState(t('company_by_lena'), icon: Icons.local_shipping_outlined),
             for (final c in l)
               Box(padding: const EdgeInsets.all(8), children: [

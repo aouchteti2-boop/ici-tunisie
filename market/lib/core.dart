@@ -348,9 +348,10 @@ class Box extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: padding,
         decoration: BoxDecoration(
-          color: color ?? Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: const [BoxShadow(color: Color(0x0F0B1F3A), blurRadius: 14, offset: Offset(0, 5))],
+          color: color ?? Theme.of(context).colorScheme.surface.withValues(alpha: .86),
+          borderRadius: BorderRadius.circular(26),
+          border: color == null ? Border.all(color: Colors.white.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? .08 : .9)) : null,
+          boxShadow: const [BoxShadow(color: Color(0x140B1F3A), blurRadius: 22, offset: Offset(0, 8))],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
       );
@@ -645,4 +646,45 @@ class Blobs extends StatelessWidget {
           Positioned(top: 980, left: 40, child: _b(240, const Color(0x2216A34A))),
         ]),
       );
+}
+
+
+/// Fond commun de toutes les pages : dégradé doux + taches de couleur (effet verre derrière les cartes)
+class PageBackground extends StatelessWidget {
+  final Widget child;
+  const PageBackground({super.key, required this.child});
+  Widget _b(double size, Color c) => Container(
+        width: size, height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [c, c.withValues(alpha: 0)])),
+      );
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Stack(children: [
+      Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                colors: dark ? const [Color(0xFF0C1B33), Color(0xFF0A1628)] : const [Color(0xFFEFF4FC), Color(0xFFF6F8FC)]),
+          ),
+          child: IgnorePointer(
+            child: Stack(children: [
+              Positioned(top: 80, right: -110, child: _b(300, dark ? const Color(0x332A7BF0) : const Color(0x402A7BF0))),
+              Positioned(top: 420, left: -120, child: _b(300, const Color(0x2EF2551D))),
+              Positioned(bottom: -60, right: -40, child: _b(260, const Color(0x2216A34A))),
+            ]),
+          ),
+        ),
+      ),
+      child,
+    ]);
+  }
+}
+
+class BgTransitions extends PageTransitionsBuilder {
+  final PageTransitionsBuilder inner;
+  const BgTransitions(this.inner);
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
+      inner.buildTransitions(route, context, animation, secondaryAnimation, PageBackground(child: child));
 }
