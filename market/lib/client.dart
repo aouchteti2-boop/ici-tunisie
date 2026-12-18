@@ -218,6 +218,7 @@ class _HomeTabState extends State<HomeTab> {
                           _CatTile(c, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductListScreen(title: catName(c), category: c['id'] as int?)))),
                       ]),
                     ),
+                    if (!AppState.i.signedIn) const _HowItWorks(),
                     if (stores.isNotEmpty) ...[
                       SectionTitle(t('stores'), action: t('see_all'), onAction: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoresScreen()))),
                       SizedBox(height: 132, child: ListView(scrollDirection: Axis.horizontal, children: [for (final m in stores) StoreChip(m)])),
@@ -376,12 +377,30 @@ class ProductCard extends StatelessWidget {
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: '${p['id']}'))),
       borderRadius: BorderRadius.circular(18),
       child: Container(
-        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [BoxShadow(color: Color(0x0F0B1F3A), blurRadius: 12, offset: Offset(0, 4))],
+        ),
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Stack(fit: StackFit.expand, children: [
               NetImage(p['image'] as String?, radius: 0),
+              if (stock > 0)
+                PositionedDirectional(
+                  bottom: 8, end: 8,
+                  child: Material(
+                    color: cBlue,
+                    shape: const CircleBorder(),
+                    elevation: 2,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => quickAdd(context, p),
+                      child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.add_shopping_cart_rounded, color: Colors.white, size: 18)),
+                    ),
+                  ),
+                ),
               if (p['flash'] != null)
                 PositionedDirectional(top: 8, start: 8, child: Pill('⚡ ${money(asMap(p['flash'])['price'])}', fg: Colors.white, bg: cOrange))
               else if (old != null && old > (p['price'] as num))
@@ -396,7 +415,8 @@ class ProductCard extends StatelessWidget {
               Text('${p['name']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, height: 1.2)),
               const SizedBox(height: 4),
               Row(children: [
-                Text(money(p['price']), style: const TextStyle(color: cBlue, fontWeight: FontWeight.w900)),
+                Text(money(p['flash'] != null ? asMap(p['flash'])['price'] : p['price']),
+                    style: TextStyle(color: p['flash'] != null ? cOrange : cBlue, fontWeight: FontWeight.w900, fontSize: 15)),
                 if (old != null) ...[
                   const SizedBox(width: 6),
                   Flexible(child: Text(money(old), overflow: TextOverflow.ellipsis,
@@ -432,9 +452,12 @@ class StoreChip extends StatelessWidget {
             child: Column(children: [
               NetImage(m['logo'] as String?, width: 54, height: 54, radius: 27),
               const SizedBox(height: 6),
-              Text('${m['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 3),
-              if (m['verified'] == true) const VerifiedBadge(small: true) else Text('${m['governorate'] ?? ''}', style: const TextStyle(color: cMuted, fontSize: 11)),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Flexible(child: Text('${m['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+                if (m['verified'] == true) ...[const SizedBox(width: 4), const Icon(Icons.verified_rounded, color: cGreen, size: 16)],
+              ]),
+              const SizedBox(height: 2),
+              Text('${m['governorate'] ?? ''}', maxLines: 1, style: const TextStyle(color: cMuted, fontSize: 11)),
             ]),
           ),
         ),
@@ -555,14 +578,21 @@ class _SearchTabState extends State<SearchTab> {
             if (l.isEmpty) return EmptyState(t('empty'), icon: Icons.search_off_rounded);
             return ListView(padding: const EdgeInsets.all(16), children: [
               Row(children: [
-                Text('${l.length} ${t('results')}', style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
+                Text(l.length == 1 ? t('one_result') : tf('n_results', {'n': l.length}), style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
                 const Spacer(),
-                DropdownButton<String>(
-                  value: _sort,
-                  underline: const SizedBox.shrink(),
-                  icon: const Icon(Icons.sort_rounded),
-                  items: [for (final k in const ['best', 'price_up', 'price_down', 'new', 'verified']) DropdownMenuItem(value: k, child: Text(t('sort_$k')))],
-                  onChanged: (v) => setState(() => _sort = v ?? 'best'),
+                PopupMenuButton<String>(
+                  initialValue: _sort,
+                  onSelected: (v) => setState(() => _sort = v),
+                  itemBuilder: (_) => [for (final k in const ['best', 'price_up', 'price_down', 'new', 'verified']) PopupMenuItem(value: k, child: Text(t('sort_$k')))],
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(99), border: Border.all(color: cLine)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.swap_vert_rounded, size: 18, color: cBlue),
+                      const SizedBox(width: 4),
+                      Text(t('sort_$_sort'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                    ]),
+                  ),
                 ),
               ]),
               const SizedBox(height: 6),
@@ -648,7 +678,7 @@ class StoreScreen extends StatelessWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${m['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
-                          Text('${m['governorate'] ?? ''} · ${m['products'] ?? 0} ${t('products_n')}', style: const TextStyle(color: cMuted)),
+                          Text('${m['governorate'] ?? ''} · ${asList(m['products']).length} ${t('products_n')}', style: const TextStyle(color: cMuted)),
                         ]),
                       ),
                     ]),
@@ -814,7 +844,7 @@ class _ProductScreenState extends State<ProductScreen> {
             ),
             body: ListView(padding: const EdgeInsets.all(16), children: [
               AspectRatio(
-                aspectRatio: 1,
+                aspectRatio: imgs.isEmpty ? 16 / 9 : 1,
                 child: imgs.isEmpty
                     ? const NetImage(null, radius: 22)
                     : PageView(controller: _pages, onPageChanged: (i) => setState(() => _img = i), children: [for (final x in imgs) NetImage(x, radius: 22)]),
@@ -959,10 +989,11 @@ class CartTab extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(t('tab_cart'))),
       body: cart.isEmpty
-          ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              EmptyState(t('cart_empty'), icon: Icons.shopping_bag_outlined),
-              FilledButton(onPressed: onShop, child: Text(t('tab_home'))),
-            ])
+          ? Center(
+              child: SingleChildScrollView(
+                child: EmptyState(t('cart_empty_sub'), title: t('cart_empty'), icon: Icons.shopping_bag_outlined, action: t('start_shopping'), onAction: onShop),
+              ),
+            )
           : ListView(padding: const EdgeInsets.all(16), children: [
               if (byStore.length > 1)
                 Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(t('per_store_note'), style: const TextStyle(color: cMuted))),
@@ -1303,10 +1334,12 @@ class _OrdersTabState extends State<OrdersTab> with AutoReload {
     return Scaffold(
       appBar: AppBar(title: Text(t('my_orders'))),
       body: !AppState.i.signedIn
-          ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              EmptyState(t('login_to_order'), icon: Icons.lock_outline_rounded),
-              FilledButton(onPressed: () => ensureSignedIn(context), child: Text(t('sign_in'))),
-            ])
+          ? Center(
+              child: SingleChildScrollView(
+                child: EmptyState(t('orders_guest'), title: t('my_orders'), icon: Icons.receipt_long_outlined, action: t('sign_in'),
+                    onAction: () => ensureSignedIn(context)),
+              ),
+            )
           : RefreshIndicator(
               onRefresh: () async => setState(_load),
               child: FutureBuilder(
@@ -1323,7 +1356,7 @@ class _OrdersTabState extends State<OrdersTab> with AutoReload {
                     if (s.connectionState != ConnectionState.done)
                       const Center(child: CircularProgressIndicator())
                     else if (l.isEmpty)
-                      EmptyState(t('empty'), icon: Icons.receipt_long_outlined)
+                      EmptyState(t('orders_empty_sub'), title: t('orders_empty'), icon: Icons.receipt_long_outlined)
                     else
                       for (final o in l)
                         Box(padding: const EdgeInsets.all(10), children: [
@@ -1385,6 +1418,17 @@ class ProfileTab extends StatelessWidget {
             ),
             if (!st.phoneVerified)
               OutlinedButton.icon(onPressed: () => open(const PhoneVerifyScreen()), icon: const Icon(Icons.sms_outlined), label: Text(t('verify_phone'))),
+          ]),
+        if (!st.signedIn)
+          Box(padding: const EdgeInsets.all(6), children: [
+            ListTile(leading: const Icon(Icons.storefront_rounded, color: cOrange), title: Text(t('become_merchant')), trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  if (await ensureSignedIn(context) && context.mounted) open(const MerchantHome());
+                }),
+            ListTile(leading: const Icon(Icons.compare_arrows_rounded, color: cBlue), title: Text(t('compare_title')), trailing: const Icon(Icons.chevron_right),
+                onTap: () => open(const CompareScreen())),
+            ListTile(leading: const Icon(Icons.favorite_border_rounded, color: cOrange), title: Text(t('favorites')), trailing: const Icon(Icons.chevron_right),
+                onTap: () => open(const FavoritesScreen())),
           ]),
         if (st.signedIn) ...[
           SectionTitle(t('my_spaces')),
@@ -1544,5 +1588,63 @@ class FavoritesScreen extends StatelessWidget {
               ? EmptyState(t('fav_empty'), icon: Icons.favorite_border_rounded)
               : ListView(padding: const EdgeInsets.all(16), children: [ProductGrid(Saved.i.favorites.values.toList())]),
         ),
+      );
+}
+
+/// Bouton « + » des cartes produit : ajoute directement, ou ouvre la fiche s'il faut choisir une taille / couleur.
+Future<void> quickAdd(BuildContext context, Map<String, dynamic> card) async {
+  try {
+    final p = asMap(await sb.rpc('mk_product', params: {'p_id': card['id']}));
+    if (!context.mounted || p.isEmpty) return;
+    if (asList(p['variants']).isNotEmpty) {
+      toast(context, t('pick_variant'));
+      Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: '${p['id']}')));
+      return;
+    }
+    final m = asMap(p['merchant']);
+    final fl = p['flash'] == null ? null : asMap(p['flash'])['price'] as num?;
+    final price = ((fl != null && fl < (p['price'] as num)) ? fl : p['price'] as num).toDouble();
+    AppState.i.addToCart(CartLine(productId: '${p['id']}', merchantId: '${m['id']}', merchant: '${m['name']}', name: '${p['name']}',
+        price: price, image: (p['images'] as List?)?.firstOrNull as String?));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: Text('${p['name']} · ${t('added')}'),
+        duration: const Duration(seconds: 2),
+      ));
+  } catch (e) {
+    if (context.mounted) toast(context, errText(e), error: true);
+  }
+}
+
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks();
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SectionTitle(t('how_title')),
+          Row(children: [
+            for (final (i, k, ic) in const [(1, 'how_1', Icons.verified_rounded), (2, 'how_2', Icons.description_rounded), (3, 'how_3', Icons.payments_rounded)])
+              Expanded(
+                child: Container(
+                  margin: EdgeInsetsDirectional.only(end: i < 3 ? 8 : 0),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      CircleAvatar(radius: 13, backgroundColor: i == 3 ? cOrange : cBlue,
+                          child: Text('$i', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12))),
+                      const Spacer(),
+                      Icon(ic, color: i == 3 ? cOrange : cBlue, size: 20),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text(t(k), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, height: 1.25)),
+                  ]),
+                ),
+              ),
+          ]),
+        ]),
       );
 }

@@ -167,14 +167,15 @@ class _AuthScreenState extends State<AuthScreen> {
   /// Bandeau de marque (haut sur téléphone, à gauche sur grand écran)
   Widget _brand(BuildContext context, {required bool wide}) => Container(
         width: double.infinity,
+        clipBehavior: Clip.hardEdge,
         padding: EdgeInsets.fromLTRB(28, wide ? 48 : MediaQuery.paddingOf(context).top + 18, 28, wide ? 48 : 56),
         decoration: const BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1565D8), Color(0xFF0B3D91), cNavy]),
         ),
-        child: Stack(children: [
+        child: Stack(clipBehavior: Clip.none, children: [
           // cercles décoratifs
-          const Positioned(right: -40, top: -30, child: _Bubble(140, Color(0x1FFFFFFF))),
-          const Positioned(right: 60, bottom: -50, child: _Bubble(90, Color(0x33F2551D))),
+          PositionedDirectional(end: -70, top: wide ? -20 : -40, child: const _Bubble(170, Color(0x14FFFFFF))),
+          PositionedDirectional(end: 40, top: wide ? 120 : 70, child: const _Bubble(46, Color(0x40F2551D))),
           Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: wide ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
             if (!wide)
               Align(

@@ -406,15 +406,33 @@ class KpiGrid extends StatelessWidget {
 
 class EmptyState extends StatelessWidget {
   final String text;
+  final String? title, action;
   final IconData icon;
-  const EmptyState(this.text, {super.key, this.icon = Icons.inbox_outlined});
+  final VoidCallback? onAction;
+  const EmptyState(this.text, {super.key, this.icon = Icons.inbox_outlined, this.title, this.action, this.onAction});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-        child: Column(children: [
-          Icon(icon, size: 52, color: cMuted),
-          const SizedBox(height: 10),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: cMuted)),
+        padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 28),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 104, height: 104,
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFDCE8FB), Color(0xFFFDE6DC)])),
+            child: Icon(icon, size: 46, color: cBlue),
+          ),
+          const SizedBox(height: 18),
+          if (title != null) ...[
+            Text(title!, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+            const SizedBox(height: 6),
+          ],
+          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: cMuted, height: 1.4)),
+          if (action != null) ...[
+            const SizedBox(height: 18),
+            FilledButton(
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14)),
+              onPressed: onAction,
+              child: Text(action!, style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ],
         ]),
       );
 }
@@ -431,10 +449,12 @@ class NetImage extends StatelessWidget {
         child: Container(
           width: width,
           height: height,
-          color: cSoft,
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE6EEFB), Color(0xFFF4F7FC)])),
           child: (path == null || path!.isEmpty)
-              ? const Icon(Icons.image_outlined, color: cBlue)
-              : Image.network(publicUrl(path!), fit: fit, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, color: cMuted)),
+              ? const _Placeholder()
+              : Image.network(publicUrl(path!), fit: fit,
+                  loadingBuilder: (c, w, p) => p == null ? w : const _Placeholder(),
+                  errorBuilder: (_, __, ___) => const _Placeholder()),
         ),
       );
 }
@@ -555,5 +575,15 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
         opacity: Tween(begin: .45, end: 1.0).animate(_c),
         child: Container(width: widget.width, height: widget.height,
             decoration: BoxDecoration(color: const Color(0xFFDCE6F5), borderRadius: BorderRadius.circular(widget.radius))),
+      );
+}
+
+class _Placeholder extends StatelessWidget {
+  const _Placeholder();
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (_, c) => Center(
+          child: Icon(Icons.shopping_bag_outlined, color: const Color(0x591565D8), size: (c.maxWidth.isFinite ? c.maxWidth : 60).clamp(16, 56) * .6),
+        ),
       );
 }
