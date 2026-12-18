@@ -7,14 +7,16 @@ import 'i18n.dart';
 import 'batch.dart';
 
 /// Ouvre la connexion si besoin. Renvoie true quand l'utilisateur est connecté.
-Future<bool> ensureSignedIn(BuildContext context) async {
+Future<bool> ensureSignedIn(BuildContext context, {String? reason}) async {
   if (AppState.i.signedIn) return true;
-  final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const AuthScreen()));
+  final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => AuthScreen(reason: reason)));
   return ok == true && AppState.i.signedIn;
 }
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  /// Pourquoi on demande la connexion (ex. « pour finaliser votre commande »)
+  final String? reason;
+  const AuthScreen({super.key, this.reason});
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
@@ -201,6 +203,18 @@ class _AuthScreenState extends State<AuthScreen> {
             Text(_signUp ? t('join_title') : t('welcome_back'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 28, height: 1.15)),
             const SizedBox(height: 8),
             Text(t('login_pitch'), style: const TextStyle(color: Color(0xFFD6E4FA), fontSize: 15)),
+            if (widget.reason != null) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(14)),
+                child: Row(children: [
+                  const Icon(Icons.shopping_bag_rounded, color: Colors.white, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(widget.reason!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+                ]),
+              ),
+            ],
             if (wide) ...[
               const SizedBox(height: 28),
               for (final k in const ['pitch_1', 'pitch_2', 'pitch_3'])

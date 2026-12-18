@@ -832,7 +832,10 @@ class _ProductScreenState extends State<ProductScreen> {
                       style: FilledButton.styleFrom(backgroundColor: cOrange, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                       onPressed: stock <= 0
                           ? null
-                          : () {
+                          : () async {
+                              if (asList(p['variants']).isNotEmpty && _variant == null) return toast(context, t('pick_variant'), error: true);
+                              // connexion / inscription d'abord, puis la commande continue
+                              if (!await ensureSignedIn(context, reason: t('login_to_finish')) || !context.mounted) return;
                               if (!_add(p)) return;
                               Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(merchantId: '${m['id']}')));
                             },
@@ -1032,7 +1035,10 @@ class CartTab extends StatelessWidget {
                   MainButton(byStore.length > 1 ? tf('order_this_store', {'s': e.value.first.merchant}) : t('checkout'),
                       color: cOrange,
                       icon: Icons.arrow_forward_rounded,
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(merchantId: e.key)))),
+                      onPressed: () async {
+                        if (!await ensureSignedIn(context, reason: t('login_to_finish')) || !context.mounted) return;
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(merchantId: e.key)));
+                      }),
                 ]),
             ]),
     );
@@ -1065,7 +1071,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final changes = await AppState.i.checkCart();
       if (changes.isNotEmpty && mounted) setState(() => _changes = changes);
       if (!mounted) return;
-      if (!await ensureSignedIn(context) && mounted) Navigator.pop(context);
+      if (!await ensureSignedIn(context, reason: t('login_to_finish'))) {
+        if (mounted) Navigator.pop(context);
+        return;
+      }
+      if (mounted && !AppState.i.phoneVerified) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => const PhoneVerifyScreen()));
+      }
     });
   }
 

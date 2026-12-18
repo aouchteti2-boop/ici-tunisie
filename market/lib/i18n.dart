@@ -601,4 +601,5 @@ const Map<String, List<String>> _t = {
   'how_3': ['Payez seulement à la livraison', 'خلّص كان عند التوصيل', 'Pay only on delivery'],
   'quick_links': ['Raccourcis', 'اختصارات', 'Shortcuts'],
   'one_product': ['1 produit', 'منتوج واحد', '1 product'],
+  'login_to_finish': ['Connectez-vous ou créez un compte pour finaliser votre commande. Votre panier est gardé.', 'ادخل ولا اعمل حساب باش تكمّل الطلب. السلة متاعك محفوظة.', 'Sign in or create an account to finish your order. Your cart is kept.'],
 };
