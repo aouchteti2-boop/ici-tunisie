@@ -510,7 +510,6 @@ const Map<String, List<String>> _t = {
   'notify_me': ['Prévenez-moi', 'علّمني', 'Notify me'],
   'stock_alert_ask': ['En rupture. Être prévenu dès son retour ?', 'موش متوفّر. نعلموك كي يرجع؟', 'Out of stock. Get notified when it\'s back?'],
   'stock_alert_on': ['Vous serez prévenu dès son retour en stock.', 'باش نعلموك كي يرجع.', 'You\'ll be notified when it\'s back.'],
-  'self_deliver': ['Je livre moi-même', 'نوصّل بروحي', 'I deliver myself'],
   'label': ['Étiquette colis', 'ليتيكات الكولي', 'Parcel label'],
   'proof_photo': ['Photo de preuve', 'تصويرة الإثبات', 'Proof photo'],
   'proof_needed': ['Prenez une photo du colis (preuve obligatoire).', 'صوّر الكولي (الإثبات لازم).', 'Take a photo of the parcel (proof required).'],

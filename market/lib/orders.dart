@@ -363,13 +363,6 @@ class _CompanyPickerState extends State<_CompanyPicker> {
           return Box(children: [
             Row(children: [
               Expanded(child: Text(t('m_choose_company'), style: const TextStyle(fontWeight: FontWeight.w900))),
-              TextButton.icon(
-                onPressed: () async {
-                  if (await run(context, () => sb.rpc('mk_merchant_self_deliver', params: {'p_id': widget.orderId}), done: t('saved'))) widget.onDone();
-                },
-                icon: const Icon(Icons.two_wheeler_rounded, size: 18),
-                label: Text(t('self_deliver')),
-              ),
             ]),
             const SizedBox(height: 6),
             if (s.connectionState != ConnectionState.done)
