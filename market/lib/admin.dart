@@ -197,6 +197,60 @@ class _Merchants extends StatelessWidget {
 class _Companies extends StatelessWidget {
   const _Companies();
 
+  Future<void> _edit(BuildContext context, Map<String, dynamic>? c, VoidCallback reload) async {
+    final email = TextEditingController(), name = TextEditingController(text: '${c?['name'] ?? ''}');
+    final phone = TextEditingController(text: '${c?['phone'] ?? ''}'), mail = TextEditingController(text: '${c?['email'] ?? ''}');
+    final addr = TextEditingController(text: '${c?['address'] ?? ''}');
+    final price = TextEditingController(text: '${asMap(c?['prices'])['default'] ?? 7}');
+    final zones = <String>{for (final z in (c?['governorates'] as List? ?? const [])) '$z'};
+    var all = zones.isEmpty;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) => AlertDialog(
+          title: Text(c == null ? t('c_add_company') : '${c['name']}'),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (c == null) ...[
+                  TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: t('c_owner_email'), helperText: t('c_owner_hint'), helperMaxLines: 2)),
+                  const SizedBox(height: 8),
+                ],
+                TextField(controller: name, decoration: InputDecoration(labelText: t('c_name'))),
+                const SizedBox(height: 8),
+                TextField(controller: phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: t('phone'))),
+                const SizedBox(height: 8),
+                TextField(controller: mail, decoration: InputDecoration(labelText: t('email'))),
+                const SizedBox(height: 8),
+                TextField(controller: addr, decoration: InputDecoration(labelText: t('address'))),
+                const SizedBox(height: 8),
+                TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t('c_price'))),
+                SwitchListTile(contentPadding: EdgeInsets.zero, value: all, onChanged: (v) => set(() => all = v), title: Text(t('c_all_zones'))),
+                if (!all)
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final g in AppState.i.governorates)
+                      FilterChip(label: Text(g), selected: zones.contains(g), onSelected: (v) => set(() => v ? zones.add(g) : zones.remove(g))),
+                  ]),
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(t('cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(t('save'))),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    if (await run(context, () => sb.rpc('mk_admin_company_save', params: {
+          'p_id': c?['id'], 'p_owner_email': email.text.trim(), 'p_name': name.text.trim(), 'p_phone': phone.text.trim(), 'p_email': mail.text.trim(),
+          'p_address': addr.text.trim(), 'p_governorates': all ? <String>[] : zones.toList(), 'p_price': num.tryParse(price.text.replaceAll(',', '.')),
+        }), done: t('saved'))) {
+      reload();
+    }
+  }
+
   Future<void> _review(BuildContext context, Map<String, dynamic> c, VoidCallback reload) async {
     var status = '${c['status']}';
     final note = TextEditingController(text: '${c['review_note'] ?? ''}');
@@ -237,8 +291,13 @@ class _Companies extends StatelessWidget {
         load: () => sb.rpc('mk_admin_companies'),
         builder: (context, data, reload) {
           final l = asList(data);
-          if (l.isEmpty) return ListView(children: [EmptyState(t('empty'))]);
           return ListView(padding: const EdgeInsets.all(16), children: [
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FilledButton.icon(onPressed: () => _edit(context, null, reload), icon: const Icon(Icons.add_business_rounded), label: Text(t('c_add_company'))),
+            ),
+            const SizedBox(height: 12),
+            if (l.isEmpty) EmptyState(t('company_by_lena'), icon: Icons.local_shipping_outlined),
             for (final c in l)
               Box(padding: const EdgeInsets.all(8), children: [
                 ListTile(
@@ -247,7 +306,10 @@ class _Companies extends StatelessWidget {
                   title: Text('${c['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text('${t('st_${c['status']}')} · ${c['drivers']} ${t('c_drivers')} · ${c['parcels']} ${t('c_parcels')} · '
                       '${c['delivered']} ${t('c_k_delivered')} · ${c['returns']} ${t('c_k_returned')}'),
-                  trailing: FilledButton.tonal(onPressed: () => _review(context, c, reload), child: Text(t('a_review'))),
+                  trailing: Wrap(children: [
+                    IconButton(tooltip: t('edit'), onPressed: () => _edit(context, c, reload), icon: const Icon(Icons.edit_outlined)),
+                    FilledButton.tonal(onPressed: () => _review(context, c, reload), child: Text(t('a_review'))),
+                  ]),
                 ),
               ]),
           ]);

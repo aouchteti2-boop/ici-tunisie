@@ -29,10 +29,10 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
           final d = s.data ?? {};
           final c = asMap(d['company']);
           if (c.isEmpty) {
-            return CompanyRegister(onDone: () async {
-              await AppState.i.refresh();
-              _reload();
-            });
+            return Scaffold(
+              appBar: AppBar(title: Text(t('space_company'))),
+              body: Center(child: EmptyState(t('company_by_lena'), icon: Icons.local_shipping_outlined)),
+            );
           }
           final pages = [_Overview(d: d, onReload: _reload), const _Parcels(), _Drivers(d: d, onReload: _reload)];
           return Scaffold(
@@ -58,67 +58,6 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
             ),
           );
         },
-      );
-}
-
-// ------------------------------------------------------------------ Inscription
-class CompanyRegister extends StatefulWidget {
-  final VoidCallback onDone;
-  const CompanyRegister({super.key, required this.onDone});
-  @override
-  State<CompanyRegister> createState() => _CompanyRegisterState();
-}
-
-class _CompanyRegisterState extends State<CompanyRegister> {
-  final _form = GlobalKey<FormState>();
-  final _name = TextEditingController(), _phone = TextEditingController(), _email = TextEditingController(text: sb.auth.currentUser?.email ?? '');
-  final _addr = TextEditingController(), _rne = TextEditingController(), _price = TextEditingController(text: '7');
-  final Set<String> _zones = {};
-  bool _all = true, _busy = false;
-
-  Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
-    setState(() => _busy = true);
-    final ok = await run(context, () => sb.rpc('mk_company_register', params: {
-          'p_name': _name.text.trim(), 'p_phone': _phone.text.trim(), 'p_email': _email.text.trim(), 'p_address': _addr.text.trim(),
-          'p_legal': {'rne': _rne.text.trim()},
-          'p_governorates': _all ? <String>[] : _zones.toList(),
-          'p_prices': {'default': num.tryParse(_price.text.replaceAll(',', '.')) ?? 7},
-        }), done: t('c_pending'));
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (ok) widget.onDone();
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(t('c_register_title'))),
-        body: Form(
-          key: _form,
-          child: ListView(padding: const EdgeInsets.all(16), children: [
-            Box(color: cSoft, children: [Text(t('c_register_sub'))]),
-            TextFormField(controller: _name, decoration: InputDecoration(labelText: t('c_name')), validator: vReq),
-            const SizedBox(height: 12),
-            TextFormField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: t('phone'), prefixText: '+216 '), validator: vPhone),
-            const SizedBox(height: 12),
-            TextFormField(controller: _email, decoration: InputDecoration(labelText: t('email'))),
-            const SizedBox(height: 12),
-            TextFormField(controller: _addr, decoration: InputDecoration(labelText: t('address')), validator: vReq),
-            const SizedBox(height: 12),
-            TextFormField(controller: _rne, decoration: InputDecoration(labelText: t('m_rne'))),
-            const SizedBox(height: 12),
-            TextFormField(controller: _price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t('c_price'))),
-            SectionTitle(t('c_zones')),
-            SwitchListTile(value: _all, onChanged: (v) => setState(() => _all = v), title: Text(t('c_all_zones'))),
-            if (!_all)
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final g in AppState.i.governorates)
-                  FilterChip(label: Text(g), selected: _zones.contains(g), onSelected: (v) => setState(() => v ? _zones.add(g) : _zones.remove(g))),
-              ]),
-            const SizedBox(height: 20),
-            MainButton(t('m_submit'), busy: _busy, onPressed: _submit, icon: Icons.send_rounded),
-          ]),
-        ),
       );
 }
 

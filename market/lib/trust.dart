@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -1040,4 +1041,159 @@ class _AdminTrustSettingsState extends State<AdminTrustSettings> {
       }),
     ]);
   }
+}
+
+// ================================================================ « Vu ailleurs ? » (même esprit que la carte « Acheter depuis un post » de Lena)
+class SeenElsewhereCard extends StatelessWidget {
+  const SeenElsewhereCard({super.key});
+
+  Future<void> _paste(BuildContext context) async {
+    try {
+      final d = await Clipboard.getData(Clipboard.kTextPlain);
+      final m = RegExp(r'https?://\S+').firstMatch(d?.text ?? '');
+      if (m != null && context.mounted) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => CompareScreen(link: m.group(0))));
+        return;
+      }
+    } catch (_) {}
+    if (context.mounted) _sheet(context);
+  }
+
+  void _sheet(BuildContext context) {
+    final c = TextEditingController();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (s) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(s).bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(t('se_paste_title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 10),
+          TextField(controller: c, autofocus: true, keyboardType: TextInputType.url,
+              decoration: const InputDecoration(hintText: 'https://www.instagram.com/p/…', prefixIcon: Icon(Icons.link_rounded))),
+          const SizedBox(height: 12),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: cOrange),
+            onPressed: () {
+              final m = RegExp(r'https?://\S+').firstMatch(c.text);
+              if (m == null) return toast(s, t('se_no_link'), error: true);
+              Navigator.pop(s);
+              Navigator.push(context, MaterialPageRoute(builder: (_) => CompareScreen(link: m.group(0))));
+            },
+            child: Text(t('find'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _chip(IconData icon, String label) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(99)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: Colors.white),
+          const SizedBox(width: 5),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+        ]),
+      );
+
+  Widget _step(int n, String label) => Expanded(
+        child: Row(children: [
+          Container(
+            width: 22, height: 22, alignment: Alignment.center,
+            decoration: const BoxDecoration(color: cOrange, shape: BoxShape.circle),
+            child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
+          ),
+          const SizedBox(width: 6),
+          Expanded(child: Text(label, maxLines: 2, style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w600))),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: Container(
+            color: cNavy,
+            child: Stack(children: [
+              PositionedDirectional(end: -40, top: -50,
+                  child: Container(width: 170, height: 170, decoration: BoxDecoration(shape: BoxShape.circle, color: cBlue.withValues(alpha: .35)))),
+              PositionedDirectional(end: 40, top: 60,
+                  child: Container(width: 46, height: 46, decoration: BoxDecoration(shape: BoxShape.circle, color: cOrange.withValues(alpha: .9)))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(99)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.bolt_rounded, size: 15, color: Color(0xFFFFB27A)),
+                        const SizedBox(width: 4),
+                        Text(t('se_badge'), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 70),
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: '${t('se_hero_1')}\n'),
+                        TextSpan(text: t('se_hero_2'), style: const TextStyle(color: Color(0xFFFF8A57))),
+                      ]),
+                      style: const TextStyle(color: Colors.white, fontSize: 27, height: 1.12, fontWeight: FontWeight.w900, letterSpacing: -.6),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(t('se_sub'), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 13.5, height: 1.35)),
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    _chip(Icons.camera_alt_rounded, 'Instagram'),
+                    _chip(Icons.facebook_rounded, 'Facebook'),
+                    _chip(Icons.music_note_rounded, 'TikTok'),
+                    _chip(Icons.language_rounded, t('se_sites')),
+                  ]),
+                  const SizedBox(height: 14),
+                  Material(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => _sheet(context),
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 6, 6),
+                        child: Row(children: [
+                          const Icon(Icons.link_rounded, color: cBlue),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(t('se_paste_ph'), maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Color(0xFF6B6B70), fontSize: 14))),
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(backgroundColor: cOrange, minimumSize: const Size(0, 46),
+                                padding: const EdgeInsets.symmetric(horizontal: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                            onPressed: () => _paste(context),
+                            icon: const Icon(Icons.content_paste_rounded, size: 18),
+                            label: Text(t('se_paste_btn'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    _step(1, t('se_step_1')),
+                    const SizedBox(width: 8),
+                    _step(2, t('se_step_2')),
+                    const SizedBox(width: 8),
+                    _step(3, t('se_step_3')),
+                  ]),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
 }

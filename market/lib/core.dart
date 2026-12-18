@@ -1,6 +1,7 @@
 // Outils communs de la nouvelle application LENA : connexion, état, couleurs, petits composants.
 import 'dart:convert';
 import 'dart:math';
+import 'dart:ui' show ImageFilter;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -348,7 +349,7 @@ class Box extends StatelessWidget {
         padding: padding,
         decoration: BoxDecoration(
           color: color ?? Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24),
           boxShadow: const [BoxShadow(color: Color(0x0F0B1F3A), blurRadius: 14, offset: Offset(0, 5))],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
@@ -585,5 +586,63 @@ class _Placeholder extends StatelessWidget {
         builder: (_, c) => Center(
           child: Icon(Icons.shopping_bag_outlined, color: const Color(0x591565D8), size: (c.maxWidth.isFinite ? c.maxWidth : 60).clamp(16, 56) * .6),
         ),
+      );
+}
+
+/// Effet verre dépoli : flou de l'arrière-plan + voile clair + liseré
+class Glass extends StatelessWidget {
+  final Widget child;
+  final double radius, blur, opacity;
+  final EdgeInsetsGeometry padding;
+  final Color? tint;
+  const Glass({super.key, required this.child, this.radius = 22, this.blur = 18, this.opacity = .16, this.padding = EdgeInsets.zero, this.tint});
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: Container(
+            padding: padding,
+            decoration: BoxDecoration(
+              color: (tint ?? Colors.white).withValues(alpha: opacity),
+              borderRadius: BorderRadius.circular(radius),
+              border: Border.all(color: Colors.white.withValues(alpha: .28), width: 1),
+            ),
+            child: child,
+          ),
+        ),
+      );
+}
+
+/// Bas de bandeau en vague
+class WaveClipper extends CustomClipper<Path> {
+  const WaveClipper();
+  @override
+  Path getClip(Size s) {
+    final p = Path()..lineTo(0, s.height - 34);
+    p.quadraticBezierTo(s.width * .25, s.height, s.width * .52, s.height - 22);
+    p.quadraticBezierTo(s.width * .80, s.height - 46, s.width, s.height - 12);
+    p.lineTo(s.width, 0);
+    return p..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
+/// Taches de couleur floues derrière le contenu (rendent l'effet verre visible)
+class Blobs extends StatelessWidget {
+  const Blobs({super.key});
+  Widget _b(double size, Color c) => Container(
+        width: size, height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [c, c.withValues(alpha: 0)])),
+      );
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: Stack(children: [
+          Positioned(top: 300, left: -90, child: _b(260, const Color(0x332A7BF0))),
+          Positioned(top: 560, right: -100, child: _b(300, const Color(0x2EF2551D))),
+          Positioned(top: 980, left: 40, child: _b(240, const Color(0x2216A34A))),
+        ]),
       );
 }

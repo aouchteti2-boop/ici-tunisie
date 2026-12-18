@@ -112,11 +112,27 @@ class _ClientShellState extends State<ClientShell> {
           }
           return Scaffold(
           body: pages,
-          bottomNavigationBar: NavigationBar(
+          // barre flottante arrondie, effet verre
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+              child: DecoratedBox(
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(30),
+                    boxShadow: const [BoxShadow(color: Color(0x260B1F3A), blurRadius: 24, offset: Offset(0, 8))]),
+                child: Glass(
+                  radius: 30,
+                  blur: 20,
+                  opacity: AppState.i.dark ? .12 : .82,
+                  tint: AppState.i.dark ? const Color(0xFF1D3150) : Colors.white,
+                  child: NavigationBar(
+            height: 66,
+            elevation: 0,
             selectedIndex: _i,
             onDestinationSelected: go,
-            backgroundColor: Theme.of(context).colorScheme.surface,
+            backgroundColor: Colors.transparent,
             indicatorColor: cSoft,
+            labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
             destinations: [
               NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded, color: cBlue), label: t('tab_home')),
               NavigationDestination(icon: const Icon(Icons.search_rounded), label: t('tab_search')),
@@ -128,6 +144,10 @@ class _ClientShellState extends State<ClientShell> {
               NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), label: t('tab_orders')),
               NavigationDestination(icon: const Icon(Icons.person_outline_rounded), label: t('tab_profile')),
             ],
+          ),
+                ),
+              ),
+            ),
           ),
         );
         },
@@ -156,7 +176,9 @@ class _HomeTabState extends State<HomeTab> {
           final cats = asList(d['categories']), stores = asList(d['stores']), latest = asList(d['latest']), popular = asList(d['popular']);
           return RefreshIndicator(
             onRefresh: () async => setState(() => _f = _load()),
-            child: CustomScrollView(slivers: [
+            child: Stack(children: [
+              const Positioned.fill(child: Blobs()),
+              CustomScrollView(slivers: [
               SliverToBoxAdapter(child: _Hero(onSearch: widget.onSearch, onTab: widget.onTab)),
               if (s.connectionState != ConnectionState.done)
                 SliverPadding(
@@ -193,23 +215,7 @@ class _HomeTabState extends State<HomeTab> {
                       }
                     }),
                     if (flash.isNotEmpty) FlashStrip(flash),
-                    InkWell(
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CompareScreen())),
-                      borderRadius: BorderRadius.circular(20),
-                      child: Box(color: cNavy, children: [
-                        Row(children: [
-                          const CircleAvatar(backgroundColor: cOrange, child: Icon(Icons.compare_arrows_rounded, color: Colors.white)),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(t('compare_title'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-                              Text(t('paste_link'), style: const TextStyle(color: Color(0xFFB8C7E0), fontSize: 12.5)),
-                            ]),
-                          ),
-                          const Icon(Icons.chevron_right_rounded, color: Colors.white),
-                        ]),
-                      ]),
-                    ),
+                    const SeenElsewhereCard(),
                     SectionTitle(t('categories')),
                     SizedBox(
                       height: 96,
@@ -218,7 +224,6 @@ class _HomeTabState extends State<HomeTab> {
                           _CatTile(c, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductListScreen(title: catName(c), category: c['id'] as int?)))),
                       ]),
                     ),
-                    if (!AppState.i.signedIn) const _HowItWorks(),
                     if (stores.isNotEmpty) ...[
                       SectionTitle(t('stores'), action: t('see_all'), onAction: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoresScreen()))),
                       SizedBox(height: 132, child: ListView(scrollDirection: Axis.horizontal, children: [for (final m in stores) StoreChip(m)])),
@@ -242,8 +247,10 @@ class _HomeTabState extends State<HomeTab> {
                     ),
                     if (popular.isNotEmpty) ...[SectionTitle(t('popular')), ProductGrid(popular)],
                     if (latest.isNotEmpty) ...[SectionTitle(t('latest')), ProductGrid(latest)],
+                    const SizedBox(height: 90),
                   ]),
                 ),
+            ]),
             ]),
           );
         },
@@ -255,13 +262,20 @@ class _Hero extends StatelessWidget {
   final void Function(int)? onTab;
   const _Hero({required this.onSearch, this.onTab});
   @override
-  Widget build(BuildContext context) => Container(
-        padding: EdgeInsets.fromLTRB(18, MediaQuery.paddingOf(context).top + 16, 18, 20),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [cBlue, Color(0xFF0E4FB0)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) => ClipPath(
+        clipper: const WaveClipper(),
+        child: Container(
+          padding: EdgeInsets.fromLTRB(18, MediaQuery.paddingOf(context).top + 16, 18, 52),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(colors: [Color(0xFF2A7BF0), cBlue, Color(0xFF0B3D91)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          ),
+          child: Stack(clipBehavior: Clip.none, children: [
+          PositionedDirectional(end: -60, top: -40, child: Container(width: 190, height: 190,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .08)))),
+          PositionedDirectional(end: 70, top: 96, child: Container(width: 38, height: 38,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: cOrange.withValues(alpha: .85)))),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
           Row(children: [
             Container(
               width: 38, height: 38,
@@ -291,27 +305,41 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 4),
           Text(t('hero_sub'), style: const TextStyle(color: Color(0xFFD6E4FA))),
           const SizedBox(height: 14),
-          InkWell(
+          GestureDetector(
             onTap: onSearch,
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              height: 50,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+            child: Glass(
+              radius: 18,
+              opacity: .22,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(children: [
-                const Icon(Icons.search_rounded, color: cMuted),
-                const SizedBox(width: 8),
-                Expanded(child: Text(t('search_ph'), style: const TextStyle(color: cMuted), overflow: TextOverflow.ellipsis)),
+                const Icon(Icons.search_rounded, color: Colors.white),
+                const SizedBox(width: 10),
+                Expanded(child: Text(t('search_ph'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(color: cOrange, borderRadius: BorderRadius.circular(10)),
+                  child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 16),
+                ),
               ]),
             ),
           ),
           const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 6, children: [
-            Pill(t('verified'), fg: Colors.white, bg: const Color(0x33FFFFFF), icon: Icons.verified_rounded),
-            Pill(t('agreement'), fg: Colors.white, bg: const Color(0x33FFFFFF), icon: Icons.description_outlined),
-            Pill(t('cod'), fg: Colors.white, bg: cOrange, icon: Icons.payments_outlined),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final (ic, k) in const [(Icons.verified_rounded, 'verified'), (Icons.description_outlined, 'agreement'), (Icons.payments_outlined, 'cod')])
+              Glass(
+                radius: 99,
+                opacity: .14,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(ic, size: 14, color: Colors.white),
+                  const SizedBox(width: 5),
+                  Text(t(k), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5)),
+                ]),
+              ),
           ]),
         ]),
+          ]),
+        ),
       );
 }
 
@@ -328,7 +356,12 @@ class _CatTile extends StatelessWidget {
           child: Container(
             width: 84,
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface.withValues(alpha: .86),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.white.withValues(alpha: .6)),
+              boxShadow: const [BoxShadow(color: Color(0x0F0B1F3A), blurRadius: 12, offset: Offset(0, 4))],
+            ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               CircleAvatar(radius: 20, backgroundColor: cSoft, child: Icon(catIcon('${c['icon']}'), color: cBlue)),
               const SizedBox(height: 6),
@@ -1447,8 +1480,8 @@ class ProfileTab extends StatelessWidget {
           Box(padding: const EdgeInsets.all(6), children: [
             _SpaceTile(Icons.storefront_rounded, merchant.isEmpty ? t('become_merchant') : t('space_merchant'),
                 merchant.isEmpty ? null : '${merchant['name']} · ${t('st_${merchant['status']}')}', cOrange, () => open(const MerchantHome())),
-            _SpaceTile(Icons.local_shipping_rounded, company.isEmpty ? t('become_company') : t('space_company'),
-                company.isEmpty ? null : '${company['name']} · ${t('st_${company['status']}')}', cBlue, () => open(const CompanyHome())),
+            if (company.isNotEmpty)
+              _SpaceTile(Icons.local_shipping_rounded, t('space_company'), '${company['name']}', cBlue, () => open(const CompanyHome())),
             if (driver.isNotEmpty) _SpaceTile(Icons.two_wheeler_rounded, t('space_driver'), '${driver['company']}', cGreen, () => open(const DriverHome())),
             if (me['admin'] == true) _SpaceTile(Icons.admin_panel_settings_rounded, t('space_admin'), null, cNavy, () => open(const AdminHome())),
           ]),
@@ -1628,35 +1661,4 @@ Future<void> quickAdd(BuildContext context, Map<String, dynamic> card) async {
   } catch (e) {
     if (context.mounted) toast(context, errText(e), error: true);
   }
-}
-
-class _HowItWorks extends StatelessWidget {
-  const _HowItWorks();
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 8, bottom: 4),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SectionTitle(t('how_title')),
-          IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final (i, k, ic) in const [(1, 'how_1', Icons.verified_rounded), (2, 'how_2', Icons.description_rounded), (3, 'how_3', Icons.payments_rounded)])
-              Expanded(
-                child: Container(
-                  margin: EdgeInsetsDirectional.only(end: i < 3 ? 8 : 0),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      CircleAvatar(radius: 13, backgroundColor: i == 3 ? cOrange : cBlue,
-                          child: Text('$i', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12))),
-                      const Spacer(),
-                      Icon(ic, color: i == 3 ? cOrange : cBlue, size: 20),
-                    ]),
-                    const SizedBox(height: 8),
-                    Text(t(k), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, height: 1.25)),
-                  ]),
-                ),
-              ),
-          ])),
-        ]),
-      );
 }
