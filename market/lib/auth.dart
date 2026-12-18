@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'client.dart' show ProfileTab;
 import 'core.dart';
 import 'i18n.dart';
 import 'batch.dart';
@@ -421,17 +422,32 @@ class AccountButton extends StatelessWidget {
   final bool light;
   const AccountButton({super.key, this.onTab, this.light = false});
 
+  static void _openProfile(BuildContext context) => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileTab()));
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: AppState.i,
         builder: (context, _) {
           final st = AppState.i;
           if (!st.signedIn) {
-            return TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: light ? Colors.white : cBlue, backgroundColor: light ? const Color(0x26FFFFFF) : null),
-              onPressed: () => ensureSignedIn(context),
-              icon: const Icon(Icons.login_rounded, size: 18),
-              label: Text(t('sign_in'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            return PopupMenuButton<String>(
+              tooltip: t('account_menu'),
+              offset: const Offset(0, 48),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              onSelected: (v) => v == 'in' ? ensureSignedIn(context) : _openProfile(context),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'in', child: ListTile(dense: true, contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.login_rounded, color: cBlue), title: Text(t('sign_in'), style: const TextStyle(color: cBlue, fontWeight: FontWeight.w800)))),
+                PopupMenuItem(value: 'profile', child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.person_outline_rounded), title: Text(t('tab_profile')))),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: CircleAvatar(
+                  radius: 18,
+                  backgroundColor: light ? Colors.white.withValues(alpha: .22) : cSoft,
+                  child: Icon(Icons.person_outline_rounded, color: light ? Colors.white : cBlue),
+                ),
+              ),
             );
           }
           final name = '${st.account['full_name'] ?? sb.auth.currentUser?.email ?? ''}'.trim();
@@ -445,7 +461,7 @@ class AccountButton extends StatelessWidget {
                 case 'orders':
                   onTab?.call(3);
                 case 'profile':
-                  onTab?.call(4);
+                  _openProfile(context);
                 case 'out':
                   signOut(context);
               }
@@ -460,7 +476,7 @@ class AccountButton extends StatelessWidget {
               ),
               const PopupMenuDivider(),
               if (onTab != null) PopupMenuItem(value: 'orders', child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.receipt_long_outlined), title: Text(t('my_orders')))),
-              if (onTab != null) PopupMenuItem(value: 'profile', child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.person_outline_rounded), title: Text(t('tab_profile')))),
+              PopupMenuItem(value: 'profile', child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.person_outline_rounded), title: Text(t('tab_profile')))),
               PopupMenuItem(value: 'out', child: ListTile(dense: true, contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.logout_rounded, color: cRed), title: Text(t('sign_out'), style: const TextStyle(color: cRed)))),
             ],

@@ -46,7 +46,8 @@ class _ClientShellState extends State<ClientShell> {
       if ((q['login_error'] ?? '').isNotEmpty) toast(context, q['login_error']!, error: true);
       // Liens directs : ?tab=1 (onglet), ?screen=login, ?dark=1
       final tab = int.tryParse(q['tab'] ?? '');
-      if (tab != null && tab >= 0 && tab <= 4) go(tab);
+      if (tab != null && tab >= 0 && tab <= 3) go(tab);
+      if (tab == 4) Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileTab()));
       if (q['dark'] == '1' && !AppState.i.dark) AppState.i.setDark(true);
       if (q['screen'] == 'login' && !AppState.i.signedIn) ensureSignedIn(context);
       if ((q['p'] ?? '').length == 36) {
@@ -70,7 +71,6 @@ class _ClientShellState extends State<ClientShell> {
             const SearchTab(),
             CartTab(onShop: () => go(0)),
             const OrdersTab(),
-            const ProfileTab(),
           ]);
           final cartIcon = Badge(isLabelVisible: AppState.i.cartCount > 0, label: Text('${AppState.i.cartCount}'), backgroundColor: cOrange,
               child: const Icon(Icons.shopping_bag_outlined));
@@ -102,7 +102,6 @@ class _ClientShellState extends State<ClientShell> {
                     NavigationRailDestination(icon: const Icon(Icons.search_rounded), label: Text(t('tab_search'))),
                     NavigationRailDestination(icon: cartIcon, label: Text(t('tab_cart'))),
                     NavigationRailDestination(icon: const Icon(Icons.receipt_long_outlined), label: Text(t('tab_orders'))),
-                    NavigationRailDestination(icon: const Icon(Icons.person_outline_rounded), label: Text(t('tab_profile'))),
                   ],
                 ),
                 const VerticalDivider(width: 1),
@@ -142,7 +141,6 @@ class _ClientShellState extends State<ClientShell> {
                 label: t('tab_cart'),
               ),
               NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), label: t('tab_orders')),
-              NavigationDestination(icon: const Icon(Icons.person_outline_rounded), label: t('tab_profile')),
             ],
           ),
                 ),
