@@ -5,6 +5,7 @@ import 'client.dart' show catName, ProductScreen;
 import 'core.dart';
 import 'i18n.dart';
 import 'orders.dart';
+import 'trust.dart';
 
 class MerchantHome extends StatefulWidget {
   const MerchantHome({super.key});
@@ -36,6 +37,7 @@ class _MerchantHomeState extends State<MerchantHome> {
             const _Products(),
             const _MerchantOrders(),
             _StoreSettings(m: m, onSaved: _reload),
+            const MerchantMore(),
           ];
           return Scaffold(
             appBar: AppBar(title: Text('${m['name']}'), actions: [
@@ -57,6 +59,7 @@ class _MerchantHomeState extends State<MerchantHome> {
                         child: const Icon(Icons.receipt_long_outlined)),
                     label: t('m_orders')),
                 NavigationDestination(icon: const Icon(Icons.storefront_outlined), label: t('m_settings')),
+                NavigationDestination(icon: const Icon(Icons.bolt_outlined), label: t('more')),
               ],
             ),
           );
@@ -284,6 +287,36 @@ class _ProductEditorState extends State<ProductEditor> {
 
   num? _num(String s) => num.tryParse(s.trim().replaceAll(',', '.'));
 
+  /// Remplit le formulaire depuis un post Facebook / Instagram / TikTok ou une page produit
+  Future<void> _import() async {
+    final url = await askText(context, t('import_link'), label: 'https://…');
+    if (url == null || !mounted) return;
+    setState(() => _busy = true);
+    final d = await readLink(context, url);
+    if (d != null) {
+      final img = await uploadDataImage(d['image'] as String?);
+      final cur = '${d['currency'] ?? ''}'.toUpperCase();
+      List<String> strs(Object? v) => v is List ? [for (final x in v) '$x'.trim()].where((x) => x.isNotEmpty).toList() : const [];
+      final sizes = strs(d['sizes']), colors = [...strs(d['colors']), ...strs(d['other_colors'])];
+      setState(() {
+        final title = '${d['title'] ?? ''}'.trim();
+        if (title.isNotEmpty) _name.text = title.length > 120 ? title.substring(0, 120) : title;
+        if (d['price'] is num && (cur.isEmpty || cur == 'TND' || cur == 'DT')) _price.text = '${d['price']}';
+        final text = '${d['text'] ?? ''}'.trim();
+        if (text.isNotEmpty && _desc.text.isEmpty) _desc.text = text.length > 1500 ? text.substring(0, 1500) : text;
+        if (_vars.text.trim().isEmpty && (sizes.isNotEmpty || colors.isNotEmpty)) {
+          _vars.text = [
+            for (final s in sizes.isEmpty ? [''] : sizes)
+              for (final c in colors.isEmpty ? [''] : colors) [s, c].where((x) => x.isNotEmpty).join(' / ')
+          ].take(30).join('\n');
+        }
+        if (img != null && _imgs.length < 8) _imgs.add(img);
+      });
+      if (mounted) toast(context, t('import_done'));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     final specs = [
@@ -315,6 +348,16 @@ class _ProductEditorState extends State<ProductEditor> {
         body: Form(
           key: _form,
           child: ListView(padding: const EdgeInsets.all(16), children: [
+            if (p.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                  onPressed: _busy ? null : _import,
+                  icon: const Icon(Icons.download_rounded),
+                  label: Text(t('import_link')),
+                ),
+              ),
             Text(t('m_photos'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             SizedBox(

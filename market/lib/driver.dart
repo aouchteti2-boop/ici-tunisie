@@ -92,7 +92,7 @@ class DriverSteps extends StatelessWidget {
       builder: (b) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           ListTile(title: Text(t('reason'), style: const TextStyle(fontWeight: FontWeight.w900))),
-          for (final k in keys) ListTile(title: Text(t('d_r_$k')), onTap: () => Navigator.pop(b, t('d_r_$k'))),
+          for (final k in keys) ListTile(title: Text(t('d_r_$k')), onTap: () => Navigator.pop(b, k)),
           ListTile(
             leading: const Icon(Icons.edit_outlined),
             title: Text(t('note_opt')),

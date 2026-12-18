@@ -13,6 +13,14 @@ String t(String key) {
   return switch (I18n.lang) { 'ar' => e[1], 'en' => e[2], _ => e[0] };
 }
 
+bool tHas(String key) => _t.containsKey(key);
+
+/// Raison envoyée par le livreur (code) ou texte libre
+String reasonText(Object? r) {
+  final s = '${r ?? ''}';
+  return _t.containsKey('d_r_$s') ? t('d_r_$s') : s;
+}
+
 String tf(String key, Map<String, Object?> v) {
   var s = t(key);
   v.forEach((k, x) => s = s.replaceAll('{$k}', '${x ?? ''}'));
@@ -335,4 +343,118 @@ const Map<String, List<String>> _t = {
   'n_mk_company_review': ['Votre société : {status}', 'شركتك: {status}', 'Your company: {status}'],
   'n_mk_merchant_submitted': ['Nouvelle demande commerçant : {name}', 'طلب تاجر جديد: {name}', 'New merchant application: {name}'],
   'n_mk_company_submitted': ['Nouvelle société de livraison : {name}', 'شركة توصيل جديدة: {name}', 'New delivery company: {name}'],
+
+  // Étape 2 : statuts d'historique
+  's_return_refused': ['Retour refusé par le commerçant', 'التاجر رفض الرجوع', 'Return refused by merchant'],
+  's_dispute_opened': ['Litige ouvert', 'تحلّ نزاع', 'Dispute opened'],
+  's_dispute_resolved': ['Litige résolu', 'النزاع تحلّ', 'Dispute resolved'],
+  's_dispute_rejected': ['Litige rejeté', 'النزاع ترفض', 'Dispute rejected'],
+  // Fiabilité et recours
+  'reliability': ['Ma fiabilité', 'موثوقيتي', 'My reliability'],
+  'rel_rule': ['Règle équitable : seuls les refus dus au client (absent, ne répond pas, refus à la porte) comptent. Après {n} refus en {d} jours, les commandes sont suspendues. Chaque refus peut faire l\'objet d\'un recours, étudié par LENA.', 'قاعدة عادلة: يتحسبو كان الرفض اللي سببو الحريف (موش موجود، ما يجاوبش، رفض في الباب). بعد {n} رفض في {d} يوم، الطلبات تتوقف. تنجم تعمل طعن في كل رفض ولنا تدرسو.', 'Fair rule: only refusals caused by the customer (absent, no answer, refused at the door) count. After {n} refusals in {d} days, ordering is paused. Every refusal can be appealed and LENA reviews it.'],
+  'rel_counted': ['Refus comptés', 'رفض محسوب', 'Counted refusals'],
+  'rel_blocked': ['Commandes suspendues : faites un recours si un refus n\'était pas de votre faute.', 'الطلبات موقوفة: اعمل طعن كان الرفض موش غلطتك.', 'Ordering paused: appeal if a refusal wasn\'t your fault.'],
+  'rel_ok': ['Tout va bien. Merci d\'être un client fiable !', 'كل شي باهي. يعيشك على الثقة!', 'All good. Thanks for being reliable!'],
+  'r_counted': ['Compté', 'محسوب', 'Counted'],
+  'r_appealed': ['Recours en cours', 'الطعن قاعد يتدرس', 'Appeal pending'],
+  'r_cancelled': ['Annulé après recours', 'تلغى بعد الطعن', 'Cancelled after appeal'],
+  'appeal': ['Faire un recours', 'اعمل طعن', 'Appeal'],
+  'appeal_hint': ['Expliquez ce qui s\'est passé (heure, appel reçu ou non…)', 'فسّر شنوة صار (الوقت، كلموك ولا لا…)', 'Explain what happened (time, call received or not…)'],
+  'appeal_sent': ['Recours envoyé. LENA vous répond vite.', 'الطعن تبعث. لنا تجاوبك قريب.', 'Appeal sent. LENA will answer soon.'],
+  // Retours
+  'return_request': ['Demander un retour', 'اطلب رجوع', 'Request a return'],
+  'return_hint': ['Retour possible {d} jours après la livraison.', 'الرجوع ممكن {d} أيام بعد التوصيل.', 'Returns allowed {d} days after delivery.'],
+  'return_reason': ['Raison du retour', 'سبب الرجوع', 'Return reason'],
+  'return_accept': ['Accepter le retour', 'اقبل الرجوع', 'Accept return'],
+  'return_refuse': ['Refuser le retour', 'ارفض الرجوع', 'Refuse return'],
+  'return_pending': ['Le client demande un retour', 'الحريف يطلب رجوع', 'The customer requests a return'],
+  // Flash
+  'flash': ['Ventes flash', 'عروض فلاش', 'Flash sales'],
+  'flash_ends': ['Fin dans {t}', 'يوفى بعد {t}', 'Ends in {t}'],
+  'flash_left': ['{n} restants', 'باقي {n}', '{n} left'],
+  'flash_new': ['Nouvelle vente flash', 'عرض فلاش جديد', 'New flash sale'],
+  'flash_from_return': ['Remettre en vente flash', 'رجّعو للبيع بعرض فلاش', 'Resell as flash sale'],
+  'flash_price': ['Prix flash (DT)', 'سوم الفلاش', 'Flash price (TND)'],
+  'flash_qty': ['Quantité', 'الكمية', 'Quantity'],
+  'flash_hours': ['Durée (heures)', 'المدة (ساعات)', 'Duration (hours)'],
+  'flash_live': ['En cours', 'جاري', 'Live'],
+  'flash_over': ['Terminée', 'وفات', 'Ended'],
+  'flash_stop': ['Arrêter', 'وقّف', 'Stop'],
+  'flash_from_ret_badge': ['Colis retourné', 'كولي راجع', 'Returned parcel'],
+  // Litiges
+  'disputes': ['Litiges', 'النزاعات', 'Disputes'],
+  'dispute_open': ['Ouvrir un litige', 'افتح نزاع', 'Open a dispute'],
+  'dispute_reason': ['Sujet (ex. remboursement, produit abîmé)', 'الموضوع (مثلا: استرجاع فلوس، منتوج متضرّر)', 'Subject (e.g. refund, damaged product)'],
+  'dispute_details': ['Expliquez en détail', 'فسّر بالتفصيل', 'Explain in detail'],
+  'dispute_evidence': ['Ajouter une photo (preuve)', 'زيد تصويرة (دليل)', 'Add a photo (evidence)'],
+  'dispute_respond': ['Répondre', 'جاوب', 'Respond'],
+  'dispute_response': ['Réponse de l\'autre partie', 'جواب الطرف الآخر', 'Other party\'s response'],
+  'dispute_resolution': ['Décision LENA', 'قرار لنا', 'LENA decision'],
+  'd_open': ['Ouvert', 'مفتوح', 'Open'],
+  'd_resolved': ['Résolu', 'محلول', 'Resolved'],
+  'd_rejected': ['Rejeté', 'مرفوض', 'Rejected'],
+  'resolve': ['Résoudre', 'احسم', 'Resolve'],
+  'reject': ['Rejeter', 'ارفض', 'Reject'],
+  // Avis
+  'reviews': ['Avis', 'الآراء', 'Reviews'],
+  'review_give': ['Donner mon avis', 'اعطي رايك', 'Leave a review'],
+  'review_yours': ['Votre avis', 'رايك', 'Your review'],
+  'review_reply': ['Répondre à l\'avis', 'جاوب على الراي', 'Reply to review'],
+  'review_comment': ['Commentaire (facultatif)', 'تعليق (اختياري)', 'Comment (optional)'],
+  'merchant_reply': ['Réponse du commerçant', 'جواب التاجر', 'Merchant reply'],
+  'no_reviews': ['Pas encore d\'avis.', 'مازال ما فماش آراء.', 'No reviews yet.'],
+  // Contrat PDF
+  'pdf': ['Télécharger le PDF', 'نزّل PDF', 'Download PDF'],
+  'agreement_changes': ['Modifications', 'التعديلات', 'Changes'],
+  // Abonnement
+  'billing': ['Abonnement et frais', 'الاشتراك والمعاليم', 'Subscription and fees'],
+  'commission_rule': ['Commission LENA : {a}% sur les ventes livrées sans abonnement, {b}% avec abonnement.', 'عمولة لنا: {a}% على المبيعات اللي توصلت بلا اشتراك، {b}% بالاشتراك.', 'LENA commission: {a}% on delivered sales without subscription, {b}% with subscription.'],
+  'commission_due': ['Commission due', 'العمولة المستحقة', 'Commission due'],
+  'commission_30d': ['Commission 30 jours', 'عمولة 30 يوم', 'Commission 30 days'],
+  'plan_monthly': ['Mensuel', 'شهري', 'Monthly'],
+  'plan_yearly': ['Annuel', 'سنوي', 'Yearly'],
+  'subscribe': ['Demander', 'اطلب', 'Request'],
+  'sub_until': ['Abonné jusqu\'au {d}', 'مشترك حتى {d}', 'Subscribed until {d}'],
+  'sub_none': ['Pas d\'abonnement', 'ما عندكش اشتراك', 'No subscription'],
+  'sub_pay_note': ['Paiement de l\'abonnement hors application pour le moment : LENA confirme à réception.', 'خلاص الاشتراك برا التطبيق توّا: لنا تأكّد كي توصلها الفلوس.', 'Subscription payment is outside the app for now: LENA confirms on receipt.'],
+  'req_pending': ['En attente', 'في الانتظار', 'Pending'],
+  'req_approved': ['Approuvée', 'مقبولة', 'Approved'],
+  'req_rejected': ['Refusée', 'مرفوضة', 'Rejected'],
+  'more': ['Plus', 'أكثر', 'More'],
+  // Lien / comparaison / import
+  'compare_title': ['Vu ailleurs ? Comparez sur LENA', 'شفتو في بلاصة أخرى؟ قارن في لنا', 'Seen elsewhere? Compare on LENA'],
+  'compare_sub': ['Collez le lien d\'un post Facebook, Instagram, TikTok ou d\'un site : LENA trouve le même produit chez des boutiques vérifiées.', 'حط لينك بوست فيسبوك، إنستغرام، تيك توك ولا موقع: لنا تلقالك نفس المنتوج عند حوانت موثّقة.', 'Paste a Facebook, Instagram, TikTok or website link: LENA finds the same product at verified stores.'],
+  'paste_link': ['Coller le lien', 'حط اللينك', 'Paste the link'],
+  'find': ['Chercher', 'لوّج', 'Search'],
+  'seen_price': ['Prix vu : {p}', 'السوم اللي شفتو: {p}', 'Price seen: {p}'],
+  'cheaper': ['Moins cher', 'أرخص', 'Cheaper'],
+  'no_match': ['Aucun produit semblable pour le moment.', 'ما فماش منتوج كيفو توّا.', 'No similar product yet.'],
+  'read_fail': ['Impossible de lire ce lien. Tapez le nom du produit.', 'ما نجمناش نقراو اللينك. اكتب اسم المنتوج.', 'Couldn\'t read this link. Type the product name.'],
+  'import_link': ['Importer depuis un lien', 'جيب من لينك', 'Import from a link'],
+  'import_done': ['Infos importées : vérifiez-les avant d\'enregistrer.', 'المعلومات تجابت: ثبّت فيها قبل ما تسجّل.', 'Details imported: check them before saving.'],
+  // Admin
+  'a_appeals': ['Recours', 'الطعون', 'Appeals'],
+  'a_disputes': ['Litiges', 'النزاعات', 'Disputes'],
+  'a_billing': ['Abonnements', 'الاشتراكات', 'Subscriptions'],
+  'a_accept_appeal': ['Annuler le refus', 'ألغي الرفض', 'Cancel refusal'],
+  'a_keep_refusal': ['Maintenir', 'خلّيه', 'Keep'],
+  'a_total_due': ['Commissions dues (total)', 'العمولات المستحقة', 'Commissions due (total)'],
+  'a_refusal_limit': ['Refus avant suspension', 'عدد الرفض قبل الإيقاف', 'Refusals before pause'],
+  'a_window_days': ['Période (jours)', 'المدة (أيام)', 'Window (days)'],
+  'a_return_days': ['Délai de retour (jours)', 'مدة الرجوع (أيام)', 'Return window (days)'],
+  'a_comm_free': ['Commission sans abonnement (%)', 'العمولة بلا اشتراك (%)', 'Commission without subscription (%)'],
+  'a_comm_sub': ['Commission avec abonnement (%)', 'العمولة بالاشتراك (%)', 'Commission with subscription (%)'],
+  'a_price_monthly': ['Prix mensuel (DT)', 'سوم الشهر', 'Monthly price (TND)'],
+  'a_price_yearly': ['Prix annuel (DT)', 'سوم العام', 'Yearly price (TND)'],
+  'driver_note': ['Note du livreur', 'ملاحظة الليفرور', 'Driver note'],
+  // Notifications
+  'n_mk_appeal_new': ['Nouveau recours d\'un client', 'طعن جديد من حريف', 'New customer appeal'],
+  'n_mk_appeal_decided': ['Votre recours : {status}', 'الطعن متاعك: {status}', 'Your appeal: {status}'],
+  'n_mk_flash_new': ['Vente flash chez {store} : {name} à {price} DT', 'عرض فلاش عند {store}: {name} بـ {price} د', 'Flash sale at {store}: {name} for {price} TND'],
+  'n_mk_dispute_new': ['Litige ouvert sur la commande {number}', 'تحلّ نزاع على الطلب {number}', 'Dispute opened on order {number}'],
+  'n_mk_dispute_reply': ['Nouvelle réponse au litige {number}', 'جواب جديد في النزاع {number}', 'New reply on dispute {number}'],
+  'n_mk_dispute_decided': ['Décision sur le litige {number} : {status}', 'قرار النزاع {number}: {status}', 'Decision on dispute {number}: {status}'],
+  'n_mk_review_new': ['Nouvel avis ({rating}★) sur {number}', 'راي جديد ({rating}★) على {number}', 'New review ({rating}★) on {number}'],
+  'n_mk_subscription_new': ['Demande d\'abonnement : {name}', 'طلب اشتراك: {name}', 'Subscription request: {name}'],
+  'n_mk_subscription_decided': ['Votre abonnement : {status}', 'الاشتراك متاعك: {status}', 'Your subscription: {status}'],
 };

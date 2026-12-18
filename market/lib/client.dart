@@ -9,6 +9,7 @@ import 'driver.dart';
 import 'i18n.dart';
 import 'merchant.dart';
 import 'orders.dart';
+import 'trust.dart';
 
 IconData catIcon(String? n) => switch (n) {
       'checkroom' => Icons.checkroom_rounded,
@@ -83,6 +84,7 @@ class _HomeTabState extends State<HomeTab> {
         future: _f,
         builder: (_, s) {
           final d = s.data ?? {};
+          final flash = asList(d['flash']);
           final cats = asList(d['categories']), stores = asList(d['stores']), latest = asList(d['latest']), popular = asList(d['popular']);
           return RefreshIndicator(
             onRefresh: () async => setState(() => _f = _load()),
@@ -96,6 +98,24 @@ class _HomeTabState extends State<HomeTab> {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                   sliver: SliverList.list(children: [
+                    if (flash.isNotEmpty) FlashStrip(flash),
+                    InkWell(
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CompareScreen())),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Box(color: cNavy, children: [
+                        Row(children: [
+                          const CircleAvatar(backgroundColor: cOrange, child: Icon(Icons.compare_arrows_rounded, color: Colors.white)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(t('compare_title'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                              Text(t('paste_link'), style: const TextStyle(color: Color(0xFFB8C7E0), fontSize: 12.5)),
+                            ]),
+                          ),
+                          const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                        ]),
+                      ]),
+                    ),
                     SectionTitle(t('categories')),
                     SizedBox(
                       height: 96,
@@ -483,6 +503,7 @@ class StoreScreen extends StatelessWidget {
                     ],
                   ]),
                   TermsBox(asMap(m['terms'])),
+                  StoreReviews(merchantId: id, rating: m['rating'] as num?, count: (m['ratings_count'] as num?)?.toInt() ?? 0),
                   SectionTitle(t('m_products')),
                   if (asList(m['products']).isEmpty) EmptyState(t('empty')) else ProductGrid(asList(m['products'])),
                 ]),
@@ -535,7 +556,9 @@ class _ProductScreenState extends State<ProductScreen> {
 
   double _price(Map<String, dynamic> p) {
     final v = asList(p['variants']).where((x) => x['label'] == _variant).firstOrNull;
-    return ((v?['price'] as num?) ?? (p['price'] as num)).toDouble();
+    final base = ((v?['price'] as num?) ?? (p['price'] as num)).toDouble();
+    final fl = p['flash'] == null ? null : asMap(p['flash'])['price'] as num?;
+    return fl != null && fl < base ? fl.toDouble() : base;
   }
 
   bool _add(Map<String, dynamic> p) {
@@ -616,7 +639,11 @@ class _ProductScreenState extends State<ProductScreen> {
               Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: cNavy)),
               const SizedBox(height: 6),
               Row(children: [
-                Text(money(_price(p)), style: const TextStyle(color: cBlue, fontWeight: FontWeight.w900, fontSize: 24)),
+                Text(money(_price(p)), style: TextStyle(color: p['flash'] != null ? cOrange : cBlue, fontWeight: FontWeight.w900, fontSize: 24)),
+                if (p['flash'] != null && old == null) ...[
+                  const SizedBox(width: 8),
+                  Text(money(p['price']), style: const TextStyle(color: cMuted, decoration: TextDecoration.lineThrough)),
+                ],
                 if (old != null) ...[
                   const SizedBox(width: 8),
                   Text(money(old), style: const TextStyle(color: cMuted, decoration: TextDecoration.lineThrough)),
@@ -628,6 +655,19 @@ class _ProductScreenState extends State<ProductScreen> {
                         ? Pill(tf('left_n', {'n': stock}), fg: const Color(0xFFC2410C), bg: const Color(0xFFFEEDE6))
                         : Pill(t('in_stock'), fg: cGreen, bg: const Color(0xFFDCFCE7)),
               ]),
+              if (p['flash'] != null)
+                Container(
+                  margin: const EdgeInsets.only(top: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(color: cOrange, borderRadius: BorderRadius.circular(14)),
+                  child: Row(children: [
+                    const Icon(Icons.bolt_rounded, color: Colors.white),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text('${t('flash')} · ${tf('flash_ends', {'t': leftTime(asMap(p['flash'])['ends_at'])})}',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+                    Text(tf('flash_left', {'n': asMap(p['flash'])['left']}), style: const TextStyle(color: Colors.white)),
+                  ]),
+                ),
               const SizedBox(height: 12),
               if (vs.isNotEmpty)
                 Box(children: [
@@ -1115,6 +1155,10 @@ class ProfileTab extends StatelessWidget {
             if (me['admin'] == true) _SpaceTile(Icons.admin_panel_settings_rounded, t('space_admin'), null, cNavy, () => open(const AdminHome())),
           ]),
           Box(padding: const EdgeInsets.all(6), children: [
+            ListTile(leading: const Icon(Icons.verified_user_outlined), title: Text(t('reliability')), trailing: const Icon(Icons.chevron_right),
+                onTap: () => open(const ReliabilityScreen())),
+            ListTile(leading: const Icon(Icons.compare_arrows_rounded), title: Text(t('compare_title')), trailing: const Icon(Icons.chevron_right),
+                onTap: () => open(const CompareScreen())),
             ListTile(leading: const Icon(Icons.place_outlined), title: Text(t('addresses')), trailing: const Icon(Icons.chevron_right), onTap: () => open(const AddressesScreen())),
             ListTile(leading: const Icon(Icons.notifications_none_rounded), title: Text(t('notifications')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const NotificationsScreen())),
@@ -1172,10 +1216,16 @@ class NotificationsScreen extends StatelessWidget {
     final vars = <String, Object?>{...d};
     if (d['status'] != null) {
       final s = '${d['status']}';
-      vars['status'] = kind == 'mk_order_status' ? t('s_$s') : t('st_$s');
+      vars['status'] = switch (kind) {
+        'mk_order_status' => t('s_$s'),
+        'mk_appeal_decided' => t('r_$s'),
+        'mk_dispute_decided' => t('d_$s'),
+        'mk_subscription_decided' => t('req_$s'),
+        _ => t('st_$s'),
+      };
     }
     final text = tf('n_$kind', vars);
-    final note = '${d['note'] ?? d['reason'] ?? ''}';
+    final note = reasonText(d['note'] ?? d['reason'] ?? '');
     return note.isEmpty ? text : '$text — $note';
   }
 

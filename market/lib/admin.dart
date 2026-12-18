@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import 'core.dart';
 import 'i18n.dart';
 import 'orders.dart';
+import 'trust.dart';
 
 class AdminHome extends StatelessWidget {
   const AdminHome({super.key});
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 6,
+        length: 9,
         child: Scaffold(
           appBar: AppBar(
             title: Text(t('space_admin')),
@@ -18,10 +19,13 @@ class AdminHome extends StatelessWidget {
               Tab(text: t('a_companies')),
               Tab(text: t('a_orders')),
               Tab(text: t('a_customers')),
+              Tab(text: t('a_appeals')),
+              Tab(text: t('a_disputes')),
+              Tab(text: t('a_billing')),
               Tab(text: t('a_settings')),
             ]),
           ),
-          body: const TabBarView(children: [_Dash(), _Merchants(), _Companies(), _Orders(), _Customers(), _Settings()]),
+          body: const TabBarView(children: [_Dash(), _Merchants(), _Companies(), _Orders(), _Customers(), AdminAppeals(), AdminDisputes(), AdminBilling(), _Settings()]),
         ),
       );
 }
@@ -339,5 +343,7 @@ class _SettingsState extends State<_Settings> {
             AppState.i.settings['platform'] = np;
           }
         }),
+        const SizedBox(height: 16),
+        const AdminTrustSettings(),
       ]);
 }

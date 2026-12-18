@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'core.dart';
 import 'driver.dart';
 import 'i18n.dart';
+import 'trust.dart';
 
 class OrderScreen extends StatefulWidget {
   final String id;
@@ -47,7 +48,7 @@ class _OrderScreenState extends State<OrderScreen> {
                   ]),
                   if ('${o['reason'] ?? ''}'.isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    Text('${t('reason')} : ${o['reason']}', style: const TextStyle(color: cRed, fontWeight: FontWeight.w700)),
+                    Text('${t('reason')} : ${reasonText(o['reason'])}', style: const TextStyle(color: cRed, fontWeight: FontWeight.w700)),
                   ],
                 ]),
                 // Code de livraison (client seulement)
@@ -65,6 +66,7 @@ class _OrderScreenState extends State<OrderScreen> {
                   ]),
                 // Actions selon le rôle
                 ..._actions(viewer, status, o),
+                OrderExtras(key: ValueKey('${o['status']}${o['updated_at']}'), order: o, onChanged: _reload),
                 // Articles
                 Box(children: [
                   for (final it in items)
@@ -133,7 +135,7 @@ class _OrderScreenState extends State<OrderScreen> {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(t('s_${events[i]['status']}'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                            Text('${when(events[i]['at'])}${'${events[i]['note'] ?? ''}'.isNotEmpty ? ' · ${events[i]['note']}' : ''}',
+                            Text('${when(events[i]['at'])}${'${events[i]['note'] ?? ''}'.isNotEmpty ? ' · ${reasonText(events[i]['note'])}' : ''}',
                                 style: const TextStyle(color: cMuted, fontSize: 12)),
                           ]),
                         ),
@@ -372,6 +374,7 @@ class _AgreementScreenState extends State<AgreementScreen> {
           final versions = asList(g['versions']);
           return Scaffold(
             appBar: AppBar(title: Text(t('agreement')), actions: [
+              if (g.isNotEmpty) IconButton(tooltip: t('pdf'), icon: const Icon(Icons.picture_as_pdf_outlined), onPressed: () => agreementPdf(context, g)),
               if (g.isNotEmpty)
                 IconButton(
                   tooltip: t('copy_text'),
@@ -426,6 +429,9 @@ class _AgreementScreenState extends State<AgreementScreen> {
                           _sig(t('agreement_client_ok'), g['client_accepted_at']),
                           _sig(t('agreement_merchant_ok'), g['merchant_accepted_at']),
                         ]),
+                        if ('${g['change_note'] ?? ''}'.isNotEmpty) Box(color: cSoft, children: [Text('${t('agreement_changes')} : ${g['change_note']}')]),
+                        OutlinedButton.icon(onPressed: () => agreementPdf(context, g), icon: const Icon(Icons.picture_as_pdf_outlined), label: Text(t('pdf'))),
+                        const SizedBox(height: 8),
                         Text(t('agreement_legal'), style: const TextStyle(color: cMuted, fontSize: 12)),
                       ]),
           );
