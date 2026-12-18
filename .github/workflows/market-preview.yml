@@ -78,6 +78,20 @@ jobs:
           sed -i 's|android:label="[^"]*"|android:label="LENA (nouvelle)"|' $f
           for d in branding/android/mipmap-*; do cp $d/ic_launcher.png android/app/src/main/res/$(basename $d)/ic_launcher.png; done
           grep -q 'android.permission.INTERNET' $f || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $f
+          # Retour de connexion Facebook / Instagram / TikTok dans l'app
+          python3 - <<'PY2'
+          f = 'android/app/src/main/AndroidManifest.xml'
+          s = open(f).read()
+          if 'login-callback' not in s:
+              s = s.replace('</activity>', '''    <intent-filter>
+                      <action android:name="android.intent.action.VIEW"/>
+                      <category android:name="android.intent.category.DEFAULT"/>
+                      <category android:name="android.intent.category.BROWSABLE"/>
+                      <data android:scheme="tn.lena.lena_market" android:host="login-callback"/>
+                  </intent-filter>
+              </activity>''', 1)
+              open(f, 'w').write(s)
+          PY2
       - run: flutter pub get
       - name: Construire l'APK de test
         run: >-

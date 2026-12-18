@@ -6,6 +6,7 @@ import 'driver.dart';
 import 'i18n.dart';
 import 'trust.dart';
 import 'more.dart';
+import 'batch.dart';
 
 class OrderScreen extends StatefulWidget {
   final String id;
@@ -94,6 +95,9 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
                     ),
                   const Divider(),
                   Row(children: [Text(t('subtotal')), const Spacer(), Text(money(o['subtotal']))]),
+                  if ((o['discount'] as num? ?? 0) > 0)
+                    Row(children: [Text('${t('promo_code')} ${o['promo_code'] ?? ''}', style: const TextStyle(color: cGreen)), const Spacer(),
+                      Text('-${money(o['discount'])}', style: const TextStyle(color: cGreen))]),
                   Row(children: [Text(t('delivery_fee')), const Spacer(), Text(money(o['delivery_fee']))]),
                   Row(children: [
                     Text(t('total'), style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -193,7 +197,7 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
       case 'merchant':
         if (status == 'pending_merchant') {
           return [
-            _Reliability(orderId: id),
+            _Reliability(orderId: id, phone: '${o['phone'] ?? ''}', onChanged: _reload),
             Row(children: [
               Expanded(
                 child: OutlinedButton.icon(
@@ -222,9 +226,17 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
         if (status == 'accepted' || status == 'awaiting_assignment') {
           return [_CompanyPicker(orderId: id, onDone: _reload)];
         }
+        if (o['driver_id'] == sb.auth.currentUser?.id) {
+          return [DriverSteps(order: o, onDone: _reload), Align(alignment: AlignmentDirectional.centerEnd, child: LabelButton(o)), const SizedBox(height: 12)];
+        }
+        if (const ['assigned_company', 'assigned_driver', 'picked_up'].contains(status)) {
+          return [Align(alignment: AlignmentDirectional.centerEnd, child: LabelButton(o)), const SizedBox(height: 8)];
+        }
       case 'company':
         if (status == 'assigned_company' || status == 'assigned_driver') {
           return [
+            Align(alignment: AlignmentDirectional.centerEnd, child: LabelButton(o)),
+            const SizedBox(height: 8),
             MainButton(status == 'assigned_company' ? t('c_assign') : t('c_reassign'), icon: Icons.person_add_alt_1_rounded, onPressed: () async {
               final dash = asMap(await sb.rpc('mk_company_dashboard'));
               final drivers = asList(dash['drivers']).where((x) => x['active'] == true).toList();
@@ -252,14 +264,32 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
         }
       case 'driver':
         return [DriverSteps(order: o, onDone: _reload), const SizedBox(height: 12)];
+      case 'admin':
+        if (o['proof_path'] != null) {
+          return [
+            OutlinedButton.icon(
+              onPressed: () async {
+                try {
+                  await openUrl(await sb.storage.from('mk-private').createSignedUrl('${o['proof_path']}', 600));
+                } catch (e) {
+                  if (mounted) toast(context, errText(e), error: true);
+                }
+              },
+              icon: const Icon(Icons.photo_outlined),
+              label: Text(t('proof_photo')),
+            ),
+            const SizedBox(height: 12),
+          ];
+        }
     }
     return const [];
   }
 }
 
 class _Reliability extends StatelessWidget {
-  final String orderId;
-  const _Reliability({required this.orderId});
+  final String orderId, phone;
+  final VoidCallback onChanged;
+  const _Reliability({required this.orderId, required this.phone, required this.onChanged});
   @override
   Widget build(BuildContext context) => FutureBuilder(
         future: sb.rpc('mk_client_reliability', params: {'p_order': orderId}).then(asMap),
@@ -279,7 +309,26 @@ class _Reliability extends StatelessWidget {
               Pill('${r['delivered']} ${t('m_k_delivered')}', fg: cGreen, bg: const Color(0xFFDCFCE7)),
               Pill('${r['refused']} ${t('s_refused')}', fg: cRed, bg: const Color(0xFFFEE2E2)),
               Pill('${r['cancelled']} ${t('s_cancelled')}'),
+              if (r['phone_checked'] == true) Pill('📞 ${t('phone_checked')}', fg: cGreen, bg: const Color(0xFFDCFCE7)),
             ]),
+            if (r['phone_checked'] != true) ...[
+              const SizedBox(height: 10),
+              Text(r['first_order'] == true ? t('call_first_order') : t('call_hint'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Row(children: [
+                Expanded(child: OutlinedButton.icon(onPressed: () => callPhone(phone), icon: const Icon(Icons.call_rounded), label: Text(t('call')))),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () async {
+                      await run(context, () => sb.rpc('mk_merchant_confirm_phone', params: {'p_order': orderId}), done: t('phone_checked'));
+                      onChanged();
+                    },
+                    child: Text(t('phone_confirm_btn')),
+                  ),
+                ),
+              ]),
+            ],
           ]);
         },
       );
@@ -301,7 +350,16 @@ class _CompanyPickerState extends State<_CompanyPicker> {
         builder: (_, s) {
           final l = s.data ?? [];
           return Box(children: [
-            Text(t('m_choose_company'), style: const TextStyle(fontWeight: FontWeight.w900)),
+            Row(children: [
+              Expanded(child: Text(t('m_choose_company'), style: const TextStyle(fontWeight: FontWeight.w900))),
+              TextButton.icon(
+                onPressed: () async {
+                  if (await run(context, () => sb.rpc('mk_merchant_self_deliver', params: {'p_id': widget.orderId}), done: t('saved'))) widget.onDone();
+                },
+                icon: const Icon(Icons.two_wheeler_rounded, size: 18),
+                label: Text(t('self_deliver')),
+              ),
+            ]),
             const SizedBox(height: 6),
             if (s.connectionState != ConnectionState.done)
               const LinearProgressIndicator()

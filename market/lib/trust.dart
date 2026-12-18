@@ -10,6 +10,7 @@ import 'client.dart' show ProductGrid, ProductScreen;
 import 'core.dart';
 import 'i18n.dart';
 import 'orders.dart';
+import 'batch.dart';
 
 String leftTime(Object? iso) {
   final d = DateTime.tryParse('${iso ?? ''}');
@@ -720,6 +721,8 @@ class _MerchantMoreState extends State<MerchantMore> {
                         : Pill(t('flash_over')),
                   ),
                 ]),
+              const PromoManager(),
+              const MerchantBalances(),
               SectionTitle(t('billing')),
               Box(children: [
                 Text(tf('commission_rule', {'a': fees['commission_free'], 'b': fees['commission_subscribed']})),
@@ -891,6 +894,7 @@ class _AdminBillingState extends State<AdminBilling> {
           final d = s.data ?? {};
           return ListView(padding: const EdgeInsets.all(16), children: [
             KpiGrid([Kpi(money(d['total_due']), t('a_total_due'), color: cOrange)]),
+            const PromoManager(lena: true),
             const SizedBox(height: 12),
             for (final r in asList(d['requests']))
               Box(padding: const EdgeInsets.all(8), children: [

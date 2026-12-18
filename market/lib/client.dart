@@ -11,6 +11,7 @@ import 'merchant.dart';
 import 'orders.dart';
 import 'trust.dart';
 import 'more.dart';
+import 'batch.dart';
 
 IconData catIcon(String? n) => switch (n) {
       'checkroom' => Icons.checkroom_rounded,
@@ -41,6 +42,7 @@ class _ClientShellState extends State<ClientShell> {
     // Lien partagé : ?p=<produit> ou ?s=<boutique>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final q = Uri.base.queryParameters;
+      if ((q['login_error'] ?? '').isNotEmpty) toast(context, q['login_error']!, error: true);
       if ((q['p'] ?? '').length == 36) {
         Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: q['p']!)));
       } else if ((q['s'] ?? '').length == 36) {
@@ -616,7 +618,12 @@ class StoreScreen extends StatelessWidget {
                         ]),
                       ),
                     ]),
-                    if (m['verified'] == true) ...[const SizedBox(height: 10), const Align(alignment: AlignmentDirectional.centerStart, child: VerifiedBadge())],
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      if (m['verified'] == true) const VerifiedBadge(),
+                      const Spacer(),
+                      FollowButton(merchantId: id),
+                    ]),
                     if ('${m['description'] ?? ''}'.isNotEmpty) ...[const SizedBox(height: 10), Text('${m['description']}')],
                     if (socials.values.any((v) => '$v'.isNotEmpty)) ...[
                       const SizedBox(height: 8),
@@ -628,6 +635,14 @@ class StoreScreen extends StatelessWidget {
                   ]),
                   TermsBox(asMap(m['terms'])),
                   StoreReviews(merchantId: id, rating: m['rating'] as num?, count: (m['ratings_count'] as num?)?.toInt() ?? 0),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      onPressed: () => reportDialog(context, 'merchant', id),
+                      icon: const Icon(Icons.flag_outlined, size: 18, color: cMuted),
+                      label: Text(t('report'), style: const TextStyle(color: cMuted)),
+                    ),
+                  ),
                   SectionTitle(t('m_products')),
                   if (asList(m['products']).isEmpty) EmptyState(t('empty')) else ProductGrid(asList(m['products'])),
                 ]),
@@ -729,6 +744,10 @@ class _ProductScreenState extends State<ProductScreen> {
                 ),
               ),
               IconButton(tooltip: t('share'), onPressed: () => shareLink(context, 'p', '${p['id']}', '${p['name']} – ${money(_price(p))}'), icon: const Icon(Icons.ios_share_rounded)),
+              PopupMenuButton<String>(
+                onSelected: (_) => reportDialog(context, 'product', '${p['id']}'),
+                itemBuilder: (_) => [PopupMenuItem(value: 'r', child: Text(t('report')))],
+              ),
             ]),
             bottomNavigationBar: SafeArea(
               child: Container(
@@ -815,6 +834,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   ]),
                 ),
               const SizedBox(height: 12),
+              if (stock <= 0) StockAlertButton(productId: '${p['id']}'),
               if (vs.isNotEmpty)
                 Box(children: [
                   Text(t('variants'), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -957,6 +977,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   String? _address;
   bool _accept = false, _busy = false;
   List<String> _changes = const [];
+  Map<String, dynamic>? _promo;
   final Map<String, Future<dynamic>> _fees = {};
   Future<dynamic> _fee(String? gov) => _fees.putIfAbsent('${gov ?? ''}', () => sb.rpc('mk_delivery_fee', params: {'p_merchant': widget.merchantId, 'p_governorate': gov}));
   final String _key = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
@@ -989,6 +1010,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         'p_address_id': addr,
         'p_payment': 'cod',
         'p_client_key': _key,
+        if (_promo != null) 'p_promo': _promo!['code'],
       }));
       st.clearMerchant(widget.merchantId);
       if (!mounted) return;
@@ -1071,18 +1093,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         future: _fee(selAddr?['governorate'] as String?),
                         builder: (_, f) {
                           final fee = (f.data as num?) ?? (asMap(st.settings['platform'])['default_delivery_fee'] as num?) ?? 7;
+                          final disc = (_promo?['discount'] as num?) ?? 0;
                           return Column(children: [
+                            if (disc > 0) Row(children: [Text('${t('promo_code')} ${_promo!['code']}', style: const TextStyle(color: cGreen)), const Spacer(), Text('-${money(disc)}', style: const TextStyle(color: cGreen, fontWeight: FontWeight.w800))]),
                             Row(children: [Text(t('delivery_fee')), const Spacer(), Text(money(fee))]),
                             const SizedBox(height: 4),
                             Row(children: [
                               Text(t('total'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
                               const Spacer(),
-                              Text(money(sub + fee), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: cBlue)),
+                              Text(money(sub - disc + fee), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: cBlue)),
                             ]),
                           ]);
                         },
                       ),
                     ]),
+                    PromoField(merchantId: widget.merchantId, subtotal: sub, onChanged: (v) => setState(() => _promo = v)),
                     // 4. Paiement
                     Box(children: [
                       Text(t('payment'), style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -1307,7 +1332,7 @@ class ProfileTab extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const CircleAvatar(backgroundColor: cSoft, child: Icon(Icons.person_rounded, color: cBlue)),
-              title: Text('${st.account['full_name'] ?? sb.auth.currentUser?.email ?? ''}', style: const TextStyle(fontWeight: FontWeight.w900)),
+              title: Text('${st.account['full_name'] ?? accountLabel}', style: const TextStyle(fontWeight: FontWeight.w900)),
               subtitle: Text(st.phoneVerified ? '${st.account['phone']} · ${t('phone_verified')}' : t('phone_not_verified')),
               trailing: st.phoneVerified ? const Icon(Icons.verified_user_rounded, color: cGreen) : null,
             ),
@@ -1325,6 +1350,8 @@ class ProfileTab extends StatelessWidget {
             if (me['admin'] == true) _SpaceTile(Icons.admin_panel_settings_rounded, t('space_admin'), null, cNavy, () => open(const AdminHome())),
           ]),
           Box(padding: const EdgeInsets.all(6), children: [
+            ListTile(leading: const Icon(Icons.storefront_outlined), title: Text(t('followed_stores')), trailing: const Icon(Icons.chevron_right),
+                onTap: () => open(const FollowsScreen())),
             ListTile(leading: const Icon(Icons.favorite_border_rounded, color: cOrange), title: Text(t('favorites')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const FavoritesScreen())),
             ListTile(leading: const Icon(Icons.verified_user_outlined), title: Text(t('reliability')), trailing: const Icon(Icons.chevron_right),

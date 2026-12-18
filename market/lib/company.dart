@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'core.dart';
 import 'i18n.dart';
 import 'orders.dart';
+import 'batch.dart';
 
 class CompanyHome extends StatefulWidget {
   const CompanyHome({super.key});
@@ -152,6 +153,8 @@ class _Overview extends StatelessWidget {
           Kpi(money(k['cod_collected']), t('c_cod_collected'), color: cGreen),
           Kpi(money(k['fees']), t('c_fees'), color: cBlue),
         ]),
+        const SizedBox(height: 12),
+        const CompanyBalances(),
       ]),
     );
   }

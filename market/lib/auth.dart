@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core.dart';
 import 'i18n.dart';
+import 'batch.dart';
 
 /// Ouvre la connexion si besoin. Renvoie true quand l'utilisateur est connecté.
 Future<bool> ensureSignedIn(BuildContext context) async {
@@ -62,6 +63,7 @@ class _AuthScreenState extends State<AuthScreen> {
             Text(t('login_to_order'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
             Text(t('same_login_note'), textAlign: TextAlign.center, style: const TextStyle(color: cMuted)),
             const SizedBox(height: 20),
+            const SocialButtons(),
             if (_signUp) ...[
               TextFormField(controller: _name, decoration: InputDecoration(labelText: t('name')), validator: vReq),
               const SizedBox(height: 12),
@@ -151,7 +153,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
         body: Form(
           key: _form,
           child: ListView(padding: const EdgeInsets.all(20), children: [
-            Text('${t('email')} : ${sb.auth.currentUser?.email ?? ''} ✓', style: const TextStyle(color: cGreen, fontWeight: FontWeight.w700)),
+            Text('${isSocialEmail ? t('account') : t('email')} : $accountLabel ✓', style: const TextStyle(color: cGreen, fontWeight: FontWeight.w700)),
             const SizedBox(height: 16),
             TextFormField(controller: _name, decoration: InputDecoration(labelText: t('name')), validator: vReq),
             const SizedBox(height: 12),

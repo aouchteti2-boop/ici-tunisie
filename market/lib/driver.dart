@@ -107,7 +107,13 @@ class DriverSteps extends StatelessWidget {
         ]),
       ),
     );
-    if (r != null && context.mounted) _step(context, step, reason: r);
+    if (r == null || !context.mounted) return;
+    toast(context, t('proof_needed'));
+    final proof = await pickAndUpload(context, bucket: 'mk-private');
+    if (proof == null || !context.mounted) return;
+    if (await run(context, () => sb.rpc('mk_driver_step', params: {'p_id': order['id'], 'p_step': step, 'p_reason': r, 'p_proof': proof}), done: t('saved'))) {
+      onDone();
+    }
   }
 
   Future<void> _deliver(BuildContext context) async {
@@ -197,10 +203,11 @@ class _DeliverSheetState extends State<_DeliverSheet> {
               if (p != null) setState(() => _proof = p);
             },
             icon: Icon(_proof == null ? Icons.photo_camera_outlined : Icons.check_rounded),
-            label: Text(t('d_photo')),
+            label: Text(t('d_photo_req')),
           ),
           const SizedBox(height: 12),
-          MainButton(t('confirm'), busy: _busy, color: cGreen, onPressed: _go),
+          if (_proof == null) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(t('proof_needed'), style: const TextStyle(color: cMuted, fontSize: 12))),
+          MainButton(t('confirm'), busy: _busy, color: cGreen, onPressed: _proof == null ? null : _go),
         ]),
       );
 }

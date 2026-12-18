@@ -7,6 +7,7 @@ import 'i18n.dart';
 import 'orders.dart';
 import 'trust.dart';
 import 'more.dart';
+import 'batch.dart';
 
 class MerchantHome extends StatefulWidget {
   const MerchantHome({super.key});
@@ -273,7 +274,30 @@ class _ProductsState extends State<_Products> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: FloatingActionButton.extended(onPressed: _edit, icon: const Icon(Icons.add), label: Text(t('m_new_product'))),
+        floatingActionButton: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+          FloatingActionButton.small(
+            heroTag: 'csv',
+            tooltip: t('csv_import'),
+            backgroundColor: Colors.white,
+            onPressed: () => showDialog(
+              context: context,
+              builder: (b) => AlertDialog(
+                title: Text(t('csv_import')),
+                content: Text(t('csv_help')),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(b), child: Text(t('cancel'))),
+                  FilledButton(onPressed: () {
+                    Navigator.pop(b);
+                    importCsv(context, _reload);
+                  }, child: Text(t('choose_file'))),
+                ],
+              ),
+            ),
+            child: const Icon(Icons.upload_file_rounded, color: cBlue),
+          ),
+          const SizedBox(height: 10),
+          FloatingActionButton.extended(heroTag: 'new', onPressed: _edit, icon: const Icon(Icons.add), label: Text(t('m_new_product'))),
+        ]),
         body: FutureBuilder(
           future: _f,
           builder: (_, s) {
