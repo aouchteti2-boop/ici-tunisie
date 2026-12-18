@@ -22,12 +22,12 @@ const shots = [
 ];
 const browser = await chromium.launch();
 for (const [name, path, vp] of shots) {
-  const ctx = await browser.newContext({ viewport: vp ?? { width: 390, height: 844 }, deviceScaleFactor: vp ? 1 : 2, locale: 'fr-FR' });
+  const ctx = await browser.newContext({ viewport: vp ?? { width: 390, height: 844 }, deviceScaleFactor: vp ? 1 : 1.5, locale: 'fr-FR' });
   const page = await ctx.newPage();
   try {
     await page.goto(base + path, { waitUntil: 'networkidle', timeout: 60000 });
     await page.waitForTimeout(7000);
-    await page.screenshot({ path: `${out}/${name}.png` });
+    await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 72 });
     console.log('ok', name);
   } catch (e) { console.log('fail', name, e.message); }
   await ctx.close();
