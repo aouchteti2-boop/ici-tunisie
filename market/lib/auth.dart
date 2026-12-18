@@ -85,6 +85,15 @@ class _AuthScreenState extends State<AuthScreen> {
             MainButton(_signUp ? t('sign_up') : t('sign_in'), busy: _busy, onPressed: _go, icon: Icons.login_rounded),
             const SizedBox(height: 8),
             TextButton(onPressed: () => setState(() => _signUp = !_signUp), child: Text(_signUp ? t('have_account') : t('no_account'))),
+            if (!_signUp)
+              TextButton(
+                onPressed: () async {
+                  final e = _email.text.trim().contains('@') ? _email.text.trim() : await askText(context, t('forgot'), label: t('email'));
+                  if (e == null || !e.contains('@') || !context.mounted) return;
+                  await run(context, () => sb.auth.resetPasswordForEmail(e), done: t('reset_sent'));
+                },
+                child: Text(t('forgot'), style: const TextStyle(color: cMuted)),
+              ),
           ]),
         ),
       );

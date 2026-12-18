@@ -50,6 +50,7 @@ Stream<List<Map<String, dynamic>>> _notifStream() => supabase
     .map((list) {
       final limit = DateTime.now().subtract(const Duration(days: 30));
       return list.where((n) {
+        if ('${n['kind']}'.startsWith('mk_')) return false; // nouvelle app LENA
         final d = DateTime.tryParse('${n['created_at']}');
         return d == null || d.isAfter(limit);
       }).toList();

@@ -13,7 +13,12 @@ class OrderScreen extends StatefulWidget {
   State<OrderScreen> createState() => _OrderScreenState();
 }
 
-class _OrderScreenState extends State<OrderScreen> {
+class _OrderScreenState extends State<OrderScreen> with AutoReload {
+  @override
+  void onEvent(Map<String, dynamic> n) {
+    if ('${asMap(n['data'])['order_id']}' == widget.id) _reload();
+  }
+
   late Future<Map<String, dynamic>> _f = _load();
   Future<Map<String, dynamic>> _load() async => asMap(await sb.rpc('mk_order', params: {'p_id': widget.id}));
   void _reload() => setState(() => _f = _load());
@@ -26,7 +31,7 @@ class _OrderScreenState extends State<OrderScreen> {
   Widget build(BuildContext context) => FutureBuilder(
         future: _f,
         builder: (_, s) {
-          if (s.connectionState != ConnectionState.done) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          if (s.connectionState != ConnectionState.done && s.data == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
           if (s.hasError) return Scaffold(appBar: AppBar(), body: EmptyState(errText(s.error!)));
           final o = s.data ?? {};
           if (o.isEmpty) return Scaffold(appBar: AppBar(), body: EmptyState(t('empty')));

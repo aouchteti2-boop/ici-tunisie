@@ -10,7 +10,10 @@ class DriverHome extends StatefulWidget {
   State<DriverHome> createState() => _DriverHomeState();
 }
 
-class _DriverHomeState extends State<DriverHome> {
+class _DriverHomeState extends State<DriverHome> with AutoReload {
+  @override
+  void onEvent(Map<String, dynamic> n) => _reload();
+
   String _filter = 'current';
   late Future<List<Map<String, dynamic>>> _f = _load();
   Future<List<Map<String, dynamic>>> _load() => sb.rpc('mk_driver_tasks', params: {'p_filter': _filter}).then(asList);

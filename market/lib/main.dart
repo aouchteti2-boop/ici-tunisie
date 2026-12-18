@@ -1,6 +1,7 @@
 // LENA — nouvelle application (écosystème e-commerce, protection d'achat, livraison). Étape 1.
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'client.dart';
 import 'core.dart';
@@ -34,6 +35,10 @@ class LenaApp extends StatelessWidget {
           ],
           theme: ThemeData(
             useMaterial3: true,
+            textTheme: GoogleFonts.cairoTextTheme(),
+            snackBarTheme: SnackBarThemeData(backgroundColor: cNavy, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))),
+            outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))),
             colorScheme: ColorScheme.fromSeed(seedColor: cBlue, primary: cBlue, secondary: cOrange, surface: Colors.white),
             scaffoldBackgroundColor: cBg,
             appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: cNavy, elevation: 0, scrolledUnderElevation: 0.5,
@@ -46,9 +51,14 @@ class LenaApp extends StatelessWidget {
             ),
             chipTheme: const ChipThemeData(shape: StadiumBorder()),
           ),
-          builder: (context, child) => kPreview
-              ? Banner(message: t('preview_badge'), location: BannerLocation.topEnd, color: cOrange, child: child!)
-              : child!,
+          builder: (context, child) {
+            // Sur grand écran : contenu centré, largeur confortable
+            Widget c = ColoredBox(
+              color: const Color(0xFFDDE7F5),
+              child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1240), child: child!)),
+            );
+            return kPreview ? Banner(message: t('preview_badge'), location: BannerLocation.topEnd, color: cOrange, child: c) : c;
+          },
           home: const ClientShell(),
         ),
       );

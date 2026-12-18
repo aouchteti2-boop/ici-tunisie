@@ -121,6 +121,11 @@ class CartLine {
 class AppState extends ChangeNotifier {
   static final i = AppState();
   Map<String, dynamic> me = {};
+  int unread = 0;
+  /// Change à chaque nouvelle notification : les écrans ouverts se rechargent
+  final ValueNotifier<Map<String, dynamic>?> events = ValueNotifier(null);
+  RealtimeChannel? _channel;
+  String? _channelUser;
   Map<String, dynamic> settings = {};
   final List<CartLine> cart = [];
 
@@ -145,12 +150,62 @@ class AppState extends ChangeNotifier {
   Future<void> refresh() async {
     if (!signedIn) {
       me = {};
+      unread = 0;
     } else {
       try {
         me = asMap(await sb.rpc('mk_me'));
       } catch (_) {}
+      await _countUnread();
     }
+    _listen();
     notifyListeners();
+  }
+
+  Future<void> _countUnread() async {
+    try {
+      final r = await sb.from('notifications').select('id').eq('user_id', sb.auth.currentUser!.id).like('kind', 'mk_%').eq('is_read', false).limit(99);
+      unread = (r as List).length;
+    } catch (_) {}
+  }
+
+  void _listen() {
+    final uid = sb.auth.currentUser?.id;
+    if (uid == _channelUser) return;
+    final old = _channel;
+    _channel = null;
+    _channelUser = uid;
+    if (old != null) sb.removeChannel(old);
+    if (uid == null) return;
+    _channel = sb
+        .channel('mk-notif-$uid')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'notifications',
+          filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'user_id', value: uid),
+          callback: (p) {
+            final n = Map<String, dynamic>.from(p.newRecord);
+            if (!'${n['kind']}'.startsWith('mk_')) return;
+            unread++;
+            events.value = n;
+            notifyListeners();
+            // rôle ou statut changé (boutique approuvée, livreur ajouté…)
+            if (const ['mk_merchant_review', 'mk_company_review', 'mk_driver_added', 'mk_subscription_decided'].contains(n['kind'])) refresh();
+          },
+        )
+        .subscribe();
+  }
+
+  Future<void> markRead() async {
+    unread = 0;
+    notifyListeners();
+    try {
+      await sb.rpc('mk_notifications_read');
+    } catch (_) {
+      try {
+        await sb.from('notifications').update({'is_read': true}).eq('user_id', sb.auth.currentUser!.id).like('kind', 'mk_%');
+      } catch (_) {}
+    }
   }
 
   Future<void> setLang(String l) async {
@@ -413,3 +468,49 @@ String? vPhone(String? v) {
 }
 
 String? vReq(String? v) => (v ?? '').trim().length < 2 ? t('required') : null;
+
+/// Recharge l'écran quand une notification arrive (commande acceptée, colis affecté…)
+mixin AutoReload<T extends StatefulWidget> on State<T> {
+  void onEvent(Map<String, dynamic> n);
+  void _e() {
+    final n = AppState.i.events.value;
+    if (n != null && mounted) onEvent(n);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    AppState.i.events.addListener(_e);
+  }
+
+  @override
+  void dispose() {
+    AppState.i.events.removeListener(_e);
+    super.dispose();
+  }
+}
+
+/// Bloc gris animé pendant le chargement
+class Skeleton extends StatefulWidget {
+  final double? width, height;
+  final double radius;
+  const Skeleton({super.key, this.width, this.height, this.radius = 16});
+  @override
+  State<Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+        opacity: Tween(begin: .45, end: 1.0).animate(_c),
+        child: Container(width: widget.width, height: widget.height,
+            decoration: BoxDecoration(color: const Color(0xFFDCE6F5), borderRadius: BorderRadius.circular(widget.radius))),
+      );
+}

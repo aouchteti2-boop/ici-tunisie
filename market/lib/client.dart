@@ -38,14 +38,49 @@ class _ClientShellState extends State<ClientShell> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: AppState.i,
-        builder: (_, __) => Scaffold(
-          body: IndexedStack(index: _i, children: [
+        builder: (_, __) {
+          final wide = MediaQuery.sizeOf(context).width >= 900;
+          final pages = IndexedStack(index: _i, children: [
             HomeTab(onSearch: () => go(1)),
             const SearchTab(),
             CartTab(onShop: () => go(0)),
             const OrdersTab(),
             const ProfileTab(),
-          ]),
+          ]);
+          final cartIcon = Badge(isLabelVisible: AppState.i.cartCount > 0, label: Text('${AppState.i.cartCount}'), backgroundColor: cOrange,
+              child: const Icon(Icons.shopping_bag_outlined));
+          if (wide) {
+            return Scaffold(
+              body: Row(children: [
+                NavigationRail(
+                  selectedIndex: _i,
+                  onDestinationSelected: go,
+                  labelType: NavigationRailLabelType.all,
+                  backgroundColor: Colors.white,
+                  indicatorColor: cSoft,
+                  leading: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Container(
+                      width: 44, height: 44, alignment: Alignment.center,
+                      decoration: BoxDecoration(color: cBlue, borderRadius: BorderRadius.circular(13)),
+                      child: const Text('L', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
+                    ),
+                  ),
+                  destinations: [
+                    NavigationRailDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded, color: cBlue), label: Text(t('tab_home'))),
+                    NavigationRailDestination(icon: const Icon(Icons.search_rounded), label: Text(t('tab_search'))),
+                    NavigationRailDestination(icon: cartIcon, label: Text(t('tab_cart'))),
+                    NavigationRailDestination(icon: const Icon(Icons.receipt_long_outlined), label: Text(t('tab_orders'))),
+                    NavigationRailDestination(icon: const Icon(Icons.person_outline_rounded), label: Text(t('tab_profile'))),
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: pages),
+              ]),
+            );
+          }
+          return Scaffold(
+          body: pages,
           bottomNavigationBar: NavigationBar(
             selectedIndex: _i,
             onDestinationSelected: go,
@@ -63,7 +98,8 @@ class _ClientShellState extends State<ClientShell> {
               NavigationDestination(icon: const Icon(Icons.person_outline_rounded), label: t('tab_profile')),
             ],
           ),
-        ),
+        );
+        },
       );
 }
 
@@ -91,7 +127,17 @@ class _HomeTabState extends State<HomeTab> {
             child: CustomScrollView(slivers: [
               SliverToBoxAdapter(child: _Hero(onSearch: widget.onSearch)),
               if (s.connectionState != ConnectionState.done)
-                const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())))
+                SliverPadding(
+                  padding: const EdgeInsets.all(16),
+                  sliver: SliverList.list(children: [
+                    const Skeleton(height: 74),
+                    const SizedBox(height: 14),
+                    Row(children: [for (var i = 0; i < 4; i++) const Expanded(child: Padding(padding: EdgeInsets.all(4), child: Skeleton(height: 90)))]),
+                    const SizedBox(height: 14),
+                    Row(children: [for (var i = 0; i < 2; i++) const Expanded(child: Padding(padding: EdgeInsets.all(5), child: Skeleton(height: 230)))]),
+                    Row(children: [for (var i = 0; i < 2; i++) const Expanded(child: Padding(padding: EdgeInsets.all(5), child: Skeleton(height: 230)))]),
+                  ]),
+                )
               else if (s.hasError)
                 SliverToBoxAdapter(child: _Retry(onTap: () => setState(() => _f = _load())))
               else
@@ -161,9 +207,17 @@ class _Hero extends StatelessWidget {
             const SizedBox(width: 10),
             const Text('LENA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22, letterSpacing: 1)),
             const Spacer(),
-            IconButton(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
-              icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
+            ListenableBuilder(
+              listenable: AppState.i,
+              builder: (_, __) => IconButton(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                icon: Badge(
+                  isLabelVisible: AppState.i.unread > 0,
+                  label: Text('${AppState.i.unread}'),
+                  backgroundColor: cOrange,
+                  child: const Icon(Icons.notifications_none_rounded, color: Colors.white),
+                ),
+              ),
             ),
           ]),
           const SizedBox(height: 14),
@@ -263,7 +317,9 @@ class ProductCard extends StatelessWidget {
           Expanded(
             child: Stack(fit: StackFit.expand, children: [
               NetImage(p['image'] as String?, radius: 0),
-              if (old != null && old > (p['price'] as num))
+              if (p['flash'] != null)
+                PositionedDirectional(top: 8, start: 8, child: Pill('⚡ ${money(asMap(p['flash'])['price'])}', fg: Colors.white, bg: cOrange))
+              else if (old != null && old > (p['price'] as num))
                 PositionedDirectional(top: 8, start: 8,
                     child: Pill('-${(100 - 100 * (p['price'] as num) / old).round()}%', fg: Colors.white, bg: cOrange)),
               if (stock <= 0) Container(color: const Color(0x99FFFFFF), alignment: Alignment.center, child: Pill(t('out_stock'), fg: cRed, bg: Colors.white)),
@@ -1040,7 +1096,12 @@ class OrdersTab extends StatefulWidget {
   State<OrdersTab> createState() => _OrdersTabState();
 }
 
-class _OrdersTabState extends State<OrdersTab> {
+class _OrdersTabState extends State<OrdersTab> with AutoReload {
+  @override
+  void onEvent(Map<String, dynamic> n) {
+    if (n['kind'] == 'mk_order_status') setState(_load);
+  }
+
   Future<List<Map<String, dynamic>>>? _f;
   String _filter = 'current';
   bool? _wasIn;
@@ -1207,8 +1268,29 @@ class _SpaceTile extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------ Notifications (uniquement celles de la nouvelle app)
-class NotificationsScreen extends StatelessWidget {
+class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> with AutoReload {
+  late Future<List<Map<String, dynamic>>> _f = _load();
+  Future<List<Map<String, dynamic>>> _load() async {
+    if (!AppState.i.signedIn) return const [];
+    final r = asList(await sb
+        .from('notifications')
+        .select('id, kind, data, created_at, is_read')
+        .eq('user_id', sb.auth.currentUser!.id)
+        .like('kind', 'mk_%')
+        .order('created_at', ascending: false)
+        .limit(60));
+    AppState.i.markRead();
+    return r;
+  }
+
+  @override
+  void onEvent(Map<String, dynamic> n) => setState(() => _f = _load());
 
   String _text(Map<String, dynamic> n) {
     final d = asMap(n['data']);
@@ -1235,14 +1317,7 @@ class NotificationsScreen extends StatelessWidget {
         body: !AppState.i.signedIn
             ? EmptyState(t('login_to_order'))
             : FutureBuilder(
-                future: sb
-                    .from('notifications')
-                    .select('id, kind, data, created_at, is_read')
-                    .eq('user_id', sb.auth.currentUser!.id)
-                    .like('kind', 'mk_%')
-                    .order('created_at', ascending: false)
-                    .limit(60)
-                    .then((r) => asList(r)),
+                future: _f,
                 builder: (_, s) {
                   if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
                   if (s.hasError) return EmptyState(t('error'));
@@ -1250,9 +1325,10 @@ class NotificationsScreen extends StatelessWidget {
                   if (l.isEmpty) return EmptyState(t('empty'), icon: Icons.notifications_off_outlined);
                   return ListView(padding: const EdgeInsets.all(16), children: [
                     for (final n in l)
-                      Box(padding: const EdgeInsets.all(6), children: [
+                      Box(padding: const EdgeInsets.all(6), color: n['is_read'] == false ? const Color(0xFFFFF6F1) : null, children: [
                         ListTile(
-                          leading: const CircleAvatar(backgroundColor: cSoft, child: Icon(Icons.notifications_rounded, color: cBlue)),
+                          leading: CircleAvatar(backgroundColor: n['is_read'] == false ? cOrange : cSoft,
+                              child: Icon(Icons.notifications_rounded, color: n['is_read'] == false ? Colors.white : cBlue)),
                           title: Text(_text(n), style: const TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Text(when(n['created_at'])),
                           onTap: asMap(n['data'])['order_id'] == null

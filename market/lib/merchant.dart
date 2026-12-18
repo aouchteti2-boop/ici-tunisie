@@ -13,7 +13,10 @@ class MerchantHome extends StatefulWidget {
   State<MerchantHome> createState() => _MerchantHomeState();
 }
 
-class _MerchantHomeState extends State<MerchantHome> {
+class _MerchantHomeState extends State<MerchantHome> with AutoReload {
+  @override
+  void onEvent(Map<String, dynamic> n) => _reload();
+
   int _tab = 0;
   late Future<Map<String, dynamic>> _f = _load();
   Future<Map<String, dynamic>> _load() async => asMap(await sb.rpc('mk_merchant_dashboard'));
@@ -23,7 +26,7 @@ class _MerchantHomeState extends State<MerchantHome> {
   Widget build(BuildContext context) => FutureBuilder(
         future: _f,
         builder: (_, s) {
-          if (s.connectionState != ConnectionState.done) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          if (s.connectionState != ConnectionState.done && s.data == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
           final d = s.data ?? {};
           final m = asMap(d['merchant']);
           if (m.isEmpty) {
@@ -444,7 +447,10 @@ class _MerchantOrders extends StatefulWidget {
   State<_MerchantOrders> createState() => _MerchantOrdersState();
 }
 
-class _MerchantOrdersState extends State<_MerchantOrders> {
+class _MerchantOrdersState extends State<_MerchantOrders> with AutoReload {
+  @override
+  void onEvent(Map<String, dynamic> n) => _reload();
+
   String _filter = 'pending';
   late Future<List<Map<String, dynamic>>> _f = _load();
   Future<List<Map<String, dynamic>>> _load() => sb.rpc('mk_merchant_orders', params: {'p_filter': _filter}).then(asList);

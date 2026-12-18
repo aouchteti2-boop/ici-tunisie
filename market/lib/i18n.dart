@@ -457,4 +457,8 @@ const Map<String, List<String>> _t = {
   'n_mk_review_new': ['Nouvel avis ({rating}★) sur {number}', 'راي جديد ({rating}★) على {number}', 'New review ({rating}★) on {number}'],
   'n_mk_subscription_new': ['Demande d\'abonnement : {name}', 'طلب اشتراك: {name}', 'Subscription request: {name}'],
   'n_mk_subscription_decided': ['Votre abonnement : {status}', 'الاشتراك متاعك: {status}', 'Your subscription: {status}'],
+  'forgot': ['Mot de passe oublié ?', 'نسيت كلمة السر؟', 'Forgot password?'],
+  'reset_sent': ['E-mail envoyé : suivez le lien pour choisir un nouveau mot de passe.', 'تبعثلك إيميل: اتبع اللينك باش تختار كلمة سر جديدة.', 'Email sent: follow the link to choose a new password.'],
+  'mark_read': ['Tout marquer comme lu', 'علّم الكل مقروء', 'Mark all read'],
+  'new_badge': ['Nouveau', 'جديد', 'New'],
 };

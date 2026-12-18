@@ -108,6 +108,8 @@ class InAppNotifier {
   }
 
   void _onNew(Map<String, dynamic> n) {
+    // Notifications de la nouvelle app LENA (mk_…) : elles restent dans la nouvelle app
+    if ('${n['kind']}'.startsWith('mk_')) return;
     final raw = n['data'];
     final data = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
     // Appel gratuit entrant : l'écran qui sonne s'ouvre directement

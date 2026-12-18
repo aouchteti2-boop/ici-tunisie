@@ -26,13 +26,13 @@ jobs:
           channel: stable
       - name: Créer le squelette web/android
         run: flutter create --platforms=web,android --org tn.lena --project-name lena_market . && rm -rf test
-      - name: Titre et couleurs de la page
+      - name: Logo, page de chargement, titre et couleurs
         run: |
-          sed -i 's|<title>.*</title>|<title>LENA</title>|' web/index.html
+          cp -r branding/web/. web/
           python3 - <<'PY'
           import json
           m = json.load(open('web/manifest.json'))
-          m.update(name='LENA', short_name='LENA', background_color='#EAF1FB', theme_color='#1565D8', description='LENA – achetez en confiance')
+          m.update(name='LENA', short_name='LENA', background_color='#EAF1FB', theme_color='#1565D8', description='LENA – achetez en confiance', icons=[{'src': 'icons/Icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icons/Icon-512.png', 'sizes': '512x512', 'type': 'image/png'}, {'src': 'icons/Icon-maskable-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'}, {'src': 'icons/Icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}])
           json.dump(m, open('web/manifest.json', 'w'), indent=2)
           PY
       - run: flutter pub get
@@ -76,6 +76,7 @@ jobs:
         run: |
           f=android/app/src/main/AndroidManifest.xml
           sed -i 's|android:label="[^"]*"|android:label="LENA (nouvelle)"|' $f
+          for d in branding/android/mipmap-*; do cp $d/ic_launcher.png android/app/src/main/res/$(basename $d)/ic_launcher.png; done
           grep -q 'android.permission.INTERNET' $f || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $f
       - run: flutter pub get
       - name: Construire l'APK de test
