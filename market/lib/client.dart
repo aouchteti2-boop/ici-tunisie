@@ -83,12 +83,6 @@ class _ClientShellState extends State<ClientShell> {
                   labelType: NavigationRailLabelType.all,
                   backgroundColor: Theme.of(context).colorScheme.surface,
                   indicatorColor: cSoft,
-                  trailing: Expanded(
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Padding(padding: const EdgeInsets.only(bottom: 16), child: AccountButton(onTab: go)),
-                    ),
-                  ),
                   leading: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Container(
