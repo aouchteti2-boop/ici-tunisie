@@ -10,6 +10,7 @@ import 'i18n.dart';
 import 'merchant.dart';
 import 'orders.dart';
 import 'trust.dart';
+import 'more.dart';
 
 IconData catIcon(String? n) => switch (n) {
       'checkroom' => Icons.checkroom_rounded,
@@ -33,6 +34,20 @@ class ClientShell extends StatefulWidget {
 
 class _ClientShellState extends State<ClientShell> {
   int _i = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Lien partagé : ?p=<produit> ou ?s=<boutique>
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final q = Uri.base.queryParameters;
+      if ((q['p'] ?? '').length == 36) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: q['p']!)));
+      } else if ((q['s'] ?? '').length == 36) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(id: q['s']!)));
+      }
+    });
+  }
   void go(int i) => setState(() => _i = i);
 
   @override
@@ -176,6 +191,21 @@ class _HomeTabState extends State<HomeTab> {
                     ],
                     if (latest.isEmpty && popular.isEmpty)
                       Box(children: [EmptyState(t('no_products_yet'), icon: Icons.storefront_outlined)]),
+                    ListenableBuilder(
+                      listenable: Saved.i,
+                      builder: (_, __) => Saved.i.recent.isEmpty
+                          ? const SizedBox.shrink()
+                          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              SectionTitle(t('recent')),
+                              SizedBox(
+                                height: 250,
+                                child: ListView(scrollDirection: Axis.horizontal, children: [
+                                  for (final p in Saved.i.recent)
+                                    Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: SizedBox(width: 160, child: ProductCard(p))),
+                                ]),
+                              ),
+                            ]),
+                    ),
                     if (popular.isNotEmpty) ...[SectionTitle(t('popular')), ProductGrid(popular)],
                     if (latest.isNotEmpty) ...[SectionTitle(t('latest')), ProductGrid(latest)],
                   ]),
@@ -407,6 +437,23 @@ class _SearchTabState extends State<SearchTab> {
   int? _cat;
   List<Map<String, dynamic>> _cats = [];
   Future<List<Map<String, dynamic>>>? _f;
+  String _sort = 'best';
+
+  List<Map<String, dynamic>> _sorted(List<Map<String, dynamic>> l) {
+    final x = [...l];
+    num pr(Map p) => (p['price'] as num?) ?? 0;
+    switch (_sort) {
+      case 'price_up':
+        x.sort((a, b) => pr(a).compareTo(pr(b)));
+      case 'price_down':
+        x.sort((a, b) => pr(b).compareTo(pr(a)));
+      case 'new':
+        x.sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
+      case 'verified':
+        x.sort((a, b) => (b['verified'] == true ? 1 : 0) - (a['verified'] == true ? 1 : 0));
+    }
+    return x;
+  }
 
   @override
   void initState() {
@@ -469,9 +516,23 @@ class _SearchTabState extends State<SearchTab> {
           builder: (_, s) {
             if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             if (s.hasError) return _Retry(onTap: _go);
-            final l = s.data ?? [];
+            final l = _sorted(s.data ?? []);
             if (l.isEmpty) return EmptyState(t('empty'), icon: Icons.search_off_rounded);
-            return ListView(padding: const EdgeInsets.all(16), children: [ProductGrid(l)]);
+            return ListView(padding: const EdgeInsets.all(16), children: [
+              Row(children: [
+                Text('${l.length} ${t('results')}', style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
+                const Spacer(),
+                DropdownButton<String>(
+                  value: _sort,
+                  underline: const SizedBox.shrink(),
+                  icon: const Icon(Icons.sort_rounded),
+                  items: [for (final k in const ['best', 'price_up', 'price_down', 'new', 'verified']) DropdownMenuItem(value: k, child: Text(t('sort_$k')))],
+                  onChanged: (v) => setState(() => _sort = v ?? 'best'),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              ProductGrid(l),
+            ]);
           },
         ),
       );
@@ -530,6 +591,13 @@ class StoreScreen extends StatelessWidget {
               SliverAppBar(
                 pinned: true,
                 expandedHeight: 170,
+                actions: [
+                  IconButton(
+                    tooltip: t('share'),
+                    onPressed: () => shareLink(context, 's', id, '${m['name']} – LENA'),
+                    icon: const CircleAvatar(backgroundColor: Colors.white, child: Icon(Icons.ios_share_rounded, color: cNavy, size: 20)),
+                  ),
+                ],
                 flexibleSpace: FlexibleSpaceBar(
                   background: m['cover'] != null ? NetImage(m['cover'] as String?, radius: 0) : Container(color: cBlue),
                 ),
@@ -609,6 +677,8 @@ class _ProductScreenState extends State<ProductScreen> {
   late final Future<Map<String, dynamic>> _f = sb.rpc('mk_product', params: {'p_id': widget.id}).then(asMap);
   String? _variant;
   int _qty = 1, _img = 0;
+  bool _seen = false;
+  final _pages = PageController();
 
   double _price(Map<String, dynamic> p) {
     final v = asList(p['variants']).where((x) => x['label'] == _variant).firstOrNull;
@@ -638,6 +708,10 @@ class _ProductScreenState extends State<ProductScreen> {
           if (s.connectionState != ConnectionState.done) return const Scaffold(body: Center(child: CircularProgressIndicator()));
           final p = s.data ?? {};
           if (p.isEmpty) return Scaffold(appBar: AppBar(), body: EmptyState(t('empty')));
+          if (!_seen) {
+            _seen = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) => Saved.i.seen(p));
+          }
           final m = asMap(p['merchant']);
           final imgs = [for (final x in (p['images'] as List? ?? const [])) '$x'];
           final vs = asList(p['variants']);
@@ -645,7 +719,17 @@ class _ProductScreenState extends State<ProductScreen> {
           final stock = (p['stock'] as num?)?.toInt() ?? 0;
           final old = p['old_price'] as num?;
           return Scaffold(
-            appBar: AppBar(title: Text('${p['name']}', overflow: TextOverflow.ellipsis)),
+            appBar: AppBar(title: Text('${p['name']}', overflow: TextOverflow.ellipsis), actions: [
+              ListenableBuilder(
+                listenable: Saved.i,
+                builder: (_, __) => IconButton(
+                  tooltip: t('favorites'),
+                  onPressed: () => Saved.i.toggleFav(p),
+                  icon: Icon(Saved.i.isFav('${p['id']}') ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: cOrange),
+                ),
+              ),
+              IconButton(tooltip: t('share'), onPressed: () => shareLink(context, 'p', '${p['id']}', '${p['name']} – ${money(_price(p))}'), icon: const Icon(Icons.ios_share_rounded)),
+            ]),
             bottomNavigationBar: SafeArea(
               child: Container(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
@@ -680,15 +764,21 @@ class _ProductScreenState extends State<ProductScreen> {
                 aspectRatio: 1,
                 child: imgs.isEmpty
                     ? const NetImage(null, radius: 22)
-                    : PageView(onPageChanged: (i) => setState(() => _img = i), children: [for (final x in imgs) NetImage(x, radius: 22)]),
+                    : PageView(controller: _pages, onPageChanged: (i) => setState(() => _img = i), children: [for (final x in imgs) NetImage(x, radius: 22)]),
               ),
               if (imgs.length > 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                SizedBox(
+                  height: 64,
+                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.only(top: 8), children: [
                     for (var i = 0; i < imgs.length; i++)
-                      Container(width: i == _img ? 18 : 7, height: 7, margin: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(color: i == _img ? cBlue : cLine, borderRadius: BorderRadius.circular(9))),
+                      GestureDetector(
+                        onTap: () => _pages.animateToPage(i, duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
+                        child: Container(
+                          margin: const EdgeInsetsDirectional.only(end: 8),
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: i == _img ? cBlue : Colors.transparent, width: 2)),
+                          child: NetImage(imgs[i], width: 52, height: 52, radius: 10),
+                        ),
+                      ),
                   ]),
                 ),
               const SizedBox(height: 14),
@@ -866,6 +956,9 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   String? _address;
   bool _accept = false, _busy = false;
+  List<String> _changes = const [];
+  final Map<String, Future<dynamic>> _fees = {};
+  Future<dynamic> _fee(String? gov) => _fees.putIfAbsent('${gov ?? ''}', () => sb.rpc('mk_delivery_fee', params: {'p_merchant': widget.merchantId, 'p_governorate': gov}));
   final String _key = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
 
   List<CartLine> get _lines => AppState.i.cart.where((l) => l.merchantId == widget.merchantId).toList();
@@ -874,6 +967,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final changes = await AppState.i.checkCart();
+      if (changes.isNotEmpty && mounted) setState(() => _changes = changes);
+      if (!mounted) return;
       if (!await ensureSignedIn(context) && mounted) Navigator.pop(context);
     });
   }
@@ -914,12 +1010,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           final addrs = asList(st.me['addresses']);
           final sel = _address ?? '${addrs.where((a) => a['is_default'] == true).firstOrNull?['id'] ?? addrs.firstOrNull?['id'] ?? ''}';
           final sub = lines.fold<double>(0, (a, l) => a + l.price * l.qty);
-          final fee = (asMap(st.settings['platform'])['default_delivery_fee'] as num?) ?? 7;
+          final selAddr = addrs.where((a) => '${a['id']}' == sel).firstOrNull;
           return Scaffold(
             appBar: AppBar(title: Text(t('checkout'))),
             body: !st.signedIn
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(padding: const EdgeInsets.all(16), children: [
+                    if (_changes.isNotEmpty)
+                      Box(color: const Color(0xFFFFF3EC), children: [
+                        Text(t('cart_updated'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                        for (final c in _changes) Text('• $c'),
+                      ]),
                     // 1. Identité et téléphone vérifié
                     Box(children: [
                       Text(t('your_info'), style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -966,13 +1067,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                       const Divider(),
                       Row(children: [Text(t('subtotal')), const Spacer(), Text(money(sub))]),
-                      Row(children: [Text(t('delivery_fee')), const Spacer(), Text('≈ ${money(fee)}')]),
-                      const SizedBox(height: 4),
-                      Row(children: [
-                        Text(t('total'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-                        const Spacer(),
-                        Text(money(sub + fee), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: cBlue)),
-                      ]),
+                      FutureBuilder(
+                        future: _fee(selAddr?['governorate'] as String?),
+                        builder: (_, f) {
+                          final fee = (f.data as num?) ?? (asMap(st.settings['platform'])['default_delivery_fee'] as num?) ?? 7;
+                          return Column(children: [
+                            Row(children: [Text(t('delivery_fee')), const Spacer(), Text(money(fee))]),
+                            const SizedBox(height: 4),
+                            Row(children: [
+                              Text(t('total'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                              const Spacer(),
+                              Text(money(sub + fee), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: cBlue)),
+                            ]),
+                          ]);
+                        },
+                      ),
                     ]),
                     // 4. Paiement
                     Box(children: [
@@ -1216,6 +1325,8 @@ class ProfileTab extends StatelessWidget {
             if (me['admin'] == true) _SpaceTile(Icons.admin_panel_settings_rounded, t('space_admin'), null, cNavy, () => open(const AdminHome())),
           ]),
           Box(padding: const EdgeInsets.all(6), children: [
+            ListTile(leading: const Icon(Icons.favorite_border_rounded, color: cOrange), title: Text(t('favorites')), trailing: const Icon(Icons.chevron_right),
+                onTap: () => open(const FavoritesScreen())),
             ListTile(leading: const Icon(Icons.verified_user_outlined), title: Text(t('reliability')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const ReliabilityScreen())),
             ListTile(leading: const Icon(Icons.compare_arrows_rounded), title: Text(t('compare_title')), trailing: const Icon(Icons.chevron_right),
@@ -1339,5 +1450,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> with AutoRelo
                   ]);
                 },
               ),
+      );
+}
+
+class FavoritesScreen extends StatelessWidget {
+  const FavoritesScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(t('favorites'))),
+        body: ListenableBuilder(
+          listenable: Saved.i,
+          builder: (_, __) => Saved.i.favorites.isEmpty
+              ? EmptyState(t('fav_empty'), icon: Icons.favorite_border_rounded)
+              : ListView(padding: const EdgeInsets.all(16), children: [ProductGrid(Saved.i.favorites.values.toList())]),
+        ),
       );
 }

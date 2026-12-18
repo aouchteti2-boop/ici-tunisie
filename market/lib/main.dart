@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'client.dart';
 import 'core.dart';
 import 'i18n.dart';
+import 'more.dart';
 
 const _url = String.fromEnvironment('SUPABASE_URL');
 const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -13,7 +14,7 @@ const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: _url, anonKey: _key);
-  await AppState.i.boot();
+  await Future.wait([AppState.i.boot(), Saved.i.load()]);
   sb.auth.onAuthStateChange.listen((_) => AppState.i.refresh());
   runApp(const LenaApp());
 }

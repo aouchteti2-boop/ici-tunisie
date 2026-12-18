@@ -5,6 +5,7 @@ import 'core.dart';
 import 'driver.dart';
 import 'i18n.dart';
 import 'trust.dart';
+import 'more.dart';
 
 class OrderScreen extends StatefulWidget {
   final String id;
@@ -56,6 +57,7 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
                     Text('${t('reason')} : ${reasonText(o['reason'])}', style: const TextStyle(color: cRed, fontWeight: FontWeight.w700)),
                   ],
                 ]),
+                OrderProgress(status),
                 // Code de livraison (client seulement)
                 if (viewer == 'client' && o['delivery_code'] != null && !const ['delivered', 'rejected', 'cancelled', 'returned'].contains(status))
                   Box(color: const Color(0xFFFFF3EC), children: [

@@ -107,7 +107,7 @@ Future<void> openMaps(String address) => openUrl('https://www.google.com/maps/se
 class CartLine {
   final String productId, merchantId, merchant, name;
   final String? variant, image;
-  final double price;
+  double price;
   int qty;
   CartLine({required this.productId, required this.merchantId, required this.merchant, required this.name, required this.price, this.variant, this.image, this.qty = 1});
   String get key => '$productId|${variant ?? ''}';
@@ -240,6 +240,41 @@ class AppState extends ChangeNotifier {
     }
     _saveCart();
     notifyListeners();
+  }
+
+  /// Met le panier à jour avec les prix et stocks actuels. Renvoie les changements à montrer.
+  Future<List<String>> checkCart() async {
+    if (cart.isEmpty) return const [];
+    final msgs = <String>[];
+    try {
+      final rows = {for (final r in asList(await sb.rpc('mk_cart_check', params: {'p_ids': cart.map((l) => l.productId).toSet().toList()}))) '${r['id']}': r};
+      for (final l in [...cart]) {
+        final r = rows[l.productId];
+        if (r == null || r['available'] != true || (r['stock'] as num? ?? 0) <= 0) {
+          cart.remove(l);
+          msgs.add('${l.name} : ${t('out_stock')}');
+          continue;
+        }
+        final v = asList(r['variants']).where((x) => x['label'] == l.variant).firstOrNull;
+        var price = ((v?['price'] as num?) ?? (r['price'] as num)).toDouble();
+        final fl = r['flash'] == null ? null : asMap(r['flash'])['price'] as num?;
+        if (fl != null && fl < price) price = fl.toDouble();
+        if ((price - l.price).abs() > .0005) {
+          msgs.add('${l.name} : ${money(l.price)} → ${money(price)}');
+          l.price = price;
+        }
+        final stock = (r['stock'] as num).toInt();
+        if (l.qty > stock) {
+          l.qty = stock;
+          msgs.add('${l.name} : ${tf('left_n', {'n': stock})}');
+        }
+      }
+      if (msgs.isNotEmpty) {
+        _saveCart();
+        notifyListeners();
+      }
+    } catch (_) {}
+    return msgs;
   }
 
   void clearMerchant(String merchantId) {

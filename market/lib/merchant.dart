@@ -6,6 +6,7 @@ import 'core.dart';
 import 'i18n.dart';
 import 'orders.dart';
 import 'trust.dart';
+import 'more.dart';
 
 class MerchantHome extends StatefulWidget {
   const MerchantHome({super.key});
@@ -180,6 +181,57 @@ class _Dashboard extends StatelessWidget {
           Kpi(money(c['sales_30d']), t('m_k_sales30'), color: cBlue),
         ]),
         const SizedBox(height: 12),
+        FutureBuilder(
+          future: sb.rpc('mk_merchant_stats').then(asMap),
+          builder: (_, st) {
+            final x = st.data ?? {};
+            if (x.isEmpty) return const Skeleton(height: 170);
+            final low = asList(x['low_stock']), top = asList(x['top']);
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SalesBars(asList(x['days'])),
+              if (x['acceptance'] != null)
+                Box(children: [
+                  Row(children: [
+                    Text(t('acceptance'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                    const Spacer(),
+                    Text('${x['acceptance']}%', style: TextStyle(fontWeight: FontWeight.w900, color: (x['acceptance'] as num) >= 80 ? cGreen : cOrange)),
+                  ]),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(value: (x['acceptance'] as num) / 100, minHeight: 8, borderRadius: BorderRadius.circular(9),
+                      color: (x['acceptance'] as num) >= 80 ? cGreen : cOrange, backgroundColor: cLine),
+                ]),
+              if (low.isNotEmpty)
+                Box(color: const Color(0xFFFFF3EC), children: [
+                  Row(children: [
+                    const Icon(Icons.warning_amber_rounded, color: cOrange),
+                    const SizedBox(width: 6),
+                    Text(t('low_stock'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                  ]),
+                  for (final p in low)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: NetImage(p['image'] as String?, width: 36, height: 36, radius: 8),
+                      title: Text('${p['name']}'),
+                      trailing: Pill('${p['stock']}', fg: (p['stock'] as num) <= 0 ? cRed : cOrange, bg: Colors.white),
+                    ),
+                ]),
+              if (top.isNotEmpty)
+                Box(children: [
+                  Text(t('top_products'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                  for (var i = 0; i < top.length; i++)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(radius: 14, backgroundColor: i == 0 ? cOrange : cSoft,
+                          child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : cBlue, fontWeight: FontWeight.w900, fontSize: 12))),
+                      title: Text('${top[i]['name']}'),
+                      trailing: Text('${top[i]['sold']}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                    ),
+                ]),
+            ]);
+          },
+        ),
         Box(children: [
           Text(t('m_docs'), style: const TextStyle(fontWeight: FontWeight.w900)),
           const SizedBox(height: 6),
