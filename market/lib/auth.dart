@@ -114,7 +114,7 @@ class _Logo extends StatelessWidget {
       );
 }
 
-/// Nom + téléphone (le compte est déjà confirmé par e-mail). Renvoie true une fois enregistré.
+/// Nom + téléphone, puis code reçu par SMS. Renvoie true quand le numéro est vérifié.
 class PhoneVerifyScreen extends StatefulWidget {
   const PhoneVerifyScreen({super.key});
   @override
@@ -122,24 +122,49 @@ class PhoneVerifyScreen extends StatefulWidget {
 }
 
 class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
-  final _name = TextEditingController(), _phone = TextEditingController();
+  final _name = TextEditingController(), _phone = TextEditingController(), _code = TextEditingController();
   final _form = GlobalKey<FormState>();
-  bool _busy = false;
+  bool _sent = false, _busy = false;
+  String? _to;
 
   @override
   void initState() {
     super.initState();
     final a = AppState.i.account;
     _name.text = '${a['full_name'] ?? sb.auth.currentUser?.userMetadata?['first_name'] ?? ''}';
-    _phone.text = '${a['phone'] ?? ''}'.replaceFirst('+216', '').trim();
+    _phone.text = '${a['phone'] ?? ''}'.replaceFirst('+216', '');
   }
 
-  Future<void> _save() async {
+  Future<void> _send() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
-    final d = _phone.text.replaceAll(RegExp(r'\D'), '');
+    try {
+      await sb.rpc('mk_save_profile', params: {'p_name': _name.text.trim(), 'p_phone': '+216${_phone.text.replaceAll(RegExp(r'\D'), '').substring(_phone.text.replaceAll(RegExp(r'\D'), '').length - 8)}', 'p_language': I18n.lang});
+      final r = await sb.functions.invoke('mk-send-code', body: {'phone': _phone.text, 'lang': I18n.lang});
+      final d = asMap(r.data);
+      if (d['ok'] == true) {
+        setState(() {
+          _sent = true;
+          _to = '${d['to'] ?? ''}';
+        });
+      } else {
+        throw Exception(d['message'] ?? t('sms_fail'));
+      }
+    } on FunctionException catch (e) {
+      final d = asMap(e.details);
+      final msg = d['error'] == 'sms_not_configured' ? t('sms_off') : (d['message'] ?? t('sms_fail'));
+      if (mounted) toast(context, '$msg', error: true);
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _verify() async {
+    setState(() => _busy = true);
     final ok = await run(context, () async {
-      await sb.rpc('mk_save_profile', params: {'p_name': _name.text.trim(), 'p_phone': '+216${d.substring(d.length - 8)}', 'p_language': I18n.lang});
+      await sb.rpc('mk_phone_verify', params: {'p_code': _code.text.trim()});
       await AppState.i.refresh();
     }, done: t('phone_verified'));
     if (!mounted) return;
@@ -153,18 +178,34 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
         body: Form(
           key: _form,
           child: ListView(padding: const EdgeInsets.all(20), children: [
-            Text('${isSocialEmail ? t('account') : t('email')} : $accountLabel ✓', style: const TextStyle(color: cGreen, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 16),
-            TextFormField(controller: _name, decoration: InputDecoration(labelText: t('name')), validator: vReq),
+            TextFormField(controller: _name, enabled: !_sent, decoration: InputDecoration(labelText: t('name')), validator: vReq),
             const SizedBox(height: 12),
             TextFormField(
               controller: _phone,
+              enabled: !_sent,
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(labelText: t('phone'), prefixText: '+216 '),
               validator: vPhone,
             ),
-            const SizedBox(height: 20),
-            MainButton(t('save'), busy: _busy, onPressed: _save),
+            const SizedBox(height: 16),
+            if (!_sent)
+              MainButton(t('send_code'), busy: _busy, onPressed: _send, icon: Icons.sms_rounded)
+            else ...[
+              Text(tf('code_sent_to', {'p': _to}), textAlign: TextAlign.center, style: const TextStyle(color: cMuted)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _code,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 26, letterSpacing: 8, fontWeight: FontWeight.w900),
+                decoration: InputDecoration(hintText: t('enter_code'), counterText: ''),
+              ),
+              const SizedBox(height: 12),
+              MainButton(t('confirm'), busy: _busy, onPressed: _verify),
+              TextButton(onPressed: _busy ? null : () => setState(() => _sent = false), child: Text(t('resend'))),
+            ],
           ]),
         ),
       );
