@@ -1,3 +1,4 @@
+import '../protection/protection.dart' show ReturnOffersStrip;
 import '../social/social_screens.dart' show SocialEntryCard, SocialOrdersSection;
 import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
@@ -249,6 +250,8 @@ class _ClientHomeState extends State<ClientHome> {
           const SocialEntryCard(),
           // Mes achats depuis un post en cours (rien s'il n'y en a pas)
           const SocialOrdersSection(),
+          // Offres flash (colis retournés remis en vente) : rien s'il n'y en a pas
+          const ReturnOffersStrip(),
           // 2) Une seule grande recherche
           KeyedSubtree(
             key: HomeTourKeys.offers,

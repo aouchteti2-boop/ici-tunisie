@@ -2,6 +2,7 @@ import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'price.dart' show fmtNum;
+import '../protection/protection.dart' show ReturnedParcelsScreen, CommerceTermsScreen, ProtectionFeature;
 import '../commerce/team.dart' show TeamScreen;
 import '../commerce/shop_growth.dart' show CounterSaleScreen, DailyReportScreen, ShopPageScreen, WinbackScreen;
 import '../../core/doc_pick.dart';
@@ -105,6 +106,7 @@ class ProHomeTab extends StatefulWidget {
 }
 
 class _ProHomeTabState extends State<ProHomeTab> {
+  bool _returnsOn = false, _protectionOn = false;
   DbRow? _pro;
   int _left = 0;
   int _newRequests = 0;
@@ -124,6 +126,12 @@ class _ProHomeTabState extends State<ProHomeTab> {
   @override
   void initState() {
     super.initState();
+    ProtectionFeature.returns().then((v) {
+      if (mounted) setState(() => _returnsOn = v);
+    });
+    ProtectionFeature.protection().then((v) {
+      if (mounted) setState(() => _protectionOn = v);
+    });
     _load();
   }
 
@@ -1287,6 +1295,11 @@ class _ProHomeTabState extends State<ProHomeTab> {
                     HomeAction(emoji: '🔎', icon: Icons.search_rounded, color: IosColors.blue, label: tr('pa_shop_title'), badge: _openAsks > 0 ? '$_openAsks' : null, onTap: () => _push(const ShopProductAsksScreen())),
                   if (commerce)
                     HomeAction(emoji: '🎁', icon: Icons.card_giftcard_rounded, color: IosColors.pink, label: tr('rw_merchant_title'), onTap: () => _push(const MerchantRewardsScreen())),
+                  // Phase 2 : colis retournés → offres flash ; Phase 1 : conditions du contrat d'achat
+                  if (commerce && _returnsOn)
+                    HomeAction(emoji: '📦', icon: Icons.assignment_return_rounded, color: IosColors.orange, label: tr('rp_title'), onTap: () => _push(const ReturnedParcelsScreen())),
+                  if (commerce && _protectionOn)
+                    HomeAction(emoji: '📜', icon: Icons.gavel_rounded, color: IosColors.indigo, label: tr('ag_terms_title'), onTap: () => _push(const CommerceTermsScreen())),
                 ]),
               ),
               const SizedBox(height: 22),

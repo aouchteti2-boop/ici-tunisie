@@ -1,3 +1,4 @@
+import '../protection/protection.dart' show ReturnOfferScreen, ReturnOrderScreen, ReturnedParcelsScreen;
 import '../social/social_screens.dart' show SocialOrderScreen;
 import 'package:ici_tunisie/core/lena_route.dart';
 import 'package:flutter/material.dart';
@@ -114,6 +115,8 @@ class _MessagesButtonState extends State<MessagesButton> {
 
 IconData notificationIcon(String kind) {
   if (kind.startsWith('social_')) return Icons.share_rounded;
+  if (kind == 'flash_return' || kind.startsWith('return_')) return Icons.bolt_rounded;
+  if (kind == 'client_blocked' || kind == 'admin_client_blocked' || kind == 'order_refused_recorded') return Icons.shield_rounded;
   if (kind == 'staff_added') return Icons.groups_2_outlined;
   if (kind == 'role_changed') return Icons.manage_accounts_outlined;
   if (kind.startsWith('delivery_') || kind.startsWith('driver_')) return Icons.two_wheeler_outlined;
@@ -294,6 +297,16 @@ String notificationText(Map<String, dynamic> n) {
   if (kind == 'driver_review') return '${tr('n_driver_review')} (★ ${data['rating'] ?? ''})';
   if (kind == 'call_incoming') return '📞 ${tr('n_call_incoming')} ${data['from'] ?? ''}';
   if (kind == 'call_missed') return '📵 ${tr('n_call_missed')} ${data['from'] ?? ''}';
+  // Phase 1 et 2 : protection, colis retournés, offres flash
+  if (kind == 'flash_return') {
+    return '⚡ ${tr('n_flash_return')} ${data['title'] ?? ''} — ${data['price'] ?? ''} ${tr('tnd')}';
+  }
+  if (kind == 'order_refused_recorded') {
+    return tr('n_order_refused_recorded').replaceAll('{n}', '${data['refused'] ?? ''}').replaceAll('{m}', '${data['limit'] ?? 3}');
+  }
+  if (kind == 'return_order_status') return tr('n_return_order_${data['status']}');
+  if (kind == 'return_order_new') return '${tr('n_return_order_new')} ${data['title'] ?? ''}';
+  if (kind == 'client_blocked' || kind == 'admin_client_blocked' || kind == 'return_parcel_new') return tr('n_$kind');
   // Achats depuis un post
   if (kind.startsWith('social_')) {
     final ref = '${data['number'] ?? ''}';
@@ -892,6 +905,19 @@ void openNotification(BuildContext context, Map<String, dynamic> n) {
   }
   if (k.startsWith('driver_cash') || k.startsWith('driver_statement')) {
     Navigator.push(context, LenaRoute(builder: (_) => const DriverCashScreen()));
+    return;
+  }
+  // Offres flash et colis retournés
+  if (k == 'flash_return' && data['offer_id'] is String) {
+    Navigator.push(context, LenaRoute(builder: (_) => ReturnOfferScreen(id: data['offer_id'] as String)));
+    return;
+  }
+  if (k == 'return_order_status' && data['role'] != 'merchant' && data['order_id'] is String) {
+    Navigator.push(context, LenaRoute(builder: (_) => ReturnOrderScreen(id: data['order_id'] as String)));
+    return;
+  }
+  if (k == 'return_order_new' || k == 'return_parcel_new' || (k == 'return_order_status' && data['role'] == 'merchant')) {
+    Navigator.push(context, LenaRoute(builder: (_) => ReturnedParcelsScreen(initialTab: k == 'return_parcel_new' ? 0 : 1)));
     return;
   }
   // Achat depuis un post : la demande (côté équipe, l'admin web)

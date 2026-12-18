@@ -1,3 +1,4 @@
+import '../protection/protection.dart' show ProtectionBanner, ReturnOrdersSection;
 import '../social/social_screens.dart' show SocialOrdersSection;
 import 'package:ici_tunisie/core/lena_route.dart';
 import '../search/lena_search_bar.dart';
@@ -191,7 +192,14 @@ class _RequestsHubState extends State<RequestsHub> {
     return Column(children: [
       const Padding(padding: EdgeInsets.fromLTRB(16, 10, 16, 0), child: LenaSearchBar(compact: true)),
       // Mes demandes « depuis un post » (s'il y en a)
-      const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: SocialOrdersSection()),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ProtectionBanner(),
+          SocialOrdersSection(),
+          ReturnOrdersSection(),
+        ]),
+      ),
       SizedBox(
         height: 56,
         child: ListView(

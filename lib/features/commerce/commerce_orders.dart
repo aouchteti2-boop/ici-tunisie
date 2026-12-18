@@ -1,3 +1,4 @@
+import '../protection/protection.dart' show ClientReliabilityCard, askOrderRefused, AgreementButton, ProtectionFeature;
 import '../guest/visitor.dart' show GuestMode, GuestPrefs, isGuestSession, ensureGuestSession, AccountNeededPage, showGuestOrderDone, GuestBadge;
 import '../auth/terms_screen.dart' show TermsOfUseScreen;
 import 'package:ici_tunisie/core/lena_route.dart';
@@ -1226,7 +1227,7 @@ class CommerceOrdersScreen extends StatefulWidget {
   State<CommerceOrdersScreen> createState() => _CommerceOrdersScreenState();
 }
 
-bool _finishedOrder(String? s) => s == 'completed' || s == 'cancelled' || s == 'rejected';
+bool _finishedOrder(String? s) => s == 'completed' || s == 'cancelled' || s == 'rejected' || s == 'refused';
 
 class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
   List<Map<String, dynamic>>? _orders;
@@ -1237,7 +1238,7 @@ class _CommerceOrdersScreenState extends State<CommerceOrdersScreen> {
 
   static const _blue = Color(0xFF1565D8), _orange = Color(0xFFF2551D), _ink = Color(0xFF0B1F3A);
 
-  int _groupOf(String s) => s == 'pending' ? 0 : (const {'completed', 'cancelled', 'rejected'}.contains(s) ? 2 : 1);
+  int _groupOf(String s) => s == 'pending' ? 0 : (const {'completed', 'cancelled', 'rejected', 'refused'}.contains(s) ? 2 : 1);
 
   Future<void> _quick(Map<String, dynamic> o, String action) async {
     if (action == 'reject') {
@@ -1567,9 +1568,21 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
   /// Course Houmti liée à cette commande (suivi du livreur en direct)
   String? _jobId;
 
+  bool _protectionOn = false;
+
+  Future<void> _reloadOrder() async {
+    try {
+      final row = await supabase.from('commerce_orders').select().eq('id', _order['id']).maybeSingle();
+      if (row != null && mounted) setState(() => _order = Map<String, dynamic>.from(row));
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
+    ProtectionFeature.protection().then((v) {
+      if (mounted) setState(() => _protectionOn = v);
+    });
     _loadSupportCase();
     supabase.rpc('order_delivery_job', params: {'p_order': widget.order['id']}).then((r) {
       if (r is String && mounted) setState(() => _jobId = r);
@@ -1629,7 +1642,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
     final refunded = _order['payment_status'] == 'refunded';
     final method = (_order['payment_method'] as String?) ??
         (_order['fulfillment'] == 'delivery' ? 'cash_on_delivery' : 'cash_on_pickup');
-    final closed = status == 'cancelled' || status == 'rejected';
+    final closed = status == 'cancelled' || status == 'rejected' || status == 'refused';
     final color = paid
         ? AppColors.green
         : (refunded || closed ? AppColors.textSecondary : AppColors.error);
@@ -1950,7 +1963,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
             ? ['cancel']
             : <String>[];
     final delivery = _order['fulfillment'] == 'delivery';
-    final closed = status == 'cancelled' || status == 'rejected';
+    final closed = status == 'cancelled' || status == 'rejected' || status == 'refused';
     final mainActions = actions.where((a) => a != 'cancel' && a != 'reject').toList();
     final dangerActions = actions.where((a) => a == 'cancel' || a == 'reject').toList();
     Widget card(List<Widget> children, {Color? border}) => Container(
@@ -2093,6 +2106,12 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                 ]),
               ],
             ], border: AppColors.accent),
+          // Contrat d'achat numérique (client et commerçant)
+          if (_protectionOn)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: AgreementButton(kind: 'commerce', orderId: '${_order['id']}'),
+            ),
           // 3) Client et livraison
           card([
             title(widget.merchant ? tr('order_client') : tr('order_shop'), Icons.person_rounded),
@@ -2115,6 +2134,22 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
                   icon: const Icon(Icons.call_rounded),
                 ),
               ]),
+              // Fiabilité du client sur toute la plateforme (phase 1)
+              ClientReliabilityCard(phone: '${_order['customer_phone'] ?? ''}'),
+              // Le client a refusé / n'est jamais venu : compté, et le colis devient un colis retourné
+              if (_protectionOn && ((_order['fulfillment'] == 'delivery' && const ['ready', 'picked_up', 'on_the_way'].contains(status)) ||
+                  (_order['fulfillment'] == 'pickup' && status == 'ready')))
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: const Color(0xFFDC2626)),
+                    onPressed: () async {
+                      if (await askOrderRefused(context, _order)) await _reloadOrder();
+                    },
+                    icon: const Icon(Icons.person_off_rounded),
+                    label: Text(tr(_order['fulfillment'] == 'delivery' ? 'rf_refuse_title' : 'rf_nc_title')),
+                  ),
+                ),
             ] else
               Row(children: [
                 Expanded(
@@ -2133,7 +2168,7 @@ class _CommerceOrderDetailScreenState extends State<CommerceOrderDetailScreen> {
               // Pas de livreur : en appeler un sur Houmti (la commande est liée à la course)
               if (widget.merchant &&
                   (_order['driver_name'] as String?) == null &&
-                  !['completed', 'cancelled', 'rejected'].contains(_order['status']))
+                  !['completed', 'cancelled', 'rejected', 'refused'].contains(_order['status']))
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: OutlinedButton.icon(
