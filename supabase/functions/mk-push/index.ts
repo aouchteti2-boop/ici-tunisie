@@ -1,0 +1,132 @@
+// Notifications téléphone de la nouvelle app LENA (kinds mk_…). Appelée par la base (trigger mk_push_trg).
+// Réutilise les secrets de Lena : FCM_SERVICE_ACCOUNT et PUSH_SECRET.
+const SB_URL = Deno.env.get('SUPABASE_URL') ?? '';
+const SB_KEY = (() => {
+  const legacy = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  if (legacy) return legacy;
+  try {
+    const v = Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}'))[0];
+    return typeof v === 'string' ? v : '';
+  } catch { return ''; }
+})();
+const SECRET = Deno.env.get('PUSH_SECRET') ?? '';
+const SITE = Deno.env.get('MARKET_SITE_URL') ?? 'https://houmti-d71f3--market-dwb4h8g2.web.app';
+
+type L = 'fr' | 'ar' | 'en';
+const T: Record<string, [string, string, string]> = {
+  order_new: ['Nouvelle commande {number}', 'طلب جديد {number}', 'New order {number}'],
+  order_status: ['Commande {number} mise à jour', 'الطلب {number} تبدّل', 'Order {number} updated'],
+  parcel_new: ['Nouveau colis {number} à affecter', 'كولي جديد {number}', 'New parcel {number}'],
+  task_new: ['Nouveau colis pour vous : {number}', 'كولي جديد ليك: {number}', 'New parcel for you: {number}'],
+  message: ['{preview}', '{preview}', '{preview}'],
+  flash_new: ['⚡ {store} : {name} à {price} DT', '⚡ {store}: {name} بـ {price} د', '⚡ {store}: {name} for {price} TND'],
+  back_in_stock: ['De retour en stock : {name}', 'رجع متوفّر: {name}', 'Back in stock: {name}'],
+  new_product: ['Nouveau chez {store} : {name}', 'جديد عند {store}: {name}', 'New at {store}: {name}'],
+  dispute_new: ['Litige ouvert ({number})', 'تحلّ نزاع ({number})', 'Dispute opened ({number})'],
+  dispute_reply: ['Nouvelle réponse au litige', 'جواب جديد في النزاع', 'New dispute reply'],
+  dispute_decided: ['Décision sur votre litige', 'قرار في النزاع', 'Dispute decided'],
+  review_new: ['Nouvel avis {rating}★', 'راي جديد {rating}★', 'New review {rating}★'],
+  merchant_review: ['Votre boutique a été étudiée', 'حانوتك تدرس', 'Your store was reviewed'],
+  company_review: ['Votre société a été étudiée', 'شركتك تدرست', 'Your company was reviewed'],
+  driver_added: ['Vous êtes livreur chez {company}', 'ولّيت ليفرور عند {company}', 'You are a driver at {company}'],
+  settlement_new: ['Versement de {amount} DT enregistré', 'دفعة {amount} د تسجّلت', '{amount} TND payment recorded'],
+  appeal_decided: ['Réponse à votre recours', 'جواب على الطعن', 'Appeal answered'],
+};
+const fill = (s: string, d: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(d[k] ?? ''));
+
+async function rpc(fn: string, body: unknown) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`rpc ${fn} ${r.status}`);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+const b64u = (d: ArrayBuffer | Uint8Array | string) => {
+  const b = typeof d === 'string' ? new TextEncoder().encode(d) : new Uint8Array(d);
+  let s = '';
+  for (const x of b) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+type SA = { client_email: string; private_key: string; project_id: string };
+function readSA(raw: string): SA | null {
+  const s = raw.trim().replace(/^\uFEFF/, '');
+  for (const x of [s, s.replace(/\r?\n/g, '\\n')]) {
+    try {
+      let v = JSON.parse(x);
+      if (typeof v === 'string') v = JSON.parse(v);
+      if (v?.client_email) return v;
+    } catch { /* suivant */ }
+  }
+  try {
+    const v = JSON.parse(atob(s.replace(/\s+/g, '')));
+    if (v?.client_email) return v;
+  } catch { /* rien */ }
+  const pick = (k: string) => (s.match(new RegExp(`${k}["']?\\s*:?\\s*["']?([^"',\\s}]+)`)) ?? [])[1];
+  const km = s.match(/-----BEGIN PRIVATE KEY-----[\s\S]*?-----END PRIVATE KEY-----/);
+  return pick('client_email') && pick('project_id') && km ? { client_email: pick('client_email')!, project_id: pick('project_id')!, private_key: km[0] } : null;
+}
+let cached: { t: string; until: number } | null = null;
+async function token(sa: SA) {
+  if (cached && cached.until > Date.now() + 60_000) return cached.t;
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned = `${b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64u(JSON.stringify({
+    iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600,
+  }))}`;
+  const pem = sa.private_key.replace(/\\+n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/[^A-Za-z0-9+/=]/g, '');
+  const key = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(pem), (c) => c.charCodeAt(0)), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const jwt = `${unsigned}.${b64u(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned)))}`;
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }),
+  });
+  const j = await r.json();
+  if (!j.access_token) throw new Error('oauth');
+  cached = { t: j.access_token, until: Date.now() + (j.expires_in ?? 3600) * 1000 };
+  return j.access_token as string;
+}
+
+Deno.serve(async (req) => {
+  try {
+    if (!SECRET || req.headers.get('x-push-secret') !== SECRET) return new Response('forbidden', { status: 403 });
+    const sa = readSA(Deno.env.get('FCM_SERVICE_ACCOUNT') ?? '');
+    if (!sa) return new Response('FCM_SERVICE_ACCOUNT illisible', { status: 500 });
+    const { notification_id } = await req.json();
+    const n = await rpc('mk_push_payload', { p_id: notification_id });
+    if (!n?.tokens?.length) return new Response(JSON.stringify({ sent: 0 }));
+    const kind = String(n.kind).replace(/^mk_/, '');
+    const lang: L = n.lang === 'ar' || n.lang === 'en' ? n.lang : 'fr';
+    const d = n.data ?? {};
+    const tpl = T[kind];
+    const body = tpl ? fill(tpl[lang === 'ar' ? 1 : lang === 'en' ? 2 : 0], d) : (lang === 'ar' ? 'إشعار جديد' : lang === 'en' ? 'New notification' : 'Nouvelle notification');
+    const link = d.order_id ? `${SITE}/?o=${d.order_id}` : d.product_id ? `${SITE}/?p=${d.product_id}` : SITE;
+    const urgent = ['order_new', 'parcel_new', 'task_new'].includes(kind);
+    const at = await token(sa);
+    let sent = 0;
+    for (const { token: tk } of n.tokens) {
+      const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: {
+            token: tk,
+            notification: { title: 'LENA', body },
+            data: { kind: String(n.kind), order_id: String(d.order_id ?? ''), product_id: String(d.product_id ?? '') },
+            android: { priority: 'HIGH', notification: { color: '#1565D8', sound: 'default', tag: kind, notification_count: Number(n.unread) || 1 } },
+            webpush: { headers: urgent ? { Urgency: 'high' } : undefined, fcm_options: { link },
+              notification: { icon: `${SITE}/icons/Icon-192.png`, tag: `${kind}-${d.order_id ?? ''}`, renotify: true, ...(urgent ? { requireInteraction: true } : {}) } },
+          },
+        }),
+      });
+      if (r.ok) sent++;
+      else if (r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(await r.text())) await rpc('mk_push_forget', { p_token: tk }).catch(() => null);
+    }
+    return new Response(JSON.stringify({ sent }), { headers: { 'Content-Type': 'application/json' } });
+  } catch (e) {
+    console.error('mk-push', String((e as Error)?.message ?? e).slice(0, 200));
+    return new Response('error', { status: 500 });
+  }
+});

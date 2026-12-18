@@ -61,6 +61,7 @@ class _OrderExtrasState extends State<OrderExtras> {
   Future<void> _review(Map<String, dynamic>? r) async {
     var rating = (r?['rating'] as num?)?.toInt() ?? 5;
     final c = TextEditingController(text: '${r?['comment'] ?? ''}');
+    final photos = [for (final x in (r?['photos'] as List? ?? const [])) '$x'];
     final ok = await showDialog<bool>(
       context: context,
       builder: (b) => StatefulBuilder(
@@ -75,6 +76,23 @@ class _OrderExtrasState extends State<OrderExtras> {
                 ),
             ]),
             TextField(controller: c, maxLines: 3, decoration: InputDecoration(labelText: t('review_comment'))),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final ph in photos)
+                Stack(children: [
+                  NetImage(ph, width: 60, height: 60, radius: 10),
+                  PositionedDirectional(top: 0, end: 0, child: InkWell(onTap: () => set(() => photos.remove(ph)), child: const Icon(Icons.cancel, color: cRed, size: 18))),
+                ]),
+              if (photos.length < 4)
+                InkWell(
+                  onTap: () async {
+                    final p = await pickAndUpload(b);
+                    if (p != null) set(() => photos.add(p));
+                  },
+                  child: Container(width: 60, height: 60, decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: cBlue)),
+                      child: const Icon(Icons.add_a_photo_outlined, color: cBlue)),
+                ),
+            ]),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(b, false), child: Text(t('cancel'))),
@@ -84,7 +102,10 @@ class _OrderExtrasState extends State<OrderExtras> {
       ),
     );
     if (ok != true || !mounted) return;
-    if (await run(context, () => sb.rpc('mk_review_save', params: {'p_order': _id, 'p_rating': rating, 'p_comment': c.text.trim()}), done: t('saved'))) _done();
+    if (await run(context, () async {
+      await sb.rpc('mk_review_save', params: {'p_order': _id, 'p_rating': rating, 'p_comment': c.text.trim()});
+      if (photos.isNotEmpty || (r?['photos'] as List? ?? const []).isNotEmpty) await sb.rpc('mk_review_photos', params: {'p_order': _id, 'p_photos': photos});
+    }, done: t('saved'))) _done();
   }
 
   Future<void> _reply(Map<String, dynamic> r) async {
@@ -180,6 +201,11 @@ class _OrderExtrasState extends State<OrderExtras> {
                 if (review != null) stars(review['rating'] as num?),
               ]),
               if ('${review?['comment'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${review!['comment']}')),
+              if ((review?['photos'] as List? ?? const []).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(spacing: 6, children: [for (final ph in review!['photos'] as List) NetImage('$ph', width: 56, height: 56, radius: 10)]),
+                ),
               if ('${review?['reply'] ?? ''}'.isNotEmpty)
                 Container(
                   margin: const EdgeInsets.only(top: 8),
@@ -460,6 +486,14 @@ class StoreReviews extends StatelessWidget {
                 Text(when(r['at']).split(' ').first, style: const TextStyle(color: cMuted, fontSize: 11)),
               ]),
               if ('${r['comment'] ?? ''}'.isNotEmpty) Text('${r['comment']}'),
+              if ((r['photos'] as List? ?? const []).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(spacing: 6, children: [
+                    for (final ph in r['photos'] as List)
+                      GestureDetector(onTap: () => openUrl(publicUrl('$ph')), child: NetImage('$ph', width: 64, height: 64, radius: 10)),
+                  ]),
+                ),
               if ('${r['reply'] ?? ''}'.isNotEmpty) Text('↳ ${r['reply']}', style: const TextStyle(color: cBlue)),
             ],
           ]);

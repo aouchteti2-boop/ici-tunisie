@@ -7,6 +7,7 @@ import 'client.dart';
 import 'core.dart';
 import 'i18n.dart';
 import 'more.dart';
+import 'feat4.dart';
 
 const _url = String.fromEnvironment('SUPABASE_URL');
 const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -15,7 +16,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: _url, anonKey: _key);
   await Future.wait([AppState.i.boot(), Saved.i.load()]);
-  sb.auth.onAuthStateChange.listen((_) => AppState.i.refresh());
+  sb.auth.onAuthStateChange.listen((_) async {
+    await AppState.i.refresh();
+    MarketPush.i.resume();
+  });
   runApp(const LenaApp());
 }
 
@@ -34,28 +38,13 @@ class LenaApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          theme: ThemeData(
-            useMaterial3: true,
-            textTheme: GoogleFonts.cairoTextTheme(),
-            snackBarTheme: SnackBarThemeData(backgroundColor: cNavy, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-            filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))),
-            outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))),
-            colorScheme: ColorScheme.fromSeed(seedColor: cBlue, primary: cBlue, secondary: cOrange, surface: Colors.white),
-            scaffoldBackgroundColor: cBg,
-            appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: cNavy, elevation: 0, scrolledUnderElevation: 0.5,
-                titleTextStyle: TextStyle(color: cNavy, fontWeight: FontWeight.w900, fontSize: 18)),
-            inputDecorationTheme: InputDecorationTheme(
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: cLine)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: cLine)),
-            ),
-            chipTheme: const ChipThemeData(shape: StadiumBorder()),
-          ),
+          theme: _theme(false),
+          darkTheme: _theme(true),
+          themeMode: AppState.i.dark ? ThemeMode.dark : ThemeMode.light,
           builder: (context, child) {
             // Sur grand écran : contenu centré, largeur confortable
             Widget c = ColoredBox(
-              color: const Color(0xFFDDE7F5),
+              color: AppState.i.dark ? const Color(0xFF050D1A) : const Color(0xFFDDE7F5),
               child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1240), child: child!)),
             );
             return kPreview ? Banner(message: t('preview_badge'), location: BannerLocation.topEnd, color: cOrange, child: c) : c;
@@ -63,4 +52,36 @@ class LenaApp extends StatelessWidget {
           home: const ClientShell(),
         ),
       );
+}
+
+ThemeData _theme(bool dark) {
+  final surface = dark ? const Color(0xFF14233A) : Colors.white;
+  final onSurface = dark ? const Color(0xFFE8EEF8) : cNavy;
+  final base = dark ? ThemeData.dark(useMaterial3: true) : ThemeData.light(useMaterial3: true);
+  return ThemeData(
+    useMaterial3: true,
+    brightness: dark ? Brightness.dark : Brightness.light,
+    textTheme: GoogleFonts.cairoTextTheme(base.textTheme),
+    snackBarTheme: SnackBarThemeData(backgroundColor: cNavy, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))),
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: cBlue, brightness: dark ? Brightness.dark : Brightness.light,
+      primary: dark ? const Color(0xFF5B9BF0) : cBlue, secondary: cOrange, surface: surface, onSurface: onSurface,
+      surfaceContainerHighest: dark ? const Color(0xFF1D3150) : cBg,
+    ),
+    scaffoldBackgroundColor: dark ? const Color(0xFF0A1628) : cBg,
+    cardColor: surface,
+    dialogTheme: DialogThemeData(backgroundColor: surface),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: surface),
+    appBarTheme: AppBarTheme(backgroundColor: surface, foregroundColor: onSurface, elevation: 0, scrolledUnderElevation: 0.5,
+        titleTextStyle: GoogleFonts.cairo(color: onSurface, fontWeight: FontWeight.w900, fontSize: 18)),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: surface,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: dark ? const Color(0xFF2A3F60) : cLine)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: dark ? const Color(0xFF2A3F60) : cLine)),
+    ),
+    chipTheme: const ChipThemeData(shape: StadiumBorder()),
+  );
 }

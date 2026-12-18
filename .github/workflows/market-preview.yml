@@ -3,6 +3,8 @@ name: LENA nouvelle app (aperçu)
 # + APK de test Android. lena.tn et l'application actuelle ne changent pas.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '40 */6 * * *'
   push:
     branches: ['feature/**']
     paths: ['market/**', '.github/workflows/market-preview.yml']
@@ -35,6 +37,32 @@ jobs:
           m.update(name='LENA', short_name='LENA', background_color='#EAF1FB', theme_color='#1565D8', description='LENA – achetez en confiance', icons=[{'src': 'icons/Icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icons/Icon-512.png', 'sizes': '512x512', 'type': 'image/png'}, {'src': 'icons/Icon-maskable-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'}, {'src': 'icons/Icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}])
           json.dump(m, open('web/manifest.json', 'w'), indent=2)
           PY
+      - name: Clés des notifications (secrets Firebase de Lena)
+        env:
+          RAW_WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
+          RAW_WEB_APP_ID: ${{ secrets.FIREBASE_WEB_APP_ID }}
+          RAW_VAPID_KEY: ${{ secrets.FIREBASE_VAPID_KEY }}
+          RAW_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
+          RAW_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          python3 - <<'PY2'
+          import os
+          clean = lambda n: os.environ.get(n, '').strip().strip('"\'` ,;\n\r\t').strip()
+          vals = {k: clean('RAW_' + k) for k in ['WEB_API_KEY', 'WEB_APP_ID', 'VAPID_KEY', 'SENDER_ID', 'PROJECT_ID']}
+          f = 'web/firebase-messaging-sw.js'
+          t = open(f).read()
+          for k in ['WEB_API_KEY', 'WEB_APP_ID', 'SENDER_ID', 'PROJECT_ID']:
+              t = t.replace('__FIREBASE_' + k + '__', vals[k])
+          open(f, 'w').write(t)
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              for k, v in vals.items():
+                  env.write(f'FB_{k}={v}\n')
+          print('Notifications :', 'prêtes' if all(vals.values()) else 'clés manquantes')
+          PY2
+          mkdir -p web/firebase
+          for f in firebase-app-compat.js firebase-messaging-compat.js; do
+            curl -fsSL "https://www.gstatic.com/firebasejs/10.12.5/$f" -o "web/firebase/$f" || true
+          done
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
       - name: Construire la version web
@@ -42,7 +70,17 @@ jobs:
           flutter build web --release
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          --dart-define=FIREBASE_WEB_API_KEY=$FB_WEB_API_KEY
+          --dart-define=FIREBASE_WEB_APP_ID=$FB_WEB_APP_ID
+          --dart-define=FIREBASE_VAPID_KEY=$FB_VAPID_KEY
+          --dart-define=FIREBASE_SENDER_ID=$FB_SENDER_ID
+          --dart-define=FIREBASE_PROJECT_ID=$FB_PROJECT_ID
           --dart-define=LENA_PREVIEW=true
+      - name: Pages de partage (aperçus WhatsApp / Facebook)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: python3 tool/share_pages.py build/web
       - name: Publier l'aperçu (lien privé, 30 jours)
         id: preview
         uses: FirebaseExtended/action-hosting-deploy@v0
@@ -98,6 +136,10 @@ jobs:
           flutter build apk --release --split-per-abi
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          --dart-define=FIREBASE_MARKET_ANDROID_APP_ID=${{ secrets.FIREBASE_MARKET_ANDROID_APP_ID }}
+          --dart-define=FIREBASE_API_KEY=${{ secrets.FIREBASE_API_KEY }}
+          --dart-define=FIREBASE_SENDER_ID=${{ secrets.FIREBASE_SENDER_ID }}
+          --dart-define=FIREBASE_PROJECT_ID=${{ secrets.FIREBASE_PROJECT_ID }}
           --dart-define=LENA_PREVIEW=true
       - uses: actions/upload-artifact@v4
         with:

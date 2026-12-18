@@ -7,6 +7,7 @@ import 'i18n.dart';
 import 'trust.dart';
 import 'more.dart';
 import 'batch.dart';
+import 'feat4.dart';
 
 class OrderScreen extends StatefulWidget {
   final String id;
@@ -121,6 +122,16 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
                   if (d.isNotEmpty) _party(Icons.two_wheeler_rounded, t('driver'), '${d['name']}', null, phone: d['phone'] as String?),
                   if ('${o['instructions'] ?? ''}'.isNotEmpty) Text('${t('instructions')} : ${o['instructions']}', style: const TextStyle(color: cMuted)),
                 ]),
+                if (const ['client', 'merchant', 'admin'].contains(viewer)) ...[
+                  FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderChat(
+                        orderId: widget.id, title: viewer == 'client' ? '${m['name']}' : '${o['customer_name']} · ${o['number']}'))),
+                    icon: const Icon(Icons.chat_bubble_outline_rounded),
+                    label: Text(viewer == 'client' ? t('chat_merchant') : t('chat_client')),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 // Contrat
                 if ((o['agreement_versions'] as num? ?? 0) > 0 && viewer != 'driver')
                   OutlinedButton.icon(

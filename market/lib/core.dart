@@ -122,6 +122,13 @@ class AppState extends ChangeNotifier {
   static final i = AppState();
   Map<String, dynamic> me = {};
   int unread = 0;
+  bool dark = false;
+
+  Future<void> setDark(bool v) async {
+    dark = v;
+    (await SharedPreferences.getInstance()).setBool('mk_dark', v);
+    notifyListeners();
+  }
   /// Change à chaque nouvelle notification : les écrans ouverts se rechargent
   final ValueNotifier<Map<String, dynamic>?> events = ValueNotifier(null);
   RealtimeChannel? _channel;
@@ -138,6 +145,7 @@ class AppState extends ChangeNotifier {
   Future<void> boot() async {
     final p = await SharedPreferences.getInstance();
     I18n.lang = p.getString('mk_lang') ?? 'fr';
+    dark = p.getBool('mk_dark') ?? false;
     try {
       cart.addAll([for (final x in (jsonDecode(p.getString('mk_cart') ?? '[]') as List)) CartLine.fromJson(asMap(x))]);
     } catch (_) {}
@@ -339,7 +347,7 @@ class Box extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: padding,
         decoration: BoxDecoration(
-          color: color ?? Colors.white,
+          color: color ?? Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(20),
           boxShadow: const [BoxShadow(color: Color(0x0F0B1F3A), blurRadius: 14, offset: Offset(0, 5))],
         ),
@@ -356,7 +364,7 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 6, 2, 8),
         child: Row(children: [
-          Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: cNavy))),
+          Expanded(child: Text(text, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Theme.of(context).colorScheme.onSurface))),
           if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: const TextStyle(fontWeight: FontWeight.w800))),
         ]),
       );
@@ -364,14 +372,14 @@ class SectionTitle extends StatelessWidget {
 
 class Kpi extends StatelessWidget {
   final String value, label;
-  final Color color;
-  const Kpi(this.value, this.label, {super.key, this.color = cNavy});
+  final Color? color;
+  const Kpi(this.value, this.label, {super.key, this.color});
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: color)),
+          Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: color ?? Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 2),
           Text(label, style: const TextStyle(color: cMuted, fontSize: 12.5)),
         ]),

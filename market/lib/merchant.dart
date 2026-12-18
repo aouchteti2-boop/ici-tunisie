@@ -8,6 +8,7 @@ import 'orders.dart';
 import 'trust.dart';
 import 'more.dart';
 import 'batch.dart';
+import 'feat4.dart';
 
 class MerchantHome extends StatefulWidget {
   const MerchantHome({super.key});
@@ -52,7 +53,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
             bottomNavigationBar: NavigationBar(
               selectedIndex: _tab,
               onDestinationSelected: (i) => setState(() => _tab = i),
-              backgroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.surface,
               destinations: [
                 NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: t('m_dashboard')),
                 NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), label: t('m_products')),
@@ -278,7 +279,7 @@ class _ProductsState extends State<_Products> {
           FloatingActionButton.small(
             heroTag: 'csv',
             tooltip: t('csv_import'),
-            backgroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             onPressed: () => showDialog(
               context: context,
               builder: (b) => AlertDialog(
@@ -349,6 +350,7 @@ class _ProductEditorState extends State<ProductEditor> {
   late final _price = TextEditingController(text: '${p['price'] ?? ''}');
   late final _old = TextEditingController(text: '${p['old_price'] ?? ''}');
   late final _stock = TextEditingController(text: '${p['stock'] ?? 1}');
+  late final _guide = TextEditingController(text: '${p['size_guide'] ?? ''}');
   late final _specs = TextEditingController(text: [for (final s in asList(p['specs'])) '${s['k']}: ${s['v']}'].join('\n'));
   late final _vars = TextEditingController(
       text: [for (final v in asList(p['variants'])) '${v['label']}${v['price'] != null ? ' = ${v['price']}' : ''}'].join('\n'));
@@ -410,12 +412,19 @@ class _ProductEditorState extends State<ProductEditor> {
               : {'label': line.trim(), 'price': null}
     ];
     setState(() => _busy = true);
-    final ok = await run(context, () => sb.rpc('mk_product_save', params: {
+    final ok = await run(context, () async {
+      final pid = await sb.rpc('mk_product_save', params: {
           'p_id': p['id'], 'p_name': _name.text.trim(), 'p_description': _desc.text.trim(), 'p_category': _cat,
           'p_price': _num(_price.text), 'p_old_price': _old.text.trim().isEmpty ? null : _num(_old.text),
           'p_stock': int.tryParse(_stock.text.trim()) ?? 0, 'p_images': _imgs,
           'p_specs': jsonDecode(jsonEncode(specs)), 'p_variants': jsonDecode(jsonEncode(variants)), 'p_active': _active,
-        }), done: t('saved'));
+        });
+      if (_guide.text.trim() != '${p['size_guide'] ?? ''}'.trim()) {
+        try {
+          await sb.rpc('mk_product_size_guide', params: {'p_id': pid, 'p_guide': _guide.text});
+        } catch (_) {}
+      }
+    }, done: t('saved'));
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) Navigator.pop(context, true);
@@ -508,6 +517,8 @@ class _ProductEditorState extends State<ProductEditor> {
             TextFormField(controller: _vars, maxLines: 4, decoration: InputDecoration(labelText: t('variants'), helperText: t('m_variants_hint'), helperMaxLines: 2)),
             const SizedBox(height: 12),
             TextFormField(controller: _specs, maxLines: 4, decoration: InputDecoration(labelText: t('specs'), helperText: t('m_specs_hint'), helperMaxLines: 2)),
+            const SizedBox(height: 12),
+            TextFormField(controller: _guide, maxLines: 5, decoration: InputDecoration(labelText: t('size_guide'), helperText: t('size_guide_hint'), helperMaxLines: 3)),
             SwitchListTile(value: _active, onChanged: (v) => setState(() => _active = v), title: Text(t('m_active'))),
             const SizedBox(height: 8),
             MainButton(t('save'), busy: _busy, onPressed: _save),

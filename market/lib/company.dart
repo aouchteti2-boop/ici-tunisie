@@ -40,7 +40,7 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
             bottomNavigationBar: NavigationBar(
               selectedIndex: _tab,
               onDestinationSelected: (i) => setState(() => _tab = i),
-              backgroundColor: Colors.white,
+              backgroundColor: Theme.of(context).colorScheme.surface,
               destinations: [
                 NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: t('c_overview')),
                 NavigationDestination(

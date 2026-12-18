@@ -5,12 +5,13 @@ import 'i18n.dart';
 import 'orders.dart';
 import 'trust.dart';
 import 'batch.dart';
+import 'feat4.dart';
 
 class AdminHome extends StatelessWidget {
   const AdminHome({super.key});
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 10,
+        length: 11,
         child: Scaffold(
           appBar: AppBar(
             title: Text(t('space_admin')),
@@ -24,10 +25,11 @@ class AdminHome extends StatelessWidget {
               Tab(text: t('a_disputes')),
               Tab(text: t('a_billing')),
               Tab(text: t('a_reports')),
+              Tab(text: t('banners')),
               Tab(text: t('a_settings')),
             ]),
           ),
-          body: const TabBarView(children: [_Dash(), _Merchants(), _Companies(), _Orders(), _Customers(), AdminAppeals(), AdminDisputes(), AdminBilling(), AdminReports(), _Settings()]),
+          body: const TabBarView(children: [_Dash(), _Merchants(), _Companies(), _Orders(), _Customers(), AdminAppeals(), AdminDisputes(), AdminBilling(), AdminReports(), AdminBanners(), _Settings()]),
         ),
       );
 }

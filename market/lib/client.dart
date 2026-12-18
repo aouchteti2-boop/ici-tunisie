@@ -12,6 +12,7 @@ import 'orders.dart';
 import 'trust.dart';
 import 'more.dart';
 import 'batch.dart';
+import 'feat4.dart';
 
 IconData catIcon(String? n) => switch (n) {
       'checkroom' => Icons.checkroom_rounded,
@@ -47,6 +48,8 @@ class _ClientShellState extends State<ClientShell> {
         Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: q['p']!)));
       } else if ((q['s'] ?? '').length == 36) {
         Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(id: q['s']!)));
+      } else if ((q['o'] ?? '').length == 36 && AppState.i.signedIn) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: q['o']!)));
       }
     });
   }
@@ -73,7 +76,7 @@ class _ClientShellState extends State<ClientShell> {
                   selectedIndex: _i,
                   onDestinationSelected: go,
                   labelType: NavigationRailLabelType.all,
-                  backgroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
                   indicatorColor: cSoft,
                   leading: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -101,7 +104,7 @@ class _ClientShellState extends State<ClientShell> {
           bottomNavigationBar: NavigationBar(
             selectedIndex: _i,
             onDestinationSelected: go,
-            backgroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             indicatorColor: cSoft,
             destinations: [
               NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded, color: cBlue), label: t('tab_home')),
@@ -161,6 +164,22 @@ class _HomeTabState extends State<HomeTab> {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                   sliver: SliverList.list(children: [
+                    BannerCarousel(onTap: (b) {
+                      final v = '${b['link_value'] ?? ''}';
+                      void go(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+                      switch (b['link_type']) {
+                        case 'product':
+                          go(ProductScreen(id: v));
+                        case 'store':
+                          go(StoreScreen(id: v));
+                        case 'category':
+                          go(ProductListScreen(title: '${b['title']}', category: int.tryParse(v)));
+                        case 'search':
+                          go(ProductListScreen(title: '${b['title']}', query: v));
+                        case 'url':
+                          openUrl(v);
+                      }
+                    }),
                     if (flash.isNotEmpty) FlashStrip(flash),
                     InkWell(
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CompareScreen())),
@@ -294,7 +313,7 @@ class _CatTile extends StatelessWidget {
           child: Container(
             width: 84,
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18)),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               CircleAvatar(radius: 20, backgroundColor: cSoft, child: Icon(catIcon('${c['icon']}'), color: cBlue)),
               const SizedBox(height: 6),
@@ -343,7 +362,7 @@ class ProductCard extends StatelessWidget {
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: '${p['id']}'))),
       borderRadius: BorderRadius.circular(18),
       child: Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18)),
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
@@ -395,7 +414,7 @@ class StoreChip extends StatelessWidget {
           child: Container(
             width: 120,
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18)),
             child: Column(children: [
               NetImage(m['logo'] as String?, width: 54, height: 54, radius: 27),
               const SizedBox(height: 6),
@@ -479,7 +498,7 @@ class _SearchTabState extends State<SearchTab> {
               hintText: t('search_ph'),
               prefixIcon: const Icon(Icons.search_rounded),
               isDense: true,
-              fillColor: cBg,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
             ),
@@ -543,12 +562,13 @@ class _SearchTabState extends State<SearchTab> {
 class ProductListScreen extends StatelessWidget {
   final String title;
   final int? category;
-  const ProductListScreen({super.key, required this.title, this.category});
+  final String? query;
+  const ProductListScreen({super.key, required this.title, this.category, this.query});
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(title)),
         body: FutureBuilder(
-          future: sb.rpc('mk_search', params: {'p_category': category}).then(asList),
+          future: sb.rpc('mk_search', params: {'p_category': category, 'p_q': query}).then(asList),
           builder: (_, s) {
             if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             final l = s.data ?? [];
@@ -752,7 +772,7 @@ class _ProductScreenState extends State<ProductScreen> {
             bottomNavigationBar: SafeArea(
               child: Container(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 child: Row(children: [
                   Expanded(
                     child: OutlinedButton.icon(
@@ -801,7 +821,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   ]),
                 ),
               const SizedBox(height: 14),
-              Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: cNavy)),
+              Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
               const SizedBox(height: 6),
               Row(children: [
                 Text(money(_price(p)), style: TextStyle(color: p['flash'] != null ? cOrange : cBlue, fontWeight: FontWeight.w900, fontSize: 24)),
@@ -835,6 +855,15 @@ class _ProductScreenState extends State<ProductScreen> {
                 ),
               const SizedBox(height: 12),
               if (stock <= 0) StockAlertButton(productId: '${p['id']}'),
+              if ('${p['size_guide'] ?? ''}'.trim().isNotEmpty)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () => showSizeGuide(context, '${p['size_guide']}'),
+                    icon: const Icon(Icons.straighten_rounded),
+                    label: Text(t('size_guide')),
+                  ),
+                ),
               if (vs.isNotEmpty)
                 Box(children: [
                   Text(t('variants'), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -1363,6 +1392,15 @@ class ProfileTab extends StatelessWidget {
                 onTap: () => open(const NotificationsScreen())),
           ]),
         ],
+        Box(padding: const EdgeInsets.all(6), children: [
+          if (st.signedIn) const PushTile(),
+          SwitchListTile(
+            secondary: Icon(st.dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded, color: cOrange),
+            title: Text(t('dark_mode')),
+            value: st.dark,
+            onChanged: (v) => st.setDark(v),
+          ),
+        ]),
         Box(padding: const EdgeInsets.all(12), children: [
           Text(t('language'), style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),

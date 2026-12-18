@@ -57,7 +57,8 @@ class Saved extends ChangeNotifier {
 }
 
 void shareLink(BuildContext context, String kind, String id, String title) {
-  final url = '$kSiteUrl/?$kind=$id';
+  // Pages /p/<id>/ et /s/<id>/ : aperçu avec photo, nom et prix sur WhatsApp et Facebook
+  final url = '$kSiteUrl/$kind/$id/';
   Clipboard.setData(ClipboardData(text: '$title\n$url'));
   toast(context, t('link_copied'));
 }
