@@ -35,6 +35,16 @@
       var s = document.getElementById('splash'); if (s) { s.style.opacity = 0; setTimeout(function () { s.remove(); }, 350); }
     });
   </script>
+  <script>
+    // Supprime les anciennes copies de l'app gardées par le navigateur (sauf les notifications).
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (rs) {
+        var old = rs.filter(function (r) { var u = (r.active || r.installing || r.waiting || {}).scriptURL || ''; return u.indexOf('flutter_service_worker') >= 0; });
+        old.forEach(function (r) { r.unregister(); });
+        if (old.length && window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }).then(function () { if (!sessionStorage.getItem('lena_sw_reset')) { sessionStorage.setItem('lena_sw_reset', '1'); location.reload(); } });
+      });
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
