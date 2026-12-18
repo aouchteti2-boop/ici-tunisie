@@ -1142,7 +1142,7 @@ class ProfileTab extends StatelessWidget {
               trailing: st.phoneVerified ? const Icon(Icons.verified_user_rounded, color: cGreen) : null,
             ),
             if (!st.phoneVerified)
-              OutlinedButton.icon(onPressed: () => open(const PhoneVerifyScreen()), icon: const Icon(Icons.sms_outlined), label: Text(t('verify_phone'))),
+              OutlinedButton.icon(onPressed: () => open(const PhoneVerifyScreen()), icon: const Icon(Icons.badge_outlined), label: Text(t('verify_phone'))),
           ]),
         if (st.signedIn) ...[
           SectionTitle(t('my_spaces')),
