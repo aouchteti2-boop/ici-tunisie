@@ -1,4 +1,5 @@
 // Connexion / création de compte, et vérification du téléphone par SMS (code à 6 chiffres)
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core.dart';
@@ -19,7 +20,26 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  bool _signUp = false, _busy = false;
+  bool _signUp = false, _busy = false, _closed = false;
+  StreamSubscription<AuthState>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = sb.auth.onAuthStateChange.listen((s) async {
+      if (s.session != null && !_closed && mounted) {
+        _closed = true;
+        await AppState.i.refresh();
+        if (mounted) Navigator.pop(context, true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
   final _email = TextEditingController(), _pass = TextEditingController(), _name = TextEditingController();
   final _form = GlobalKey<FormState>();
 
@@ -38,10 +58,10 @@ class _AuthScreenState extends State<AuthScreen> {
         await sb.auth.signInWithPassword(email: _email.text.trim(), password: _pass.text);
       }
       await AppState.i.refresh();
-      if (_signUp && _name.text.trim().isNotEmpty && AppState.i.account.isEmpty) {
-        // le nom est repris dans le profil ; le téléphone sera demandé à la commande
+      if (mounted && !_closed) {
+        _closed = true;
+        Navigator.pop(context, true);
       }
-      if (mounted) Navigator.pop(context, true);
     } on AuthException catch (e) {
       if (mounted) toast(context, e.message, error: true);
     } catch (e) {
@@ -53,15 +73,23 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(_signUp ? t('sign_up') : t('sign_in'))),
+        appBar: AppBar(),
         body: Form(
           key: _form,
-          child: ListView(padding: const EdgeInsets.all(20), children: [
-            const SizedBox(height: 8),
+          child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
             const Center(child: _Logo(size: 64)),
-            const SizedBox(height: 12),
-            Text(t('login_to_order'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 14),
+            Text(_signUp ? t('sign_up') : t('welcome_back'), textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 24)),
+            const SizedBox(height: 4),
             Text(t('same_login_note'), textAlign: TextAlign.center, style: const TextStyle(color: cMuted)),
+            const SizedBox(height: 18),
+            SegmentedButton<bool>(
+              segments: [ButtonSegment(value: false, label: Text(t('sign_in'))), ButtonSegment(value: true, label: Text(t('sign_up')))],
+              selected: {_signUp},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => setState(() => _signUp = s.first),
+            ),
             const SizedBox(height: 20),
             const SocialButtons(),
             if (_signUp) ...[
@@ -86,7 +114,6 @@ class _AuthScreenState extends State<AuthScreen> {
             const SizedBox(height: 20),
             MainButton(_signUp ? t('sign_up') : t('sign_in'), busy: _busy, onPressed: _go, icon: Icons.login_rounded),
             const SizedBox(height: 8),
-            TextButton(onPressed: () => setState(() => _signUp = !_signUp), child: Text(_signUp ? t('have_account') : t('no_account'))),
             if (!_signUp)
               TextButton(
                 onPressed: () async {

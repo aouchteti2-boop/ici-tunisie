@@ -18,47 +18,87 @@ const kSupabaseUrl = String.fromEnvironment('SUPABASE_URL');
 String get _returnUrl => kIsWeb ? '${Uri.base.origin}/' : 'tn.lena.lena_market://login-callback';
 
 // ================================================================ Connexion Facebook / Instagram / TikTok
-class SocialButtons extends StatelessWidget {
+class SocialButtons extends StatefulWidget {
   const SocialButtons({super.key});
+  @override
+  State<SocialButtons> createState() => _SocialButtonsState();
+}
 
-  Future<void> _facebook(BuildContext context) async {
+class _SocialButtonsState extends State<SocialButtons> {
+  String? _busy;
+
+  Future<void> _go(String p) async {
+    setState(() => _busy = p);
     try {
-      await sb.auth.signInWithOAuth(OAuthProvider.facebook, redirectTo: _returnUrl, scopes: 'email,public_profile',
-          authScreenLaunchMode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication);
+      if (p == 'facebook') {
+        await sb.auth.signInWithOAuth(OAuthProvider.facebook, redirectTo: _returnUrl, scopes: 'email,public_profile',
+            authScreenLaunchMode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication);
+      } else {
+        final u = Uri.parse('$kSupabaseUrl/functions/v1/mk-oauth').replace(queryParameters: {'provider': p, 'redirect': _returnUrl});
+        await launchUrl(u, mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication, webOnlyWindowName: '_self');
+      }
     } catch (e) {
-      if (context.mounted) toast(context, errText(e), error: true);
+      if (mounted) toast(context, errText(e), error: true);
+    } finally {
+      // sur le web la page part vers le réseau social ; sur Android on revient ici
+      Future.delayed(const Duration(seconds: 3), () => mounted ? setState(() => _busy = null) : null);
     }
   }
 
-  Future<void> _custom(String provider) async {
-    final u = Uri.parse('$kSupabaseUrl/functions/v1/mk-oauth').replace(queryParameters: {'provider': provider, 'redirect': _returnUrl});
-    await launchUrl(u, mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication, webOnlyWindowName: '_self');
-  }
-
-  Widget _btn(String label, Color bg, Color fg, Widget icon, VoidCallback onTap) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: SizedBox(
-          height: 50,
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: bg, foregroundColor: fg, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-            onPressed: onTap,
-            icon: icon,
-            label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+  Widget _tile(String p, String name, Widget logo, Decoration deco) => Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: _busy == null ? () => _go(p) : null,
+              child: Ink(
+                height: 92,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppState.i.dark ? const Color(0xFF2A3F60) : cLine),
+                  boxShadow: const [BoxShadow(color: Color(0x0D0B1F3A), blurRadius: 10, offset: Offset(0, 4))],
+                ),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Container(
+                    width: 42, height: 42, alignment: Alignment.center, decoration: deco,
+                    child: _busy == p ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : logo,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                ]),
+              ),
+            ),
           ),
         ),
       );
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _btn(tf('continue_with', {'n': 'Facebook'}), const Color(0xFF1877F2), Colors.white, const Icon(Icons.facebook, size: 22), () => _facebook(context)),
-        _btn(tf('continue_with', {'n': 'Instagram'}), const Color(0xFFD62976), Colors.white, const Icon(Icons.camera_alt_outlined, size: 20), () => _custom('instagram')),
-        _btn(tf('continue_with', {'n': 'TikTok'}), Colors.black, Colors.white, const Text('♪', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)), () => _custom('tiktok')),
+        Text(t('quick_login'), textAlign: TextAlign.center, style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        Row(children: [
+          _tile('facebook', 'Facebook', const Text('f', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, height: 1.1)),
+              const BoxDecoration(color: Color(0xFF1877F2), shape: BoxShape.circle)),
+          _tile('instagram', 'Instagram', const Icon(Icons.camera_alt_outlined, color: Colors.white, size: 22),
+              BoxDecoration(
+                borderRadius: BorderRadius.circular(13),
+                gradient: const LinearGradient(begin: Alignment.bottomLeft, end: Alignment.topRight,
+                    colors: [Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5)]),
+              )),
+          _tile('tiktok', 'TikTok', const Text('♪', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900, height: 1.1,
+                  shadows: [Shadow(color: Color(0xFF25F4EE), offset: Offset(-1.5, -1)), Shadow(color: Color(0xFFFE2C55), offset: Offset(1.5, 1))])),
+              const BoxDecoration(color: Colors.black, shape: BoxShape.circle)),
+        ]),
+        const SizedBox(height: 18),
         Row(children: [
           const Expanded(child: Divider()),
           Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(t('or_email'), style: const TextStyle(color: cMuted))),
           const Expanded(child: Divider()),
         ]),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
       ]);
 }
 

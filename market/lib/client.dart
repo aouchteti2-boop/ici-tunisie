@@ -1279,7 +1279,9 @@ class _OrdersTabState extends State<OrdersTab> with AutoReload {
       };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: AppState.i, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     if (_wasIn != AppState.i.signedIn) {
       _wasIn = AppState.i.signedIn;
       _load();
@@ -1340,7 +1342,9 @@ class _OrdersTabState extends State<OrdersTab> with AutoReload {
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: AppState.i, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final st = AppState.i;
     final me = st.me;
     final merchant = asMap(me['merchant']), company = asMap(me['company']), driver = asMap(me['driver']);

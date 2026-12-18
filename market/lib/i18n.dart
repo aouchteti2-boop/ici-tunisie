@@ -575,4 +575,6 @@ const Map<String, List<String>> _t = {
   'restocked': ['Articles remis en stock', 'السلعة رجعت للمخزون', 'Items back in stock'],
   's_restocked': ['Remis en stock', 'رجع للمخزون', 'Restocked'],
   's_phone_checked': ['Numéro confirmé par appel', 'النومرو تثبّت بالتليفون', 'Number confirmed by call'],
+  'welcome_back': ['Bon retour sur LENA', 'مرحبا بيك من جديد', 'Welcome back to LENA'],
+  'quick_login': ['Connexion rapide avec', 'دخول سريع بـ', 'Quick sign-in with'],
 };
