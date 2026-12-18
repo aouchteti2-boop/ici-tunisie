@@ -1098,18 +1098,6 @@ class SeenElsewhereCard extends StatelessWidget {
         ]),
       );
 
-  Widget _step(int n, String label) => Expanded(
-        child: Row(children: [
-          Container(
-            width: 22, height: 22, alignment: Alignment.center,
-            decoration: const BoxDecoration(color: cOrange, shape: BoxShape.circle),
-            child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
-          ),
-          const SizedBox(width: 6),
-          Expanded(child: Text(label, maxLines: 2, style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w600))),
-        ]),
-      );
-
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 16),
@@ -1182,14 +1170,6 @@ class SeenElsewhereCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Row(children: [
-                    _step(1, t('se_step_1')),
-                    const SizedBox(width: 8),
-                    _step(2, t('se_step_2')),
-                    const SizedBox(width: 8),
-                    _step(3, t('se_step_3')),
-                  ]),
                 ]),
               ),
             ]),
