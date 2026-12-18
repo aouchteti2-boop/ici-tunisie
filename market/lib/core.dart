@@ -1,0 +1,415 @@
+// Outils communs de la nouvelle application LENA : connexion, état, couleurs, petits composants.
+import 'dart:convert';
+import 'dart:math';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'i18n.dart';
+
+SupabaseClient get sb => Supabase.instance.client;
+const bool kPreview = bool.fromEnvironment('LENA_PREVIEW');
+
+// Couleurs LENA
+const cBlue = Color(0xFF1565D8);
+const cOrange = Color(0xFFF2551D);
+const cNavy = Color(0xFF0B1F3A);
+const cGreen = Color(0xFF16A34A);
+const cRed = Color(0xFFDC2626);
+const cBg = Color(0xFFEAF1FB);
+const cSoft = Color(0xFFEAF2FD);
+const cMuted = Color(0xFF6B6B70);
+const cLine = Color(0xFFE4E4E7);
+
+Map<String, dynamic> asMap(Object? v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+List<Map<String, dynamic>> asList(Object? v) => v is List ? [for (final x in v) asMap(x)] : const [];
+
+Future<T> rpc<T>(String fn, [Map<String, dynamic>? params]) async => await sb.rpc(fn, params: params) as T;
+
+String money(Object? v) {
+  if (v is! num) return '—';
+  final d = v.toDouble();
+  return '${d == d.roundToDouble() ? d.toStringAsFixed(0) : d.toStringAsFixed(3)} ${t('tnd')}';
+}
+
+String when(Object? iso) {
+  final d = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+  if (d == null) return '';
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
+}
+
+String errText(Object e) {
+  if (e is PostgrestException) return e.message;
+  if (e is AuthException) return e.message;
+  if (e is StorageException) return e.message;
+  final s = e.toString();
+  return s.startsWith('Exception: ') ? s.substring(11) : t('error');
+}
+
+void toast(BuildContext context, String text, {bool error = false}) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text), backgroundColor: error ? cRed : null, behavior: SnackBarBehavior.floating));
+}
+
+/// Lance une action, affiche l'erreur s'il y en a une. Renvoie true si tout s'est bien passé.
+Future<bool> run(BuildContext context, Future<void> Function() f, {String? done}) async {
+  try {
+    await f();
+    if (done != null && context.mounted) toast(context, done);
+    return true;
+  } catch (e) {
+    if (context.mounted) toast(context, errText(e), error: true);
+    return false;
+  }
+}
+
+String publicUrl(String path) => sb.storage.from('mk-public').getPublicUrl(path);
+
+/// Choisit une image (5 Mo max) et l'envoie dans le dossier de l'utilisateur. Renvoie le chemin.
+Future<String?> pickAndUpload(BuildContext context, {String bucket = 'mk-public', bool anyFile = false}) async {
+  final uid = sb.auth.currentUser?.id;
+  if (uid == null) return null;
+  final r = await FilePicker.platform.pickFiles(
+    type: anyFile ? FileType.custom : FileType.image,
+    allowedExtensions: anyFile ? ['jpg', 'jpeg', 'png', 'webp', 'pdf'] : null,
+    withData: true,
+  );
+  final f = r?.files.firstOrNull;
+  if (f == null || f.bytes == null) return null;
+  if (f.size > 5 * 1024 * 1024) {
+    if (context.mounted) toast(context, '5 Mo max', error: true);
+    return null;
+  }
+  final ext = (f.extension ?? 'jpg').toLowerCase();
+  final type = switch (ext) { 'png' => 'image/png', 'webp' => 'image/webp', 'pdf' => 'application/pdf', _ => 'image/jpeg' };
+  final path = '$uid/${DateTime.now().millisecondsSinceEpoch}-${Random().nextInt(99999)}.$ext';
+  try {
+    await sb.storage.from(bucket).uploadBinary(path, f.bytes!, fileOptions: FileOptions(contentType: type, upsert: false));
+    return path;
+  } catch (e) {
+    if (context.mounted) toast(context, errText(e), error: true);
+    return null;
+  }
+}
+
+Future<void> openUrl(String url) async {
+  final u = Uri.tryParse(url);
+  if (u != null) await launchUrl(u, mode: LaunchMode.externalApplication);
+}
+
+Future<void> callPhone(String phone) => openUrl('tel:${phone.replaceAll(' ', '')}');
+Future<void> openMaps(String address) => openUrl('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}');
+
+// ------------------------------------------------------------------ État de l'application
+class CartLine {
+  final String productId, merchantId, merchant, name;
+  final String? variant, image;
+  final double price;
+  int qty;
+  CartLine({required this.productId, required this.merchantId, required this.merchant, required this.name, required this.price, this.variant, this.image, this.qty = 1});
+  String get key => '$productId|${variant ?? ''}';
+  Map<String, dynamic> toJson() =>
+      {'p': productId, 'm': merchantId, 'mn': merchant, 'n': name, 'v': variant, 'i': image, 'pr': price, 'q': qty};
+  static CartLine fromJson(Map<String, dynamic> j) => CartLine(
+      productId: j['p'], merchantId: j['m'], merchant: j['mn'] ?? '', name: j['n'] ?? '', variant: j['v'], image: j['i'],
+      price: (j['pr'] as num).toDouble(), qty: (j['q'] as num).toInt());
+}
+
+class AppState extends ChangeNotifier {
+  static final i = AppState();
+  Map<String, dynamic> me = {};
+  Map<String, dynamic> settings = {};
+  final List<CartLine> cart = [];
+
+  bool get signedIn => sb.auth.currentSession != null;
+  Map<String, dynamic> get account => asMap(me['account']);
+  bool get phoneVerified => account['phone_verified_at'] != null;
+  List<String> get governorates => [for (final g in (settings['governorates'] as List? ?? const [])) '$g'];
+  int get cartCount => cart.fold(0, (a, l) => a + l.qty);
+
+  Future<void> boot() async {
+    final p = await SharedPreferences.getInstance();
+    I18n.lang = p.getString('mk_lang') ?? 'fr';
+    try {
+      cart.addAll([for (final x in (jsonDecode(p.getString('mk_cart') ?? '[]') as List)) CartLine.fromJson(asMap(x))]);
+    } catch (_) {}
+    try {
+      settings = asMap(await sb.rpc('mk_settings'));
+    } catch (_) {}
+    await refresh();
+  }
+
+  Future<void> refresh() async {
+    if (!signedIn) {
+      me = {};
+    } else {
+      try {
+        me = asMap(await sb.rpc('mk_me'));
+      } catch (_) {}
+    }
+    notifyListeners();
+  }
+
+  Future<void> setLang(String l) async {
+    I18n.lang = l;
+    (await SharedPreferences.getInstance()).setString('mk_lang', l);
+    if (signedIn && account.isNotEmpty) {
+      try {
+        await sb.rpc('mk_save_profile', params: {'p_name': account['full_name'] ?? '', 'p_phone': account['phone'] ?? '', 'p_language': l});
+      } catch (_) {}
+    }
+    notifyListeners();
+  }
+
+  Future<void> _saveCart() async => (await SharedPreferences.getInstance()).setString('mk_cart', jsonEncode([for (final l in cart) l.toJson()]));
+
+  void addToCart(CartLine l) {
+    final ex = cart.where((x) => x.key == l.key).firstOrNull;
+    if (ex != null) {
+      ex.qty = min(50, ex.qty + l.qty);
+    } else {
+      cart.add(l);
+    }
+    _saveCart();
+    notifyListeners();
+  }
+
+  void setQty(CartLine l, int q) {
+    if (q <= 0) {
+      cart.remove(l);
+    } else {
+      l.qty = min(50, q);
+    }
+    _saveCart();
+    notifyListeners();
+  }
+
+  void clearMerchant(String merchantId) {
+    cart.removeWhere((l) => l.merchantId == merchantId);
+    _saveCart();
+    notifyListeners();
+  }
+}
+
+// ------------------------------------------------------------------ Petits composants
+class Pill extends StatelessWidget {
+  final String text;
+  final Color fg, bg;
+  final IconData? icon;
+  const Pill(this.text, {super.key, this.fg = cNavy, this.bg = cSoft, this.icon});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[Icon(icon, size: 13, color: fg), const SizedBox(width: 4)],
+          Text(text, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 11.5)),
+        ]),
+      );
+}
+
+class VerifiedBadge extends StatelessWidget {
+  final bool small;
+  const VerifiedBadge({super.key, this.small = false});
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: t('verified_note'),
+        child: Pill(small ? '✓' : t('verified'), fg: Colors.white, bg: cGreen, icon: small ? null : Icons.verified_rounded),
+      );
+}
+
+(Color, Color) statusTone(String s) => switch (s) {
+      'pending_merchant' || 'awaiting_assignment' => (const Color(0xFFC2410C), const Color(0xFFFEEDE6)),
+      'delivered' => (cGreen, const Color(0xFFDCFCE7)),
+      'rejected' || 'refused' || 'failed' || 'cancelled' || 'disputed' => (cRed, const Color(0xFFFEE2E2)),
+      'returning' || 'returned' || 'return_requested' => (const Color(0xFF7C3AED), const Color(0xFFEDE9FE)),
+      _ => (cBlue, cSoft),
+    };
+
+class StatusPill extends StatelessWidget {
+  final String status;
+  const StatusPill(this.status, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final (fg, bg) = statusTone(status);
+    return Pill(t('s_$status'), fg: fg, bg: bg);
+  }
+}
+
+class Box extends StatelessWidget {
+  final List<Widget> children;
+  final EdgeInsets padding;
+  final Color? color;
+  const Box({super.key, required this.children, this.padding = const EdgeInsets.all(16), this.color});
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: padding,
+        decoration: BoxDecoration(
+          color: color ?? Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: const [BoxShadow(color: Color(0x0F0B1F3A), blurRadius: 14, offset: Offset(0, 5))],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      );
+}
+
+class SectionTitle extends StatelessWidget {
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+  const SectionTitle(this.text, {super.key, this.action, this.onAction});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 6, 2, 8),
+        child: Row(children: [
+          Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: cNavy))),
+          if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: const TextStyle(fontWeight: FontWeight.w800))),
+        ]),
+      );
+}
+
+class Kpi extends StatelessWidget {
+  final String value, label;
+  final Color color;
+  const Kpi(this.value, this.label, {super.key, this.color = cNavy});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: color)),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(color: cMuted, fontSize: 12.5)),
+        ]),
+      );
+}
+
+class KpiGrid extends StatelessWidget {
+  final List<Kpi> items;
+  const KpiGrid(this.items, {super.key});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
+        final cols = c.maxWidth > 700 ? 4 : 2;
+        return GridView.count(
+          crossAxisCount: cols,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: cols == 4 ? 2.2 : 2.0,
+          children: items,
+        );
+      });
+}
+
+class EmptyState extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  const EmptyState(this.text, {super.key, this.icon = Icons.inbox_outlined});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+        child: Column(children: [
+          Icon(icon, size: 52, color: cMuted),
+          const SizedBox(height: 10),
+          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: cMuted)),
+        ]),
+      );
+}
+
+class NetImage extends StatelessWidget {
+  final String? path;
+  final double? width, height;
+  final BoxFit fit;
+  final double radius;
+  const NetImage(this.path, {super.key, this.width, this.height, this.fit = BoxFit.cover, this.radius = 14});
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Container(
+          width: width,
+          height: height,
+          color: cSoft,
+          child: (path == null || path!.isEmpty)
+              ? const Icon(Icons.image_outlined, color: cBlue)
+              : Image.network(publicUrl(path!), fit: fit, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, color: cMuted)),
+        ),
+      );
+}
+
+/// Bouton principal plein largeur
+class MainButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final bool busy;
+  final Color color;
+  final IconData? icon;
+  const MainButton(this.label, {super.key, this.onPressed, this.busy = false, this.color = cBlue, this.icon});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 54,
+        width: double.infinity,
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(backgroundColor: color, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+          onPressed: busy ? null : onPressed,
+          icon: busy
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : Icon(icon ?? Icons.check_rounded),
+          label: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        ),
+      );
+}
+
+/// Demande un texte (raison, note…)
+Future<String?> askText(BuildContext context, String title, {String? label, bool required = true, String? initial}) async {
+  final c = TextEditingController(text: initial ?? '');
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: Text(title),
+      content: TextField(controller: c, autofocus: true, maxLines: 3, minLines: 1, decoration: InputDecoration(labelText: label)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(t('cancel'))),
+        FilledButton(
+          onPressed: () {
+            if (required && c.text.trim().length < 3) return;
+            Navigator.pop(d, true);
+          },
+          child: Text(t('confirm')),
+        ),
+      ],
+    ),
+  );
+  return ok == true ? c.text.trim() : null;
+}
+
+/// Liste déroulante des gouvernorats
+class GovernorateField extends StatelessWidget {
+  final String? value;
+  final ValueChanged<String?> onChanged;
+  const GovernorateField({super.key, required this.value, required this.onChanged});
+  @override
+  Widget build(BuildContext context) {
+    final govs = AppState.i.governorates;
+    return DropdownButtonFormField<String>(
+      initialValue: govs.contains(value) ? value : null,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: t('governorate')),
+      items: [for (final g in govs) DropdownMenuItem(value: g, child: Text(g))],
+      onChanged: onChanged,
+      validator: (v) => v == null ? t('required') : null,
+    );
+  }
+}
+
+String? vPhone(String? v) {
+  final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
+  final l8 = d.length >= 8 ? d.substring(d.length - 8) : '';
+  return RegExp(r'^[2-9]\d{7}$').hasMatch(l8) ? null : t('phone');
+}
+
+String? vReq(String? v) => (v ?? '').trim().length < 2 ? t('required') : null;

@@ -1,0 +1,91 @@
+name: LENA nouvelle app (aperçu)
+# Nouvelle application LENA (dossier market/) : aperçu web privé sur le canal Firebase « market »
+# + APK de test Android. lena.tn et l'application actuelle ne changent pas.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/**']
+    paths: ['market/**', '.github/workflows/market-preview.yml']
+concurrency:
+  group: market-preview
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: market
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Créer le squelette web/android
+        run: flutter create --platforms=web,android --org tn.lena --project-name lena_market . && rm -rf test
+      - name: Titre et couleurs de la page
+        run: |
+          sed -i 's|<title>.*</title>|<title>LENA</title>|' web/index.html
+          python3 - <<'PY'
+          import json
+          m = json.load(open('web/manifest.json'))
+          m.update(name='LENA', short_name='LENA', background_color='#EAF1FB', theme_color='#1565D8', description='LENA – achetez en confiance')
+          json.dump(m, open('web/manifest.json', 'w'), indent=2)
+          PY
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
+      - name: Construire la version web
+        run: >-
+          flutter build web --release
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          --dart-define=LENA_PREVIEW=true
+      - name: Publier l'aperçu (lien privé, 30 jours)
+        id: preview
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: houmti-d71f3
+          channelId: market
+          expires: 30d
+          entryPoint: market
+      - name: Lien de l'aperçu
+        run: echo "APERCU ${{ steps.preview.outputs.details_url }}"
+
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: market
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Créer le squelette android
+        run: flutter create --platforms=android --org tn.lena --project-name lena_market . && rm -rf test
+      - name: Nom de l'app et accès internet
+        run: |
+          f=android/app/src/main/AndroidManifest.xml
+          sed -i 's|android:label="[^"]*"|android:label="LENA (nouvelle)"|' $f
+          grep -q 'android.permission.INTERNET' $f || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $f
+      - run: flutter pub get
+      - name: Construire l'APK de test
+        run: >-
+          flutter build apk --release --split-per-abi
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          --dart-define=LENA_PREVIEW=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lena-nouvelle-apk
+          path: market/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          retention-days: 14

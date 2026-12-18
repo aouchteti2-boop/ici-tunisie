@@ -1,0 +1,529 @@
+// Espace commerçant : inscription + documents, tableau de bord, produits, commandes, boutique et conditions.
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'client.dart' show catName, ProductScreen;
+import 'core.dart';
+import 'i18n.dart';
+import 'orders.dart';
+
+class MerchantHome extends StatefulWidget {
+  const MerchantHome({super.key});
+  @override
+  State<MerchantHome> createState() => _MerchantHomeState();
+}
+
+class _MerchantHomeState extends State<MerchantHome> {
+  int _tab = 0;
+  late Future<Map<String, dynamic>> _f = _load();
+  Future<Map<String, dynamic>> _load() async => asMap(await sb.rpc('mk_merchant_dashboard'));
+  void _reload() => setState(() => _f = _load());
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _f,
+        builder: (_, s) {
+          if (s.connectionState != ConnectionState.done) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          final d = s.data ?? {};
+          final m = asMap(d['merchant']);
+          if (m.isEmpty) {
+            return MerchantRegister(onDone: () async {
+              await AppState.i.refresh();
+              _reload();
+            });
+          }
+          final pages = [
+            _Dashboard(d: d, onReload: _reload),
+            const _Products(),
+            const _MerchantOrders(),
+            _StoreSettings(m: m, onSaved: _reload),
+          ];
+          return Scaffold(
+            appBar: AppBar(title: Text('${m['name']}'), actions: [
+              if (m['verification'] == 'approved') const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: VerifiedBadge(small: true)),
+            ]),
+            body: pages[_tab],
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (i) => setState(() => _tab = i),
+              backgroundColor: Colors.white,
+              destinations: [
+                NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: t('m_dashboard')),
+                NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), label: t('m_products')),
+                NavigationDestination(
+                    icon: Badge(
+                        isLabelVisible: (asMap(d['counts'])['pending'] as num? ?? 0) > 0,
+                        label: Text('${asMap(d['counts'])['pending']}'),
+                        backgroundColor: cOrange,
+                        child: const Icon(Icons.receipt_long_outlined)),
+                    label: t('m_orders')),
+                NavigationDestination(icon: const Icon(Icons.storefront_outlined), label: t('m_settings')),
+              ],
+            ),
+          );
+        },
+      );
+}
+
+// ------------------------------------------------------------------ Inscription
+class MerchantRegister extends StatefulWidget {
+  final VoidCallback onDone;
+  const MerchantRegister({super.key, required this.onDone});
+  @override
+  State<MerchantRegister> createState() => _MerchantRegisterState();
+}
+
+class _MerchantRegisterState extends State<MerchantRegister> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController(), _phone = TextEditingController(), _email = TextEditingController(text: sb.auth.currentUser?.email ?? '');
+  final _addr = TextEditingController(), _desc = TextEditingController(), _rne = TextEditingController(), _tax = TextEditingController();
+  final _fb = TextEditingController(), _ig = TextEditingController(), _tk = TextEditingController(), _web = TextEditingController();
+  String? _gov;
+  bool _busy = false;
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() => _busy = true);
+    final ok = await run(context, () => sb.rpc('mk_merchant_register', params: {
+          'p_name': _name.text.trim(), 'p_phone': _phone.text.trim(), 'p_email': _email.text.trim(), 'p_address': _addr.text.trim(),
+          'p_governorate': _gov, 'p_description': _desc.text.trim(),
+          'p_legal': {'rne': _rne.text.trim(), 'tax_id': _tax.text.trim()},
+          'p_socials': {'facebook': _fb.text.trim(), 'instagram': _ig.text.trim(), 'tiktok': _tk.text.trim(), 'website': _web.text.trim()},
+        }), done: t('m_status_pending'));
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) widget.onDone();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(t('m_register_title'))),
+        body: Form(
+          key: _form,
+          child: ListView(padding: const EdgeInsets.all(16), children: [
+            Box(color: cSoft, children: [Text(t('m_register_sub'))]),
+            TextFormField(controller: _name, decoration: InputDecoration(labelText: t('m_business_name')), validator: vReq),
+            const SizedBox(height: 12),
+            TextFormField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: t('phone'), prefixText: '+216 '), validator: vPhone),
+            const SizedBox(height: 12),
+            TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: t('email'))),
+            const SizedBox(height: 12),
+            TextFormField(controller: _addr, decoration: InputDecoration(labelText: t('address')), validator: vReq),
+            const SizedBox(height: 12),
+            GovernorateField(value: _gov, onChanged: (v) => setState(() => _gov = v)),
+            const SizedBox(height: 12),
+            TextFormField(controller: _desc, maxLines: 3, decoration: InputDecoration(labelText: t('description'))),
+            const SizedBox(height: 12),
+            TextFormField(controller: _rne, decoration: InputDecoration(labelText: t('m_rne'))),
+            const SizedBox(height: 12),
+            TextFormField(controller: _tax, decoration: InputDecoration(labelText: t('m_tax'))),
+            SectionTitle(t('m_socials')),
+            TextFormField(controller: _fb, decoration: const InputDecoration(labelText: 'Facebook', prefixIcon: Icon(Icons.facebook))),
+            const SizedBox(height: 10),
+            TextFormField(controller: _ig, decoration: const InputDecoration(labelText: 'Instagram', prefixIcon: Icon(Icons.camera_alt_outlined))),
+            const SizedBox(height: 10),
+            TextFormField(controller: _tk, decoration: const InputDecoration(labelText: 'TikTok', prefixIcon: Icon(Icons.music_note_outlined))),
+            const SizedBox(height: 10),
+            TextFormField(controller: _web, decoration: const InputDecoration(labelText: 'Site web', prefixIcon: Icon(Icons.language))),
+            const SizedBox(height: 20),
+            MainButton(t('m_submit'), busy: _busy, color: cOrange, onPressed: _submit, icon: Icons.send_rounded),
+          ]),
+        ),
+      );
+}
+
+// ------------------------------------------------------------------ Tableau de bord
+class _Dashboard extends StatelessWidget {
+  final Map<String, dynamic> d;
+  final VoidCallback onReload;
+  const _Dashboard({required this.d, required this.onReload});
+
+  @override
+  Widget build(BuildContext context) {
+    final m = asMap(d['merchant']), c = asMap(d['counts']);
+    final status = '${m['status']}';
+    final (fg, bg) = switch (status) {
+      'approved' => (cGreen, const Color(0xFFEFFAF3)),
+      'rejected' || 'suspended' => (cRed, const Color(0xFFFEF2F2)),
+      _ => (const Color(0xFFC2410C), const Color(0xFFFFF3EC)),
+    };
+    final docs = asList(d['documents']);
+    return RefreshIndicator(
+      onRefresh: () async => onReload(),
+      child: ListView(padding: const EdgeInsets.all(16), children: [
+        Box(color: bg, children: [
+          Row(children: [
+            Icon(status == 'approved' ? Icons.check_circle_rounded : Icons.hourglass_top_rounded, color: fg),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t('m_status_$status'), style: TextStyle(fontWeight: FontWeight.w900, color: fg))),
+          ]),
+          if ('${m['review_note'] ?? ''}'.isNotEmpty) ...[const SizedBox(height: 6), Text('${m['review_note']}')],
+          const SizedBox(height: 8),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            Pill('${t('a_badge')} : ${t('st_${m['verification']}')}', fg: m['verification'] == 'approved' ? cGreen : cNavy),
+            if (m['subscribed_until'] != null) Pill('${t('a_k_subscribed')} → ${m['subscribed_until']}'),
+          ]),
+        ]),
+        KpiGrid([
+          Kpi('${c['pending'] ?? 0}', t('m_k_pending'), color: cOrange),
+          Kpi('${c['total'] ?? 0}', t('m_k_total')),
+          Kpi('${c['delivered'] ?? 0}', t('m_k_delivered'), color: cGreen),
+          Kpi('${c['returned'] ?? 0}', t('m_k_returned'), color: const Color(0xFF7C3AED)),
+          Kpi('${c['rejected'] ?? 0}', t('m_k_rejected'), color: cRed),
+          Kpi('${d['products'] ?? 0}', t('m_products')),
+          Kpi(money(c['sales']), t('m_k_sales'), color: cBlue),
+          Kpi(money(c['sales_30d']), t('m_k_sales30'), color: cBlue),
+        ]),
+        const SizedBox(height: 12),
+        Box(children: [
+          Text(t('m_docs'), style: const TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 6),
+          for (final x in docs) ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.description_outlined), title: Text('${x['kind']}'), subtitle: Text(when(x['at']))),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final kind = await askText(context, t('m_add_doc'), label: 'RNE, CIN, patente…');
+              if (kind == null || !context.mounted) return;
+              final path = await pickAndUpload(context, bucket: 'mk-private', anyFile: true);
+              if (path == null || !context.mounted) return;
+              if (await run(context, () => sb.rpc('mk_merchant_add_document', params: {'p_kind': kind, 'p_path': path}), done: t('saved'))) onReload();
+            },
+            icon: const Icon(Icons.upload_file_rounded),
+            label: Text(t('m_add_doc')),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ Produits
+class _Products extends StatefulWidget {
+  const _Products();
+  @override
+  State<_Products> createState() => _ProductsState();
+}
+
+class _ProductsState extends State<_Products> {
+  late Future<List<Map<String, dynamic>>> _f = _load();
+  Future<List<Map<String, dynamic>>> _load() => sb.rpc('mk_merchant_products').then(asList);
+  void _reload() => setState(() => _f = _load());
+
+  Future<void> _edit([Map<String, dynamic>? p]) async {
+    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ProductEditor(product: p)));
+    if (ok == true) _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        floatingActionButton: FloatingActionButton.extended(onPressed: _edit, icon: const Icon(Icons.add), label: Text(t('m_new_product'))),
+        body: FutureBuilder(
+          future: _f,
+          builder: (_, s) {
+            if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+            final l = s.data ?? [];
+            if (l.isEmpty) return EmptyState(t('empty'), icon: Icons.inventory_2_outlined);
+            return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
+              for (final p in l)
+                Box(padding: const EdgeInsets.all(8), children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: NetImage((p['images'] as List?)?.firstOrNull as String?, width: 56, height: 56),
+                    title: Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text('${money(p['price'])} · ${t('m_stock')} ${p['stock']}${p['active'] == true ? '' : ' · ⏸'}'),
+                    onTap: () => _edit(p),
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (v) async {
+                        if (v == 'view') {
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: '${p['id']}')));
+                        } else if (v == 'del') {
+                          if (await run(context, () => sb.rpc('mk_product_delete', params: {'p_id': p['id']}), done: t('saved'))) _reload();
+                        }
+                      },
+                      itemBuilder: (_) => [
+                        PopupMenuItem(value: 'view', child: Text(t('see_all'))),
+                        PopupMenuItem(value: 'del', child: Text(t('delete'), style: const TextStyle(color: cRed))),
+                      ],
+                    ),
+                  ),
+                ]),
+            ]);
+          },
+        ),
+      );
+}
+
+class ProductEditor extends StatefulWidget {
+  final Map<String, dynamic>? product;
+  const ProductEditor({super.key, this.product});
+  @override
+  State<ProductEditor> createState() => _ProductEditorState();
+}
+
+class _ProductEditorState extends State<ProductEditor> {
+  final _form = GlobalKey<FormState>();
+  late final p = widget.product ?? {};
+  late final _name = TextEditingController(text: '${p['name'] ?? ''}');
+  late final _desc = TextEditingController(text: '${p['description'] ?? ''}');
+  late final _price = TextEditingController(text: '${p['price'] ?? ''}');
+  late final _old = TextEditingController(text: '${p['old_price'] ?? ''}');
+  late final _stock = TextEditingController(text: '${p['stock'] ?? 1}');
+  late final _specs = TextEditingController(text: [for (final s in asList(p['specs'])) '${s['k']}: ${s['v']}'].join('\n'));
+  late final _vars = TextEditingController(
+      text: [for (final v in asList(p['variants'])) '${v['label']}${v['price'] != null ? ' = ${v['price']}' : ''}'].join('\n'));
+  late final List<String> _imgs = [for (final x in (p['images'] as List? ?? const [])) '$x'];
+  late int? _cat = p['category_id'] as int?;
+  late bool _active = p['active'] != false;
+  List<Map<String, dynamic>> _cats = [];
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    sb.rpc('mk_home').then((d) => mounted ? setState(() => _cats = asList(asMap(d)['categories'])) : null).catchError((_) => null);
+  }
+
+  num? _num(String s) => num.tryParse(s.trim().replaceAll(',', '.'));
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    final specs = [
+      for (final line in _specs.text.split('\n'))
+        if (line.contains(':')) {'k': line.substring(0, line.indexOf(':')).trim(), 'v': line.substring(line.indexOf(':') + 1).trim()}
+    ];
+    final variants = [
+      for (final line in _vars.text.split('\n'))
+        if (line.trim().isNotEmpty)
+          line.contains('=')
+              ? {'label': line.substring(0, line.indexOf('=')).trim(), 'price': _num(line.substring(line.indexOf('=') + 1))}
+              : {'label': line.trim(), 'price': null}
+    ];
+    setState(() => _busy = true);
+    final ok = await run(context, () => sb.rpc('mk_product_save', params: {
+          'p_id': p['id'], 'p_name': _name.text.trim(), 'p_description': _desc.text.trim(), 'p_category': _cat,
+          'p_price': _num(_price.text), 'p_old_price': _old.text.trim().isEmpty ? null : _num(_old.text),
+          'p_stock': int.tryParse(_stock.text.trim()) ?? 0, 'p_images': _imgs,
+          'p_specs': jsonDecode(jsonEncode(specs)), 'p_variants': jsonDecode(jsonEncode(variants)), 'p_active': _active,
+        }), done: t('saved'));
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(p.isEmpty ? t('m_new_product') : t('edit'))),
+        body: Form(
+          key: _form,
+          child: ListView(padding: const EdgeInsets.all(16), children: [
+            Text(t('m_photos'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 92,
+              child: ListView(scrollDirection: Axis.horizontal, children: [
+                for (final x in _imgs)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: Stack(children: [
+                      NetImage(x, width: 92, height: 92),
+                      PositionedDirectional(
+                        top: 2, end: 2,
+                        child: InkWell(
+                          onTap: () => setState(() => _imgs.remove(x)),
+                          child: const CircleAvatar(radius: 12, backgroundColor: Colors.white, child: Icon(Icons.close, size: 14, color: cRed)),
+                        ),
+                      ),
+                    ]),
+                  ),
+                if (_imgs.length < 8)
+                  InkWell(
+                    onTap: () async {
+                      final path = await pickAndUpload(context);
+                      if (path != null) setState(() => _imgs.add(path));
+                    },
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      width: 92, height: 92,
+                      decoration: BoxDecoration(color: cSoft, borderRadius: BorderRadius.circular(14), border: Border.all(color: cBlue)),
+                      child: const Icon(Icons.add_a_photo_outlined, color: cBlue),
+                    ),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(controller: _name, decoration: InputDecoration(labelText: t('m_product_name')), validator: vReq),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: _cats.any((c) => c['id'] == _cat) ? _cat : null,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: t('m_category')),
+              items: [for (final c in _cats) DropdownMenuItem(value: c['id'] as int, child: Text(catName(c)))],
+              onChanged: (v) => setState(() => _cat = v),
+            ),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _price,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: t('m_price'), suffixText: t('tnd')),
+                  validator: (v) => (_num(v ?? '') ?? 0) > 0 ? null : t('required'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextFormField(
+                  controller: _old,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: t('m_old_price'), suffixText: t('tnd')),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 12),
+            TextFormField(controller: _stock, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('m_stock'))),
+            const SizedBox(height: 12),
+            TextFormField(controller: _desc, maxLines: 4, decoration: InputDecoration(labelText: t('description'))),
+            const SizedBox(height: 12),
+            TextFormField(controller: _vars, maxLines: 4, decoration: InputDecoration(labelText: t('variants'), helperText: t('m_variants_hint'), helperMaxLines: 2)),
+            const SizedBox(height: 12),
+            TextFormField(controller: _specs, maxLines: 4, decoration: InputDecoration(labelText: t('specs'), helperText: t('m_specs_hint'), helperMaxLines: 2)),
+            SwitchListTile(value: _active, onChanged: (v) => setState(() => _active = v), title: Text(t('m_active'))),
+            const SizedBox(height: 8),
+            MainButton(t('save'), busy: _busy, onPressed: _save),
+          ]),
+        ),
+      );
+}
+
+// ------------------------------------------------------------------ Commandes reçues
+class _MerchantOrders extends StatefulWidget {
+  const _MerchantOrders();
+  @override
+  State<_MerchantOrders> createState() => _MerchantOrdersState();
+}
+
+class _MerchantOrdersState extends State<_MerchantOrders> {
+  String _filter = 'pending';
+  late Future<List<Map<String, dynamic>>> _f = _load();
+  Future<List<Map<String, dynamic>>> _load() => sb.rpc('mk_merchant_orders', params: {'p_filter': _filter}).then(asList);
+  void _reload() => setState(() => _f = _load());
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+        onRefresh: () async => _reload(),
+        child: FutureBuilder(
+          future: _f,
+          builder: (_, s) {
+            final l = s.data ?? [];
+            return ListView(padding: const EdgeInsets.all(16), children: [
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final f in const [('pending', 'm_k_pending'), ('active', 'f_current'), ('done', 'f_done'), ('returns', 'f_returns'), ('all', 'see_all')])
+                  ChoiceChip(label: Text(t(f.$2)), selected: _filter == f.$1, onSelected: (_) {
+                    _filter = f.$1;
+                    _reload();
+                  }),
+              ]),
+              const SizedBox(height: 12),
+              if (s.connectionState != ConnectionState.done)
+                const Center(child: CircularProgressIndicator())
+              else if (l.isEmpty)
+                EmptyState(t('empty'), icon: Icons.receipt_long_outlined)
+              else
+                for (final o in l)
+                  Box(padding: const EdgeInsets.all(10), children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${o['number']} · ${o['customer']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${o['first'] ?? ''}${(o['items'] as num? ?? 1) > 1 ? ' +${(o['items'] as num) - 1}' : ''} · ${o['governorate'] ?? ''}'),
+                        Text(when(o['created_at']), style: const TextStyle(color: cMuted, fontSize: 12)),
+                        const SizedBox(height: 4),
+                        StatusPill('${o['status']}'),
+                      ]),
+                      trailing: Text(money(o['total']), style: const TextStyle(fontWeight: FontWeight.w900, color: cBlue)),
+                      onTap: () async {
+                        await Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: '${o['id']}')));
+                        _reload();
+                      },
+                    ),
+                  ]),
+            ]);
+          },
+        ),
+      );
+}
+
+// ------------------------------------------------------------------ Boutique et conditions
+class _StoreSettings extends StatefulWidget {
+  final Map<String, dynamic> m;
+  final VoidCallback onSaved;
+  const _StoreSettings({required this.m, required this.onSaved});
+  @override
+  State<_StoreSettings> createState() => _StoreSettingsState();
+}
+
+class _StoreSettingsState extends State<_StoreSettings> {
+  late final pol = asMap(widget.m['policies']), soc = asMap(widget.m['socials']);
+  late final _desc = TextEditingController(text: '${widget.m['description'] ?? ''}');
+  late final _del = TextEditingController(text: '${pol['delivery'] ?? ''}');
+  late final _ret = TextEditingController(text: '${pol['returns'] ?? ''}');
+  late final _war = TextEditingController(text: '${pol['warranty'] ?? ''}');
+  late final _fb = TextEditingController(text: '${soc['facebook'] ?? ''}');
+  late final _ig = TextEditingController(text: '${soc['instagram'] ?? ''}');
+  late final _tk = TextEditingController(text: '${soc['tiktok'] ?? ''}');
+  late final _web = TextEditingController(text: '${soc['website'] ?? ''}');
+  late String? _logo = widget.m['logo_path'] as String?, _cover = widget.m['cover_path'] as String?;
+  bool _busy = false;
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    await run(context, () => sb.rpc('mk_merchant_update', params: {
+          'p_description': _desc.text.trim(), 'p_logo': _logo, 'p_cover': _cover,
+          'p_policies': {'delivery': _del.text.trim(), 'returns': _ret.text.trim(), 'warranty': _war.text.trim()},
+          'p_socials': {'facebook': _fb.text.trim(), 'instagram': _ig.text.trim(), 'tiktok': _tk.text.trim(), 'website': _web.text.trim()},
+          'p_preferred_company': widget.m['preferred_company'],
+        }), done: t('saved'));
+    if (!mounted) return;
+    setState(() => _busy = false);
+    widget.onSaved();
+  }
+
+  Widget _imgPick(String label, String? path, ValueChanged<String> set, {double w = 90, double h = 90}) => Column(children: [
+        InkWell(
+          onTap: () async {
+            final p = await pickAndUpload(context);
+            if (p != null) setState(() => set(p));
+          },
+          child: NetImage(path, width: w, height: h),
+        ),
+        const SizedBox(height: 4),
+        Text(label, style: const TextStyle(color: cMuted, fontSize: 12)),
+      ]);
+
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
+        Row(children: [
+          _imgPick(t('m_logo'), _logo, (p) => _logo = p),
+          const SizedBox(width: 12),
+          Expanded(child: _imgPick(t('m_cover'), _cover, (p) => _cover = p, w: double.infinity)),
+        ]),
+        const SizedBox(height: 16),
+        TextField(controller: _desc, maxLines: 3, decoration: InputDecoration(labelText: t('description'))),
+        SectionTitle(t('store_policies')),
+        TextField(controller: _del, maxLines: 2, decoration: InputDecoration(labelText: t('m_policy_delivery'))),
+        const SizedBox(height: 10),
+        TextField(controller: _ret, maxLines: 2, decoration: InputDecoration(labelText: t('m_policy_returns'))),
+        const SizedBox(height: 10),
+        TextField(controller: _war, maxLines: 2, decoration: InputDecoration(labelText: t('m_policy_warranty'))),
+        SectionTitle(t('m_socials')),
+        TextField(controller: _fb, decoration: const InputDecoration(labelText: 'Facebook')),
+        const SizedBox(height: 10),
+        TextField(controller: _ig, decoration: const InputDecoration(labelText: 'Instagram')),
+        const SizedBox(height: 10),
+        TextField(controller: _tk, decoration: const InputDecoration(labelText: 'TikTok')),
+        const SizedBox(height: 10),
+        TextField(controller: _web, decoration: const InputDecoration(labelText: 'Site web')),
+        const SizedBox(height: 16),
+        MainButton(t('save'), busy: _busy, onPressed: _save),
+        const SizedBox(height: 24),
+      ]);
+}

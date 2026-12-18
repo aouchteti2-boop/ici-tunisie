@@ -1,0 +1,20 @@
+name: lena_market
+description: LENA — écosystème e-commerce, protection d'achat et livraison (Tunisie)
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  supabase_flutter: ^2.8.0
+  shared_preferences: ^2.3.0
+  url_launcher: '>=6.2.0 <8.0.0'
+  file_picker: ^10.0.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

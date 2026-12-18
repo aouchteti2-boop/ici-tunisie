@@ -1,0 +1,15 @@
+.dart_tool/
+build/
+.flutter-plugins*
+.packages
+pubspec.lock
+android/
+web/
+ios/
+linux/
+macos/
+windows/
+test/
+analysis_options.yaml
+.metadata
+*.iml
