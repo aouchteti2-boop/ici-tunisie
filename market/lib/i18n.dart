@@ -13,6 +13,8 @@ String t(String key) {
   return switch (I18n.lang) { 'ar' => e[1], 'en' => e[2], _ => e[0] };
 }
 
+String tProducts(int n) => n == 1 ? t('one_product') : '$n ${t('products_n')}';
+
 bool tHas(String key) => _t.containsKey(key);
 
 /// Raison envoyée par le livreur (code) ou texte libre
@@ -598,4 +600,5 @@ const Map<String, List<String>> _t = {
   'how_2': ['Commandez : un contrat d\'achat vous protège', 'اطلب: عقد شراء يحميك', 'Order: a purchase agreement protects you'],
   'how_3': ['Payez seulement à la livraison', 'خلّص كان عند التوصيل', 'Pay only on delivery'],
   'quick_links': ['Raccourcis', 'اختصارات', 'Shortcuts'],
+  'one_product': ['1 produit', 'منتوج واحد', '1 product'],
 };

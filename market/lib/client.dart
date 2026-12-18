@@ -476,7 +476,7 @@ class StoreTile extends StatelessWidget {
             Flexible(child: Text('${m['name']}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900))),
             if (m['verified'] == true) ...[const SizedBox(width: 6), const Icon(Icons.verified_rounded, color: cGreen, size: 18)],
           ]),
-          subtitle: Text('${m['governorate'] ?? ''} · ${m['products'] ?? 0} ${t('products_n')}'),
+          subtitle: Text('${m['governorate'] ?? ''} · ${tProducts((m['products'] as num? ?? 0).toInt())}'),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(id: '${m['id']}'))),
         ),
@@ -678,7 +678,7 @@ class StoreScreen extends StatelessWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${m['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
-                          Text('${m['governorate'] ?? ''} · ${asList(m['products']).length} ${t('products_n')}', style: const TextStyle(color: cMuted)),
+                          Text('${m['governorate'] ?? ''} · ${tProducts(asList(m['products']).length)}', style: const TextStyle(color: cMuted)),
                         ]),
                       ),
                     ]),
@@ -1625,7 +1625,7 @@ class _HowItWorks extends StatelessWidget {
         padding: const EdgeInsets.only(top: 8, bottom: 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SectionTitle(t('how_title')),
-          Row(children: [
+          IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final (i, k, ic) in const [(1, 'how_1', Icons.verified_rounded), (2, 'how_2', Icons.description_rounded), (3, 'how_3', Icons.payments_rounded)])
               Expanded(
                 child: Container(
@@ -1644,7 +1644,7 @@ class _HowItWorks extends StatelessWidget {
                   ]),
                 ),
               ),
-          ]),
+          ])),
         ]),
       );
 }
