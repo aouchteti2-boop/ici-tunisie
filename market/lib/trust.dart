@@ -158,9 +158,25 @@ class _OrderExtrasState extends State<OrderExtras> {
             ]));
           }
           // Commerçant : colis retourné → vente flash
-          if (_viewer == 'merchant' && _status == 'returned') {
-            out.add(MainButton(t('flash_from_return'), icon: Icons.bolt_rounded, color: cOrange, onPressed: _flashFromReturn));
-            out.add(const SizedBox(height: 12));
+          if (_viewer == 'merchant' && _status == 'returned' && widget.order['restocked_at'] == null) {
+            out.add(Box(color: const Color(0xFFF3EEFF), children: [
+              Text(t('returned_what'), style: const TextStyle(fontWeight: FontWeight.w900)),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      if (await run(context, () => sb.rpc('mk_merchant_restock', params: {'p_id': _id}), done: t('restocked'))) _done();
+                    },
+                    icon: const Icon(Icons.inventory_rounded),
+                    label: Text(t('restock')),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: cOrange), onPressed: _flashFromReturn,
+                    icon: const Icon(Icons.bolt_rounded), label: Text(t('flash_from_return')))),
+              ]),
+            ]));
           }
           // Client : refus compté sur cette commande
           if (refusal != null && _viewer == 'client') {

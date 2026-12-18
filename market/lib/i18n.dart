@@ -569,4 +569,10 @@ const Map<String, List<String>> _t = {
   'size_guide': ['Guide des tailles', 'دليل القياسات', 'Size guide'],
   'size_guide_hint': ['Une ligne par taille, ex. « M : poitrine 96-100 cm, longueur 72 cm ».', 'سطر لكل قياس، مثلا « M : الصدر 96-100 سم ».', 'One line per size, e.g. "M: chest 96-100 cm, length 72 cm".'],
   'n_mk_message': ['Message ({number}) : {preview}', 'رسالة ({number}): {preview}', 'Message ({number}): {preview}'],
+  'd_r_reminder': ['Rappel : confiez cette commande à une livraison', 'تذكير: اعطي الطلب لشركة توصيل', 'Reminder: hand this order to a delivery company'],
+  'returned_what': ['Le colis est revenu. Que faire des articles ?', 'الكولي رجع. شنوة نعملو بالسلعة؟', 'The parcel is back. What should happen to the items?'],
+  'restock': ['Remettre en stock', 'رجّع للمخزون', 'Put back in stock'],
+  'restocked': ['Articles remis en stock', 'السلعة رجعت للمخزون', 'Items back in stock'],
+  's_restocked': ['Remis en stock', 'رجع للمخزون', 'Restocked'],
+  's_phone_checked': ['Numéro confirmé par appel', 'النومرو تثبّت بالتليفون', 'Number confirmed by call'],
 };
