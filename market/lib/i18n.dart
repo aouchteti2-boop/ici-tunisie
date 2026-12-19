@@ -746,4 +746,13 @@ const Map<String, List<String>> _t = {
   'c_create_account_on': ['LENA crée son compte avec cet e-mail et ce mot de passe. Donnez-les-lui pour qu\'il se connecte.', 'لنا تصنع الحساب بالإيميل والكلمة السرية هاذم. اعطيهملو باش يدخل.', 'LENA creates the account with this email and password. Give them to the manager to sign in.'],
   'c_owner_password': ['Mot de passe provisoire', 'كلمة سرية مؤقتة', 'Temporary password'],
   'c_owner_password_hint': ['8 caractères minimum. Il pourra le changer avec « Mot de passe oublié ».', '8 حروف على الأقل. ينجم يبدّلها بـ « نسيت كلمة السر ».', 'At least 8 characters. They can change it with "Forgot password".'],
+  'demo_title': ['Comptes démo (aperçu)', 'حسابات تجربة', 'Demo accounts (preview)'],
+  'demo_sub': ['Choisissez un mot de passe, puis connectez-vous avec l\'e-mail et ce mot de passe pour tester chaque espace. Boutique et société démo restent invisibles au public.', 'اختار كلمة سر، ومبعد ادخل بالإيميل والكلمة هاذي باش تجرّب كل فضاء. الحانوت والشركة متاع التجربة ما يبانوش للناس.', 'Choose a password, then sign in with the email and that password to test each space. The demo shop and company stay hidden from the public.'],
+  'demo_client': ['Client', 'حريف', 'Client'],
+  'demo_merchant': ['Commerçant', 'تاجر', 'Merchant'],
+  'demo_company': ['Société de livraison', 'شركة توصيل', 'Delivery company'],
+  'demo_driver': ['Livreur', 'موزّع', 'Driver'],
+  'demo_set': ['Mot de passe', 'كلمة السر', 'Password'],
+  'demo_pw': ['Nouveau mot de passe', 'كلمة سر جديدة', 'New password'],
+  'demo_ready': ['Prêt : connectez-vous avec {e}', 'جاهز: ادخل بـ {e}', 'Ready: sign in with {e}'],
 };

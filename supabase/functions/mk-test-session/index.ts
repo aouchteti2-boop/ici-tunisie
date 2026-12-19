@@ -1,7 +1,7 @@
 // Sessions des comptes de test pour les captures automatiques de l'aperçu.
 // Aucune clé partagée : seul le workflow « LENA nouvelle app (aperçu) » de ce dépôt peut l'appeler,
-// prouvé par le jeton signé de GitHub (OIDC). Un nouveau mot de passe aléatoire est mis à chaque appel
-// et n'est jamais renvoyé ni enregistré : seule la session (valable 1 h) est rendue.
+// prouvé par le jeton signé de GitHub (OIDC). Connexion par lien à usage unique (aucun mot de passe touché) :
+// seule la session (valable 1 h) est rendue.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 
@@ -24,26 +24,25 @@ Deno.serve(async (req) => {
     const url = Deno.env.get('SUPABASE_URL')!;
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
+    // Lien de connexion à usage unique : le mot de passe choisi par l'admin n'est jamais touché
     const ensure = async (r: string) => {
       const email = `test.${r}@lena.tn`;
-      const pw = crypto.randomUUID() + crypto.randomUUID();
       let { data: id } = await admin.rpc('mk_test_user_id', { p_email: email });
       if (!id) {
-        const { data, error } = await admin.auth.admin.createUser({ email, password: pw, email_confirm: true, user_metadata: { full_name: `Test ${r} (aperçu)`, lena_test: true } });
+        const { data, error } = await admin.auth.admin.createUser({ email, password: crypto.randomUUID() + crypto.randomUUID(), email_confirm: true, user_metadata: { full_name: `Test ${r} (aperçu)`, lena_test: true } });
         if (error) throw error;
         id = data.user!.id;
-      } else {
-        const { error } = await admin.auth.admin.updateUserById(id, { password: pw });
-        if (error) throw error;
       }
       const { error: e2 } = await admin.rpc('mk_test_setup', { p_user: id, p_role: r });
       if (e2) throw e2;
-      return { email, pw };
+      return email;
     };
     if (role === 'driver') await ensure('company');
-    const { email, pw } = await ensure(role);
+    const email = await ensure(role);
+    const { data: link, error: e3 } = await admin.auth.admin.generateLink({ type: 'magiclink', email });
+    if (e3) throw e3;
     const anon = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false } });
-    const { data, error } = await anon.auth.signInWithPassword({ email, password: pw });
+    const { data, error } = await anon.auth.verifyOtp({ token_hash: link.properties.hashed_token, type: 'magiclink' });
     if (error || !data.session) throw error ?? new Error('session');
     return json({ session: data.session });
   } catch (e) {

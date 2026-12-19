@@ -1008,3 +1008,66 @@ class DriverQuickActions extends StatelessWidget {
     ]);
   }
 }
+
+// ================================================================ Comptes démo (admin) : l'admin choisit les mots de passe
+class DemoAccounts extends StatelessWidget {
+  const DemoAccounts({super.key});
+
+  Future<void> _set(BuildContext context, String role) async {
+    final pw = TextEditingController();
+    var show = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) => AlertDialog(
+          title: Text('test.$role@lena.tn'),
+          content: TextField(
+            controller: pw,
+            autofocus: true,
+            obscureText: !show,
+            decoration: InputDecoration(
+              labelText: t('demo_pw'),
+              helperText: t('c_owner_password_hint'),
+              helperMaxLines: 2,
+              suffixIcon: IconButton(onPressed: () => set(() => show = !show), icon: Icon(show ? Icons.visibility_off_outlined : Icons.visibility_outlined)),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(t('cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(t('save'))),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await run(context, () async {
+      final r = await sb.functions.invoke('mk-admin-user', body: {'action': 'demo_password', 'role': role, 'password': pw.text});
+      final m = asMap(r.data);
+      if (m['error'] != null) throw Exception('${m['error']}');
+    }, done: tf('demo_ready', {'e': 'test.$role@lena.tn'}));
+  }
+
+  @override
+  Widget build(BuildContext context) => Box(children: [
+        Row(children: [
+          const Icon(Icons.science_outlined, color: cOrange),
+          const SizedBox(width: 8),
+          Expanded(child: Text(t('demo_title'), style: const TextStyle(fontWeight: FontWeight.w900))),
+        ]),
+        const SizedBox(height: 4),
+        Text(t('demo_sub'), style: const TextStyle(color: cMuted, fontSize: 12.5)),
+        for (final (role, icon) in const [
+          ('client', Icons.person_outline_rounded),
+          ('merchant', Icons.storefront_outlined),
+          ('company', Icons.local_shipping_outlined),
+          ('driver', Icons.two_wheeler_rounded),
+        ])
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(icon, color: cBlue),
+            title: Text(t('demo_$role'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: SelectableText('test.$role@lena.tn'),
+            trailing: TextButton(onPressed: () => _set(context, role), child: Text(t('demo_set'))),
+          ),
+      ]);
+}
