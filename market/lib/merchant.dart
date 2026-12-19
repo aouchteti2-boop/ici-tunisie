@@ -1,7 +1,7 @@
 // Espace commerçant : inscription + documents, tableau de bord, produits, commandes, boutique et conditions.
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'client.dart' show catName, ProductScreen;
+import 'client.dart' show catName, ProductScreen, StoreScreen;
 import 'auth.dart';
 import 'core.dart';
 import 'grow.dart';
@@ -167,6 +167,37 @@ class _Dashboard extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () async => onReload(),
       child: ListView(padding: const EdgeInsets.all(16), children: [
+        // Actions rapides : ce que le commerçant fait le plus, en un geste
+        Row(children: [
+          for (final (icon, label, color, go) in [
+            (Icons.add_box_rounded, t('qa_add_product'), cOrange, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProductEditor()))),
+            (Icons.ios_share_rounded, t('qa_share_shop'), cBlue, () => shareLink(context, 's', '${m['id']}', '${m['name']} – LENA')),
+            (Icons.visibility_rounded, t('qa_see_shop'), cNavy, () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(id: '${m['id']}')))),
+          ])
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: Material(
+                  color: Theme.of(context).colorScheme.surface.withValues(alpha: .9),
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: go,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+                      child: Column(children: [
+                        Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+                            child: Icon(icon, color: color)),
+                        const SizedBox(height: 6),
+                        Text(label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 12),
         Box(color: bg, children: [
           Row(children: [
             Icon(status == 'approved' ? Icons.check_circle_rounded : Icons.hourglass_top_rounded, color: fg),

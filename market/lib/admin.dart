@@ -1,6 +1,7 @@
 // Administration LENA : tableau de bord, vérification commerçants (badge, abonnement), sociétés, commandes, clients, réglages.
 import 'package:flutter/material.dart';
 import 'auth.dart';
+import 'client.dart' show StoreScreen, ProductScreen;
 import 'core.dart';
 import 'grow.dart';
 import 'i18n.dart';
@@ -9,31 +10,172 @@ import 'trust.dart';
 import 'batch.dart';
 import 'feat4.dart';
 
-class AdminHome extends StatelessWidget {
+class AdminHome extends StatefulWidget {
   const AdminHome({super.key});
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-        length: 12,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(t('space_admin')),
-            actions: const [RoleSwitcher(light: true), AccountButton(light: true), SizedBox(width: 8)],
-            bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
-              Tab(text: t('a_dashboard')),
-              Tab(text: t('a_requests')),
-              Tab(text: t('a_merchants')),
-              Tab(text: t('a_companies')),
-              Tab(text: t('a_orders')),
-              Tab(text: t('a_customers')),
-              Tab(text: t('a_appeals')),
-              Tab(text: t('a_disputes')),
-              Tab(text: t('a_billing')),
-              Tab(text: t('a_reports')),
-              Tab(text: t('banners')),
-              Tab(text: t('a_settings')),
-            ]),
+  State<AdminHome> createState() => _AdminHomeState();
+}
+
+/// Centre de contrôle : recherche, chiffres du jour, « À traiter », puis toutes les sections en grandes tuiles
+class _AdminHomeState extends State<AdminHome> {
+  late Future<Map<String, dynamic>> _f = sb.rpc('mk_admin_inbox').then(asMap);
+  final _q = TextEditingController();
+  void _reload() => setState(() => _f = sb.rpc('mk_admin_inbox').then(asMap));
+
+  void _open(String title, Widget child) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(title)), body: child)));
+    if (mounted) _reload();
+  }
+
+  void _search() {
+    final q = _q.text.trim();
+    if (q.length < 2) return;
+    _open(t('ax_search_title'), AdminSearch(q: q));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(t('ax_title')), actions: const [RoleSwitcher(light: true), AccountButton(light: true), SizedBox(width: 8)]),
+        body: RefreshIndicator(
+          onRefresh: () async => _reload(),
+          child: FutureBuilder(
+            future: _f,
+            builder: (_, s) {
+              final d = s.data ?? {};
+              int n(String k) => (d[k] as num? ?? 0).toInt();
+              final todo = <(IconData, String, int, Color, String, Widget)>[
+                (Icons.storefront_rounded, t('ax_todo_merchants'), n('merchants'), cOrange, t('a_merchants'), const _Merchants()),
+                (Icons.local_shipping_rounded, t('ax_todo_companies'), n('companies'), cOrange, t('a_companies'), const _Companies()),
+                (Icons.content_paste_go_rounded, t('ax_todo_requests'), n('requests'), cOrange, t('a_requests'), const AdminRequests()),
+                (Icons.gavel_rounded, t('ax_todo_disputes'), n('disputes'), cRed, t('a_disputes'), const AdminDisputes()),
+                (Icons.how_to_reg_rounded, t('ax_todo_appeals'), n('appeals'), cBlue, t('a_appeals'), const AdminAppeals()),
+                (Icons.flag_rounded, t('ax_todo_reports'), n('reports'), cRed, t('a_reports'), const AdminReports()),
+                (Icons.workspace_premium_rounded, t('ax_todo_subs'), n('subscriptions'), cBlue, t('a_billing'), const AdminBilling()),
+                (Icons.hourglass_bottom_rounded, t('ax_todo_stuck_m'), n('stuck_merchant'), cRed, t('a_orders'), const _Orders(status: 'pending_merchant')),
+                (Icons.inventory_2_rounded, t('ax_todo_stuck_a'), n('stuck_assign'), cRed, t('a_orders'), const _Orders(status: 'awaiting_assignment')),
+                (Icons.running_with_errors_rounded, t('ax_todo_stuck_d'), n('stuck_delivery'), cRed, t('a_orders'), const _Orders()),
+              ].where((x) => x.$3 > 0).toList();
+              final manage = <(IconData, String, Color, Widget)>[
+                (Icons.insights_rounded, t('ax_stats'), cBlue, const _Dash()),
+                (Icons.receipt_long_rounded, t('a_orders'), cNavy, const _Orders()),
+                (Icons.storefront_rounded, t('a_merchants'), cOrange, const _Merchants()),
+                (Icons.inventory_2_rounded, t('ax_products'), cOrange, const AdminProducts()),
+                (Icons.people_alt_rounded, t('a_customers'), cBlue, const _Customers()),
+                (Icons.local_shipping_rounded, t('a_companies'), cNavy, const _Companies()),
+                (Icons.two_wheeler_rounded, t('ax_drivers'), cGreen, const AdminDrivers()),
+                (Icons.content_paste_go_rounded, t('a_requests'), cOrange, const AdminRequests()),
+                (Icons.gavel_rounded, t('a_disputes'), cRed, const AdminDisputes()),
+                (Icons.how_to_reg_rounded, t('a_appeals'), cBlue, const AdminAppeals()),
+                (Icons.flag_rounded, t('a_reports'), cRed, const AdminReports()),
+                (Icons.account_balance_wallet_rounded, t('a_billing'), cGreen, const AdminBilling()),
+                (Icons.view_carousel_rounded, t('banners'), cOrange, const AdminBanners()),
+                (Icons.campaign_rounded, t('ax_broadcast'), cOrange, const AdminBroadcast()),
+                (Icons.tune_rounded, t('a_settings'), cNavy, const _Settings()),
+                (Icons.history_rounded, t('ax_log'), cMuted, const AdminLog()),
+                (Icons.science_outlined, t('demo_title'), cMuted, ListView(padding: const EdgeInsets.all(16), children: const [DemoAccounts()])),
+              ];
+              return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
+                // Recherche globale
+                TextField(
+                  controller: _q,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _search(),
+                  decoration: InputDecoration(
+                    hintText: t('ax_search_ph'),
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: IconButton(onPressed: _search, icon: const Icon(Icons.arrow_forward_rounded, color: cOrange)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                // Aujourd'hui
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [Color(0xFF1B3F72), cNavy], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(t('ax_today'), style: const TextStyle(color: Color(0xFFC9D7EC), fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 4),
+                        Text('${n('today_orders')} ${t('a_k_orders')}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
+                      ]),
+                    ),
+                    Text(money(d['today_sales'] ?? 0), style: const TextStyle(color: cPeach, fontWeight: FontWeight.w900, fontSize: 22)),
+                  ]),
+                ),
+                const SizedBox(height: 6),
+                SectionTitle(t('ax_todo')),
+                if (s.connectionState != ConnectionState.done)
+                  const LinearProgressIndicator()
+                else if (todo.isEmpty)
+                  Box(color: const Color(0xFFEFFAF3), children: [
+                    Row(children: [
+                      const Icon(Icons.check_circle_rounded, color: cGreen),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(t('ax_all_clear'), style: const TextStyle(fontWeight: FontWeight.w800))),
+                    ]),
+                  ])
+                else
+                  for (final x in todo)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Material(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(20),
+                        child: ListTile(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          leading: CircleAvatar(backgroundColor: x.$4.withValues(alpha: .12), child: Icon(x.$1, color: x.$4)),
+                          title: Text(x.$2, style: const TextStyle(fontWeight: FontWeight.w800)),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(color: x.$4, borderRadius: BorderRadius.circular(99)),
+                            child: Text('${x.$3}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                          ),
+                          onTap: () => _open(x.$5, x.$6),
+                        ),
+                      ),
+                    ),
+                SectionTitle(t('ax_manage')),
+                LayoutBuilder(builder: (_, c) {
+                  final cols = c.maxWidth > 700 ? 5 : 3;
+                  return GridView.count(
+                    crossAxisCount: cols,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: .95,
+                    children: [
+                      for (final x in manage)
+                        Material(
+                          color: Theme.of(context).colorScheme.surface.withValues(alpha: .9),
+                          borderRadius: BorderRadius.circular(22),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(22),
+                            onTap: () => _open(x.$2, x.$4),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                Container(
+                                  width: 46, height: 46,
+                                  decoration: BoxDecoration(color: x.$3.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)),
+                                  child: Icon(x.$1, color: x.$3),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(x.$2, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, height: 1.15)),
+                              ]),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                }),
+              ]);
+            },
           ),
-          body: const TabBarView(children: [_Dash(), AdminRequests(), _Merchants(), _Companies(), _Orders(), _Customers(), AdminAppeals(), AdminDisputes(), AdminBilling(), AdminReports(), AdminBanners(), _Settings()]),
         ),
       );
 }
@@ -369,7 +511,8 @@ class _Companies extends StatelessWidget {
 }
 
 class _Orders extends StatefulWidget {
-  const _Orders();
+  final String? status;
+  const _Orders({this.status});
   @override
   State<_Orders> createState() => _OrdersState();
 }
@@ -378,7 +521,7 @@ class _OrdersState extends State<_Orders> {
   final _q = TextEditingController();
   late Future<List<Map<String, dynamic>>> _f = _load();
   Future<List<Map<String, dynamic>>> _load() =>
-      sb.rpc('mk_admin_orders', params: {'p_q': _q.text.trim().isEmpty ? null : _q.text.trim()}).then(asList);
+      sb.rpc('mk_admin_orders', params: {'p_status': widget.status, 'p_q': _q.text.trim().isEmpty ? null : _q.text.trim()}).then(asList);
 
   @override
   Widget build(BuildContext context) => FutureBuilder(
@@ -408,7 +551,14 @@ class _OrdersState extends State<_Orders> {
                       const SizedBox(height: 4),
                       StatusPill('${o['status']}'),
                     ]),
-                    trailing: Text(money(o['total']), style: const TextStyle(fontWeight: FontWeight.w900)),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(money(o['total']), style: const TextStyle(fontWeight: FontWeight.w900)),
+                      IconButton(
+                        tooltip: t('ax_actions'),
+                        icon: const Icon(Icons.more_vert_rounded),
+                        onPressed: () async { if (await adminOrderActions(context, o)) setState(() => _f = _load()); },
+                      ),
+                    ]),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: '${o['id']}'))),
                   ),
                 ]),
@@ -417,24 +567,32 @@ class _OrdersState extends State<_Orders> {
       );
 }
 
-class _Customers extends StatelessWidget {
+class _Customers extends StatefulWidget {
   const _Customers();
   @override
-  Widget build(BuildContext context) => _Loader(
-        load: () => sb.rpc('mk_admin_customers'),
-        builder: (_, data, __) {
-          final l = asList(data);
-          if (l.isEmpty) return ListView(children: [EmptyState(t('empty'))]);
+  State<_Customers> createState() => _CustomersState();
+}
+
+class _CustomersState extends State<_Customers> {
+  final _q = TextEditingController();
+  late Future<List<Map<String, dynamic>>> _f = _load();
+  Future<List<Map<String, dynamic>>> _load() => sb.rpc('mk_admin_customers', params: {'p_q': _q.text.trim().isEmpty ? null : _q.text.trim()}).then(asList);
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _f,
+        builder: (_, s) {
+          final l = s.data ?? [];
           return ListView(padding: const EdgeInsets.all(16), children: [
-            for (final c in l)
-              Box(padding: const EdgeInsets.all(8), children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(c['verified'] == true ? Icons.verified_user_rounded : Icons.person_outline, color: c['verified'] == true ? cGreen : cMuted),
-                  title: Text('${c['name'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text('${c['phone'] ?? ''} · ${c['orders']} ${t('a_k_orders')} · ${c['delivered']} ${t('a_k_delivered')} · ${c['refused']} ${t('a_k_refused')}'),
-                ),
-              ]),
+            TextField(
+              controller: _q,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => setState(() => _f = _load()),
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t('ax_customer_ph')),
+            ),
+            const SizedBox(height: 12),
+            if (s.connectionState != ConnectionState.done) const LinearProgressIndicator(),
+            if (s.connectionState == ConnectionState.done && l.isEmpty) EmptyState(t('empty')),
+            for (final c in l) _CustomerTile(c, onChanged: () => setState(() => _f = _load())),
           ]);
         },
       );
@@ -465,4 +623,318 @@ class _SettingsState extends State<_Settings> {
         const SizedBox(height: 16),
         const AdminTrustSettings(),
       ]);
+}
+
+// ================================================================ Recherche globale
+class AdminSearch extends StatelessWidget {
+  final String q;
+  const AdminSearch({super.key, required this.q});
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: sb.rpc('mk_admin_search', params: {'p_q': q}).then(asMap),
+        builder: (_, s) {
+          if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          final d = s.data ?? {};
+          final orders = asList(d['orders']), shops = asList(d['merchants']), people = asList(d['customers']), prods = asList(d['products']), cos = asList(d['companies']);
+          if (orders.isEmpty && shops.isEmpty && people.isEmpty && prods.isEmpty && cos.isEmpty) return EmptyState(t('no_match'), icon: Icons.search_off_rounded);
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            if (orders.isNotEmpty) ...[
+              SectionTitle(t('a_orders')),
+              for (final o in orders)
+                Box(padding: const EdgeInsets.all(6), children: [
+                  ListTile(
+                    title: Text('${o['number']} · ${o['customer']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Align(alignment: AlignmentDirectional.centerStart, child: StatusPill('${o['status']}')),
+                    trailing: Text(money(o['total'])),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: '${o['id']}'))),
+                  ),
+                ]),
+            ],
+            if (shops.isNotEmpty) ...[
+              SectionTitle(t('a_merchants')),
+              for (final m in shops)
+                Box(padding: const EdgeInsets.all(6), children: [
+                  ListTile(
+                    leading: const Icon(Icons.storefront_rounded, color: cOrange),
+                    title: Text('${m['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text('${m['phone'] ?? ''} · ${t('st_${m['status']}')}'),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(id: '${m['id']}'))),
+                  ),
+                ]),
+            ],
+            if (people.isNotEmpty) ...[
+              SectionTitle(t('a_customers')),
+              for (final c in people) _CustomerTile(c),
+            ],
+            if (prods.isNotEmpty) ...[
+              SectionTitle(t('ax_products')),
+              for (final p in prods) _ProductAdminTile(p),
+            ],
+            if (cos.isNotEmpty) ...[
+              SectionTitle(t('a_companies')),
+              for (final c in cos)
+                Box(padding: const EdgeInsets.all(6), children: [
+                  ListTile(leading: const Icon(Icons.local_shipping_rounded, color: cBlue), title: Text('${c['name']}'), subtitle: Text(t('st_${c['status']}'))),
+                ]),
+            ],
+          ]);
+        },
+      );
+}
+
+// ================================================================ Produits (modération)
+class AdminProducts extends StatefulWidget {
+  const AdminProducts({super.key});
+  @override
+  State<AdminProducts> createState() => _AdminProductsState();
+}
+
+class _AdminProductsState extends State<AdminProducts> {
+  final _q = TextEditingController();
+  bool _hidden = false;
+  late Future<List<Map<String, dynamic>>> _f = _load();
+  Future<List<Map<String, dynamic>>> _load() =>
+      sb.rpc('mk_admin_products', params: {'p_q': _q.text.trim().isEmpty ? null : _q.text.trim(), 'p_hidden': _hidden}).then(asList);
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _f,
+        builder: (_, s) {
+          final l = s.data ?? [];
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            TextField(
+              controller: _q,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => setState(() => _f = _load()),
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t('m_product_name')),
+            ),
+            SwitchListTile(contentPadding: EdgeInsets.zero, value: _hidden, title: Text(t('ax_only_hidden')),
+                onChanged: (v) => setState(() { _hidden = v; _f = _load(); })),
+            if (s.connectionState != ConnectionState.done) const LinearProgressIndicator(),
+            if (s.connectionState == ConnectionState.done && l.isEmpty) EmptyState(t('empty')),
+            for (final p in l) _ProductAdminTile(p, onChanged: () => setState(() => _f = _load())),
+          ]);
+        },
+      );
+}
+
+class _ProductAdminTile extends StatelessWidget {
+  final Map<String, dynamic> p;
+  final VoidCallback? onChanged;
+  const _ProductAdminTile(this.p, {this.onChanged});
+  @override
+  Widget build(BuildContext context) {
+    final hidden = p['hidden'] == true;
+    return Box(padding: const EdgeInsets.all(8), children: [
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: NetImage(p['image'] as String?, width: 52, height: 52),
+        title: Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Text('${p['merchant'] ?? ''} · ${money(p['price'])}${(p['reports'] as num? ?? 0) > 0 ? ' · ⚑ ${p['reports']}' : ''}'),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: '${p['id']}'))),
+        trailing: hidden
+            ? FilledButton.tonal(
+                onPressed: () async {
+                  if (await run(context, () => sb.rpc('mk_admin_product_hide', params: {'p_id': p['id'], 'p_hide': false, 'p_note': null}), done: t('saved'))) onChanged?.call();
+                },
+                child: Text(t('ax_restore')))
+            : OutlinedButton(
+                style: OutlinedButton.styleFrom(foregroundColor: cRed),
+                onPressed: () async {
+                  final why = await askText(context, t('ax_hide_why'), label: t('reason'));
+                  if (why == null || !context.mounted) return;
+                  if (await run(context, () => sb.rpc('mk_admin_product_hide', params: {'p_id': p['id'], 'p_hide': true, 'p_note': why}), done: t('saved'))) onChanged?.call();
+                },
+                child: Text(t('ax_hide'))),
+      ),
+    ]);
+  }
+}
+
+// ================================================================ Client : fiche + blocage
+class _CustomerTile extends StatelessWidget {
+  final Map<String, dynamic> c;
+  final VoidCallback? onChanged;
+  const _CustomerTile(this.c, {this.onChanged});
+  @override
+  Widget build(BuildContext context) {
+    final blocked = c['blocked'] == true;
+    return Box(padding: const EdgeInsets.all(8), color: blocked ? const Color(0xFFFEF2F2) : null, children: [
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(blocked ? Icons.block_rounded : c['verified'] == true ? Icons.verified_user_rounded : Icons.person_outline,
+            color: blocked ? cRed : c['verified'] == true ? cGreen : cMuted),
+        title: Text('${c['name'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Text([
+          '${c['phone'] ?? ''}',
+          if (c['email'] != null) '${c['email']}',
+          if (c['orders'] != null) '${c['orders']} ${t('a_k_orders')} · ${c['delivered']} ${t('a_k_delivered')} · ${c['refused']} ${t('a_k_refused')}',
+          if (blocked && c['blocked_reason'] != null) '⛔ ${c['blocked_reason']}',
+        ].where((x) => x.isNotEmpty).join('\n')),
+        trailing: PopupMenuButton<String>(
+          onSelected: (v) async {
+            if (v == 'call') return callPhone('${c['phone']}');
+            if (v == 'wa') return openWhatsApp('${c['phone']}');
+            final block = v == 'block';
+            String? why;
+            if (block) {
+              why = await askText(context, t('ax_block_why'), label: t('reason'));
+              if (why == null) return;
+            }
+            if (!context.mounted) return;
+            if (await run(context, () => sb.rpc('mk_admin_customer_block', params: {'p_user': c['user_id'], 'p_block': block, 'p_reason': why}), done: t('saved'))) {
+              onChanged?.call();
+            }
+          },
+          itemBuilder: (_) => [
+            if ('${c['phone'] ?? ''}'.isNotEmpty) PopupMenuItem(value: 'call', child: Text(t('call'))),
+            if ('${c['phone'] ?? ''}'.isNotEmpty) const PopupMenuItem(value: 'wa', child: Text('WhatsApp')),
+            blocked
+                ? PopupMenuItem(value: 'unblock', child: Text(t('ax_unblock')))
+                : PopupMenuItem(value: 'block', child: Text(t('ax_block'), style: const TextStyle(color: cRed))),
+          ],
+        ),
+      ),
+    ]);
+  }
+}
+
+// ================================================================ Livreurs (toutes sociétés)
+class AdminDrivers extends StatefulWidget {
+  const AdminDrivers({super.key});
+  @override
+  State<AdminDrivers> createState() => _AdminDriversState();
+}
+
+class _AdminDriversState extends State<AdminDrivers> {
+  late Future<List<Map<String, dynamic>>> _f = sb.rpc('mk_admin_drivers').then(asList);
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _f,
+        builder: (_, s) {
+          if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          final l = s.data ?? [];
+          if (l.isEmpty) return EmptyState(t('empty'), icon: Icons.two_wheeler_rounded);
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            for (final d in l)
+              Box(padding: const EdgeInsets.all(8), children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: d['active'] == true,
+                  onChanged: (v) async {
+                    if (await run(context, () => sb.rpc('mk_admin_driver_toggle', params: {'p_member': d['id'], 'p_active': v, 'p_note': 'admin'}), done: t('saved'))) {
+                      setState(() => _f = sb.rpc('mk_admin_drivers').then(asList));
+                    }
+                  },
+                  title: Text('${d['name'] ?? '—'} · ${d['company']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text('${d['phone'] ?? ''}${d['vehicle'] != null ? ' · ${d['vehicle']}' : ''}\n'
+                      '${tf('ax_driver_stats', {'c': d['current'], 'd': d['delivered'], 'f': d['failed']})}'),
+                ),
+              ]),
+          ]);
+        },
+      );
+}
+
+// ================================================================ Annonces
+class AdminBroadcast extends StatefulWidget {
+  const AdminBroadcast({super.key});
+  @override
+  State<AdminBroadcast> createState() => _AdminBroadcastState();
+}
+
+class _AdminBroadcastState extends State<AdminBroadcast> {
+  final _title = TextEditingController(), _body = TextEditingController();
+  String _seg = 'all';
+  bool _busy = false;
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
+        Box(color: cSoft, children: [Text(t('ax_broadcast_sub'))]),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final s in const ['all', 'clients', 'merchants', 'companies', 'drivers'])
+            ChoiceChip(label: Text(t('ax_seg_$s')), selected: _seg == s, onSelected: (_) => setState(() => _seg = s)),
+        ]),
+        const SizedBox(height: 12),
+        TextField(controller: _title, maxLength: 80, decoration: InputDecoration(labelText: t('ax_bc_title'))),
+        TextField(controller: _body, maxLength: 300, maxLines: 4, decoration: InputDecoration(labelText: t('ax_bc_body'))),
+        const SizedBox(height: 8),
+        MainButton(t('ax_bc_send'), busy: _busy, color: cOrange, icon: Icons.campaign_rounded, onPressed: () async {
+          setState(() => _busy = true);
+          num sent = 0;
+          final ok = await run(context, () async {
+            sent = (await sb.rpc('mk_admin_broadcast', params: {'p_segment': _seg, 'p_title': _title.text, 'p_body': _body.text})) as num? ?? 0;
+          });
+          if (!mounted) return;
+          setState(() => _busy = false);
+          if (ok) {
+            toast(context, tf('ax_bc_done', {'n': sent}));
+            _title.clear();
+            _body.clear();
+          }
+        }),
+      ]);
+}
+
+// ================================================================ Historique des actions admin
+class AdminLog extends StatelessWidget {
+  const AdminLog({super.key});
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: sb.rpc('mk_admin_log', params: {'p_limit': 200}).then(asList),
+        builder: (_, s) {
+          if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          final l = s.data ?? [];
+          if (l.isEmpty) return EmptyState(t('empty'), icon: Icons.history_rounded);
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            for (final x in l)
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.bolt_rounded, color: cOrange),
+                title: Text('${x['action']} · ${x['target_id'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text('${x['note'] ?? ''}\n${x['admin'] ?? ''} · ${when(x['at'])}'),
+              ),
+          ]);
+        },
+      );
+}
+
+/// Actions admin sur une commande : annuler, changer le statut, confier à une autre société
+Future<bool> adminOrderActions(BuildContext context, Map<String, dynamic> o) async {
+  final act = await showModalBottomSheet<String>(
+    context: context,
+    builder: (b) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(title: Text('${t('order')} ${o['number']}', style: const TextStyle(fontWeight: FontWeight.w900))),
+        ListTile(leading: const Icon(Icons.cancel_outlined, color: cRed), title: Text(t('ax_o_cancel')), onTap: () => Navigator.pop(b, 'cancel')),
+        ListTile(leading: const Icon(Icons.swap_horiz_rounded), title: Text(t('ax_o_status')), onTap: () => Navigator.pop(b, 'status')),
+        ListTile(leading: const Icon(Icons.local_shipping_outlined), title: Text(t('ax_o_reassign')), onTap: () => Navigator.pop(b, 'reassign')),
+      ]),
+    ),
+  );
+  if (act == null || !context.mounted) return false;
+  String? status, company;
+  if (act == 'status') {
+    const all = ['pending_merchant', 'accepted', 'awaiting_assignment', 'assigned_company', 'assigned_driver', 'picked_up', 'in_transit',
+      'out_for_delivery', 'delivered', 'refused', 'failed', 'returning', 'returned', 'cancelled'];
+    status = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (b) => SafeArea(child: ListView(shrinkWrap: true, children: [for (final s in all) ListTile(title: Text(t('s_$s')), onTap: () => Navigator.pop(b, s))])),
+    );
+    if (status == null) return false;
+  } else if (act == 'reassign') {
+    final cos = asList(await sb.rpc('mk_admin_companies')).where((c) => c['status'] == 'approved').toList();
+    if (!context.mounted) return false;
+    company = await showModalBottomSheet<String>(
+      context: context,
+      builder: (b) => SafeArea(child: ListView(shrinkWrap: true, children: [
+        for (final c in cos) ListTile(leading: const Icon(Icons.local_shipping_rounded), title: Text('${c['name']}'), onTap: () => Navigator.pop(b, '${c['id']}')),
+      ])),
+    );
+    if (company == null) return false;
+  }
+  if (!context.mounted) return false;
+  final why = await askText(context, t('ax_o_why'), label: t('reason'));
+  if (why == null || !context.mounted) return false;
+  return run(context, () => sb.rpc('mk_admin_order_action', params: {'p_id': o['id'], 'p_action': act, 'p_status': status, 'p_company': company, 'p_note': why}),
+      done: t('saved'));
 }
