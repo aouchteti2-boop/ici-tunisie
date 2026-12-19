@@ -74,8 +74,8 @@ class _Dash extends StatelessWidget {
         builder: (_, data, __) {
           final d = asMap(data);
           return ListView(padding: const EdgeInsets.all(16), children: [
-            const AdminInsights(),
             const DemoAccounts(),
+            const AdminInsights(),
             KpiGrid([
               Kpi('${d['merchants_pending']}', t('a_k_pending'), color: cOrange),
               Kpi('${d['companies_pending']}', '${t('a_k_pending')} · ${t('a_k_companies')}', color: cOrange),

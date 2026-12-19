@@ -1666,7 +1666,7 @@ class ProfileTab extends StatelessWidget {
             label: Text(t('sign_out'), style: const TextStyle(color: cRed)),
           ),
         const SizedBox(height: 16),
-        Center(child: Text('LENA · ${t('preview_badge')}', style: const TextStyle(color: cMuted, fontSize: 12))),
+        Center(child: Text('LENA · ${t('preview_badge')} · v${const String.fromEnvironment('BUILD', defaultValue: 'dev').substring(0, 7)}', style: const TextStyle(color: cMuted, fontSize: 12))),
       ]),
     );
   }

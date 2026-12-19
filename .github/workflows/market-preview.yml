@@ -78,6 +78,7 @@ jobs:
           --dart-define=FIREBASE_SENDER_ID=$FB_SENDER_ID
           --dart-define=FIREBASE_PROJECT_ID=$FB_PROJECT_ID
           --dart-define=LENA_PREVIEW=true
+          --dart-define=BUILD=${{ github.sha }}
       - name: Pages de partage (aperçus WhatsApp / Facebook)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
