@@ -40,6 +40,9 @@ const T: Record<string, [string, string, string]> = {
   request_cancelled: ['Une commande depuis un post a été annulée', 'طلب من بوست تلغى', 'An order from a post was cancelled'],
   daily_summary: ['Aujourd\'hui : {new} nouvelles commandes, {waiting} en attente, {returns} retours', 'اليوم: {new} طلبات جدد، {waiting} يستناو، {returns} رجوع', 'Today: {new} new orders, {waiting} waiting, {returns} returns'],
   cash_confirmed: ['Votre société a reçu {amount} DT', 'الشركة وصلها {amount} د', 'Your company received {amount} TND'],
+  announcement: ['📣 {title} : {body}', '📣 {title}: {body}', '📣 {title}: {body}'],
+  product_hidden: ['Produit masqué par LENA : {name}', 'منتوج تخبّى من لنا: {name}', 'Product hidden by LENA: {name}'],
+  product_restored: ['Produit réaffiché : {name}', 'المنتوج رجع: {name}', 'Product restored: {name}'],
   no_coverage: ['⚠️ Commande {number} à {governorate} : aucune société n\'y livre', '⚠️ الطلب {number} في {governorate}: حتى شركة ما توصّل غادي', '⚠️ Order {number} in {governorate}: no company delivers there'],
 };
 // Suivi de la commande : un texte clair par étape
