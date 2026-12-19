@@ -17,7 +17,7 @@ class AdminHome extends StatelessWidget {
         child: Scaffold(
           appBar: AppBar(
             title: Text(t('space_admin')),
-            actions: const [AccountButton(), SizedBox(width: 8)],
+            actions: const [RoleSwitcher(), AccountButton(), SizedBox(width: 8)],
             bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
               Tab(text: t('a_dashboard')),
               Tab(text: t('a_requests')),

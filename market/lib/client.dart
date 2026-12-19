@@ -398,6 +398,7 @@ class _Hero extends StatelessWidget {
                 ),
               ),
             ),
+            const RoleSwitcher(light: true),
             AccountButton(onTab: onTab, light: true),
           ]),
           const SizedBox(height: 14),
@@ -1619,11 +1620,15 @@ class ProfileTab extends StatelessWidget {
           SectionTitle(t('my_spaces')),
           Box(padding: const EdgeInsets.all(6), children: [
             _SpaceTile(Icons.storefront_rounded, merchant.isEmpty ? t('become_merchant') : t('space_merchant'),
-                merchant.isEmpty ? null : '${merchant['name']} · ${t('st_${merchant['status']}')}', cOrange, () => open(const MerchantHome())),
+                merchant.isEmpty ? null : '${merchant['name']} · ${t('st_${merchant['status']}')}', cOrange, () {
+                  if (merchant.isEmpty) return open(const MerchantHome());
+                  Navigator.of(context).popUntil((r) => r.isFirst);
+                  RoleState.i.set('merchant');
+                }),
             if (company.isNotEmpty)
-              _SpaceTile(Icons.local_shipping_rounded, t('space_company'), '${company['name']}', cBlue, () => open(const CompanyHome())),
-            if (driver.isNotEmpty) _SpaceTile(Icons.two_wheeler_rounded, t('space_driver'), '${driver['company']}', cGreen, () => open(const DriverHome())),
-            if (me['admin'] == true) _SpaceTile(Icons.admin_panel_settings_rounded, t('space_admin'), null, cNavy, () => open(const AdminHome())),
+              _SpaceTile(Icons.local_shipping_rounded, t('space_company'), '${company['name']}', cBlue, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('company'); }),
+            if (driver.isNotEmpty) _SpaceTile(Icons.two_wheeler_rounded, t('space_driver'), '${driver['company']}', cGreen, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('driver'); }),
+            if (me['admin'] == true) _SpaceTile(Icons.admin_panel_settings_rounded, t('space_admin'), null, cNavy, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('admin'); }),
           ]),
           Box(padding: const EdgeInsets.all(6), children: [
             ListTile(leading: const Icon(Icons.storefront_outlined), title: Text(t('followed_stores')), trailing: const Icon(Icons.chevron_right),
@@ -1803,4 +1808,20 @@ Future<void> quickAdd(BuildContext context, Map<String, dynamic> card) async {
   } catch (e) {
     if (context.mounted) toast(context, errText(e), error: true);
   }
+}
+
+/// Écran de départ : l'espace du rôle choisi (client par défaut pour les visiteurs)
+class RoleRoot extends StatelessWidget {
+  const RoleRoot({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([AppState.i, RoleState.i]),
+        builder: (_, __) => switch (RoleState.i.current) {
+          'merchant' => const MerchantHome(),
+          'company' => const CompanyHome(),
+          'driver' => const DriverHome(),
+          'admin' => const AdminHome(),
+          _ => const ClientShell(),
+        },
+      );
 }

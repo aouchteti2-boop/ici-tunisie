@@ -17,7 +17,7 @@ const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: _url, anonKey: _key);
-  await Future.wait([AppState.i.boot(), Saved.i.load(), HomeCache.load()]);
+  await Future.wait([AppState.i.boot(), Saved.i.load(), HomeCache.load(), RoleState.i.load()]);
   sb.auth.onAuthStateChange.listen((_) async {
     await AppState.i.refresh();
     MarketPush.i.resume();
@@ -51,7 +51,7 @@ class LenaApp extends StatelessWidget {
             );
             return kPreview ? Banner(message: t('preview_badge'), location: BannerLocation.topEnd, color: cOrange, child: c) : c;
           },
-          home: const ClientShell(),
+          home: const RoleRoot(),
         ),
       );
 }

@@ -37,7 +37,7 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
           }
           final pages = [_Overview(d: d, onReload: _reload), const _Parcels(), _Drivers(d: d, onReload: _reload), const CompanyCash()];
           return Scaffold(
-            appBar: AppBar(title: Text('${c['name']}'), actions: const [AccountButton(), SizedBox(width: 8)]),
+            appBar: AppBar(title: Text('${c['name']}'), actions: const [RoleSwitcher(), AccountButton(), SizedBox(width: 8)]),
             body: pages[_tab],
             bottomNavigationBar: NavigationBar(
               selectedIndex: _tab,

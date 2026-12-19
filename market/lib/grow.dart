@@ -1071,3 +1071,110 @@ class DemoAccounts extends StatelessWidget {
           ),
       ]);
 }
+
+// ================================================================ Rôles : on démarre dans son espace, on passe en client d'un geste
+class RoleState extends ChangeNotifier {
+  static final i = RoleState();
+  static const _k = 'lena_role_v1';
+  String? _chosen;
+  bool _loaded = false;
+
+  Future<void> load() async {
+    try {
+      _chosen = (await SharedPreferences.getInstance()).getString(_k);
+    } catch (_) {}
+    _loaded = true;
+  }
+
+  /// Rôles de l'utilisateur connecté (client toujours possible)
+  List<String> roles() {
+    final st = AppState.i;
+    if (!st.signedIn) return const ['client'];
+    final me = st.me;
+    return [
+      if (asMap(me['merchant']).isNotEmpty) 'merchant',
+      if (asMap(me['company']).isNotEmpty) 'company',
+      if (asMap(me['driver']).isNotEmpty) 'driver',
+      if (me['admin'] == true) 'admin',
+      'client',
+    ];
+  }
+
+  /// Rôle affiché : le dernier choisi, sinon l'espace pro (on démarre comme commerçant, livreur…)
+  String get current {
+    final r = roles();
+    if (_chosen != null && r.contains(_chosen)) return _chosen!;
+    return r.first;
+  }
+
+  Future<void> set(String role) async {
+    _chosen = role;
+    notifyListeners();
+    try {
+      await (await SharedPreferences.getInstance()).setString(_k, role);
+    } catch (_) {}
+  }
+
+  bool get loaded => _loaded;
+}
+
+(IconData, String) roleLook(String r) => switch (r) {
+      'merchant' => (Icons.storefront_rounded, t('role_merchant')),
+      'company' => (Icons.local_shipping_rounded, t('role_company')),
+      'driver' => (Icons.two_wheeler_rounded, t('role_driver')),
+      'admin' => (Icons.admin_panel_settings_rounded, t('role_admin')),
+      _ => (Icons.shopping_bag_rounded, t('role_client')),
+    };
+
+/// Bouton « changer de rôle » : visible seulement si le compte a plusieurs rôles
+class RoleSwitcher extends StatelessWidget {
+  final bool light;
+  const RoleSwitcher({super.key, this.light = false});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([AppState.i, RoleState.i]),
+        builder: (context, _) {
+          final roles = RoleState.i.roles();
+          if (roles.length < 2) return const SizedBox.shrink();
+          final cur = RoleState.i.current;
+          final (icon, label) = roleLook(cur);
+          return PopupMenuButton<String>(
+            tooltip: t('role_switch'),
+            offset: const Offset(0, 46),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            onSelected: (r) {
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              RoleState.i.set(r);
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(enabled: false, child: Text(t('role_switch'), style: const TextStyle(fontWeight: FontWeight.w900))),
+              for (final r in roles)
+                PopupMenuItem(
+                  value: r,
+                  child: Row(children: [
+                    Icon(roleLook(r).$1, color: r == cur ? cOrange : cNavy),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(roleLook(r).$2, style: TextStyle(fontWeight: r == cur ? FontWeight.w900 : FontWeight.w600))),
+                    if (r == cur) const Icon(Icons.check_rounded, color: cOrange, size: 18),
+                  ]),
+                ),
+            ],
+            child: Container(
+              margin: const EdgeInsetsDirectional.only(end: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: light ? Colors.white.withValues(alpha: .18) : cSoft,
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: light ? Colors.white.withValues(alpha: .35) : cOrange.withValues(alpha: .35)),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 16, color: light ? Colors.white : cOrange),
+                const SizedBox(width: 5),
+                Text(label, style: TextStyle(color: light ? Colors.white : cNavy, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                Icon(Icons.expand_more_rounded, size: 18, color: light ? Colors.white : cNavy),
+              ]),
+            ),
+          );
+        },
+      );
+}

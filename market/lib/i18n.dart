@@ -755,4 +755,10 @@ const Map<String, List<String>> _t = {
   'demo_set': ['Mot de passe', 'كلمة السر', 'Password'],
   'demo_pw': ['Nouveau mot de passe', 'كلمة سر جديدة', 'New password'],
   'demo_ready': ['Prêt : connectez-vous avec {e}', 'جاهز: ادخل بـ {e}', 'Ready: sign in with {e}'],
+  'role_switch': ['Changer d\'espace', 'بدّل الفضاء', 'Switch space'],
+  'role_client': ['Client', 'حريف', 'Client'],
+  'role_merchant': ['Commerçant', 'تاجر', 'Merchant'],
+  'role_company': ['Société', 'شركة', 'Company'],
+  'role_driver': ['Livreur', 'موزّع', 'Driver'],
+  'role_admin': ['Admin', 'إدارة', 'Admin'],
 };

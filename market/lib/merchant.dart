@@ -49,6 +49,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
           ];
           return Scaffold(
             appBar: AppBar(title: Text('${m['name']}'), actions: [
+              const RoleSwitcher(),
               const AccountButton(),
               if (m['verification'] == 'approved') const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: VerifiedBadge(small: true)),
             ]),
