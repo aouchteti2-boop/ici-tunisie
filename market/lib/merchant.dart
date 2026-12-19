@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'client.dart' show catName, ProductScreen;
 import 'auth.dart';
 import 'core.dart';
+import 'grow.dart';
 import 'i18n.dart';
 import 'orders.dart';
 import 'trust.dart';
@@ -236,6 +237,8 @@ class _Dashboard extends StatelessWidget {
             ]);
           },
         ),
+        const MerchantWeekly(),
+        const ExportButton(),
         Box(children: [
           Text(t('m_docs'), style: const TextStyle(fontWeight: FontWeight.w900)),
           const SizedBox(height: 6),
@@ -316,7 +319,13 @@ class _ProductsState extends State<_Products> {
                     title: Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text('${money(p['price'])} · ${t('m_stock')} ${p['stock']}${p['active'] == true ? '' : ' · ⏸'}'),
                     onTap: () => _edit(p),
-                    trailing: PopupMenuButton<String>(
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      tooltip: t('quick_edit'),
+                      icon: const Icon(Icons.price_change_outlined, color: cOrange),
+                      onPressed: () async { if (await quickEditProduct(context, p)) _reload(); },
+                    ),
+                    PopupMenuButton<String>(
                       onSelected: (v) async {
                         if (v == 'view') {
                           Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: '${p['id']}')));
@@ -329,6 +338,7 @@ class _ProductsState extends State<_Products> {
                         PopupMenuItem(value: 'del', child: Text(t('delete'), style: const TextStyle(color: cRed))),
                       ],
                     ),
+                    ]),
                   ),
                 ]),
             ]);
@@ -361,6 +371,7 @@ class _ProductEditorState extends State<ProductEditor> {
   late bool _active = p['active'] != false;
   List<Map<String, dynamic>> _cats = [];
   bool _busy = false;
+  List<String> _colors = const [];
 
   @override
   void initState() {
@@ -472,6 +483,11 @@ class _ProductEditorState extends State<ProductEditor> {
                     onTap: () async {
                       final path = await pickAndUpload(context);
                       if (path != null) setState(() => _imgs.add(path));
+                      final bytes = lastPickedImage;
+                      if (path != null && bytes != null) {
+                        final cs = await guessColors(bytes);
+                        if (mounted && cs.isNotEmpty) setState(() => _colors = cs);
+                      }
                     },
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
@@ -482,6 +498,26 @@ class _ProductEditorState extends State<ProductEditor> {
                   ),
               ]),
             ),
+            if (_colors.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: cSoft, borderRadius: BorderRadius.circular(18)),
+                child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(t('color_detected'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  for (final c in _colors)
+                    ActionChip(
+                      avatar: const Icon(Icons.add_rounded, size: 16),
+                      label: Text(c),
+                      onPressed: () => setState(() {
+                        final lines = _vars.text.split('\n').where((x) => x.trim().isNotEmpty).toList();
+                        if (!lines.contains(c)) lines.add(c);
+                        _vars.text = lines.join('\n');
+                        _colors = _colors.where((x) => x != c).toList();
+                      }),
+                    ),
+                ]),
+              ),
             const SizedBox(height: 16),
             TextFormField(controller: _name, decoration: InputDecoration(labelText: t('m_product_name')), validator: vReq),
             const SizedBox(height: 12),

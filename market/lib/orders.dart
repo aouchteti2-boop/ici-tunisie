@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core.dart';
+import 'grow.dart';
 import 'driver.dart';
 import 'i18n.dart';
 import 'trust.dart';
@@ -60,6 +61,7 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
                   ],
                 ]),
                 OrderProgress(status),
+                if (viewer == 'client') TrackingCard(o),
                 // Code de livraison (client seulement)
                 if (viewer == 'client' && o['delivery_code'] != null && !const ['delivered', 'rejected', 'cancelled', 'returned'].contains(status))
                   Box(color: const Color(0xFFFFF3EC), children: [

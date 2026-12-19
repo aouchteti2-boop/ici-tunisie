@@ -1,10 +1,12 @@
 // Espace client : accueil, recherche, boutique, produit, panier, commande, mes commandes, profil.
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'admin.dart';
 import 'auth.dart';
 import 'company.dart';
 import 'core.dart';
+import 'grow.dart';
 import 'driver.dart';
 import 'i18n.dart';
 import 'merchant.dart';
@@ -50,16 +52,38 @@ class _ClientShellState extends State<ClientShell> {
       if (tab == 4) Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileTab()));
       if (q['dark'] == '1' && !AppState.i.dark) AppState.i.setDark(true);
       if (q['screen'] == 'login' && !AppState.i.signedIn) ensureSignedIn(context);
+      // Partage depuis Facebook / Instagram / TikTok (« Partager » → LENA)
+      final shared = [q['shared_url'], q['shared_text'], q['shared_title']].whereType<String>().join(' ');
+      final sharedLink = RegExp(r'https?://\S+').firstMatch(shared)?.group(0);
+      if (sharedLink != null) openPaste(sharedLink);
       if ((q['p'] ?? '').length == 36) {
         Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: q['p']!)));
       } else if ((q['s'] ?? '').length == 36) {
         Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(id: q['s']!)));
-      } else if ((q['o'] ?? '').length == 36 && AppState.i.signedIn) {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: q['o']!)));
+      } else if ((q['o'] ?? '').length == 36) {
+        // QR de l'étiquette colis : connexion d'abord si besoin, puis la commande
+        () async {
+          if (!AppState.i.signedIn && !await ensureSignedIn(context)) return;
+          if (mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: q['o']!)));
+        }();
       }
     });
   }
   void go(int i) => setState(() => _i = i);
+
+  /// « Coller un lien » : lit le presse-papiers et ouvre la comparaison
+  Future<void> openPaste([String? link]) async {
+    var l = link;
+    if (l == null) {
+      try {
+        final c = await Clipboard.getData('text/plain');
+        final m = RegExp(r'https?://\S+').firstMatch(c?.text ?? '');
+        l = m?.group(0);
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    Navigator.push(context, MaterialPageRoute(builder: (_) => CompareScreen(link: l)));
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -78,8 +102,8 @@ class _ClientShellState extends State<ClientShell> {
             return Scaffold(
               body: Row(children: [
                 NavigationRail(
-                  selectedIndex: _i,
-                  onDestinationSelected: go,
+                  selectedIndex: _i >= 2 ? _i + 1 : _i,
+                  onDestinationSelected: (d) => d == 2 ? openPaste() : go(d > 2 ? d - 1 : d),
                   labelType: NavigationRailLabelType.all,
                   backgroundColor: Theme.of(context).colorScheme.surface,
                   indicatorColor: cSoft,
@@ -94,6 +118,7 @@ class _ClientShellState extends State<ClientShell> {
                   destinations: [
                     NavigationRailDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded, color: cBlue), label: Text(t('tab_home'))),
                     NavigationRailDestination(icon: const Icon(Icons.search_rounded), label: Text(t('tab_search'))),
+                    NavigationRailDestination(icon: const Icon(Icons.content_paste_go_rounded, color: cOrange), label: Text(t('nav_paste'))),
                     NavigationRailDestination(icon: cartIcon, label: Text(t('tab_cart'))),
                     NavigationRailDestination(icon: const Icon(Icons.receipt_long_outlined), label: Text(t('tab_orders'))),
                   ],
@@ -121,14 +146,26 @@ class _ClientShellState extends State<ClientShell> {
                   child: NavigationBar(
             height: 66,
             elevation: 0,
-            selectedIndex: _i,
-            onDestinationSelected: go,
+            selectedIndex: _i >= 2 ? _i + 1 : _i,
+            onDestinationSelected: (d) => d == 2 ? openPaste() : go(d > 2 ? d - 1 : d),
             backgroundColor: Colors.transparent,
             indicatorColor: cSoft,
             labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
             destinations: [
               NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded, color: cBlue), label: t('tab_home')),
               NavigationDestination(icon: const Icon(Icons.search_rounded), label: t('tab_search')),
+              NavigationDestination(
+                icon: Container(
+                  width: 52, height: 40,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [cOrange, Color(0xFFFF8A3D)]),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: const [BoxShadow(color: Color(0x55F2551D), blurRadius: 12, offset: Offset(0, 4))],
+                  ),
+                  child: const Icon(Icons.content_paste_go_rounded, color: Colors.white),
+                ),
+                label: t('nav_paste'),
+              ),
               NavigationDestination(
                 icon: Badge(isLabelVisible: AppState.i.cartCount > 0, label: Text('${AppState.i.cartCount}'), backgroundColor: cOrange,
                     child: const Icon(Icons.shopping_bag_outlined)),
@@ -157,11 +194,16 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> {
   late Future<Map<String, dynamic>> _f = _load();
-  Future<Map<String, dynamic>> _load() async => asMap(await sb.rpc('mk_home'));
+  Future<Map<String, dynamic>> _load() async {
+    final d = asMap(await sb.rpc('mk_home'));
+    HomeCache.save(d);
+    return d;
+  }
 
   @override
   Widget build(BuildContext context) => FutureBuilder(
         future: _f,
+        initialData: HomeCache.last,
         builder: (_, s) {
           final d = s.data ?? {};
           final flash = asList(d['flash']);
@@ -236,6 +278,7 @@ class _HomeTabState extends State<HomeTab> {
                               ),
                             ]),
                     ),
+                    if (myGovernorate() != null) PopularIn(gov: myGovernorate()!),
                     if (popular.isNotEmpty) ...[SectionTitle(t('popular')), ProductGrid(popular)],
                     if (latest.isNotEmpty) ...[SectionTitle(t('latest')), ProductGrid(latest)],
                     const SizedBox(height: 90),
@@ -452,6 +495,7 @@ class ProductCard extends StatelessWidget {
                 if (p['verified'] == true) ...[const Icon(Icons.verified_rounded, size: 14, color: cGreen), const SizedBox(width: 3)],
                 Expanded(child: Text('${p['merchant'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: cMuted, fontSize: 12))),
               ]),
+              PerfLine(p),
             ]),
           ),
         ]),
@@ -1008,6 +1052,7 @@ class _ProductScreenState extends State<ProductScreen> {
                     ),
                 ]),
               TermsBox(asMap(p['terms'])),
+              RelatedProducts(productId: widget.id),
             ]),
           );
         },
@@ -1035,7 +1080,14 @@ class CartTab extends StatelessWidget {
             )
           : ListView(padding: const EdgeInsets.all(16), children: [
               if (byStore.length > 1)
-                Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(t('per_store_note'), style: const TextStyle(color: cMuted))),
+                Box(color: cSoft, children: [
+                  Text(tf('multi_sub', {'n': byStore.length})),
+                  const SizedBox(height: 10),
+                  MainButton(tf('multi_button', {'n': byStore.length}), color: cOrange, icon: Icons.shopping_cart_checkout_rounded, onPressed: () async {
+                    if (!await ensureSignedIn(context, reason: t('login_to_finish')) || !context.mounted) return;
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => const MultiCheckoutScreen()));
+                  }),
+                ]),
               for (final e in byStore.entries)
                 Box(children: [
                   Row(children: [
@@ -1510,6 +1562,8 @@ class ProfileTab extends StatelessWidget {
                 onTap: () => open(const FollowsScreen())),
             ListTile(leading: const Icon(Icons.favorite_border_rounded, color: cOrange), title: Text(t('favorites')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const FavoritesScreen())),
+            ListTile(leading: const Icon(Icons.manage_search_rounded, color: cOrange), title: Text(t('req_mine')), trailing: const Icon(Icons.chevron_right),
+                onTap: () => open(const MyRequestsScreen())),
             ListTile(leading: const Icon(Icons.verified_user_outlined), title: Text(t('reliability')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const ReliabilityScreen())),
             ListTile(leading: const Icon(Icons.compare_arrows_rounded), title: Text(t('compare_title')), trailing: const Icon(Icons.chevron_right),

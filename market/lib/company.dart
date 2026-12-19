@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'core.dart';
+import 'grow.dart';
 import 'i18n.dart';
 import 'orders.dart';
 import 'batch.dart';
@@ -34,7 +35,7 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
               body: Center(child: EmptyState(t('company_by_lena'), icon: Icons.local_shipping_outlined)),
             );
           }
-          final pages = [_Overview(d: d, onReload: _reload), const _Parcels(), _Drivers(d: d, onReload: _reload)];
+          final pages = [_Overview(d: d, onReload: _reload), const _Parcels(), _Drivers(d: d, onReload: _reload), const CompanyCash()];
           return Scaffold(
             appBar: AppBar(title: Text('${c['name']}'), actions: const [AccountButton(), SizedBox(width: 8)]),
             body: pages[_tab],
@@ -54,6 +55,7 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
                   label: t('c_parcels'),
                 ),
                 NavigationDestination(icon: const Icon(Icons.groups_outlined), label: t('c_drivers')),
+                NavigationDestination(icon: const Icon(Icons.payments_outlined), label: t('cash_tab')),
               ],
             ),
           );

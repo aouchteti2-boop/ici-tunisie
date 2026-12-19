@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'core.dart';
+import 'grow.dart';
 import 'i18n.dart';
 import 'orders.dart';
 
@@ -44,6 +45,7 @@ class _DriverHomeState extends State<DriverHome> with AutoReload {
                   },
                 ),
                 const SizedBox(height: 12),
+                if (_filter == 'current') const DriverCashCard(),
                 if (_filter == 'current' && l.isNotEmpty)
                   KpiGrid([Kpi('${l.length}', t('d_tasks'), color: cBlue), Kpi(money(cod), t('d_cod'), color: cOrange)]),
                 const SizedBox(height: 12),
@@ -52,7 +54,17 @@ class _DriverHomeState extends State<DriverHome> with AutoReload {
                 else if (l.isEmpty)
                   EmptyState(t('empty'), icon: Icons.two_wheeler_outlined)
                 else
-                  for (final o in l)
+                  for (var i = 0; i < l.length; i++) ...[
+                    if (_filter == 'current' && (i == 0 || '${l[i - 1]['governorate']}|${l[i - 1]['city']}' != '${l[i]['governorate']}|${l[i]['city']}'))
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+                        child: Row(children: [
+                          const Icon(Icons.place_rounded, color: cOrange, size: 18),
+                          const SizedBox(width: 4),
+                          Text('${l[i]['governorate'] ?? ''}${'${l[i]['city'] ?? ''}'.isNotEmpty ? ' · ${l[i]['city']}' : ''}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                        ]),
+                      ),
+                    Builder(builder: (context) { final o = l[i]; return
                     Box(padding: const EdgeInsets.all(10), children: [
                       ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -69,7 +81,9 @@ class _DriverHomeState extends State<DriverHome> with AutoReload {
                           _reload();
                         },
                       ),
-                    ]),
+                      if (_filter == 'current') DriverQuickActions(o, onDone: _reload),
+                    ]); }),
+                  ],
               ]);
             },
           ),

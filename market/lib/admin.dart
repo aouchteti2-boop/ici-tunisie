@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'core.dart';
+import 'grow.dart';
 import 'i18n.dart';
 import 'orders.dart';
 import 'trust.dart';
@@ -12,13 +13,14 @@ class AdminHome extends StatelessWidget {
   const AdminHome({super.key});
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 11,
+        length: 12,
         child: Scaffold(
           appBar: AppBar(
             title: Text(t('space_admin')),
             actions: const [AccountButton(), SizedBox(width: 8)],
             bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
               Tab(text: t('a_dashboard')),
+              Tab(text: t('a_requests')),
               Tab(text: t('a_merchants')),
               Tab(text: t('a_companies')),
               Tab(text: t('a_orders')),
@@ -31,7 +33,7 @@ class AdminHome extends StatelessWidget {
               Tab(text: t('a_settings')),
             ]),
           ),
-          body: const TabBarView(children: [_Dash(), _Merchants(), _Companies(), _Orders(), _Customers(), AdminAppeals(), AdminDisputes(), AdminBilling(), AdminReports(), AdminBanners(), _Settings()]),
+          body: const TabBarView(children: [_Dash(), AdminRequests(), _Merchants(), _Companies(), _Orders(), _Customers(), AdminAppeals(), AdminDisputes(), AdminBilling(), AdminReports(), AdminBanners(), _Settings()]),
         ),
       );
 }
@@ -72,6 +74,7 @@ class _Dash extends StatelessWidget {
         builder: (_, data, __) {
           final d = asMap(data);
           return ListView(padding: const EdgeInsets.all(16), children: [
+            const AdminInsights(),
             KpiGrid([
               Kpi('${d['merchants_pending']}', t('a_k_pending'), color: cOrange),
               Kpi('${d['companies_pending']}', '${t('a_k_pending')} · ${t('a_k_companies')}', color: cOrange),

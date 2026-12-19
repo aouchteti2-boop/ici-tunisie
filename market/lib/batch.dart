@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'core.dart';
+import 'more.dart' show kSiteUrl;
 import 'i18n.dart';
 import 'client.dart' show StoreScreen;
 import 'orders.dart';
@@ -529,7 +530,7 @@ Future<void> parcelLabel(BuildContext context, Map<String, dynamic> o) async {
           pw.Text('${o['number']}', style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
         ]),
         pw.Divider(),
-        pw.Center(child: pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: 'LENA:${o['number']}', width: 110, height: 110)),
+        pw.Center(child: pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: '$kSiteUrl/?o=${o['id']}', width: 110, height: 110)),
         pw.SizedBox(height: 8),
         pw.Text('À : ${o['customer_name']}', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
         pw.Text('${o['phone']}'),

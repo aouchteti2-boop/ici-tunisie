@@ -1,6 +1,7 @@
 // Outils communs de la nouvelle application LENA : connexion, état, couleurs, petits composants.
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' show ImageFilter;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -70,6 +71,9 @@ Future<bool> run(BuildContext context, Future<void> Function() f, {String? done}
   }
 }
 
+/// Dernière photo choisie (pour deviner la couleur du produit)
+Uint8List? lastPickedImage;
+
 String publicUrl(String path) => sb.storage.from('mk-public').getPublicUrl(path);
 
 /// Choisit une image (5 Mo max) et l'envoie dans le dossier de l'utilisateur. Renvoie le chemin.
@@ -83,6 +87,7 @@ Future<String?> pickAndUpload(BuildContext context, {String bucket = 'mk-public'
   );
   final f = r?.files.firstOrNull;
   if (f == null || f.bytes == null) return null;
+  lastPickedImage = f.bytes;
   if (f.size > 5 * 1024 * 1024) {
     if (context.mounted) toast(context, '5 Mo max', error: true);
     return null;
