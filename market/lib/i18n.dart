@@ -872,4 +872,6 @@ const Map<String, List<String>> _t = {
   'n_mk_price_drop': ['📉 Baisse de prix : {name} à {price} DT', '📉 السوم نقص: {name} بـ {price} د', '📉 Price drop: {name} now {price} TND'],
   'n_mk_commission_paid': ['Paiement de commission reçu : {amount} DT', 'خلاص العمولة وصل: {amount} د', 'Commission payment received: {amount} TND'],
   'n_mk_auto_paused': ['⚠️ Boutique mise en pause automatiquement : {name} ({pct}% de refus)', '⚠️ حانوت توقف أوتوماتيك: {name} ({pct}% رفض)', '⚠️ Shop auto-paused: {name} ({pct}% refusals)'],
+  'promo_gov': ['Gouvernorat du code', 'ولاية الكود', 'Code governorate'],
+  'promo_everywhere': ['Partout en Tunisie', 'تونس الكل', 'All of Tunisia'],
 };

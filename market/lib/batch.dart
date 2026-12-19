@@ -243,7 +243,7 @@ class _PromoManagerState extends State<PromoManager> {
             SectionTitle('🏷️ ${t('promo_codes')}', action: t('add'), onAction: _edit),
             if (s.hasError) Text(errText(s.error!), style: const TextStyle(color: cMuted)),
             if (l.isEmpty && !s.hasError) Box(children: [Text(t('empty'), style: const TextStyle(color: cMuted))]),
-            for (final p in l)
+            for (final p in l.where((x) => x['owner_id'] == null))
               Box(padding: const EdgeInsets.all(6), children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -252,8 +252,28 @@ class _PromoManagerState extends State<PromoManager> {
                   subtitle: Text('${p['kind'] == 'percent' ? '-${p['value']}%' : '-${money(p['value'])}'}'
                       '${(p['min_subtotal'] as num? ?? 0) > 0 ? ' · ≥ ${money(p['min_subtotal'])}' : ''}'
                       ' · ${p['used']}${p['max_uses'] != null ? '/${p['max_uses']}' : ''} ${t('promo_used')}'
-                      '${p['ends_at'] != null ? ' · → ${when(p['ends_at']).split(' ').first}' : ''}'),
-                  trailing: const Icon(Icons.edit_outlined),
+                      '${p['ends_at'] != null ? ' · → ${when(p['ends_at']).split(' ').first}' : ''}'
+                      '${p['governorate'] != null ? ' · 📍 ${p['governorate']}' : ''}'),
+                  trailing: widget.lena
+                      ? IconButton(
+                          tooltip: t('promo_gov'),
+                          icon: const Icon(Icons.place_outlined, color: cOrange),
+                          onPressed: () async {
+                            final g = await showModalBottomSheet<String>(
+                              context: context,
+                              isScrollControlled: true,
+                              builder: (b) => SafeArea(child: ListView(shrinkWrap: true, children: [
+                                ListTile(leading: const Icon(Icons.public_rounded), title: Text(t('promo_everywhere')), onTap: () => Navigator.pop(b, '')),
+                                for (final x in AppState.i.governorates) ListTile(title: Text(x), onTap: () => Navigator.pop(b, x)),
+                              ])),
+                            );
+                            if (g == null || !context.mounted) return;
+                            if (await run(context, () => sb.rpc('mk_admin_promo_gov', params: {'p_id': p['id'], 'p_gov': g}), done: t('saved'))) {
+                              setState(() => _f = _load());
+                            }
+                          },
+                        )
+                      : const Icon(Icons.edit_outlined),
                   onTap: () => _edit(p),
                 ),
               ]),

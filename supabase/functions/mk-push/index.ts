@@ -43,6 +43,10 @@ const T: Record<string, [string, string, string]> = {
   announcement: ['📣 {title} : {body}', '📣 {title}: {body}', '📣 {title}: {body}'],
   product_hidden: ['Produit masqué par LENA : {name}', 'منتوج تخبّى من لنا: {name}', 'Product hidden by LENA: {name}'],
   product_restored: ['Produit réaffiché : {name}', 'المنتوج رجع: {name}', 'Product restored: {name}'],
+  referral_reward: ['🎁 Votre bon de {value} DT est prêt', '🎁 البون متاعك {value} د حاضر', '🎁 Your {value} TND voucher is ready'],
+  price_drop: ['📉 Baisse de prix : {name} à {price} DT', '📉 السوم نقص: {name} بـ {price} د', '📉 Price drop: {name} now {price} TND'],
+  commission_paid: ['Paiement de commission reçu : {amount} DT', 'خلاص العمولة وصل: {amount} د', 'Commission payment received: {amount} TND'],
+  auto_paused: ['⚠️ Boutique mise en pause : {name} ({pct}% de refus)', '⚠️ حانوت توقف: {name} ({pct}% رفض)', '⚠️ Shop paused: {name} ({pct}% refusals)'],
   no_coverage: ['⚠️ Commande {number} à {governorate} : aucune société n\'y livre', '⚠️ الطلب {number} في {governorate}: حتى شركة ما توصّل غادي', '⚠️ Order {number} in {governorate}: no company delivers there'],
 };
 // Suivi de la commande : un texte clair par étape
