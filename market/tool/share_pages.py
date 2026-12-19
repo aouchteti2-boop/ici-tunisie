@@ -17,26 +17,41 @@ except Exception as e:  # la base n'a pas encore la fonction : on continue sans 
 def img(path):
     return f'{url}/storage/v1/object/public/mk-public/{path}' if path else ''
 
-def page(kind, id_, title, desc, image):
-    t, d = html.escape(title), html.escape(desc)
+SITE = os.environ.get('SITE_URL', 'https://houmti-d71f3--market-dwb4h8g2.web.app').rstrip('/')
+
+def page(kind, id_, title, desc, image, price=None, cta='Commander sur LENA'):
+    """Aperçu riche pour WhatsApp / Facebook / Instagram : grande photo, prix, bouton, puis ouverture de l'app."""
+    image = image or f'{SITE}/icons/Icon-512.png'
+    t, d, i = html.escape(title), html.escape(desc), html.escape(image)
     target = f'/?{kind}={id_}'
+    own = f'{SITE}/{kind}/{id_}/'
+    price_meta = (f'<meta property="product:price:amount" content="{price}"><meta property="product:price:currency" content="TND">'
+                  f'<meta property="og:price:amount" content="{price}"><meta property="og:price:currency" content="TND">') if price is not None else ''
     return f'''<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{t}</title>
 <meta property="og:type" content="{'product' if kind == 'p' else 'website'}"><meta property="og:site_name" content="LENA">
-<meta property="og:title" content="{t}"><meta property="og:description" content="{d}">
-{f'<meta property="og:image" content="{html.escape(image)}"><meta name="twitter:card" content="summary_large_image">' if image else ''}
-<meta name="description" content="{d}"><link rel="icon" href="/favicon.png">
-<meta http-equiv="refresh" content="0; url={target}"><script>location.replace({json.dumps(target)})</script>
-</head><body style="font-family:system-ui;background:#EAF1FB;text-align:center;padding:40px">
-<a href="{target}" style="color:#1565D8;font-weight:700">{t}</a></body></html>'''
+<meta property="og:url" content="{own}"><meta property="og:title" content="{t}"><meta property="og:description" content="{d}">
+<meta property="og:image" content="{i}"><meta property="og:image:secure_url" content="{i}"><meta property="og:image:alt" content="{t}">
+<meta property="og:image:width" content="1080"><meta property="og:image:height" content="1080">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{t}"><meta name="twitter:description" content="{d}"><meta name="twitter:image" content="{i}">
+{price_meta}<meta name="description" content="{d}"><meta name="theme-color" content="#0B1F3A"><link rel="icon" href="/favicon.png">
+<script>setTimeout(function(){{location.replace({json.dumps(target)})}},350)</script>
+<style>body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#F1F4F9;color:#0B1F3A}}
+.c{{max-width:420px;margin:24px auto;background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 10px 30px #0b1f3a22}}
+.c img{{width:100%;aspect-ratio:1;object-fit:cover;background:#0B1F3A}}.b{{padding:18px}}h1{{font-size:20px;margin:0 0 6px}}
+.p{{color:#F2551D;font-weight:900;font-size:22px}}.d{{color:#5b6475;margin:8px 0 16px}}
+a.btn{{display:block;text-align:center;background:#F2551D;color:#fff;text-decoration:none;font-weight:800;padding:14px;border-radius:16px}}</style>
+</head><body><div class="c"><img src="{i}" alt=""><div class="b"><h1>{t}</h1>{f'<div class="p">{html.escape(str(price))} DT</div>' if price is not None else ''}
+<div class="d">{d}</div><a class="btn" href="{target}">{html.escape(cta)}</a></div></div></body></html>'''
 
 n = 0
 for p in data.get('products', []):
-    desc = f"{p['price']} DT · {p['store']} · LENA" + (f" — {p['description']}" if p.get('description') else '')
+    desc = (f"{'✓ ' if p.get('verified') else ''}{p['store']} · Paiement à la livraison · Contrat d'achat LENA"
+            + (f" — {p['description'][:120]}" if p.get('description') else ''))
     d = os.path.join(out, 'p', p['id']); os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, 'index.html'), 'w').write(page('p', p['id'], p['name'], desc, img(p.get('image')))); n += 1
+    open(os.path.join(d, 'index.html'), 'w').write(page('p', p['id'], f"{p['name']} · {p['price']} DT", desc, img(p.get('image')), p.get('price'))); n += 1
 for s in data.get('stores', []):
-    desc = ('✓ LENA VERIFIED · ' if s.get('verified') else '') + (s.get('description') or 'Boutique sur LENA')
+    desc = ('✓ LENA VERIFIED · ' if s.get('verified') else '') + (s.get('description') or 'Boutique sur LENA') + ' · Paiement à la livraison'
     d = os.path.join(out, 's', s['id']); os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, 'index.html'), 'w').write(page('s', s['id'], s['name'], desc, img(s.get('image')))); n += 1
+    open(os.path.join(d, 'index.html'), 'w').write(page('s', s['id'], s['name'], desc, img(s.get('image')), None, 'Voir la boutique sur LENA')); n += 1
 print(f'{n} pages de partage')

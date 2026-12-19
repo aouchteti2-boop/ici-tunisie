@@ -1,13 +1,32 @@
 // Captures d'écran automatiques (taille téléphone) pour vérifier le design. Usage : node shots.mjs <url> <dossier>
+// Pages publiques, puis les espaces connectés avec les comptes de test (connexion prouvée par le jeton GitHub, sans mot de passe).
 import { chromium } from 'playwright';
 const [, , base, out] = process.argv;
 const sb = process.env.SUPABASE_URL, key = process.env.SUPABASE_ANON_KEY;
+const site = process.env.SITE_URL || 'https://houmti-d71f3--market-dwb4h8g2.web.app';
 let pid = '', sid = '';
 try {
   const r = await fetch(`${sb}/rest/v1/rpc/mk_share_index`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}' });
   const d = await r.json();
   pid = d.products?.[0]?.id ?? ''; sid = d.stores?.[0]?.id ?? '';
 } catch (e) { console.log('index', e.message); }
+
+// Session d'un compte de test
+async function session(role) {
+  try {
+    const u = process.env.ACTIONS_ID_TOKEN_REQUEST_URL, t = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+    if (!u || !t) return null;
+    const o = await (await fetch(`${u}&audience=lena-market-test`, { headers: { Authorization: `Bearer ${t}` } })).json();
+    const r = await fetch(`${sb}/functions/v1/mk-test-session`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: key, 'x-github-oidc': o.value }, body: JSON.stringify({ role }),
+    });
+    const j = await r.json();
+    if (!j.session) { console.log('session', role, j.error); return null; }
+    return j.session;
+  } catch (e) { console.log('session', role, e.message); return null; }
+}
+
+const post = pid ? `${site}/p/${pid}/` : site;
 const shots = [
   ['01-accueil', '/'],
   ['02-recherche', '/?tab=1'],
@@ -19,14 +38,38 @@ const shots = [
   ...(sid ? [['08-boutique', `/?s=${sid}`]] : []),
   ['09-accueil-sombre', '/?dark=1'],
   ['10-connexion-ordinateur', '/?screen=login', { width: 1280, height: 800 }],
+  ['11-achat-post', `/?shared_url=${encodeURIComponent(post)}`, null, null, 12000],
+  // Arabe (de droite à gauche)
+  ['20-ar-accueil', '/?lang=ar'],
+  ...(pid ? [['21-ar-produit', `/?lang=ar&p=${pid}`]] : []),
+  ...(sid ? [['22-ar-boutique', `/?lang=ar&s=${sid}`]] : []),
+  ['23-ar-profil', '/?lang=ar&tab=4'],
+  ['24-ar-achat-post', `/?lang=ar&shared_url=${encodeURIComponent(post)}`, null, null, 12000],
+  // Comptes de test
+  ['30-client-accueil', '/', null, 'client'],
+  ['31-client-commandes', '/?tab=3', null, 'client'],
+  ['32-client-profil', '/?tab=4', null, 'client'],
+  ['33-client-achat-post', `/?shared_url=${encodeURIComponent(post)}`, null, 'client', 12000],
+  ['34-client-demandes', '/?screen=requests', null, 'client'],
+  ['40-commercant', '/?screen=merchant', null, 'merchant'],
+  ['50-societe', '/?screen=company', null, 'company'],
+  ['60-livreur', '/?screen=driver', null, 'driver'],
 ];
+const cache = {};
 const browser = await chromium.launch();
-for (const [name, path, vp] of shots) {
+for (const [name, path, vp, role, wait] of shots) {
   const ctx = await browser.newContext({ viewport: vp ?? { width: 390, height: 844 }, deviceScaleFactor: vp ? 1 : 1.5, locale: 'fr-FR' });
+  if (role) {
+    cache[role] ??= await session(role);
+    const s = cache[role];
+    if (!s) { await ctx.close(); continue; }
+    const k = `sb-${new URL(sb).hostname.split('.')[0]}-auth-token`;
+    await ctx.addInitScript(([k, v]) => { localStorage.setItem(k, v); localStorage.setItem('flutter.' + k, JSON.stringify(v)); }, [k, JSON.stringify(s)]);
+  }
   const page = await ctx.newPage();
   try {
     await page.goto(base + path, { waitUntil: 'networkidle', timeout: 60000 });
-    await page.waitForTimeout(7000);
+    await page.waitForTimeout(wait ?? 7000);
     await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 72 });
     console.log('ok', name);
   } catch (e) { console.log('fail', name, e.message); }

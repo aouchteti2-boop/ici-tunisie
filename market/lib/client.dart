@@ -52,6 +52,17 @@ class _ClientShellState extends State<ClientShell> {
       if (tab == 4) Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileTab()));
       if (q['dark'] == '1' && !AppState.i.dark) AppState.i.setDark(true);
       if (q['screen'] == 'login' && !AppState.i.signedIn) ensureSignedIn(context);
+      // Aperçu : ?lang=ar|en|fr et accès direct aux espaces (captures automatiques)
+      if (const ['fr', 'ar', 'en'].contains(q['lang']) && I18n.lang != q['lang']) AppState.i.setLang(q['lang']!);
+      final space = switch (q['screen']) {
+        'merchant' => const MerchantHome() as Widget,
+        'company' => const CompanyHome(),
+        'driver' => const DriverHome(),
+        'requests' => const MyRequestsScreen(),
+        'post' => const CompareScreen(),
+        _ => null,
+      };
+      if (space != null && AppState.i.signedIn) Navigator.push(context, MaterialPageRoute(builder: (_) => space));
       // Partage depuis Facebook / Instagram / TikTok (« Partager » → LENA)
       final shared = [q['shared_url'], q['shared_text'], q['shared_title']].whereType<String>().join(' ');
       final sharedLink = RegExp(r'https?://\S+').firstMatch(shared)?.group(0);

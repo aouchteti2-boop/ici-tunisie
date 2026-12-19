@@ -31,6 +31,30 @@ const T: Record<string, [string, string, string]> = {
   driver_added: ['Vous êtes livreur chez {company}', 'ولّيت ليفرور عند {company}', 'You are a driver at {company}'],
   settlement_new: ['Versement de {amount} DT enregistré', 'دفعة {amount} د تسجّلت', '{amount} TND payment recorded'],
   appeal_decided: ['Réponse à votre recours', 'جواب على الطعن', 'Appeal answered'],
+  product_request: ['🛍️ Nouvelle commande depuis un post : {title}', '🛍️ طلب جديد من بوست: {title}', '🛍️ New order from a post: {title}'],
+  request_found: ['Bonne nouvelle : « {title} » est sur LENA', 'خبر باهي: « {title} » موجود في لنا', 'Good news: "{title}" is on LENA'],
+  request_confirmed: ['✅ « {title} » confirmé · {total} DT à la livraison', '✅ « {title} » تأكّد · {total} د عند التوصيل', '✅ "{title}" confirmed · {total} TND on delivery'],
+  request_on_the_way: ['🛵 « {title} » est en route', '🛵 « {title} » في الطريق', '🛵 "{title}" is on the way'],
+  request_delivered: ['« {title} » livré. Merci !', '« {title} » توصل. يعيشك!', '"{title}" delivered. Thank you!'],
+  request_closed: ['« {title} » : LENA n\'a pas pu confirmer', '« {title} »: لنا ما نجمتش تأكّد', '"{title}": LENA couldn\'t confirm'],
+  request_cancelled: ['Une commande depuis un post a été annulée', 'طلب من بوست تلغى', 'An order from a post was cancelled'],
+  daily_summary: ['Aujourd\'hui : {new} nouvelles commandes, {waiting} en attente, {returns} retours', 'اليوم: {new} طلبات جدد، {waiting} يستناو، {returns} رجوع', 'Today: {new} new orders, {waiting} waiting, {returns} returns'],
+  cash_confirmed: ['Votre société a reçu {amount} DT', 'الشركة وصلها {amount} د', 'Your company received {amount} TND'],
+  no_coverage: ['⚠️ Commande {number} à {governorate} : aucune société n\'y livre', '⚠️ الطلب {number} في {governorate}: حتى شركة ما توصّل غادي', '⚠️ Order {number} in {governorate}: no company delivers there'],
+};
+// Suivi de la commande : un texte clair par étape
+const S: Record<string, [string, string, string]> = {
+  accepted: ['✅ Commande {number} acceptée par la boutique', '✅ الطلب {number} تقبل', '✅ Order {number} accepted'],
+  rejected: ['Commande {number} refusée par la boutique', 'الطلب {number} ترفض', 'Order {number} declined'],
+  assigned_company: ['📦 Commande {number} confiée au livreur', '📦 الطلب {number} عند شركة التوصيل', '📦 Order {number} handed to the courier'],
+  assigned_driver: ['📦 Un livreur va récupérer la commande {number}', '📦 موزّع باش يهز الطلب {number}', '📦 A driver will pick up order {number}'],
+  picked_up: ['🚚 Commande {number} récupérée', '🚚 الطلب {number} تهز', '🚚 Order {number} picked up'],
+  in_transit: ['🚚 Commande {number} en route', '🚚 الطلب {number} في الطريق', '🚚 Order {number} on the way'],
+  out_for_delivery: ['🛵 Commande {number} : livraison aujourd\'hui !', '🛵 الطلب {number}: التوصيل اليوم!', '🛵 Order {number}: delivery today!'],
+  delivered: ['🎉 Commande {number} livrée. Donnez votre avis !', '🎉 الطلب {number} توصل. عطينا رايك!', '🎉 Order {number} delivered. Leave a review!'],
+  cancelled: ['Commande {number} annulée', 'الطلب {number} تلغى', 'Order {number} cancelled'],
+  refused: ['Commande {number} refusée à la livraison', 'الطلب {number} ترفض عند التوصيل', 'Order {number} refused at delivery'],
+  failed: ['Livraison {number} non réussie', 'التوصيل {number} ما نجحش', 'Delivery {number} failed'],
 };
 const fill = (s: string, d: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (_, k) => String(d[k] ?? ''));
 
@@ -100,7 +124,7 @@ Deno.serve(async (req) => {
     const kind = String(n.kind).replace(/^mk_/, '');
     const lang: L = n.lang === 'ar' || n.lang === 'en' ? n.lang : 'fr';
     const d = n.data ?? {};
-    const tpl = T[kind];
+    const tpl = (kind === 'order_status' && d.reason !== 'reminder' ? S[String(d.status)] : undefined) ?? T[kind];
     const body = tpl ? fill(tpl[lang === 'ar' ? 1 : lang === 'en' ? 2 : 0], d) : (lang === 'ar' ? 'إشعار جديد' : lang === 'en' ? 'New notification' : 'Nouvelle notification');
     const link = d.order_id ? `${SITE}/?o=${d.order_id}` : d.product_id ? `${SITE}/?p=${d.product_id}` : SITE;
     const urgent = ['order_new', 'parcel_new', 'task_new'].includes(kind);
@@ -115,7 +139,7 @@ Deno.serve(async (req) => {
             token: tk,
             notification: { title: 'LENA', body },
             data: { kind: String(n.kind), order_id: String(d.order_id ?? ''), product_id: String(d.product_id ?? '') },
-            android: { priority: 'HIGH', notification: { color: '#1565D8', sound: 'default', tag: kind, notification_count: Number(n.unread) || 1 } },
+            android: { priority: 'HIGH', notification: { color: '#F2551D', sound: 'default', tag: kind, notification_count: Number(n.unread) || 1 } },
             webpush: { headers: urgent ? { Urgency: 'high' } : undefined, fcm_options: { link },
               notification: { icon: `${SITE}/icons/Icon-192.png`, tag: `${kind}-${d.order_id ?? ''}`, renotify: true, ...(urgent ? { requireInteraction: true } : {}) } },
           },
