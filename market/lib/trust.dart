@@ -591,6 +591,8 @@ Future<void> agreementPdf(BuildContext context, Map<String, dynamic> g) async {
 // ================================================================ Lien : lire un post / une page produit
 Future<Map<String, dynamic>?> readLink(BuildContext context, String url) async {
   try {
+    // Le lecteur de posts demande une session : visiteur → session invité silencieuse (comme dans Lena)
+    if (sb.auth.currentSession == null) await sb.auth.signInAnonymously();
     final r = await sb.functions.invoke('post-read', body: {'url': url.trim()});
     final d = asMap(r.data);
     if (d['error'] != null || (d['found'] != true && '${d['title'] ?? ''}${d['text'] ?? ''}'.trim().isEmpty)) throw Exception(t('read_fail'));
@@ -837,11 +839,12 @@ class _CompareScreenState extends State<CompareScreen> {
       const SizedBox(height: 10),
       SegmentedButton<String>(
         segments: [
-          ButtonSegment(value: 'clothes', label: Text(t('so_size_clothes'))),
+          ButtonSegment(value: 'clothes', label: Text(t('so_size_clothes'), maxLines: 1)),
           ButtonSegment(value: 'shoes', label: Text(t('so_size_shoes'))),
           ButtonSegment(value: 'none', label: Text(t('so_size_none'))),
         ],
         selected: {_sizeKind},
+        showSelectedIcon: false,
         onSelectionChanged: (v) => setState(() { _sizeKind = v.first; _size = null; _sizes = const []; }),
       ),
       if (sizes.isNotEmpty) ...[
@@ -854,7 +857,7 @@ class _CompareScreenState extends State<CompareScreen> {
       Text(t('so_color'), style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
       const SizedBox(height: 6),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        for (final x in colors) _chip(x, !_colorOther && _color == x, () => setState(() { _colorOther = false; _color = _color == x ? null : x; })),
+        for (final x in colors) _chip(colorName(x), !_colorOther && _color == x, () => setState(() { _colorOther = false; _color = _color == x ? null : x; })),
         _chip(t('so_color_other'), _colorOther, () => setState(() => _colorOther = !_colorOther)),
       ]),
       if (_colorOther) ...[
@@ -1337,57 +1340,6 @@ class _AdminTrustSettingsState extends State<AdminTrustSettings> {
 class SeenElsewhereCard extends StatelessWidget {
   const SeenElsewhereCard({super.key});
 
-  Future<void> _paste(BuildContext context) async {
-    try {
-      final d = await Clipboard.getData(Clipboard.kTextPlain);
-      final m = RegExp(r'https?://\S+').firstMatch(d?.text ?? '');
-      if (m != null && context.mounted) {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => CompareScreen(link: m.group(0))));
-        return;
-      }
-    } catch (_) {}
-    if (context.mounted) _sheet(context);
-  }
-
-  void _sheet(BuildContext context) {
-    final c = TextEditingController();
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-      builder: (s) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(s).bottom),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(t('se_paste_title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 10),
-          TextField(controller: c, autofocus: true, keyboardType: TextInputType.url,
-              decoration: const InputDecoration(hintText: 'https://www.instagram.com/p/…', prefixIcon: Icon(Icons.link_rounded))),
-          const SizedBox(height: 12),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: cOrange),
-            onPressed: () {
-              final m = RegExp(r'https?://\S+').firstMatch(c.text);
-              if (m == null) return toast(s, t('se_no_link'), error: true);
-              Navigator.pop(s);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => CompareScreen(link: m.group(0))));
-            },
-            child: Text(t('find'), style: const TextStyle(fontWeight: FontWeight.w800)),
-          ),
-        ]),
-      ),
-    );
-  }
-
-  Widget _chip(IconData icon, String label) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(99)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 14, color: Colors.white),
-          const SizedBox(width: 5),
-          Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-        ]),
-      );
-
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 16),
@@ -1436,34 +1388,93 @@ class SeenElsewhereCard extends StatelessWidget {
                     _chip(Icons.language_rounded, t('se_sites')),
                   ]),
                   const SizedBox(height: 14),
-                  Material(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: () => _sheet(context),
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 6, 6),
-                        child: Row(children: [
-                          const Icon(Icons.link_rounded, color: cBlue),
-                          const SizedBox(width: 10),
-                          Expanded(child: Text(t('se_paste_ph'), maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Color(0xFF6B6B70), fontSize: 14))),
-                          FilledButton.icon(
-                            style: FilledButton.styleFrom(backgroundColor: cOrange, minimumSize: const Size(0, 46),
-                                padding: const EdgeInsets.symmetric(horizontal: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                            onPressed: () => _paste(context),
-                            icon: const Icon(Icons.content_paste_rounded, size: 18),
-                            label: Text(t('se_paste_btn'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                          ),
-                        ]),
-                      ),
-                    ),
-                  ),
+                  const _PasteBar(),
                 ]),
               ),
             ]),
           ),
         ),
+      );
+}
+
+
+/// Zone de lien directement dans la carte : on colle ici, sans fenêtre en plus
+class _PasteBar extends StatefulWidget {
+  const _PasteBar();
+  @override
+  State<_PasteBar> createState() => _PasteBarState();
+}
+
+class _PasteBarState extends State<_PasteBar> {
+  final _c = TextEditingController();
+  final _focus = FocusNode();
+
+  void _open(String link) {
+    _c.clear();
+    FocusScope.of(context).unfocus();
+    Navigator.push(context, MaterialPageRoute(builder: (_) => CompareScreen(link: link)));
+  }
+
+  String? _linkIn(String s) => RegExp(r'https?://\S+').firstMatch(s)?.group(0);
+
+  Future<void> _paste() async {
+    final typed = _linkIn(_c.text);
+    if (typed != null) return _open(typed);
+    try {
+      final d = await Clipboard.getData(Clipboard.kTextPlain);
+      final l = _linkIn(d?.text ?? '');
+      if (l != null && mounted) return _open(l);
+    } catch (_) {}
+    if (mounted) {
+      _focus.requestFocus();
+      toast(context, t('se_no_link'), error: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 6, 6),
+        child: Row(children: [
+          const Icon(Icons.link_rounded, color: cBlue),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _c,
+              focusNode: _focus,
+              keyboardType: TextInputType.url,
+              textInputAction: TextInputAction.go,
+              style: const TextStyle(color: cNavy, fontSize: 14),
+              onChanged: (v) {
+                final l = _linkIn(v);
+                if (l != null) _open(l);
+              },
+              onSubmitted: (v) {
+                final l = _linkIn(v);
+                if (l != null) _open(l);
+              },
+              decoration: InputDecoration(
+                hintText: t('se_paste_ph'),
+                hintStyle: const TextStyle(color: Color(0xFF6B6B70), fontSize: 14),
+                border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none,
+                filled: false, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: cOrange, minimumSize: const Size(0, 46),
+                padding: const EdgeInsets.symmetric(horizontal: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            onPressed: _paste,
+            icon: const Icon(Icons.content_paste_rounded, size: 18),
+            label: Text(t('se_paste_btn'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ]),
       );
 }

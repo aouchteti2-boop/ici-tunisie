@@ -145,7 +145,8 @@ class AppState extends ChangeNotifier {
   Map<String, dynamic> settings = {};
   final List<CartLine> cart = [];
 
-  bool get signedIn => sb.auth.currentSession != null;
+  /// Connecté avec un vrai compte (la session invité pour lire un post ne compte pas)
+  bool get signedIn => sb.auth.currentSession != null && sb.auth.currentUser?.isAnonymous != true;
   Map<String, dynamic> get account => asMap(me['account']);
   bool get phoneVerified => account['phone_verified_at'] != null;
   List<String> get governorates => [for (final g in (settings['governorates'] as List? ?? const [])) '$g'];
@@ -695,4 +696,18 @@ class BgTransitions extends PageTransitionsBuilder {
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
       inner.buildTransitions(route, context, animation, secondaryAnimation, PageBackground(child: child));
+}
+
+
+/// Nom de couleur dans la langue de l'utilisateur (les couleurs des posts arrivent en français)
+String colorName(String fr) {
+  const m = {
+    'Noir': ['أكحل', 'Black'], 'Blanc': ['أبيض', 'White'], 'Gris': ['رمادي', 'Grey'], 'Beige': ['بيج', 'Beige'],
+    'Marron': ['قهوي', 'Brown'], 'Rouge': ['أحمر', 'Red'], 'Rose': ['وردي', 'Pink'], 'Orange': ['برتقالي', 'Orange'],
+    'Jaune': ['أصفر', 'Yellow'], 'Vert': ['أخضر', 'Green'], 'Bleu': ['أزرق', 'Blue'], 'Bleu marine': ['كحلي', 'Navy'],
+    'Violet': ['بنفسجي', 'Purple'], 'Bordeaux': ['بوردو', 'Burgundy'], 'Doré': ['ذهبي', 'Gold'], 'Argenté': ['فضي', 'Silver'],
+  };
+  final v = m[fr];
+  if (v == null || I18n.lang == 'fr') return fr;
+  return I18n.lang == 'ar' ? v[0] : v[1];
 }
