@@ -207,6 +207,9 @@ class _Companies extends StatelessWidget {
     final price = TextEditingController(text: '${asMap(c?['prices'])['default'] ?? 7}');
     final zones = <String>{for (final z in (c?['governorates'] as List? ?? const [])) '$z'};
     var all = zones.isEmpty;
+    var createAccount = true;
+    var showPw = false;
+    final pw = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => StatefulBuilder(
@@ -217,8 +220,28 @@ class _Companies extends StatelessWidget {
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (c == null) ...[
-                  TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: t('c_owner_email'), helperText: t('c_owner_hint'), helperMaxLines: 2)),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: createAccount,
+                    onChanged: (v) => set(() => createAccount = v),
+                    title: Text(t('c_create_account')),
+                    subtitle: Text(createAccount ? t('c_create_account_on') : t('c_owner_hint')),
+                  ),
+                  TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: t('c_owner_email'))),
                   const SizedBox(height: 8),
+                  if (createAccount) ...[
+                    TextField(
+                      controller: pw,
+                      obscureText: !showPw,
+                      decoration: InputDecoration(
+                        labelText: t('c_owner_password'),
+                        helperText: t('c_owner_password_hint'),
+                        helperMaxLines: 2,
+                        suffixIcon: IconButton(onPressed: () => set(() => showPw = !showPw), icon: Icon(showPw ? Icons.visibility_off_outlined : Icons.visibility_outlined)),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                 ],
                 TextField(controller: name, decoration: InputDecoration(labelText: t('c_name'))),
                 const SizedBox(height: 8),
@@ -246,6 +269,14 @@ class _Companies extends StatelessWidget {
       ),
     );
     if (ok != true || !context.mounted) return;
+    if (c == null && createAccount) {
+      final made = await run(context, () async {
+        final res = await sb.functions.invoke('mk-admin-user', body: {'email': email.text.trim(), 'password': pw.text, 'name': name.text.trim()});
+        final d = asMap(res.data);
+        if (d['error'] != null) throw Exception('${d['error']}');
+      });
+      if (!made || !context.mounted) return;
+    }
     if (await run(context, () => sb.rpc('mk_admin_company_save', params: {
           'p_id': c?['id'], 'p_owner_email': email.text.trim(), 'p_name': name.text.trim(), 'p_phone': phone.text.trim(), 'p_email': mail.text.trim(),
           'p_address': addr.text.trim(), 'p_governorates': all ? <String>[] : zones.toList(), 'p_price': num.tryParse(price.text.replaceAll(',', '.')),

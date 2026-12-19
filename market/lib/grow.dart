@@ -13,6 +13,9 @@ import 'client.dart';
 import 'auth.dart';
 
 // ================================================================ Outils
+/// Recherche tapée sur l'accueil, envoyée à l'onglet Recherche quand on valide
+final searchQuery = ValueNotifier<String?>(null);
+
 String waPhone(String phone) {
   final d = phone.replaceAll(RegExp(r'\D'), '');
   return d.length == 8 ? '216$d' : d;

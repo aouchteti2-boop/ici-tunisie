@@ -291,6 +291,61 @@ class _HomeTabState extends State<HomeTab> {
       );
 }
 
+/// Barre de recherche de l'accueil : on tape ici, l'onglet Recherche s'ouvre seulement quand on valide
+class _HeroSearch extends StatefulWidget {
+  final VoidCallback onSearch;
+  const _HeroSearch({required this.onSearch});
+  @override
+  State<_HeroSearch> createState() => _HeroSearchState();
+}
+
+class _HeroSearchState extends State<_HeroSearch> {
+  final _c = TextEditingController();
+  void _submit() {
+    final q = _c.text.trim();
+    if (q.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    searchQuery.value = q;
+    widget.onSearch();
+    _c.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) => Glass(
+        radius: 18,
+        opacity: .22,
+        padding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
+        child: Row(children: [
+          const Icon(Icons.search_rounded, color: Colors.white),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _c,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _submit(),
+              cursorColor: Colors.white,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+              decoration: InputDecoration(
+                hintText: t('search_ph'),
+                hintStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none,
+                filled: false, isDense: true, contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: _submit,
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: cOrange, borderRadius: BorderRadius.circular(10)),
+              child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+            ),
+          ),
+        ]),
+      );
+}
+
 class _Hero extends StatelessWidget {
   final VoidCallback onSearch;
   final void Function(int)? onTab;
@@ -339,24 +394,7 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 4),
           Text(t('hero_sub'), style: const TextStyle(color: Color(0xFFC9D7EC))),
           const SizedBox(height: 14),
-          GestureDetector(
-            onTap: onSearch,
-            child: Glass(
-              radius: 18,
-              opacity: .22,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(children: [
-                const Icon(Icons.search_rounded, color: Colors.white),
-                const SizedBox(width: 10),
-                Expanded(child: Text(t('search_ph'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis)),
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(color: cOrange, borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 16),
-                ),
-              ]),
-            ),
-          ),
+          _HeroSearch(onSearch: onSearch),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final (ic, k) in const [(Icons.verified_rounded, 'verified'), (Icons.description_outlined, 'agreement'), (Icons.payments_outlined, 'cod')])
@@ -585,7 +623,26 @@ class _SearchTabState extends State<SearchTab> {
   void initState() {
     super.initState();
     sb.rpc('mk_home').then((d) => mounted ? setState(() => _cats = asList(asMap(d)['categories'])) : null).catchError((_) => null);
+    searchQuery.addListener(_fromHome);
+    if (searchQuery.value != null) {
+      _fromHome();
+    } else {
+      _go();
+    }
+  }
+
+  void _fromHome() {
+    final v = searchQuery.value;
+    if (v == null) return;
+    _q.text = v;
+    searchQuery.value = null;
     _go();
+  }
+
+  @override
+  void dispose() {
+    searchQuery.removeListener(_fromHome);
+    super.dispose();
   }
 
   void _go() => setState(() => _f = sb
