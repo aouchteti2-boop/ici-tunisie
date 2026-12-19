@@ -347,7 +347,7 @@ class _AdminRequestsState extends State<AdminRequests> {
     }
   }
 
-  Future<void> _status(Map<String, dynamic> r, String status) async {
+  Future<void> _setStatus(Map<String, dynamic> r, String status) async {
     num? total;
     String? note;
     if (status == 'confirmed') {
@@ -413,17 +413,17 @@ class _AdminRequestsState extends State<AdminRequests> {
                 ]),
                 if (r['status'] == 'open')
                   Wrap(spacing: 8, runSpacing: 8, children: [
-                    FilledButton.icon(onPressed: () => _status(r, 'confirmed'), icon: const Icon(Icons.handshake_outlined), label: Text(t('req_do_confirm'))),
+                    FilledButton.icon(onPressed: () => _setStatus(r, 'confirmed'), icon: const Icon(Icons.handshake_outlined), label: Text(t('req_do_confirm'))),
                     OutlinedButton.icon(onPressed: () => _found(r), icon: const Icon(Icons.storefront_rounded), label: Text(t('req_mark_found'))),
                     TextButton(onPressed: () => _closeWithReason(r), child: Text(t('req_close'))),
                   ])
                 else if (r['status'] == 'confirmed')
                   Wrap(spacing: 8, children: [
-                    FilledButton.icon(onPressed: () => _status(r, 'on_the_way'), icon: const Icon(Icons.local_shipping_rounded), label: Text(t('req_do_ship'))),
+                    FilledButton.icon(onPressed: () => _setStatus(r, 'on_the_way'), icon: const Icon(Icons.local_shipping_rounded), label: Text(t('req_do_ship'))),
                     TextButton(onPressed: () => _closeWithReason(r), child: Text(t('req_close'))),
                   ])
                 else if (r['status'] == 'on_the_way')
-                  FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: cGreen), onPressed: () => _status(r, 'delivered'),
+                  FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: cGreen), onPressed: () => _setStatus(r, 'delivered'),
                       icon: const Icon(Icons.check_circle_rounded), label: Text(t('req_do_delivered')))
                 else if (r['product'] != null)
                   Text('→ ${r['product']}', style: const TextStyle(color: cGreen, fontWeight: FontWeight.w800)),
