@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'core.dart';
+import 'ops.dart';
 import 'grow.dart';
 import 'i18n.dart';
 import 'orders.dart';
@@ -37,7 +38,7 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
           }
           final pages = [_Overview(d: d, onReload: _reload), const _Parcels(), _Drivers(d: d, onReload: _reload), const CompanyCash()];
           return Scaffold(
-            appBar: AppBar(title: Text('${c['name']}'), actions: const [RoleSwitcher(light: true), AccountButton(light: true), SizedBox(width: 8)]),
+            appBar: AppBar(title: Text('${c['name']}'), actions: [const HelpButton(role: 'company'), const RoleSwitcher(light: true), const AccountButton(light: true), const SizedBox(width: 8)]),
             body: pages[_tab],
             bottomNavigationBar: floatingNav(context, NavigationBar(
               selectedIndex: _tab,

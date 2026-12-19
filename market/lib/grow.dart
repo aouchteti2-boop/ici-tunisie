@@ -1099,7 +1099,7 @@ class RoleState extends ChangeNotifier {
       if (asMap(me['merchant']).isNotEmpty) 'merchant',
       if (asMap(me['company']).isNotEmpty) 'company',
       if (asMap(me['driver']).isNotEmpty) 'driver',
-      if (me['admin'] == true) 'admin',
+      if (me['admin'] == true || (me['staff'] as List? ?? const []).isNotEmpty) 'admin',
       'client',
     ];
   }

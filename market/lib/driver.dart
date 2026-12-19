@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'core.dart';
+import 'ops.dart';
 import 'grow2.dart';
 import 'grow.dart';
 import 'i18n.dart';
@@ -24,7 +25,7 @@ class _DriverHomeState extends State<DriverHome> with AutoReload {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(t('space_driver')), actions: const [RoleSwitcher(light: true), AccountButton(light: true), SizedBox(width: 8)]),
+        appBar: AppBar(title: Text(t('space_driver')), actions: [const HelpButton(role: 'driver'), const RoleSwitcher(light: true), const AccountButton(light: true), const SizedBox(width: 8)]),
         body: RefreshIndicator(
           onRefresh: () async => _reload(),
           child: FutureBuilder(

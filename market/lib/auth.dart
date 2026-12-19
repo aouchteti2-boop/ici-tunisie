@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'client.dart' show ProfileTab;
 import 'core.dart';
+import 'ops.dart';
 import 'i18n.dart';
 import 'batch.dart';
 
@@ -389,6 +390,18 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
               MainButton(t('confirm'), busy: _busy, onPressed: _verify),
               TextButton(onPressed: _busy ? null : () => setState(() => _sent = false), child: Text(t('resend'))),
             ],
+            if ('${asMap(AppState.i.settings['platform'])['sms_inbox'] ?? ''}'.isNotEmpty)
+              SmsReplyBox(
+                phone: () {
+                  final d = _phone.text.replaceAll(RegExp(r'\D'), '');
+                  return d.length >= 8 ? d.substring(d.length - 8) : '';
+                },
+                saveProfile: () async {
+                  if (!_form.currentState!.validate()) throw t('sr_fill_first');
+                  final d = _phone.text.replaceAll(RegExp(r'\D'), '');
+                  await sb.rpc('mk_save_profile', params: {'p_name': _name.text.trim(), 'p_phone': '+216${d.substring(d.length - 8)}', 'p_language': I18n.lang});
+                },
+              ),
           ]),
         ),
       );

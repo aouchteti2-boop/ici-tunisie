@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'client.dart' show catName, ProductScreen, StoreScreen;
 import 'auth.dart';
 import 'core.dart';
+import 'ops.dart';
 import 'grow2.dart';
 import 'grow.dart';
 import 'i18n.dart';
@@ -51,6 +52,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
           return Scaffold(
             appBar: AppBar(title: Text('${m['name']}'), actions: [
               const RoleSwitcher(light: true),
+              const HelpButton(role: 'merchant'),
               const AccountButton(light: true),
               if (m['verification'] == 'approved') const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: VerifiedBadge(small: true)),
             ]),
@@ -679,6 +681,7 @@ class _MerchantOrders extends StatefulWidget {
 }
 
 class _MerchantOrdersState extends State<_MerchantOrders> with AutoReload {
+  int _shown = 20;
   @override
   void onEvent(Map<String, dynamic> n) => _reload();
 
@@ -721,7 +724,7 @@ class _MerchantOrdersState extends State<_MerchantOrders> with AutoReload {
               else if (l.isEmpty)
                 EmptyState(t('empty'), icon: Icons.receipt_long_outlined)
               else
-                for (final o in l)
+                for (final o in l.take(_shown))
                   Box(padding: const EdgeInsets.all(10), children: [
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -739,6 +742,7 @@ class _MerchantOrdersState extends State<_MerchantOrders> with AutoReload {
                       },
                     ),
                   ]),
+            MoreButton(shown: _shown, total: l.length, onMore: () => setState(() => _shown += 20)),
             ]);
           },
         ),

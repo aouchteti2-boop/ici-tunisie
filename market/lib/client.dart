@@ -6,6 +6,7 @@ import 'admin.dart';
 import 'auth.dart';
 import 'company.dart';
 import 'core.dart';
+import 'ops.dart' show SupportChatScreen;
 import 'grow2.dart';
 import 'grow.dart';
 import 'driver.dart';
@@ -661,8 +662,9 @@ class _SearchTabState extends State<SearchTab> {
     super.dispose();
   }
 
-  void _go() => setState(() => _f = sb
-      .rpc('mk_search', params: {'p_q': _q.text.trim().isEmpty ? null : _q.text.trim(), 'p_category': _cat})
+  int _limit = 24;
+  void _go({bool more = false}) => setState(() => _f = sb
+      .rpc('mk_search', params: {'p_q': _q.text.trim().isEmpty ? null : _q.text.trim(), 'p_category': _cat, 'p_limit': more ? (_limit += 24) : (_limit = 24)})
       .then((r) => asList(r)));
 
   @override
@@ -738,6 +740,16 @@ class _SearchTabState extends State<SearchTab> {
               ]),
               const SizedBox(height: 6),
               ProductGrid(l),
+              if (l.length >= _limit)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                    onPressed: () => _go(more: true),
+                    icon: const Icon(Icons.expand_more_rounded),
+                    label: Text(t('more')),
+                  ),
+                ),
             ]);
           },
         ),
@@ -1649,13 +1661,15 @@ class ProfileTab extends StatelessWidget {
             if (company.isNotEmpty)
               _SpaceTile(Icons.local_shipping_rounded, t('space_company'), '${company['name']}', cBlue, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('company'); }),
             if (driver.isNotEmpty) _SpaceTile(Icons.two_wheeler_rounded, t('space_driver'), '${driver['company']}', cGreen, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('driver'); }),
-            if (me['admin'] == true) _SpaceTile(Icons.admin_panel_settings_rounded, t('space_admin'), null, cNavy, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('admin'); }),
+            if (me['admin'] == true || (me['staff'] as List? ?? const []).isNotEmpty) _SpaceTile(Icons.admin_panel_settings_rounded, t('space_admin'), null, cNavy, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('admin'); }),
           ]),
           Box(padding: const EdgeInsets.all(6), children: [
             ListTile(leading: const Icon(Icons.storefront_outlined), title: Text(t('followed_stores')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const FollowsScreen())),
             ListTile(leading: const Icon(Icons.favorite_border_rounded, color: cOrange), title: Text(t('favorites')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const FavoritesScreen())),
+            ListTile(leading: const Icon(Icons.support_agent_rounded, color: cOrange), title: Text(t('sp_title')), subtitle: Text(t('sp_sub')), trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportChatScreen()))),
             ListTile(leading: const Icon(Icons.manage_search_rounded, color: cOrange), title: Text(t('req_mine')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const MyRequestsScreen())),
             ListTile(leading: const Icon(Icons.card_giftcard_rounded, color: cOrange), title: Text(t('rf_title')), trailing: const Icon(Icons.chevron_right),

@@ -513,6 +513,12 @@ class StoreReviews extends StatelessWidget {
                       GestureDetector(onTap: () => openUrl(publicUrl('$ph')), child: NetImage('$ph', width: 64, height: 64, radius: 10)),
                   ]),
                 ),
+              if (r['verified'] == true)
+                Row(children: [
+                  const Icon(Icons.verified_rounded, size: 14, color: cGreen),
+                  const SizedBox(width: 4),
+                  Text(t('rv_verified'), style: const TextStyle(color: cGreen, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                ]),
               if ('${r['reply'] ?? ''}'.isNotEmpty) Text('↳ ${r['reply']}', style: const TextStyle(color: cBlue)),
             ],
           ]);

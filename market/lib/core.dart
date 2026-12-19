@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' show ImageFilter;
 import 'package:file_picker/file_picker.dart';
+import 'package:image/image.dart' as img;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -77,6 +78,22 @@ Uint8List? lastPickedImage;
 String publicUrl(String path) => sb.storage.from('mk-public').getPublicUrl(path);
 
 /// Choisit une image (5 Mo max) et l'envoie dans le dossier de l'utilisateur. Renvoie le chemin.
+/// Réduit une photo à 1280 px de côté max, en JPEG 80 %. Rend null si ce n'est pas une image lisible.
+Uint8List? shrinkImage(Uint8List data, {int max = 1280, int quality = 80}) {
+  try {
+    var im = img.decodeImage(data);
+    if (im == null) return null;
+    im = img.bakeOrientation(im);
+    if (im.width > max || im.height > max) {
+      im = im.width >= im.height ? img.copyResize(im, width: max) : img.copyResize(im, height: max);
+    }
+    final out = img.encodeJpg(im, quality: quality);
+    return out.length < data.length ? out : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 Future<String?> pickAndUpload(BuildContext context, {String bucket = 'mk-public', bool anyFile = false}) async {
   final uid = sb.auth.currentUser?.id;
   if (uid == null) return null;
@@ -87,16 +104,25 @@ Future<String?> pickAndUpload(BuildContext context, {String bucket = 'mk-public'
   );
   final f = r?.files.firstOrNull;
   if (f == null || f.bytes == null) return null;
-  lastPickedImage = f.bytes;
-  if (f.size > 5 * 1024 * 1024) {
+  var bytes = f.bytes!;
+  var ext = (f.extension ?? 'jpg').toLowerCase();
+  // Réseau lent : on réduit les photos (1280 px max, JPEG 80 %) avant l'envoi
+  if (ext != 'pdf' && bytes.length > 250 * 1024) {
+    final small = shrinkImage(bytes);
+    if (small != null) {
+      bytes = small;
+      ext = 'jpg';
+    }
+  }
+  lastPickedImage = bytes;
+  if (bytes.length > 5 * 1024 * 1024) {
     if (context.mounted) toast(context, '5 Mo max', error: true);
     return null;
   }
-  final ext = (f.extension ?? 'jpg').toLowerCase();
   final type = switch (ext) { 'png' => 'image/png', 'webp' => 'image/webp', 'pdf' => 'application/pdf', _ => 'image/jpeg' };
   final path = '$uid/${DateTime.now().millisecondsSinceEpoch}-${Random().nextInt(99999)}.$ext';
   try {
-    await sb.storage.from(bucket).uploadBinary(path, f.bytes!, fileOptions: FileOptions(contentType: type, upsert: false));
+    await sb.storage.from(bucket).uploadBinary(path, bytes, fileOptions: FileOptions(contentType: type, upsert: false));
     return path;
   } catch (e) {
     if (context.mounted) toast(context, errText(e), error: true);
@@ -504,6 +530,7 @@ class NetImage extends StatelessWidget {
           child: (path == null || path!.isEmpty)
               ? const _Placeholder()
               : Image.network(publicUrl(path!), fit: fit,
+                  cacheWidth: (width != null && width!.isFinite) ? (width! * MediaQuery.devicePixelRatioOf(context)).round().clamp(64, 1280) : 900,
                   loadingBuilder: (c, w, p) => p == null ? w : const _Placeholder(),
                   errorBuilder: (_, __, ___) => const _Placeholder()),
         ),
@@ -750,4 +777,23 @@ String colorName(String fr) {
   final v = m[fr];
   if (v == null || I18n.lang == 'fr') return fr;
   return I18n.lang == 'ar' ? v[0] : v[1];
+}
+
+/// Listes longues : on affiche 20 par 20 (plus léger sur un téléphone ou un réseau lent)
+class MoreButton extends StatelessWidget {
+  final int shown, total;
+  final VoidCallback onMore;
+  const MoreButton({super.key, required this.shown, required this.total, required this.onMore});
+  @override
+  Widget build(BuildContext context) => total <= shown
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+            onPressed: onMore,
+            icon: const Icon(Icons.expand_more_rounded),
+            label: Text(tf('more_n', {'n': total - shown})),
+          ),
+        );
 }

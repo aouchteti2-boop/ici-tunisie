@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'client.dart' show StoreScreen, ProductScreen;
 import 'core.dart';
+import 'ops.dart';
 import 'grow2.dart';
 import 'grow.dart';
 import 'i18n.dart';
@@ -19,9 +20,23 @@ class AdminHome extends StatefulWidget {
 
 /// Centre de contrôle : recherche, chiffres du jour, « À traiter », puis toutes les sections en grandes tuiles
 class _AdminHomeState extends State<AdminHome> {
-  late Future<Map<String, dynamic>> _f = sb.rpc('mk_admin_inbox').then(asMap);
+  late Future<Map<String, dynamic>> _f = _load();
   final _q = TextEditingController();
-  void _reload() => setState(() => _f = sb.rpc('mk_admin_inbox').then(asMap));
+  void _reload() => setState(() => _f = _load());
+
+  /// Droits de la personne : admin = tout ; équipe = support / commandes / modération
+  Set<String> get _areas => {for (final a in (AppState.i.me['staff'] as List? ?? const [])) '$a'};
+  bool _can(String a) => AppState.i.me['admin'] == true || a == 'any' || _areas.contains(a);
+
+  Future<Map<String, dynamic>> _load() async {
+    final d = asMap(await sb.rpc('mk_admin_inbox'));
+    if (_can('support')) {
+      try {
+        d['support'] = asList(await sb.rpc('mk_admin_support', params: {'p_status': 'open'})).where((x) => (x['unread'] as num? ?? 0) > 0).length;
+      } catch (_) {}
+    }
+    return d;
+  }
 
   void _open(String title, Widget child) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(title)), body: child)));
@@ -44,37 +59,43 @@ class _AdminHomeState extends State<AdminHome> {
             builder: (_, s) {
               final d = s.data ?? {};
               int n(String k) => (d[k] as num? ?? 0).toInt();
-              final todo = <(IconData, String, int, Color, String, Widget)>[
-                (Icons.storefront_rounded, t('ax_todo_merchants'), n('merchants'), cOrange, t('a_merchants'), const _Merchants()),
-                (Icons.local_shipping_rounded, t('ax_todo_companies'), n('companies'), cOrange, t('a_companies'), const _Companies()),
-                (Icons.content_paste_go_rounded, t('ax_todo_requests'), n('requests'), cOrange, t('a_requests'), const AdminRequests()),
-                (Icons.gavel_rounded, t('ax_todo_disputes'), n('disputes'), cRed, t('a_disputes'), const AdminDisputes()),
-                (Icons.how_to_reg_rounded, t('ax_todo_appeals'), n('appeals'), cBlue, t('a_appeals'), const AdminAppeals()),
-                (Icons.flag_rounded, t('ax_todo_reports'), n('reports'), cRed, t('a_reports'), const AdminReports()),
-                (Icons.workspace_premium_rounded, t('ax_todo_subs'), n('subscriptions'), cBlue, t('a_billing'), const AdminBilling()),
-                (Icons.hourglass_bottom_rounded, t('ax_todo_stuck_m'), n('stuck_merchant'), cRed, t('a_orders'), const _Orders(status: 'pending_merchant')),
-                (Icons.inventory_2_rounded, t('ax_todo_stuck_a'), n('stuck_assign'), cRed, t('a_orders'), const _Orders(status: 'awaiting_assignment')),
-                (Icons.running_with_errors_rounded, t('ax_todo_stuck_d'), n('stuck_delivery'), cRed, t('a_orders'), const _Orders()),
-              ].where((x) => x.$3 > 0).toList();
-              final manage = <(IconData, String, Color, Widget)>[
-                (Icons.insights_rounded, t('ax_stats'), cBlue, const _Dash()),
-                (Icons.receipt_long_rounded, t('a_orders'), cNavy, const _Orders()),
-                (Icons.storefront_rounded, t('a_merchants'), cOrange, const _Merchants()),
-                (Icons.inventory_2_rounded, t('ax_products'), cOrange, const AdminProducts()),
-                (Icons.people_alt_rounded, t('a_customers'), cBlue, const _Customers()),
-                (Icons.local_shipping_rounded, t('a_companies'), cNavy, const _Companies()),
-                (Icons.two_wheeler_rounded, t('ax_drivers'), cGreen, const AdminDrivers()),
-                (Icons.content_paste_go_rounded, t('a_requests'), cOrange, const AdminRequests()),
-                (Icons.gavel_rounded, t('a_disputes'), cRed, const AdminDisputes()),
-                (Icons.how_to_reg_rounded, t('a_appeals'), cBlue, const AdminAppeals()),
-                (Icons.flag_rounded, t('a_reports'), cRed, const AdminReports()),
-                (Icons.account_balance_wallet_rounded, t('a_billing'), cGreen, const AdminBilling()),
-                (Icons.view_carousel_rounded, t('banners'), cOrange, const AdminBanners()),
-                (Icons.campaign_rounded, t('ax_broadcast'), cOrange, const AdminBroadcast()),
-                (Icons.tune_rounded, t('a_settings'), cNavy, const _Settings()),
-                (Icons.history_rounded, t('ax_log'), cMuted, const AdminLog()),
-                (Icons.science_outlined, t('demo_title'), cMuted, ListView(padding: const EdgeInsets.all(16), children: const [DemoAccounts()])),
-              ];
+              final todo = <(IconData, String, int, Color, String, Widget, String)>[
+                (Icons.support_agent_rounded, t('ax_todo_support'), n('support'), cOrange, t('sp_admin'), const AdminSupport(), 'support'),
+                (Icons.storefront_rounded, t('ax_todo_merchants'), n('merchants'), cOrange, t('a_merchants'), const _Merchants(), 'admin'),
+                (Icons.local_shipping_rounded, t('ax_todo_companies'), n('companies'), cOrange, t('a_companies'), const _Companies(), 'admin'),
+                (Icons.content_paste_go_rounded, t('ax_todo_requests'), n('requests'), cOrange, t('a_requests'), const AdminRequests(), 'orders'),
+                (Icons.gavel_rounded, t('ax_todo_disputes'), n('disputes'), cRed, t('a_disputes'), const AdminDisputes(), 'support'),
+                (Icons.how_to_reg_rounded, t('ax_todo_appeals'), n('appeals'), cBlue, t('a_appeals'), const AdminAppeals(), 'admin'),
+                (Icons.flag_rounded, t('ax_todo_reports'), n('reports'), cRed, t('a_reports'), const AdminReports(), 'moderation'),
+                (Icons.workspace_premium_rounded, t('ax_todo_subs'), n('subscriptions'), cBlue, t('a_billing'), const AdminBilling(), 'admin'),
+                (Icons.hourglass_bottom_rounded, t('ax_todo_stuck_m'), n('stuck_merchant'), cRed, t('a_orders'), const _Orders(status: 'pending_merchant'), 'orders'),
+                (Icons.inventory_2_rounded, t('ax_todo_stuck_a'), n('stuck_assign'), cRed, t('a_orders'), const _Orders(status: 'awaiting_assignment'), 'orders'),
+                (Icons.running_with_errors_rounded, t('ax_todo_stuck_d'), n('stuck_delivery'), cRed, t('a_orders'), const _Orders(), 'orders'),
+              ].where((x) => x.$3 > 0 && _can(x.$7)).toList();
+              final manage = <(IconData, String, Color, Widget, String)>[
+                (Icons.insights_rounded, t('ax_stats'), cBlue, const _Dash(), 'admin'),
+                (Icons.receipt_long_rounded, t('a_orders'), cNavy, const _Orders(), 'orders'),
+                (Icons.storefront_rounded, t('a_merchants'), cOrange, const _Merchants(), 'admin'),
+                (Icons.inventory_2_rounded, t('ax_products'), cOrange, const AdminProducts(), 'moderation'),
+                (Icons.people_alt_rounded, t('a_customers'), cBlue, const _Customers(), 'support'),
+                (Icons.local_shipping_rounded, t('a_companies'), cNavy, const _Companies(), 'admin'),
+                (Icons.two_wheeler_rounded, t('ax_drivers'), cGreen, const AdminDrivers(), 'admin'),
+                (Icons.content_paste_go_rounded, t('a_requests'), cOrange, const AdminRequests(), 'orders'),
+                (Icons.gavel_rounded, t('a_disputes'), cRed, const AdminDisputes(), 'support'),
+                (Icons.how_to_reg_rounded, t('a_appeals'), cBlue, const AdminAppeals(), 'admin'),
+                (Icons.flag_rounded, t('a_reports'), cRed, const AdminReports(), 'moderation'),
+                (Icons.account_balance_wallet_rounded, t('a_billing'), cGreen, const AdminBilling(), 'admin'),
+                (Icons.view_carousel_rounded, t('banners'), cOrange, const AdminBanners(), 'admin'),
+                (Icons.campaign_rounded, t('ax_broadcast'), cOrange, const AdminBroadcast(), 'admin'),
+                (Icons.tune_rounded, t('a_settings'), cNavy, const _Settings(), 'admin'),
+                (Icons.history_rounded, t('ax_log'), cMuted, const AdminLog(), 'admin'),
+                (Icons.science_outlined, t('demo_title'), cMuted, ListView(padding: const EdgeInsets.all(16), children: const [DemoAccounts()]), 'admin'),
+                (Icons.support_agent_rounded, t('sp_admin'), cOrange, const AdminSupport(), 'support'),
+                (Icons.reviews_rounded, t('rv_admin'), cOrange, const AdminReviews(), 'moderation'),
+                (Icons.category_rounded, t('ct_admin'), cBlue, const AdminCategories(), 'admin'),
+                (Icons.groups_rounded, t('tm_admin'), cNavy, const AdminStaff(), 'admin'),
+                (Icons.sms_rounded, t('sr_admin'), cGreen, const SmsInboxSettings(), 'admin'),
+              ].where((x) => _can(x.$5)).toList();
               return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
                 // Recherche globale
                 TextField(
@@ -89,7 +110,7 @@ class _AdminHomeState extends State<AdminHome> {
                 ),
                 const SizedBox(height: 14),
                 // Aujourd'hui
-                Container(
+                if (AppState.i.me['admin'] == true) Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(colors: [Color(0xFF1B3F72), cNavy], begin: Alignment.topLeft, end: Alignment.bottomRight),
@@ -138,7 +159,7 @@ class _AdminHomeState extends State<AdminHome> {
                         ),
                       ),
                     ),
-                OutlinedButton.icon(
+                if (AppState.i.me['admin'] == true) OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   onPressed: () => adminReportPdf(context),
                   icon: const Icon(Icons.picture_as_pdf_rounded, color: cOrange),
@@ -525,6 +546,7 @@ class _Orders extends StatefulWidget {
 }
 
 class _OrdersState extends State<_Orders> {
+  int _shown = 20;
   final _q = TextEditingController();
   late Future<List<Map<String, dynamic>>> _f = _load();
   Future<List<Map<String, dynamic>>> _load() =>
@@ -548,7 +570,7 @@ class _OrdersState extends State<_Orders> {
             else if (l.isEmpty)
               EmptyState(t('empty'))
             else
-              for (final o in l)
+              for (final o in l.take(_shown))
                 Box(padding: const EdgeInsets.all(8), children: [
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -569,6 +591,7 @@ class _OrdersState extends State<_Orders> {
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: '${o['id']}'))),
                   ),
                 ]),
+            MoreButton(shown: _shown, total: l.length, onMore: () => setState(() => _shown += 20)),
           ]);
         },
       );
@@ -581,6 +604,7 @@ class _Customers extends StatefulWidget {
 }
 
 class _CustomersState extends State<_Customers> {
+  int _shown = 20;
   final _q = TextEditingController();
   late Future<List<Map<String, dynamic>>> _f = _load();
   Future<List<Map<String, dynamic>>> _load() => sb.rpc('mk_admin_customers', params: {'p_q': _q.text.trim().isEmpty ? null : _q.text.trim()}).then(asList);
@@ -599,7 +623,8 @@ class _CustomersState extends State<_Customers> {
             const SizedBox(height: 12),
             if (s.connectionState != ConnectionState.done) const LinearProgressIndicator(),
             if (s.connectionState == ConnectionState.done && l.isEmpty) EmptyState(t('empty')),
-            for (final c in l) _CustomerTile(c, onChanged: () => setState(() => _f = _load())),
+            for (final c in l.take(_shown)) _CustomerTile(c, onChanged: () => setState(() => _f = _load())),
+            MoreButton(shown: _shown, total: l.length, onMore: () => setState(() => _shown += 20)),
           ]);
         },
       );
@@ -708,6 +733,7 @@ class AdminProducts extends StatefulWidget {
 }
 
 class _AdminProductsState extends State<AdminProducts> {
+  int _shown = 20;
   final _q = TextEditingController();
   bool _hidden = false;
   late Future<List<Map<String, dynamic>>> _f = _load();
@@ -729,7 +755,8 @@ class _AdminProductsState extends State<AdminProducts> {
                 onChanged: (v) => setState(() { _hidden = v; _f = _load(); })),
             if (s.connectionState != ConnectionState.done) const LinearProgressIndicator(),
             if (s.connectionState == ConnectionState.done && l.isEmpty) EmptyState(t('empty')),
-            for (final p in l) _ProductAdminTile(p, onChanged: () => setState(() => _f = _load())),
+            for (final p in l.take(_shown)) _ProductAdminTile(p, onChanged: () => setState(() => _f = _load())),
+            MoreButton(shown: _shown, total: l.length, onMore: () => setState(() => _shown += 20)),
           ]);
         },
       );

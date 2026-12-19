@@ -47,6 +47,11 @@ const T: Record<string, [string, string, string]> = {
   price_drop: ['📉 Baisse de prix : {name} à {price} DT', '📉 السوم نقص: {name} بـ {price} د', '📉 Price drop: {name} now {price} TND'],
   commission_paid: ['Paiement de commission reçu : {amount} DT', 'خلاص العمولة وصل: {amount} د', 'Commission payment received: {amount} TND'],
   auto_paused: ['⚠️ Boutique mise en pause : {name} ({pct}% de refus)', '⚠️ حانوت توقف: {name} ({pct}% رفض)', '⚠️ Shop paused: {name} ({pct}% refusals)'],
+  support_new: ['💬 Nouveau message d\'aide : {preview}', '💬 ميساج مساعدة جديد: {preview}', '💬 New help message: {preview}'],
+  support_reply: ['💬 LENA vous a répondu : {preview}', '💬 LENA جاوبتك: {preview}', '💬 LENA replied: {preview}'],
+  staff_added: ['Vous faites maintenant partie de l\'équipe LENA', 'ولّيت في فريق LENA', 'You are now on the LENA team'],
+  phone_verified: ['✅ Votre numéro est vérifié', '✅ النومرو متاعك تأكّد', '✅ Your number is verified'],
+  health_alert: ['⚠️ Alerte LENA : {text}', '⚠️ تنبيه LENA: {text}', '⚠️ LENA alert: {text}'],
   no_coverage: ['⚠️ Commande {number} à {governorate} : aucune société n\'y livre', '⚠️ الطلب {number} في {governorate}: حتى شركة ما توصّل غادي', '⚠️ Order {number} in {governorate}: no company delivers there'],
 };
 // Suivi de la commande : un texte clair par étape
