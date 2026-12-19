@@ -46,6 +46,7 @@ class _DriverHomeState extends State<DriverHome> with AutoReload {
                   },
                 ),
                 const SizedBox(height: 12),
+                if (_filter == 'current') const LiveShareTile(),
                 if (_filter == 'current') const DriverCashCard(),
                 if (_filter == 'current' && l.isNotEmpty)
                   KpiGrid([Kpi('${l.length}', t('d_tasks'), color: cBlue), Kpi(money(cod), t('d_cod'), color: cOrange)]),
@@ -164,7 +165,19 @@ class DriverSteps extends StatelessWidget {
       ]));
     }
     if (s == 'refused' || s == 'failed') out.add(btn(t('d_returning'), Icons.undo_rounded, const Color(0xFF7C3AED), () => _step(context, 'returning')));
-    if (s == 'returning') out.add(btn(t('d_returned'), Icons.assignment_return_rounded, const Color(0xFF7C3AED), () => _step(context, 'returned')));
+    if (s == 'returning') {
+      final picked = asList(order['events']).any((e) => e['status'] == 'return_picked');
+      final fromClient = asList(order['events']).any((e) => e['status'] == 'return_requested');
+      if (fromClient && !picked) {
+        out.add(btn(t('rt_picked'), Icons.inventory_rounded, const Color(0xFF7C3AED), () async {
+          final proof = await pickAndUpload(context, bucket: 'mk-private');
+          if (!context.mounted) return;
+          if (await run(context, () => sb.rpc('mk_driver_return_picked', params: {'p_id': order['id'], 'p_proof': proof}), done: t('saved'))) onDone();
+        }));
+      } else {
+        out.add(btn(t('d_returned'), Icons.assignment_return_rounded, const Color(0xFF7C3AED), () => _step(context, 'returned')));
+      }
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: out);
   }
 }

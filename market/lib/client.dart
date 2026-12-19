@@ -945,10 +945,13 @@ class _ProductScreenState extends State<ProductScreen> {
             WidgetsBinding.instance.addPostFrameCallback((_) => Saved.i.seen(p));
           }
           final m = asMap(p['merchant']);
-          final imgs = [for (final x in (p['images'] as List? ?? const [])) '$x'];
           final vs = asList(p['variants']);
+          final selV = vs.where((x) => x['label'] == _variant).firstOrNull;
+          final vImg = '${selV?['image'] ?? ''}';
+          final imgs = [if (vImg.isNotEmpty) vImg, for (final x in (p['images'] as List? ?? const [])) if ('$x' != vImg) '$x'];
           final specs = asList(p['specs']);
-          final stock = (p['stock'] as num?)?.toInt() ?? 0;
+          // Stock de la variante choisie (si la boutique gère le stock par variante)
+          final stock = selV != null && selV['stock'] != null ? (selV['stock'] as num).toInt() : (p['stock'] as num?)?.toInt() ?? 0;
           final old = p['old_price'] as num?;
           return Scaffold(
             appBar: AppBar(title: Text('${p['name']}', overflow: TextOverflow.ellipsis), actions: [
@@ -1003,7 +1006,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 aspectRatio: imgs.isEmpty ? 16 / 9 : 1,
                 child: imgs.isEmpty
                     ? const NetImage(null, radius: 22)
-                    : PageView(controller: _pages, onPageChanged: (i) => setState(() => _img = i), children: [for (final x in imgs) NetImage(x, radius: 22)]),
+                    : PageView(key: ValueKey(vImg), controller: _pages, onPageChanged: (i) => setState(() => _img = i), children: [for (final x in imgs) NetImage(x, radius: 22)]),
               ),
               if (imgs.length > 1)
                 SizedBox(
@@ -1071,9 +1074,19 @@ class _ProductScreenState extends State<ProductScreen> {
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final v in vs)
                       ChoiceChip(
-                        label: Text('${v['label']}${v['price'] != null ? ' · ${money(v['price'])}' : ''}'),
+                        avatar: '${v['image'] ?? ''}'.isNotEmpty ? CircleAvatar(backgroundImage: NetworkImage(publicUrl('${v['image']}'))) : null,
+                        label: Text('${v['label']}${v['price'] != null ? ' · ${money(v['price'])}' : ''}'
+                            '${v['stock'] != null && (v['stock'] as num) <= 0 ? ' · ${t('out_stock')}' : v['stock'] != null && (v['stock'] as num) <= 3 ? ' · ${tf('left_n', {'n': v['stock']})}' : ''}'),
                         selected: _variant == v['label'],
-                        onSelected: (_) => setState(() => _variant = '${v['label']}'),
+                        onSelected: v['stock'] != null && (v['stock'] as num) <= 0
+                            ? null
+                            : (_) => setState(() {
+                                  _variant = '${v['label']}';
+                                  _img = 0;
+                                  if (_pages.hasClients) _pages.jumpToPage(0);
+                                  final vs2 = (v['stock'] as num?)?.toInt();
+                                  if (vs2 != null && _qty > vs2) _qty = vs2;
+                                }),
                       ),
                   ]),
                 ]),

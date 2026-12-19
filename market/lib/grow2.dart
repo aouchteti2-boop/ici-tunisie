@@ -1,8 +1,12 @@
 // LENA – lot 2 : parrainage, import depuis des posts, signature, photo du colis, étiquettes en série, rapport PDF.
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -421,5 +425,154 @@ Future<void> adminReportPdf(BuildContext context) async {
     await Printing.sharePdf(bytes: await doc.save(), filename: 'rapport-lena-${DateTime.now().toIso8601String().substring(0, 10)}.pdf');
   } catch (e) {
     if (context.mounted) toast(context, errText(e), error: true);
+  }
+}
+
+// ================================================================ 11. Livreur : partager sa position ; client : carte en direct
+class LiveShare extends ChangeNotifier {
+  static final i = LiveShare();
+  Timer? _t;
+  bool get on => _t != null;
+  String? error;
+
+  Future<void> toggle(bool v) async {
+    if (!v) {
+      _t?.cancel();
+      _t = null;
+      error = null;
+      notifyListeners();
+      await sb.rpc('mk_driver_location_stop').catchError((_) => null);
+      return;
+    }
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        error = t('live_perm');
+        notifyListeners();
+        return;
+      }
+      error = null;
+      await _send();
+      _t = Timer.periodic(const Duration(seconds: 30), (_) => _send());
+      notifyListeners();
+    } catch (e) {
+      error = errText(e);
+      notifyListeners();
+    }
+  }
+
+  Future<void> _send() async {
+    try {
+      final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
+      await sb.rpc('mk_driver_location', params: {'p_lat': p.latitude, 'p_lng': p.longitude});
+    } catch (_) {}
+  }
+}
+
+class LiveShareTile extends StatelessWidget {
+  const LiveShareTile({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: LiveShare.i,
+        builder: (context, _) => Box(color: LiveShare.i.on ? const Color(0xFFEFFAF3) : null, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: LiveShare.i.on,
+            onChanged: (v) => LiveShare.i.toggle(v),
+            secondary: Icon(Icons.my_location_rounded, color: LiveShare.i.on ? cGreen : cMuted),
+            title: Text(t('live_share'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text(LiveShare.i.error ?? (LiveShare.i.on ? t('live_on') : t('live_off'))),
+          ),
+        ]),
+      );
+}
+
+class LiveDriverMap extends StatefulWidget {
+  final String orderId;
+  const LiveDriverMap({super.key, required this.orderId});
+  @override
+  State<LiveDriverMap> createState() => _LiveDriverMapState();
+}
+
+class _LiveDriverMapState extends State<LiveDriverMap> {
+  Map<String, dynamic>? _pos;
+  Timer? _t;
+  final _map = MapController();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _t = Timer.periodic(const Duration(seconds: 20), (_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await sb.rpc('mk_order_live', params: {'p_order': widget.orderId});
+      if (!mounted) return;
+      final p = r == null ? null : asMap(r);
+      setState(() => _pos = p);
+      if (p != null) {
+        try { _map.move(LatLng((p['lat'] as num).toDouble(), (p['lng'] as num).toDouble()), _map.camera.zoom); } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = _pos;
+    if (p == null) {
+      return Box(children: [
+        Row(children: [
+          const Icon(Icons.location_searching_rounded, color: cMuted),
+          const SizedBox(width: 8),
+          Expanded(child: Text(t('live_wait'), style: const TextStyle(color: cMuted))),
+        ]),
+      ]);
+    }
+    final pt = LatLng((p['lat'] as num).toDouble(), (p['lng'] as num).toDouble());
+    final mins = DateTime.now().difference(DateTime.tryParse('${p['at']}')?.toLocal() ?? DateTime.now()).inMinutes;
+    return Box(padding: const EdgeInsets.all(10), children: [
+      Row(children: [
+        const Icon(Icons.delivery_dining_rounded, color: cOrange),
+        const SizedBox(width: 8),
+        Expanded(child: Text(t('live_title'), style: const TextStyle(fontWeight: FontWeight.w900))),
+        Text(mins <= 0 ? t('live_now') : tf('live_ago', {'n': mins}), style: const TextStyle(color: cMuted, fontSize: 12)),
+      ]),
+      const SizedBox(height: 8),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: SizedBox(
+          height: 220,
+          child: FlutterMap(
+            mapController: _map,
+            options: MapOptions(initialCenter: pt, initialZoom: 14),
+            children: [
+              TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'tn.lena.lena_market'),
+              MarkerLayer(markers: [
+                Marker(
+                  point: pt,
+                  width: 46,
+                  height: 46,
+                  child: Container(
+                    decoration: BoxDecoration(color: cOrange, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3),
+                        boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8)]),
+                    child: const Icon(Icons.two_wheeler_rounded, color: Colors.white, size: 22),
+                  ),
+                ),
+              ]),
+              const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap')]),
+            ],
+          ),
+        ),
+      ),
+    ]);
   }
 }

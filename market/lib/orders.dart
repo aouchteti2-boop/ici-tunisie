@@ -63,6 +63,8 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
                 ]),
                 OrderProgress(status),
                 if (viewer == 'client') TrackingCard(o),
+                if (const ['client', 'merchant', 'admin'].contains(viewer) && const ['picked_up', 'in_transit', 'out_for_delivery', 'returning'].contains(status))
+                  LiveDriverMap(orderId: widget.id),
                 PackPhotoBox(order: o, onDone: _reload),
                 // Code de livraison (client seulement)
                 if (viewer == 'client' && o['delivery_code'] != null && !const ['delivered', 'rejected', 'cancelled', 'returned'].contains(status))
@@ -248,6 +250,32 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
           return [Align(alignment: AlignmentDirectional.centerEnd, child: LabelButton(o)), const SizedBox(height: 8)];
         }
       case 'company':
+        if (status == 'returning') {
+          return [
+            Box(color: const Color(0xFFF3E8FF), children: [
+              Text(t('rt_title'), style: const TextStyle(fontWeight: FontWeight.w900)),
+              Text('${o['address']}, ${o['city'] ?? ''} · ${o['governorate'] ?? ''}', style: const TextStyle(color: cMuted)),
+            ]),
+            MainButton(t('rt_send_driver'), icon: Icons.assignment_return_rounded, color: const Color(0xFF7C3AED), onPressed: () async {
+              final dash = asMap(await sb.rpc('mk_company_dashboard'));
+              final drivers = asList(dash['drivers']).where((x) => x['active'] == true).toList();
+              if (!mounted) return;
+              if (drivers.isEmpty) return toast(context, t('c_no_driver'), error: true);
+              final pick = await showModalBottomSheet<String>(
+                context: context,
+                builder: (b) => SafeArea(
+                  child: ListView(shrinkWrap: true, children: [
+                    ListTile(title: Text(t('c_pick_driver'), style: const TextStyle(fontWeight: FontWeight.w900))),
+                    for (final dr in drivers)
+                      ListTile(leading: const Icon(Icons.two_wheeler_rounded), title: Text('${dr['name']}'), onTap: () => Navigator.pop(b, '${dr['user_id']}')),
+                  ]),
+                ),
+              );
+              if (pick != null) _act(() => sb.rpc('mk_company_return_dispatch', params: {'p_id': id, 'p_driver': pick}));
+            }),
+            const SizedBox(height: 12),
+          ];
+        }
         if (status == 'assigned_company' || status == 'assigned_driver') {
           return [
             Align(alignment: AlignmentDirectional.centerEnd, child: LabelButton(o)),

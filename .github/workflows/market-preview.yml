@@ -139,6 +139,8 @@ jobs:
           sed -i 's|android:label="[^"]*"|android:label="LENA (nouvelle)"|' $f
           for d in branding/android/mipmap-*; do cp $d/ic_launcher.png android/app/src/main/res/$(basename $d)/ic_launcher.png; done
           grep -q 'android.permission.INTERNET' $f || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $f
+          # Position du livreur (carte en direct le jour de la livraison)
+          grep -q 'ACCESS_FINE_LOCATION' $f || sed -i 's|<application|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application|' $f
           # Retour de connexion Facebook / Instagram / TikTok dans l'app
           python3 - <<'PY2'
           f = 'android/app/src/main/AndroidManifest.xml'

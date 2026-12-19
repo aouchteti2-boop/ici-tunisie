@@ -415,6 +415,17 @@ class _ProductEditorState extends State<ProductEditor> {
   late final _vars = TextEditingController(
       text: [for (final v in asList(p['variants'])) '${v['label']}${v['price'] != null ? ' = ${v['price']}' : ''}'].join('\n'));
   late final List<String> _imgs = [for (final x in (p['images'] as List? ?? const [])) '$x'];
+  // Stock et photo par variante (facultatif)
+  late final Map<String, TextEditingController> _vStock = {
+    for (final v in asList(p['variants'])) '${v['label']}': TextEditingController(text: v['stock'] == null ? '' : '${v['stock']}')
+  };
+  late final Map<String, String> _vImg = {
+    for (final v in asList(p['variants'])) if ('${v['image'] ?? ''}'.isNotEmpty) '${v['label']}': '${v['image']}'
+  };
+  List<String> get _labels => [
+        for (final line in _vars.text.split('\n'))
+          if (line.trim().isNotEmpty) (line.contains('=') ? line.substring(0, line.indexOf('=')) : line).trim()
+      ];
   late int? _cat = p['category_id'] as int?;
   late bool _active = p['active'] != false;
   List<Map<String, dynamic>> _cats = [];
@@ -468,9 +479,16 @@ class _ProductEditorState extends State<ProductEditor> {
     final variants = [
       for (final line in _vars.text.split('\n'))
         if (line.trim().isNotEmpty)
-          line.contains('=')
-              ? {'label': line.substring(0, line.indexOf('=')).trim(), 'price': _num(line.substring(line.indexOf('=') + 1))}
-              : {'label': line.trim(), 'price': null}
+          () {
+            final label = (line.contains('=') ? line.substring(0, line.indexOf('=')) : line).trim();
+            final st = int.tryParse(_vStock[label]?.text.trim() ?? '');
+            return {
+              'label': label,
+              'price': line.contains('=') ? _num(line.substring(line.indexOf('=') + 1)) : null,
+              if (st != null) 'stock': st,
+              if (_vImg[label] != null) 'image': _vImg[label],
+            };
+          }()
     ];
     setState(() => _busy = true);
     final ok = await run(context, () async {
@@ -600,7 +618,47 @@ class _ProductEditorState extends State<ProductEditor> {
             const SizedBox(height: 12),
             TextFormField(controller: _desc, maxLines: 4, decoration: InputDecoration(labelText: t('description'))),
             const SizedBox(height: 12),
-            TextFormField(controller: _vars, maxLines: 4, decoration: InputDecoration(labelText: t('variants'), helperText: t('m_variants_hint'), helperMaxLines: 2)),
+            TextFormField(controller: _vars, maxLines: 4, onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(labelText: t('variants'), helperText: t('m_variants_hint'), helperMaxLines: 2)),
+            if (_labels.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: cSoft, borderRadius: BorderRadius.circular(18)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(t('vs_title'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                  Text(t('vs_sub'), style: const TextStyle(color: cMuted, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  for (final l in _labels)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(children: [
+                        InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () async {
+                            final path = await pickAndUpload(context);
+                            if (path != null) setState(() => _vImg[l] = path);
+                          },
+                          child: _vImg[l] != null
+                              ? NetImage(_vImg[l], width: 46, height: 46)
+                              : Container(width: 46, height: 46,
+                                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: cLine)),
+                                  child: const Icon(Icons.add_a_photo_outlined, size: 20, color: cBlue)),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(l, style: const TextStyle(fontWeight: FontWeight.w800))),
+                        SizedBox(
+                          width: 92,
+                          child: TextField(
+                            controller: _vStock.putIfAbsent(l, () => TextEditingController()),
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(labelText: t('m_stock'), isDense: true),
+                          ),
+                        ),
+                      ]),
+                    ),
+                ]),
+              ),
             const SizedBox(height: 12),
             TextFormField(controller: _specs, maxLines: 4, decoration: InputDecoration(labelText: t('specs'), helperText: t('m_specs_hint'), helperMaxLines: 2)),
             const SizedBox(height: 12),
