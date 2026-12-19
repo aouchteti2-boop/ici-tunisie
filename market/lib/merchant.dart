@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'client.dart' show catName, ProductScreen, StoreScreen;
 import 'auth.dart';
 import 'core.dart';
+import 'grow2.dart';
 import 'grow.dart';
 import 'i18n.dart';
 import 'orders.dart';
@@ -338,6 +339,17 @@ class _ProductsState extends State<_Products> {
             child: const Icon(Icons.upload_file_rounded, color: cBlue),
           ),
           const SizedBox(height: 10),
+          FloatingActionButton.small(
+            heroTag: 'posts',
+            tooltip: t('ip_title'),
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            onPressed: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const ImportPostsScreen()));
+              _reload();
+            },
+            child: const Icon(Icons.dynamic_feed_rounded, color: cOrange),
+          ),
+          const SizedBox(height: 10),
           FloatingActionButton.extended(heroTag: 'new', onPressed: _edit, icon: const Icon(Icons.add), label: Text(t('m_new_product'))),
         ]),
         body: FutureBuilder(
@@ -633,6 +645,19 @@ class _MerchantOrdersState extends State<_MerchantOrders> with AutoReload {
                   }),
               ]),
               const SizedBox(height: 12),
+              if (_filter == 'active' && l.any((o) => const ['awaiting_assignment', 'assigned_company', 'assigned_driver'].contains('${o['status']}')))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    onPressed: () => parcelLabelsPdf(context, [
+                      for (final o in l)
+                        if (const ['awaiting_assignment', 'assigned_company', 'assigned_driver'].contains('${o['status']}')) '${o['id']}'
+                    ]),
+                    icon: const Icon(Icons.print_rounded),
+                    label: Text(t('lb_print_all')),
+                  ),
+                ),
               if (s.connectionState != ConnectionState.done)
                 const Center(child: CircularProgressIndicator())
               else if (l.isEmpty)

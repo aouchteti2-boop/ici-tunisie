@@ -6,6 +6,7 @@ import 'admin.dart';
 import 'auth.dart';
 import 'company.dart';
 import 'core.dart';
+import 'grow2.dart';
 import 'grow.dart';
 import 'driver.dart';
 import 'i18n.dart';
@@ -51,6 +52,7 @@ class _ClientShellState extends State<ClientShell> {
       if (tab != null && tab >= 0 && tab <= 3) go(tab);
       if (tab == 4) Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileTab()));
       if (q['dark'] == '1' && !AppState.i.dark) AppState.i.setDark(true);
+      if ((q['ref'] ?? '').isNotEmpty) pendingRef = q['ref'];
       if (q['screen'] == 'login' && !AppState.i.signedIn) ensureSignedIn(context);
       // Aperçu : ?lang=ar|en|fr et accès direct aux espaces (captures automatiques)
       if (const ['fr', 'ar', 'en'].contains(q['lang']) && I18n.lang != q['lang']) AppState.i.setLang(q['lang']!);
@@ -523,6 +525,8 @@ class ProductCard extends StatelessWidget {
               else if (old != null && old > (p['price'] as num))
                 PositionedDirectional(top: 8, start: 8,
                     child: Pill('-${(100 - 100 * (p['price'] as num) / old).round()}%', fg: Colors.white, bg: cOrange)),
+              if (stock > 0 && stock <= 3)
+                PositionedDirectional(bottom: 8, start: 8, child: Pill(tf('left_n', {'n': stock}), fg: Colors.white, bg: const Color(0xE6C2410C))),
               if (stock <= 0) Container(color: const Color(0x99FFFFFF), alignment: Alignment.center, child: Pill(t('out_stock'), fg: cRed, bg: Colors.white)),
             ]),
           ),
@@ -1337,11 +1341,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       FutureBuilder(
                         future: _fee(selAddr?['governorate'] as String?),
                         builder: (_, f) {
-                          final fee = (f.data as num?) ?? (asMap(st.settings['platform'])['default_delivery_fee'] as num?) ?? 7;
                           final disc = (_promo?['discount'] as num?) ?? 0;
+                          final freeAbove = (asMap(st.settings['platform'])['free_delivery_above'] as num?) ?? 0;
+                          final free = freeAbove > 0 && sub - disc >= freeAbove;
+                          final fee = free ? 0 : (f.data as num?) ?? (asMap(st.settings['platform'])['default_delivery_fee'] as num?) ?? 7;
                           return Column(children: [
                             if (disc > 0) Row(children: [Text('${t('promo_code')} ${_promo!['code']}', style: const TextStyle(color: cGreen)), const Spacer(), Text('-${money(disc)}', style: const TextStyle(color: cGreen, fontWeight: FontWeight.w800))]),
-                            Row(children: [Text(t('delivery_fee')), const Spacer(), Text(money(fee))]),
+                            Row(children: [Text(t('delivery_fee')), const Spacer(), Text(free ? t('free_delivery') : money(fee), style: TextStyle(color: free ? cGreen : null, fontWeight: free ? FontWeight.w900 : null))]),
+                            if (!free && freeAbove > 0)
+                              Padding(padding: const EdgeInsets.only(top: 2), child: Text(tf('free_delivery_hint', {'m': money(freeAbove - (sub - disc))}), style: const TextStyle(color: cOrange, fontSize: 12.5, fontWeight: FontWeight.w700))),
                             const SizedBox(height: 4),
                             Row(children: [
                               Text(t('total'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
@@ -1637,6 +1645,8 @@ class ProfileTab extends StatelessWidget {
                 onTap: () => open(const FavoritesScreen())),
             ListTile(leading: const Icon(Icons.manage_search_rounded, color: cOrange), title: Text(t('req_mine')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const MyRequestsScreen())),
+            ListTile(leading: const Icon(Icons.card_giftcard_rounded, color: cOrange), title: Text(t('rf_title')), trailing: const Icon(Icons.chevron_right),
+                onTap: () => open(const ReferralScreen())),
             ListTile(leading: const Icon(Icons.verified_user_outlined), title: Text(t('reliability')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const ReliabilityScreen())),
             ListTile(leading: const Icon(Icons.compare_arrows_rounded), title: Text(t('compare_title')), trailing: const Icon(Icons.chevron_right),

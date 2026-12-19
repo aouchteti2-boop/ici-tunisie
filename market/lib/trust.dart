@@ -1076,7 +1076,7 @@ class _MerchantMoreState extends State<MerchantMore> {
                     : t('sub_none'),
                     style: const TextStyle(fontWeight: FontWeight.w900)),
               ]),
-              KpiGrid([Kpi(money(bill['commission_due']), t('commission_due'), color: cOrange), Kpi(money(bill['commission_30d']), t('commission_30d'))]),
+              KpiGrid([Kpi(money(bill['commission_due']), t('commission_due'), color: cOrange), Kpi(money(bill['commission_paid'] ?? 0), t('cm_paid'), color: cGreen), Kpi(money(bill['commission_30d']), t('commission_30d'))]),
               const SizedBox(height: 12),
               for (final p in asList(fees['plans']))
                 Box(padding: const EdgeInsets.all(8), children: [
@@ -1259,8 +1259,21 @@ class _AdminBillingState extends State<AdminBilling> {
               ListTile(
                 dense: true,
                 title: Text('${c['merchant']}'),
-                subtitle: Text('${c['orders']} ${t('a_k_delivered')}${c['subscribed_until'] != null ? ' · ${tf('sub_until', {'d': c['subscribed_until']})}' : ''}'),
-                trailing: Text(money(c['due']), style: const TextStyle(fontWeight: FontWeight.w900)),
+                subtitle: Text('${c['orders']} ${t('a_k_delivered')} · ${t('cm_due')} ${money(c['due'])} · ${t('cm_paid')} ${money(c['paid'])}'
+                    '${c['subscribed_until'] != null ? ' · ${tf('sub_until', {'d': c['subscribed_until']})}' : ''}'),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(money(c['balance']), style: TextStyle(fontWeight: FontWeight.w900, color: (c['balance'] as num? ?? 0) > 0 ? cOrange : cGreen)),
+                  if ((c['balance'] as num? ?? 0) > 0)
+                    TextButton(
+                      onPressed: () async {
+                        final v = await askText(context, '${t('cm_mark_paid')} · ${c['merchant']}', label: t('d_amount'), initial: '${c['balance']}');
+                        if (v == null || !mounted) return;
+                        if (await run(context, () => sb.rpc('mk_admin_commission_paid', params: {
+                              'p_merchant': c['merchant_id'], 'p_amount': num.tryParse(v.replaceAll(',', '.')), 'p_note': null}), done: t('saved'))) _reload();
+                      },
+                      child: Text(t('cm_paid_btn')),
+                    ),
+                ]),
               ),
           ]);
         },

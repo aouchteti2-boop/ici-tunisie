@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'client.dart' show StoreScreen, ProductScreen;
 import 'core.dart';
+import 'grow2.dart';
 import 'grow.dart';
 import 'i18n.dart';
 import 'orders.dart';
@@ -137,6 +138,12 @@ class _AdminHomeState extends State<AdminHome> {
                         ),
                       ),
                     ),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  onPressed: () => adminReportPdf(context),
+                  icon: const Icon(Icons.picture_as_pdf_rounded, color: cOrange),
+                  label: Text(t('rp_button')),
+                ),
                 SectionTitle(t('ax_manage')),
                 LayoutBuilder(builder: (_, c) {
                   final cols = c.maxWidth > 700 ? 5 : 3;
@@ -607,19 +614,30 @@ class _Settings extends StatefulWidget {
 class _SettingsState extends State<_Settings> {
   late final p = asMap(AppState.i.settings['platform']);
   late final _fee = TextEditingController(text: '${p['default_delivery_fee'] ?? 7}');
+  late final _free = TextEditingController(text: '${p['free_delivery_above'] ?? 0}');
+  late final _ref = TextEditingController(text: '${p['referral_reward'] ?? 5}');
   late bool _sub = p['require_subscription'] == true;
 
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
         TextField(controller: _fee, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t('a_default_fee'))),
+        const SizedBox(height: 10),
+        TextField(controller: _free, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: t('st_free_above'), helperText: t('st_free_above_hint'), suffixText: 'DT')),
+        const SizedBox(height: 10),
+        TextField(controller: _ref, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: t('st_referral'), helperText: t('st_referral_hint'), suffixText: 'DT')),
         SwitchListTile(value: _sub, onChanged: (v) => setState(() => _sub = v), title: Text(t('a_require_sub'))),
         const SizedBox(height: 12),
         MainButton(t('save'), onPressed: () async {
-          final np = {...p, 'default_delivery_fee': num.tryParse(_fee.text.replaceAll(',', '.')) ?? 7, 'require_subscription': _sub};
+          final np = {...p, 'default_delivery_fee': num.tryParse(_fee.text.replaceAll(',', '.')) ?? 7, 'require_subscription': _sub,
+            'free_delivery_above': num.tryParse(_free.text.replaceAll(',', '.')) ?? 0, 'referral_reward': num.tryParse(_ref.text.replaceAll(',', '.')) ?? 5};
           if (await run(context, () => sb.rpc('mk_admin_settings_save', params: {'p_platform': np}), done: t('saved'))) {
             AppState.i.settings['platform'] = np;
           }
         }),
+        const SizedBox(height: 16),
+        const _GuardSettings(),
         const SizedBox(height: 16),
         const AdminTrustSettings(),
       ]);
@@ -937,4 +955,40 @@ Future<bool> adminOrderActions(BuildContext context, Map<String, dynamic> o) asy
   if (why == null || !context.mounted) return false;
   return run(context, () => sb.rpc('mk_admin_order_action', params: {'p_id': o['id'], 'p_action': act, 'p_status': status, 'p_company': company, 'p_note': why}),
       done: t('saved'));
+}
+
+
+/// Protection automatique : pause des boutiques avec trop de colis refusés
+class _GuardSettings extends StatefulWidget {
+  const _GuardSettings();
+  @override
+  State<_GuardSettings> createState() => _GuardSettingsState();
+}
+
+class _GuardSettingsState extends State<_GuardSettings> {
+  late final g = asMap(AppState.i.settings['guard']);
+  late bool _on = g['enabled'] != false;
+  late final _pct = TextEditingController(text: '${g['merchant_refusal_pct'] ?? 40}');
+  late final _min = TextEditingController(text: '${g['merchant_min_orders'] ?? 10}');
+  @override
+  Widget build(BuildContext context) => Box(children: [
+        Text(t('gd_title'), style: const TextStyle(fontWeight: FontWeight.w900)),
+        Text(t('gd_sub'), style: const TextStyle(color: cMuted, fontSize: 12.5)),
+        SwitchListTile(contentPadding: EdgeInsets.zero, value: _on, onChanged: (v) => setState(() => _on = v), title: Text(t('gd_on'))),
+        Row(children: [
+          Expanded(child: TextField(controller: _pct, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('gd_pct'), suffixText: '%'))),
+          const SizedBox(width: 10),
+          Expanded(child: TextField(controller: _min, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('gd_min')))),
+        ]),
+        const SizedBox(height: 10),
+        FilledButton(
+          onPressed: () async {
+            final v = {'enabled': _on, 'merchant_refusal_pct': num.tryParse(_pct.text) ?? 40, 'merchant_min_orders': int.tryParse(_min.text) ?? 10, 'days': 30};
+            if (await run(context, () => sb.rpc('mk_admin_settings_set', params: {'p_key': 'guard', 'p_value': v}), done: t('saved'))) {
+              AppState.i.settings['guard'] = v;
+            }
+          },
+          child: Text(t('save')),
+        ),
+      ]);
 }

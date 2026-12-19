@@ -44,8 +44,11 @@ class Saved extends ChangeNotifier {
   bool isFav(String id) => favorites.containsKey(id);
   void toggleFav(Map<String, dynamic> p) {
     final id = '${p['id']}';
-    isFav(id) ? favorites.remove(id) : favorites[id] = card(p);
+    final on = !isFav(id);
+    on ? favorites[id] = card(p) : favorites.remove(id);
     _save();
+    // Alerte baisse de prix pour les favoris (compte connecté)
+    if (sb.auth.currentUser != null) sb.rpc('mk_price_watch', params: {'p_product': id, 'p_on': on}).catchError((_) => null);
   }
 
   void seen(Map<String, dynamic> p) {

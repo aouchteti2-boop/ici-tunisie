@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'core.dart';
+import 'grow2.dart';
 import 'grow.dart';
 import 'i18n.dart';
 import 'orders.dart';
@@ -180,6 +181,7 @@ class _DeliverSheetState extends State<_DeliverSheet> {
   late final _amount = TextEditingController(text: '${widget.order['cod_expected'] ?? widget.order['total'] ?? ''}');
   String? _proof;
   bool _busy = false;
+  final _sig = GlobalKey<SignaturePadState>();
 
   Future<void> _go() async {
     setState(() => _busy = true);
@@ -190,6 +192,16 @@ class _DeliverSheetState extends State<_DeliverSheet> {
           'p_amount': num.tryParse(_amount.text.replaceAll(',', '.')),
           'p_proof': _proof,
         }), done: t('s_delivered'));
+    if (ok) {
+      // Signature du client (si elle a été faite)
+      try {
+        final png = await _sig.currentState?.png();
+        if (png != null) {
+          final path = await uploadSignature(png);
+          if (path != null) await sb.rpc('mk_driver_signature', params: {'p_id': widget.order['id'], 'p_path': path});
+        }
+      } catch (_) {}
+    }
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) Navigator.pop(context, true);
@@ -198,7 +210,7 @@ class _DeliverSheetState extends State<_DeliverSheet> {
   @override
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(t('d_delivered'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
           const SizedBox(height: 12),
           TextField(
@@ -221,8 +233,14 @@ class _DeliverSheetState extends State<_DeliverSheet> {
             label: Text(t('d_photo_req')),
           ),
           const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: Text(t('sig_title'), style: const TextStyle(fontWeight: FontWeight.w800))),
+            TextButton(onPressed: () => _sig.currentState?.clear(), child: Text(t('sig_clear'))),
+          ]),
+          SignaturePad(key: _sig, onChanged: (_) {}),
+          const SizedBox(height: 12),
           if (_proof == null) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(t('proof_needed'), style: const TextStyle(color: cMuted, fontSize: 12))),
           MainButton(t('confirm'), busy: _busy, color: cGreen, onPressed: _proof == null ? null : _go),
-        ]),
+        ])),
       );
 }

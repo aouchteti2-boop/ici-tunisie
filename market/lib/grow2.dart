@@ -1,0 +1,425 @@
+// LENA – lot 2 : parrainage, import depuis des posts, signature, photo du colis, étiquettes en série, rapport PDF.
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
+import 'core.dart';
+import 'grow.dart';
+import 'i18n.dart';
+import 'more.dart' show kSiteUrl;
+import 'trust.dart' show readLink, uploadDataImage;
+
+// ================================================================ 3. Inviter un ami
+/// Code ami reçu par lien (?ref=…), proposé dans l'écran « Inviter un ami »
+String? pendingRef;
+
+class ReferralScreen extends StatefulWidget {
+  const ReferralScreen({super.key});
+  @override
+  State<ReferralScreen> createState() => _ReferralScreenState();
+}
+
+class _ReferralScreenState extends State<ReferralScreen> {
+  late Future<List<Object?>> _f = _load();
+  Future<List<Object?>> _load() => Future.wait([sb.rpc('mk_my_referral'), sb.rpc('mk_my_codes')]);
+  final _friend = TextEditingController(text: pendingRef ?? '');
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(t('rf_title'))),
+        body: FutureBuilder(
+          future: _f,
+          builder: (_, s) {
+            if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+            if (s.hasError) return EmptyState(errText(s.error!));
+            final r = asMap(s.data![0]), codes = asList(s.data![1]);
+            final code = '${r['code'] ?? ''}';
+            final msg = tf('rf_share_msg', {'code': code, 'v': r['reward'], 'url': '$kSiteUrl/?ref=$code'});
+            return ListView(padding: const EdgeInsets.all(16), children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFF1B3F72), cNavy], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Icon(Icons.card_giftcard_rounded, color: cPeach, size: 34),
+                  const SizedBox(height: 8),
+                  Text(tf('rf_head', {'v': r['reward']}), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20)),
+                  const SizedBox(height: 4),
+                  Text(t('rf_sub'), style: const TextStyle(color: Color(0xFFC9D7EC))),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                    child: Row(children: [
+                      Expanded(child: Text(code, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22, letterSpacing: 3, color: cNavy))),
+                      IconButton(onPressed: () { Clipboard.setData(ClipboardData(text: code)); toast(context, t('copied')); }, icon: const Icon(Icons.copy_rounded, color: cNavy)),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: cGreen, minimumSize: const Size.fromHeight(48)),
+                    onPressed: () => openUrl('https://wa.me/?text=${Uri.encodeComponent(msg)}'),
+                    icon: const Icon(Icons.chat_rounded),
+                    label: Text(t('rf_whatsapp')),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(tf('rf_stats', {'f': r['friends'], 'r': r['rewarded']}), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 12.5)),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              if (r['can_apply'] == true)
+                Box(children: [
+                  Text(t('rf_have_code'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(child: TextField(controller: _friend, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(hintText: t('rf_friend_code')))),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: () async {
+                        if (await run(context, () => sb.rpc('mk_referral_apply', params: {'p_code': _friend.text}), done: t('rf_applied'))) {
+                          setState(() => _f = _load());
+                        }
+                      },
+                      child: Text(t('ok')),
+                    ),
+                  ]),
+                ]),
+              if (codes.isNotEmpty) ...[
+                SectionTitle(t('rf_my_codes')),
+                for (final c in codes)
+                  Box(padding: const EdgeInsets.all(8), children: [
+                    ListTile(
+                      leading: Icon(c['used'] == true ? Icons.check_circle_rounded : Icons.local_offer_rounded, color: c['used'] == true ? cMuted : cOrange),
+                      title: Text('${c['code']}', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
+                      subtitle: Text(c['used'] == true ? t('rf_used') : '-${money(c['value'])} · ${t('rf_valid_until')} ${'${c['ends_at'] ?? ''}'.split('T').first}'),
+                      trailing: c['used'] == true ? null : IconButton(icon: const Icon(Icons.copy_rounded), onPressed: () {
+                        Clipboard.setData(ClipboardData(text: '${c['code']}'));
+                        toast(context, t('copied'));
+                      }),
+                    ),
+                  ]),
+              ],
+            ]);
+          },
+        ),
+      );
+}
+
+// ================================================================ 8. Importer des produits depuis des posts (plusieurs liens)
+class ImportPostsScreen extends StatefulWidget {
+  const ImportPostsScreen({super.key});
+  @override
+  State<ImportPostsScreen> createState() => _ImportPostsScreenState();
+}
+
+class _ImportPostsScreenState extends State<ImportPostsScreen> {
+  final _links = TextEditingController();
+  bool _busy = false;
+  final List<(String, bool, String)> _log = [];
+
+  Future<void> _go() async {
+    final links = RegExp(r'https?://\S+').allMatches(_links.text).map((m) => m.group(0)!).toSet().take(30).toList();
+    if (links.isEmpty) return toast(context, t('se_no_link'), error: true);
+    setState(() { _busy = true; _log.clear(); });
+    for (final l in links) {
+      try {
+        final d = await readLink(context, l);
+        if (d == null) throw Exception(t('read_fail'));
+        final title = '${d['title'] ?? ''}'.trim();
+        final text = '${d['text'] ?? ''}'.trim();
+        final name = (title.isNotEmpty && title.length <= 120 ? title : text.split('\n').first).trim();
+        if (name.length < 2) throw Exception(t('read_fail'));
+        final img = await uploadDataImage(d['image'] as String?);
+        final cur = '${d['currency'] ?? ''}'.toUpperCase();
+        final price = d['price'] is num && (cur.isEmpty || cur == 'TND' || cur == 'DT') ? d['price'] as num : 1;
+        await sb.rpc('mk_product_save', params: {
+          'p_id': null, 'p_name': name.length > 120 ? name.substring(0, 120) : name, 'p_description': text.length > 1500 ? text.substring(0, 1500) : text,
+          'p_category': null, 'p_price': price, 'p_old_price': null, 'p_stock': 1, 'p_images': [if (img != null) img],
+          'p_specs': [], 'p_variants': [], 'p_active': false,
+        });
+        _log.add((name, true, price == 1 ? t('ip_check_price') : money(price)));
+      } catch (e) {
+        _log.add((l, false, errText(e)));
+      }
+      if (mounted) setState(() {});
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(t('ip_title'))),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          Box(color: cSoft, children: [Text(t('ip_sub'))]),
+          TextField(controller: _links, minLines: 5, maxLines: 12, keyboardType: TextInputType.multiline,
+              decoration: InputDecoration(hintText: 'https://www.instagram.com/p/…\nhttps://www.facebook.com/…', labelText: t('ip_links'))),
+          const SizedBox(height: 12),
+          MainButton(t('ip_go'), busy: _busy, color: cOrange, icon: Icons.download_rounded, onPressed: _go),
+          const SizedBox(height: 12),
+          for (final (name, ok, info) in _log)
+            ListTile(
+              dense: true,
+              leading: Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded, color: ok ? cGreen : cRed),
+              title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text(info),
+            ),
+          if (_log.isNotEmpty && !_busy) Box(color: const Color(0xFFFFF3EC), children: [Text(t('ip_done'))]),
+        ]),
+      );
+}
+
+// ================================================================ 12. Signature à la livraison
+class SignaturePad extends StatefulWidget {
+  final ValueChanged<bool> onChanged;
+  const SignaturePad({super.key, required this.onChanged});
+  @override
+  State<SignaturePad> createState() => SignaturePadState();
+}
+
+class SignaturePadState extends State<SignaturePad> {
+  final List<List<Offset>> _lines = [];
+  Size _size = Size.zero;
+
+  bool get isEmpty => _lines.every((l) => l.length < 2);
+
+  void clear() {
+    setState(() => _lines.clear());
+    widget.onChanged(false);
+  }
+
+  Future<Uint8List?> png() async {
+    if (isEmpty) return null;
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec);
+    c.drawRect(Offset.zero & _size, Paint()..color = Colors.white);
+    _SigPainter(_lines).paint(c, _size);
+    final img = await rec.endRecording().toImage(_size.width.ceil(), _size.height.ceil());
+    final b = await img.toByteData(format: ui.ImageByteFormat.png);
+    return b?.buffer.asUint8List();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
+        _size = Size(c.maxWidth, 160);
+        return Container(
+          height: 160,
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: cLine, width: 1.5)),
+          child: GestureDetector(
+            onPanStart: (d) => setState(() => _lines.add([d.localPosition])),
+            onPanUpdate: (d) {
+              setState(() => _lines.last.add(d.localPosition));
+              widget.onChanged(true);
+            },
+            child: CustomPaint(painter: _SigPainter(_lines), size: Size.infinite),
+          ),
+        );
+      });
+}
+
+class _SigPainter extends CustomPainter {
+  final List<List<Offset>> lines;
+  _SigPainter(this.lines);
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()
+      ..color = cNavy
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    for (final l in lines) {
+      for (var i = 1; i < l.length; i++) {
+        c.drawLine(l[i - 1], l[i], p);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SigPainter old) => true;
+}
+
+Future<String?> uploadSignature(Uint8List bytes) async {
+  final uid = sb.auth.currentUser?.id;
+  if (uid == null) return null;
+  final path = '$uid/${DateTime.now().millisecondsSinceEpoch}-signature.png';
+  await sb.storage.from('mk-private').uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/png'));
+  return path;
+}
+
+// ================================================================ 6. Photo du colis (commerçant) + voir les preuves
+class PackPhotoBox extends StatelessWidget {
+  final Map<String, dynamic> order;
+  final VoidCallback onDone;
+  const PackPhotoBox({super.key, required this.order, required this.onDone});
+  @override
+  Widget build(BuildContext context) {
+    final viewer = '${order['viewer']}';
+    final status = '${order['status']}';
+    final photo = '${order['pack_photo'] ?? ''}';
+    final sig = '${order['signature_path'] ?? ''}';
+    final canAdd = viewer == 'merchant' && const ['accepted', 'awaiting_assignment', 'assigned_company', 'assigned_driver'].contains(status);
+    if (!canAdd && photo.isEmpty && sig.isEmpty) return const SizedBox.shrink();
+    return Box(children: [
+      Row(children: [
+        const Icon(Icons.inventory_2_outlined, color: cOrange),
+        const SizedBox(width: 8),
+        Expanded(child: Text(t('pp_title'), style: const TextStyle(fontWeight: FontWeight.w900))),
+      ]),
+      if (canAdd && photo.isEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(t('pp_sub'), style: const TextStyle(color: cMuted, fontSize: 12.5))),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        if (photo.isNotEmpty)
+          OutlinedButton.icon(onPressed: () => openPrivate(photo), icon: const Icon(Icons.photo_rounded), label: Text(t('pp_see'))),
+        if (canAdd)
+          FilledButton.icon(
+            onPressed: () async {
+              final p = await pickAndUpload(context, bucket: 'mk-private');
+              if (p == null || !context.mounted) return;
+              if (await run(context, () => sb.rpc('mk_merchant_pack_photo', params: {'p_id': order['id'], 'p_path': p}), done: t('saved'))) onDone();
+            },
+            icon: const Icon(Icons.photo_camera_rounded),
+            label: Text(photo.isEmpty ? t('pp_add') : t('pp_replace')),
+          ),
+        if (sig.isNotEmpty)
+          OutlinedButton.icon(onPressed: () => openPrivate(sig), icon: const Icon(Icons.draw_rounded), label: Text(t('pp_signature'))),
+      ]),
+    ]);
+  }
+}
+
+Future<void> openPrivate(String path) async {
+  try {
+    await openUrl(await sb.storage.from('mk-private').createSignedUrl(path, 600));
+  } catch (_) {}
+}
+
+// ================================================================ 10. Étiquettes en série + liste d'enlèvement
+Future<void> parcelLabelsPdf(BuildContext context, List<String> orderIds) async {
+  if (orderIds.isEmpty) return toast(context, t('empty'), error: true);
+  try {
+    final orders = [for (final id in orderIds) asMap(await sb.rpc('mk_order', params: {'p_id': id}))];
+    final base = await PdfGoogleFonts.notoSansRegular();
+    final bold = await PdfGoogleFonts.notoSansBold();
+    final ar = await PdfGoogleFonts.notoSansArabicRegular();
+    final doc = pw.Document(theme: pw.ThemeData.withFont(base: base, bold: bold, fontFallback: [ar]));
+    // Liste d'enlèvement pour le livreur
+    doc.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      build: (_) => [
+        pw.Text('LENA · ${t('lb_pickup')}', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+        pw.Text('${asMap(orders.first['merchant'])['name']} · ${DateTime.now().toString().substring(0, 16)} · ${orders.length} ${t('lb_parcels')}'),
+        pw.SizedBox(height: 10),
+        pw.TableHelper.fromTextArray(
+          headers: ['N°', t('customer'), t('lb_gov'), t('lb_cod'), t('lb_check')],
+          data: [
+            for (final o in orders) ['${o['number']}', '${o['customer_name']}\n${o['phone']}', '${o['governorate'] ?? ''}', money(o['cod_expected'] ?? o['total']), '☐'],
+          ],
+          cellStyle: const pw.TextStyle(fontSize: 10),
+          headerStyle: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+        ),
+        pw.SizedBox(height: 10),
+        pw.Text('${t('lb_total_cod')} : ${money(orders.fold<num>(0, (a, o) => a + ((o['cod_expected'] ?? o['total']) as num? ?? 0)))}',
+            style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 30),
+        pw.Row(children: [pw.Expanded(child: pw.Text('${t('lb_sign_merchant')} : ______________')), pw.Expanded(child: pw.Text('${t('lb_sign_driver')} : ______________'))]),
+      ],
+    ));
+    for (final o in orders) {
+      final m = asMap(o['merchant']), c = asMap(o['company']);
+      doc.addPage(pw.Page(
+        pageFormat: const PdfPageFormat(100 * PdfPageFormat.mm, 150 * PdfPageFormat.mm, marginAll: 6 * PdfPageFormat.mm),
+        build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Row(children: [
+            pw.Text('LENA', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFF0B1F3A))),
+            pw.Spacer(),
+            pw.Text('${o['number']}', style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+          ]),
+          pw.Divider(),
+          pw.Center(child: pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: '$kSiteUrl/?o=${o['id']}', width: 110, height: 110)),
+          pw.SizedBox(height: 8),
+          pw.Text('${o['customer_name']}', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+          pw.Text('${o['phone']}'),
+          pw.Text('${o['address']}, ${o['city'] ?? ''}'),
+          pw.Text('${o['governorate'] ?? ''}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+          pw.Divider(),
+          pw.Text('${m['name']} · ${m['phone'] ?? ''}'),
+          if (c.isNotEmpty) pw.Text('${c['name']}'),
+          pw.Spacer(),
+          pw.Container(
+            width: double.infinity,
+            padding: const pw.EdgeInsets.all(6),
+            decoration: pw.BoxDecoration(border: pw.Border.all(width: 2)),
+            child: pw.Text('${t('lb_cod')} : ${money(o['cod_expected'] ?? o['total'])}', textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(asList(o['items']).map((i) => '${i['qty']}× ${i['name']}').join(' · '), style: const pw.TextStyle(fontSize: 8), maxLines: 3),
+        ]),
+      ));
+    }
+    await Printing.sharePdf(bytes: await doc.save(), filename: 'etiquettes-lena-${DateTime.now().millisecondsSinceEpoch}.pdf');
+  } catch (e) {
+    if (context.mounted) toast(context, errText(e), error: true);
+  }
+}
+
+// ================================================================ 13. Rapport admin (PDF de la semaine)
+Future<void> adminReportPdf(BuildContext context) async {
+  try {
+    final r = await Future.wait([sb.rpc('mk_admin_insights'), sb.rpc('mk_admin_inbox'), sb.rpc('mk_admin_dashboard'), sb.rpc('mk_admin_billing')]);
+    final ins = asMap(r[0]), inbox = asMap(r[1]), dash = asMap(r[2]), bill = asMap(r[3]);
+    final base = await PdfGoogleFonts.notoSansRegular();
+    final bold = await PdfGoogleFonts.notoSansBold();
+    final doc = pw.Document(theme: pw.ThemeData.withFont(base: base, bold: bold));
+    final days = asList(ins['days']);
+    final last7 = days.length > 7 ? days.sublist(days.length - 7) : days;
+    final sales7 = last7.fold<num>(0, (a, d) => a + (d['sales'] as num? ?? 0));
+    final orders7 = last7.fold<num>(0, (a, d) => a + (d['orders'] as num? ?? 0));
+    pw.Widget kv(String k, Object? v) => pw.Padding(padding: const pw.EdgeInsets.symmetric(vertical: 2),
+        child: pw.Row(children: [pw.Expanded(child: pw.Text(k)), pw.Text('$v', style: pw.TextStyle(fontWeight: pw.FontWeight.bold))]));
+    doc.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      build: (_) => [
+        pw.Text('LENA · ${t('rp_title')}', style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFF0B1F3A))),
+        pw.Text(DateTime.now().toString().substring(0, 16)),
+        pw.SizedBox(height: 14),
+        pw.Text(t('rp_week'), style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
+        kv(t('a_k_orders'), orders7),
+        kv(t('wk_sales'), money(sales7)),
+        kv(t('ai_commission30'), money(ins['commission_30d'])),
+        kv(t('a_total_due'), money(bill['total_due'])),
+        pw.SizedBox(height: 10),
+        pw.TableHelper.fromTextArray(headers: ['Jour', t('a_k_orders'), t('wk_sales')],
+            data: [for (final d in last7) ['${d['day']}', '${d['orders']}', money(d['sales'])]]),
+        pw.SizedBox(height: 14),
+        pw.Text(t('rp_platform'), style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
+        kv(t('a_k_customers'), dash['customers']),
+        kv(t('a_k_merchants'), dash['merchants']),
+        kv(t('a_k_companies'), dash['companies']),
+        kv(t('a_k_drivers'), dash['drivers']),
+        kv(t('a_k_delivered'), dash['delivered']),
+        kv(t('a_k_refused'), dash['refused']),
+        pw.SizedBox(height: 14),
+        pw.Text(t('ax_todo'), style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
+        kv(t('ax_todo_merchants'), inbox['merchants']),
+        kv(t('ax_todo_disputes'), inbox['disputes']),
+        kv(t('ax_todo_reports'), inbox['reports']),
+        kv(t('ax_todo_stuck_a'), inbox['stuck_assign']),
+        kv(t('ax_todo_stuck_d'), inbox['stuck_delivery']),
+        if (asList(ins['most_refused']).isNotEmpty) ...[
+          pw.SizedBox(height: 14),
+          pw.Text(t('ai_most_refused'), style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
+          for (final m in asList(ins['most_refused'])) kv('${m['name']}', '${m['refused']} / ${m['total']}'),
+        ],
+      ],
+    ));
+    await Printing.sharePdf(bytes: await doc.save(), filename: 'rapport-lena-${DateTime.now().toIso8601String().substring(0, 10)}.pdf');
+  } catch (e) {
+    if (context.mounted) toast(context, errText(e), error: true);
+  }
+}
