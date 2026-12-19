@@ -761,4 +761,6 @@ const Map<String, List<String>> _t = {
   'role_company': ['Société', 'شركة', 'Company'],
   'role_driver': ['Livreur', 'موزّع', 'Driver'],
   'role_admin': ['Admin', 'إدارة', 'Admin'],
+  'update_ready': ['Nouvelle version de LENA disponible.', 'نسخة جديدة من لنا موجودة.', 'A new LENA version is available.'],
+  'update_now': ['Mettre à jour', 'حدّث', 'Update'],
 };

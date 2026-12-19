@@ -23,6 +23,7 @@ Future<void> main() async {
     MarketPush.i.resume();
   });
   runApp(const LenaApp());
+  Updater.i.start();
 }
 
 class LenaApp extends StatelessWidget {
@@ -33,6 +34,7 @@ class LenaApp extends StatelessWidget {
         builder: (_, __) => MaterialApp(
           title: 'LENA',
           debugShowCheckedModeBanner: false,
+          scaffoldMessengerKey: Updater.messenger,
           locale: I18n.locale,
           supportedLocales: const [Locale('fr'), Locale('ar'), Locale('en')],
           localizationsDelegates: const [
@@ -86,8 +88,14 @@ ThemeData _theme(bool dark) {
     cardColor: surface,
     dialogTheme: DialogThemeData(backgroundColor: surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: surface, showDragHandle: true, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30)))),
-    appBarTheme: AppBarTheme(backgroundColor: surface.withValues(alpha: .72), surfaceTintColor: Colors.transparent, foregroundColor: onSurface, elevation: 0, scrolledUnderElevation: 0,
-        titleTextStyle: GoogleFonts.cairo(color: onSurface, fontWeight: FontWeight.w900, fontSize: 18)),
+    appBarTheme: AppBarTheme(
+        backgroundColor: cNavy, foregroundColor: Colors.white, surfaceTintColor: Colors.transparent, elevation: 0, scrolledUnderElevation: 0,
+        centerTitle: false, toolbarHeight: 60,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(26))),
+        iconTheme: const IconThemeData(color: Colors.white), actionsIconTheme: const IconThemeData(color: Colors.white),
+        titleTextStyle: GoogleFonts.cairo(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+    tabBarTheme: const TabBarThemeData(labelColor: Colors.white, unselectedLabelColor: Color(0xFFC9D7EC), indicatorColor: cOrange,
+        dividerColor: Colors.transparent, labelStyle: TextStyle(fontWeight: FontWeight.w800)),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: surface,

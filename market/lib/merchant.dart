@@ -49,15 +49,19 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
           ];
           return Scaffold(
             appBar: AppBar(title: Text('${m['name']}'), actions: [
-              const RoleSwitcher(),
-              const AccountButton(),
+              const RoleSwitcher(light: true),
+              const AccountButton(light: true),
               if (m['verification'] == 'approved') const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: VerifiedBadge(small: true)),
             ]),
             body: pages[_tab],
-            bottomNavigationBar: NavigationBar(
+            bottomNavigationBar: floatingNav(context, NavigationBar(
               selectedIndex: _tab,
               onDestinationSelected: (i) => setState(() => _tab = i),
-              backgroundColor: Theme.of(context).colorScheme.surface,
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              height: 68,
+              indicatorColor: cSoft,
+              labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
               destinations: [
                 NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: t('m_dashboard')),
                 NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), label: t('m_products')),
@@ -71,7 +75,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
                 NavigationDestination(icon: const Icon(Icons.storefront_outlined), label: t('m_settings')),
                 NavigationDestination(icon: const Icon(Icons.bolt_outlined), label: t('more')),
               ],
-            ),
+            )),
           );
         },
       );

@@ -1,5 +1,9 @@
 // LENA – fonctions de croissance : acheter depuis un post, recommandations, réputation, suivi,
 // panier multi-boutiques, stats commerçant, caisse livreur, tableau de bord admin, exports.
+import 'dart:async';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -1177,4 +1181,55 @@ class RoleSwitcher extends StatelessWidget {
           );
         },
       );
+}
+
+// ================================================================ Mises à jour automatiques (version web)
+/// L'app vérifie la version publiée : au retour dans l'app elle se recharge toute seule,
+/// pendant l'utilisation elle propose « Mettre à jour » (pour ne pas couper un formulaire).
+class Updater with WidgetsBindingObserver {
+  static final i = Updater();
+  static final messenger = GlobalKey<ScaffoldMessengerState>();
+  static const build = String.fromEnvironment('BUILD');
+  Timer? _timer;
+  bool _shown = false;
+
+  void start() {
+    if (!kIsWeb || build.isEmpty) return;
+    WidgetsBinding.instance.addObserver(this);
+    _timer = Timer.periodic(const Duration(minutes: 2), (_) => _check(silent: false));
+    Future.delayed(const Duration(seconds: 8), () => _check(silent: true));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) _check(silent: true);
+  }
+
+  Future<String?> _latest() async {
+    try {
+      final r = await http.get(Uri.base.resolve('/build.json?t=${DateTime.now().millisecondsSinceEpoch}'));
+      if (r.statusCode != 200) return null;
+      return '${asMap(jsonDecode(r.body))['build'] ?? ''}';
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static void reload() => launchUrl(Uri.parse('${Uri.base.origin}/'), webOnlyWindowName: '_self');
+
+  Future<void> _check({required bool silent}) async {
+    final v = await _latest();
+    if (v == null || v.isEmpty || v == build) return;
+    if (silent) return reload();
+    if (_shown) return;
+    _shown = true;
+    messenger.currentState?.showMaterialBanner(MaterialBanner(
+      backgroundColor: cNavy,
+      leading: const Icon(Icons.system_update_rounded, color: cOrange),
+      content: Text(t('update_ready'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+      actions: [
+        TextButton(onPressed: reload, child: Text(t('update_now'), style: const TextStyle(color: cOrange, fontWeight: FontWeight.w900))),
+      ],
+    ));
+  }
 }

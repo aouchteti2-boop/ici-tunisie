@@ -373,9 +373,11 @@ class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.action, this.onAction});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 6, 2, 8),
+        padding: const EdgeInsets.fromLTRB(2, 10, 2, 10),
         child: Row(children: [
-          Expanded(child: Text(text, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Theme.of(context).colorScheme.onSurface))),
+          Container(width: 5, height: 20, decoration: BoxDecoration(gradient: const LinearGradient(colors: [cOrange, cPeach], begin: Alignment.topCenter, end: Alignment.bottomCenter), borderRadius: BorderRadius.circular(4))),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, letterSpacing: -.2, color: Theme.of(context).colorScheme.onSurface))),
           if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: const TextStyle(fontWeight: FontWeight.w800))),
         ]),
       );
@@ -386,16 +388,54 @@ class Kpi extends StatelessWidget {
   final Color? color;
   const Kpi(this.value, this.label, {super.key, this.color});
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: color ?? Theme.of(context).colorScheme.onSurface)),
-          const SizedBox(height: 2),
-          Text(label, style: const TextStyle(color: cMuted, fontSize: 12.5)),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final c = color ?? cBlue;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface.withValues(alpha: .88),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withValues(alpha: dark ? .06 : .9)),
+        boxShadow: const [BoxShadow(color: Color(0x120B1F3A), blurRadius: 18, offset: Offset(0, 6))],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(children: [
+        PositionedDirectional(end: -18, top: -18,
+            child: Container(width: 64, height: 64, decoration: BoxDecoration(shape: BoxShape.circle, color: c.withValues(alpha: .10)))),
+        PositionedDirectional(start: 0, top: 14, bottom: 14,
+            child: Container(width: 4, decoration: BoxDecoration(color: c, borderRadius: const BorderRadiusDirectional.horizontal(end: Radius.circular(4))))),
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+            FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart,
+                child: Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: color ?? Theme.of(context).colorScheme.onSurface, letterSpacing: -.3))),
+            const SizedBox(height: 2),
+            Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: cMuted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      ]),
+    );
+  }
 }
+
+/// Barre du bas flottante, arrondie, effet verre (même style dans tous les espaces)
+Widget floatingNav(BuildContext context, Widget bar) => SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+        child: DecoratedBox(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(30),
+              boxShadow: const [BoxShadow(color: Color(0x260B1F3A), blurRadius: 24, offset: Offset(0, 8))]),
+          child: Glass(
+            radius: 30,
+            blur: 20,
+            opacity: Theme.of(context).brightness == Brightness.dark ? .12 : .85,
+            tint: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1D3150) : Colors.white,
+            child: bar,
+          ),
+        ),
+      ),
+    );
 
 class KpiGrid extends StatelessWidget {
   final List<Kpi> items;

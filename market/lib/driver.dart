@@ -23,7 +23,7 @@ class _DriverHomeState extends State<DriverHome> with AutoReload {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(t('space_driver')), actions: const [RoleSwitcher(), AccountButton(), SizedBox(width: 8)]),
+        appBar: AppBar(title: Text(t('space_driver')), actions: const [RoleSwitcher(light: true), AccountButton(light: true), SizedBox(width: 8)]),
         body: RefreshIndicator(
           onRefresh: () async => _reload(),
           child: FutureBuilder(

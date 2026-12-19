@@ -79,6 +79,8 @@ jobs:
           --dart-define=FIREBASE_PROJECT_ID=$FB_PROJECT_ID
           --dart-define=LENA_PREVIEW=true
           --dart-define=BUILD=${{ github.sha }}
+      - name: Numéro de version (mise à jour automatique de l'app)
+        run: echo "{\"build\":\"${{ github.sha }}\"}" > build/web/build.json
       - name: Pages de partage (aperçus WhatsApp / Facebook)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

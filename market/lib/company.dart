@@ -37,12 +37,16 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
           }
           final pages = [_Overview(d: d, onReload: _reload), const _Parcels(), _Drivers(d: d, onReload: _reload), const CompanyCash()];
           return Scaffold(
-            appBar: AppBar(title: Text('${c['name']}'), actions: const [RoleSwitcher(), AccountButton(), SizedBox(width: 8)]),
+            appBar: AppBar(title: Text('${c['name']}'), actions: const [RoleSwitcher(light: true), AccountButton(light: true), SizedBox(width: 8)]),
             body: pages[_tab],
-            bottomNavigationBar: NavigationBar(
+            bottomNavigationBar: floatingNav(context, NavigationBar(
               selectedIndex: _tab,
               onDestinationSelected: (i) => setState(() => _tab = i),
-              backgroundColor: Theme.of(context).colorScheme.surface,
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              height: 68,
+              indicatorColor: cSoft,
+              labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
               destinations: [
                 NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: t('c_overview')),
                 NavigationDestination(
@@ -57,7 +61,7 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
                 NavigationDestination(icon: const Icon(Icons.groups_outlined), label: t('c_drivers')),
                 NavigationDestination(icon: const Icon(Icons.payments_outlined), label: t('cash_tab')),
               ],
-            ),
+            )),
           );
         },
       );
