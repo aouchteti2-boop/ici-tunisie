@@ -173,7 +173,7 @@ class _AuthScreenState extends State<AuthScreen> {
         clipBehavior: Clip.hardEdge,
         padding: EdgeInsets.fromLTRB(28, wide ? 48 : MediaQuery.paddingOf(context).top + 18, 28, wide ? 48 : 56),
         decoration: const BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1565D8), Color(0xFF0B3D91), cNavy]),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1B3F72), cNavy, Color(0xFF07152A)]),
         ),
         child: Stack(clipBehavior: Clip.none, children: [
           // cercles décoratifs
@@ -203,7 +203,7 @@ class _AuthScreenState extends State<AuthScreen> {
             const SizedBox(height: 20),
             Text(_signUp ? t('join_title') : t('welcome_back'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 28, height: 1.15)),
             const SizedBox(height: 8),
-            Text(t('login_pitch'), style: const TextStyle(color: Color(0xFFD6E4FA), fontSize: 15)),
+            Text(t('login_pitch'), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 15)),
             if (widget.reason != null) ...[
               const SizedBox(height: 14),
               Container(

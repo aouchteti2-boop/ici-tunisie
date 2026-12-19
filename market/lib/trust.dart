@@ -1107,7 +1107,7 @@ class SeenElsewhereCard extends StatelessWidget {
             color: cNavy,
             child: Stack(children: [
               PositionedDirectional(end: -40, top: -50,
-                  child: Container(width: 170, height: 170, decoration: BoxDecoration(shape: BoxShape.circle, color: cBlue.withValues(alpha: .35)))),
+                  child: Container(width: 170, height: 170, decoration: BoxDecoration(shape: BoxShape.circle, color: cSky.withValues(alpha: .35)))),
               PositionedDirectional(end: 14, top: 14,
                   child: Container(width: 18, height: 18, decoration: BoxDecoration(shape: BoxShape.circle, color: cOrange.withValues(alpha: .9)))),
               Padding(

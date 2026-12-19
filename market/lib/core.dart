@@ -13,13 +13,16 @@ SupabaseClient get sb => Supabase.instance.client;
 const bool kPreview = bool.fromEnvironment('LENA_PREVIEW');
 
 // Couleurs LENA
-const cBlue = Color(0xFF1565D8);
+// Couleurs « Vu ailleurs » : bleu nuit + orange
+const cBlue = Color(0xFF16365F);
+const cSky = Color(0xFF1565D8);
+const cPeach = Color(0xFFFF8A57);
 const cOrange = Color(0xFFF2551D);
 const cNavy = Color(0xFF0B1F3A);
 const cGreen = Color(0xFF16A34A);
 const cRed = Color(0xFFDC2626);
-const cBg = Color(0xFFEAF1FB);
-const cSoft = Color(0xFFEAF2FD);
+const cBg = Color(0xFFF1F4F9);
+const cSoft = Color(0xFFFFEDE4);
 const cMuted = Color(0xFF6B6B70);
 const cLine = Color(0xFFE4E4E7);
 
@@ -641,7 +644,7 @@ class Blobs extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IgnorePointer(
         child: Stack(children: [
-          Positioned(top: 300, left: -90, child: _b(260, const Color(0x332A7BF0))),
+          Positioned(top: 300, left: -90, child: _b(260, const Color(0x331565D8))),
           Positioned(top: 560, right: -100, child: _b(300, const Color(0x2EF2551D))),
           Positioned(top: 980, left: 40, child: _b(240, const Color(0x2216A34A))),
         ]),
@@ -665,11 +668,11 @@ class PageBackground extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                colors: dark ? const [Color(0xFF0C1B33), Color(0xFF0A1628)] : const [Color(0xFFEFF4FC), Color(0xFFF6F8FC)]),
+                colors: dark ? const [Color(0xFF0C1B33), Color(0xFF0A1628)] : const [Color(0xFFEEF2F8), Color(0xFFF7F8FB)]),
           ),
           child: IgnorePointer(
             child: Stack(children: [
-              Positioned(top: 80, right: -110, child: _b(300, dark ? const Color(0x332A7BF0) : const Color(0x402A7BF0))),
+              Positioned(top: 80, right: -110, child: _b(300, dark ? const Color(0x331565D8) : const Color(0x2E1565D8))),
               Positioned(top: 420, left: -120, child: _b(300, const Color(0x2EF2551D))),
               Positioned(bottom: -60, right: -40, child: _b(260, const Color(0x2216A34A))),
             ]),

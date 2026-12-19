@@ -258,7 +258,7 @@ class _Hero extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.fromLTRB(18, MediaQuery.paddingOf(context).top + 16, 18, 52),
           decoration: const BoxDecoration(
-            gradient: LinearGradient(colors: [Color(0xFF2A7BF0), cBlue, Color(0xFF0B3D91)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            gradient: LinearGradient(colors: [Color(0xFF1B3F72), cNavy, Color(0xFF07152A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
           ),
           child: Stack(clipBehavior: Clip.none, children: [
           PositionedDirectional(end: -60, top: -40, child: Container(width: 190, height: 190,
@@ -294,7 +294,7 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 14),
           Text(t('hero_title'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24)),
           const SizedBox(height: 4),
-          Text(t('hero_sub'), style: const TextStyle(color: Color(0xFFD6E4FA))),
+          Text(t('hero_sub'), style: const TextStyle(color: Color(0xFFC9D7EC))),
           const SizedBox(height: 14),
           GestureDetector(
             onTap: onSearch,
@@ -695,7 +695,7 @@ class StoreScreen extends StatelessWidget {
                     background: m['cover'] != null
                         ? NetImage(m['cover'] as String?, radius: 0)
                         : Container(
-                            decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2A7BF0), cBlue, Color(0xFF0B3D91)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+                            decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF1B3F72), cNavy, Color(0xFF07152A)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
                             child: Stack(children: [
                               Positioned(right: -50, top: -40, child: Container(width: 180, height: 180, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .08)))),
                               Positioned(left: 30, bottom: 40, child: Container(width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, color: cOrange.withValues(alpha: .8)))),

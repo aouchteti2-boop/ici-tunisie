@@ -64,11 +64,11 @@ ThemeData _theme(bool dark) {
     brightness: dark ? Brightness.dark : Brightness.light,
     textTheme: GoogleFonts.cairoTextTheme(base.textTheme),
     snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: cNavy, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
-    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)))),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: cOrange, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)))),
     outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)))),
     colorScheme: ColorScheme.fromSeed(
       seedColor: cBlue, brightness: dark ? Brightness.dark : Brightness.light,
-      primary: dark ? const Color(0xFF5B9BF0) : cBlue, secondary: cOrange, surface: surface, onSurface: onSurface,
+      primary: dark ? cPeach : cBlue, secondary: cOrange, surface: surface, onSurface: onSurface,
       surfaceContainerHighest: dark ? const Color(0xFF1D3150) : cBg,
     ),
     scaffoldBackgroundColor: Colors.transparent,
