@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'client.dart' show catName, ProductScreen, StoreScreen;
 import 'auth.dart';
 import 'core.dart';
+import 'offers.dart';
 import 'launch.dart';
 import 'ops.dart';
 import 'grow2.dart';
@@ -280,6 +281,7 @@ class _Dashboard extends StatelessWidget {
         ),
         const MerchantStatsCard(),
         const ShopClosedBox(),
+        const MerchantCompanyPref(),
         const MerchantWeekly(),
         const ExportButton(),
         Box(children: [

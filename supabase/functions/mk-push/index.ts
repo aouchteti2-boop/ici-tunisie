@@ -52,6 +52,9 @@ const T: Record<string, [string, string, string]> = {
   staff_added: ['Vous faites maintenant partie de l\'équipe LENA', 'ولّيت في فريق LENA', 'You are now on the LENA team'],
   phone_verified: ['✅ Votre numéro est vérifié', '✅ النومرو متاعك تأكّد', '✅ Your number is verified'],
   health_alert: ['⚠️ Alerte LENA : {text}', '⚠️ تنبيه LENA: {text}', '⚠️ LENA alert: {text}'],
+  parcel_offer: ['📦 Nouveau colis disponible : {merchant} → {city}, {governorate}. Le premier qui accepte le prend.', '📦 كولي جديد متوفّر: {merchant} ← {city}، {governorate}. اللي يقبل الأول ياخذو.', '📦 New parcel available: {merchant} → {city}, {governorate}. First to accept takes it.'],
+  parcel_taken: ['🚚 {company} a pris le colis {number}', '🚚 {company} هزّت الكولي {number}', '🚚 {company} took parcel {number}'],
+  offer_declined_all: ['⚠️ Commande {number} ({governorate}) : aucune société ne l\'a prise. Choisissez une société.', '⚠️ الطلب {number} ({governorate}): حتى شركة ما خذاتو. اختار شركة.', '⚠️ Order {number} ({governorate}): no company took it. Choose a company.'],
   no_coverage: ['⚠️ Commande {number} à {governorate} : aucune société n\'y livre', '⚠️ الطلب {number} في {governorate}: حتى شركة ما توصّل غادي', '⚠️ Order {number} in {governorate}: no company delivers there'],
 };
 // Suivi de la commande : un texte clair par étape
@@ -139,7 +142,7 @@ Deno.serve(async (req) => {
     const tpl = (kind === 'order_status' && d.reason !== 'reminder' ? S[String(d.status)] : undefined) ?? T[kind];
     const body = tpl ? fill(tpl[lang === 'ar' ? 1 : lang === 'en' ? 2 : 0], d) : (lang === 'ar' ? 'إشعار جديد' : lang === 'en' ? 'New notification' : 'Nouvelle notification');
     const link = d.order_id ? `${SITE}/?o=${d.order_id}` : d.product_id ? `${SITE}/?p=${d.product_id}` : SITE;
-    const urgent = ['order_new', 'parcel_new', 'task_new'].includes(kind);
+    const urgent = ['order_new', 'parcel_new', 'parcel_offer', 'task_new'].includes(kind);
     const at = await token(sa);
     let sent = 0;
     for (const { token: tk } of n.tokens) {

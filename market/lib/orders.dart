@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core.dart';
+import 'offers.dart';
 import 'grow2.dart';
 import 'grow.dart';
 import 'driver.dart';
@@ -241,7 +242,7 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
           ];
         }
         if (status == 'accepted' || status == 'awaiting_assignment') {
-          return [_CompanyPicker(orderId: id, onDone: _reload)];
+          return [MerchantWaitingCompany(picker: _CompanyPicker(orderId: id, onDone: _reload))];
         }
         if (o['driver_id'] == sb.auth.currentUser?.id) {
           return [DriverSteps(order: o, onDone: _reload), Align(alignment: AlignmentDirectional.centerEnd, child: LabelButton(o)), const SizedBox(height: 12)];

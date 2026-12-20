@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'core.dart';
+import 'offers.dart';
 import 'ops.dart';
 import 'grow.dart';
 import 'i18n.dart';
@@ -36,7 +37,7 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
               body: Center(child: EmptyState(t('company_by_lena'), icon: Icons.local_shipping_outlined)),
             );
           }
-          final pages = [_Overview(d: d, onReload: _reload), const _Parcels(), _Drivers(d: d, onReload: _reload), const CompanyCash()];
+          final pages = [_Overview(d: d, onReload: _reload), CompanyOffers(onChanged: _reload), const _Parcels(), _Drivers(d: d, onReload: _reload), const CompanyCash()];
           return Scaffold(
             appBar: AppBar(title: Text('${c['name']}'), actions: [const HelpButton(role: 'company'), const RoleSwitcher(light: true), const AccountButton(light: true), const SizedBox(width: 8)]),
             body: pages[_tab],
@@ -50,6 +51,15 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
               labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
               destinations: [
                 NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: t('c_overview')),
+                NavigationDestination(
+                  icon: Badge(
+                    isLabelVisible: (d['offers'] as num? ?? 0) > 0,
+                    label: Text('${d['offers']}'),
+                    backgroundColor: cOrange,
+                    child: const Icon(Icons.campaign_outlined),
+                  ),
+                  label: t('of_tab'),
+                ),
                 NavigationDestination(
                   icon: Badge(
                     isLabelVisible: (asMap(d['counts'])['new'] as num? ?? 0) > 0,
