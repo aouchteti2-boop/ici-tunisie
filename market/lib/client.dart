@@ -6,6 +6,7 @@ import 'admin.dart';
 import 'auth.dart';
 import 'company.dart';
 import 'core.dart';
+import 'launch.dart';
 import 'ops.dart' show SupportChatScreen;
 import 'grow2.dart';
 import 'grow.dart';
@@ -641,6 +642,7 @@ class _SearchTabState extends State<SearchTab> {
     super.initState();
     sb.rpc('mk_home').then((d) => mounted ? setState(() => _cats = asList(asMap(d)['categories'])) : null).catchError((_) => null);
     searchQuery.addListener(_fromHome);
+    _loadRecent();
     if (searchQuery.value != null) {
       _fromHome();
     } else {
@@ -663,7 +665,17 @@ class _SearchTabState extends State<SearchTab> {
   }
 
   int _limit = 24;
-  void _go({bool more = false}) => setState(() => _f = sb
+  List<String> _recent = [];
+  void _go({bool more = false}) {
+    if (!more && _q.text.trim().length >= 2) RecentSearches.add(_q.text).then((_) => _loadRecent());
+    _go2(more: more);
+  }
+
+  void _loadRecent() => RecentSearches.load().then((l) {
+        if (mounted) setState(() => _recent = l);
+      });
+
+  void _go2({bool more = false}) => setState(() => _f = sb
       .rpc('mk_search', params: {'p_q': _q.text.trim().isEmpty ? null : _q.text.trim(), 'p_category': _cat, 'p_limit': more ? (_limit += 24) : (_limit = 24)})
       .then((r) => asList(r)));
 
@@ -718,8 +730,23 @@ class _SearchTabState extends State<SearchTab> {
             if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             if (s.hasError) return _Retry(onTap: _go);
             final l = _sorted(s.data ?? []);
-            if (l.isEmpty) return EmptyState(t('empty'), icon: Icons.search_off_rounded);
+            final recent = _q.text.trim().isEmpty && _recent.isNotEmpty
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      Text(t('recent_searches'), style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
+                      for (final r in _recent)
+                        ActionChip(avatar: const Icon(Icons.history_rounded, size: 16), label: Text(r), onPressed: () {
+                          _q.text = r;
+                          _go();
+                        }),
+                      TextButton(onPressed: () => RecentSearches.clear().then((_) => _loadRecent()), child: Text(t('clear'))),
+                    ]),
+                  )
+                : const SizedBox.shrink();
+            if (l.isEmpty) return ListView(padding: const EdgeInsets.all(16), children: [recent, EmptyState(t('empty'), icon: Icons.search_off_rounded)]);
             return ListView(padding: const EdgeInsets.all(16), children: [
+              recent,
               Row(children: [
                 Text(l.length == 1 ? t('one_result') : tf('n_results', {'n': l.length}), style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
                 const Spacer(),
@@ -836,6 +863,7 @@ class StoreScreen extends StatelessWidget {
               SliverPadding(
                 padding: const EdgeInsets.all(16),
                 sliver: SliverList.list(children: [
+                  ClosedBanner(m),
                   Box(children: [
                     Row(children: [
                       NetImage(m['logo'] as String?, width: 64, height: 64, radius: 32),
@@ -1668,6 +1696,8 @@ class ProfileTab extends StatelessWidget {
                 onTap: () => open(const FollowsScreen())),
             ListTile(leading: const Icon(Icons.favorite_border_rounded, color: cOrange), title: Text(t('favorites')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const FavoritesScreen())),
+            ListTile(leading: const Icon(Icons.privacy_tip_outlined, color: cNavy), title: Text(t('pv_title')), subtitle: Text(t('pv_sub')), trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyScreen()))),
             ListTile(leading: const Icon(Icons.support_agent_rounded, color: cOrange), title: Text(t('sp_title')), subtitle: Text(t('sp_sub')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportChatScreen()))),
             ListTile(leading: const Icon(Icons.manage_search_rounded, color: cOrange), title: Text(t('req_mine')), trailing: const Icon(Icons.chevron_right),

@@ -12,6 +12,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 import 'core.dart';
+import 'launch.dart' show appVisible;
 import 'grow.dart';
 import 'i18n.dart';
 import 'more.dart' show kSiteUrl;
@@ -454,7 +455,7 @@ class LiveShare extends ChangeNotifier {
       }
       error = null;
       await _send();
-      _t = Timer.periodic(const Duration(seconds: 30), (_) => _send());
+      _t = Timer.periodic(const Duration(seconds: 45), (_) => _send());
       notifyListeners();
     } catch (e) {
       error = errText(e);
@@ -504,7 +505,7 @@ class _LiveDriverMapState extends State<LiveDriverMap> {
   void initState() {
     super.initState();
     _load();
-    _t = Timer.periodic(const Duration(seconds: 20), (_) => _load());
+    _t = Timer.periodic(const Duration(seconds: 30), (_) { if (appVisible) _load(); });
   }
 
   Future<void> _load() async {

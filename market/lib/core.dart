@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'i18n.dart';
+import 'server_msgs.dart';
 
 SupabaseClient get sb => Supabase.instance.client;
 const bool kPreview = bool.fromEnvironment('LENA_PREVIEW');
@@ -47,11 +48,36 @@ String when(Object? iso) {
 }
 
 String errText(Object e) {
-  if (e is PostgrestException) return e.message;
-  if (e is AuthException) return e.message;
-  if (e is StorageException) return e.message;
-  final s = e.toString();
-  return s.startsWith('Exception: ') ? s.substring(11) : t('error');
+  if (e is String) return e;
+  final raw = e is PostgrestException
+      ? e.message
+      : e is AuthException
+          ? e.message
+          : e is StorageException
+              ? e.message
+              : e.toString();
+  if (RegExp(r'SocketException|Failed host lookup|ClientException|XMLHttpRequest|Failed to fetch|Connection (closed|refused|reset)|TimeoutException|Network', caseSensitive: false).hasMatch(raw)) {
+    return t('err_network');
+  }
+  if (e is PostgrestException || e is AuthException || e is StorageException) return serverMsg(raw);
+  return raw.startsWith('Exception: ') ? serverMsg(raw.substring(11)) : t('error');
+}
+
+/// Les messages du serveur sont en français : on les traduit en arabe / anglais si on les connaît.
+String serverMsg(String fr) {
+  if (I18n.lang == 'fr') return fr;
+  final i = I18n.lang == 'ar' ? 0 : 1;
+  final exact = kServerMessages[fr];
+  if (exact != null) return exact[i];
+  for (final en in kServerMessages.entries) {
+    if (!en.key.contains('%')) continue;
+    final re = RegExp('^${en.key.split('%').map(RegExp.escape).join('(.+?)')}\$');
+    final m = re.firstMatch(fr);
+    if (m == null) continue;
+    var k = 1;
+    return en.value[i].replaceAllMapped('%', (_) => m.group(k++) ?? '');
+  }
+  return fr;
 }
 
 void toast(BuildContext context, String text, {bool error = false}) {
@@ -108,7 +134,16 @@ Future<String?> pickAndUpload(BuildContext context, {String bucket = 'mk-public'
   var ext = (f.extension ?? 'jpg').toLowerCase();
   // Réseau lent : on réduit les photos (1280 px max, JPEG 80 %) avant l'envoi
   if (ext != 'pdf' && bytes.length > 250 * 1024) {
+    // petite fenêtre « préparation » : sur un vieux téléphone la réduction prend quelques secondes
+    var shown = false;
+    if (context.mounted) {
+      shown = true;
+      showDialog(context: context, barrierDismissible: false, builder: (_) => AlertDialog(
+          content: Row(children: [const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)), const SizedBox(width: 14), Expanded(child: Text(t('photo_prep')))])));
+      await Future.delayed(const Duration(milliseconds: 60));
+    }
     final small = shrinkImage(bytes);
+    if (shown && context.mounted) Navigator.of(context, rootNavigator: true).pop();
     if (small != null) {
       bytes = small;
       ext = 'jpg';
@@ -158,6 +193,13 @@ class AppState extends ChangeNotifier {
   Map<String, dynamic> me = {};
   int unread = 0;
   bool dark = false;
+  bool bigText = false;
+
+  Future<void> setBigText(bool v) async {
+    bigText = v;
+    (await SharedPreferences.getInstance()).setBool('mk_big', v);
+    notifyListeners();
+  }
 
   Future<void> setDark(bool v) async {
     dark = v;
@@ -182,6 +224,7 @@ class AppState extends ChangeNotifier {
     final p = await SharedPreferences.getInstance();
     I18n.lang = p.getString('mk_lang') ?? 'fr';
     dark = p.getBool('mk_dark') ?? false;
+    bigText = p.getBool('mk_big') ?? false;
     try {
       cart.addAll([for (final x in (jsonDecode(p.getString('mk_cart') ?? '[]') as List)) CartLine.fromJson(asMap(x))]);
     } catch (_) {}

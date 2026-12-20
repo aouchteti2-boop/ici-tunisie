@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'client.dart' show StoreScreen, ProductScreen;
 import 'core.dart';
+import 'launch.dart';
 import 'ops.dart';
 import 'grow2.dart';
 import 'grow.dart';
@@ -52,7 +53,7 @@ class _AdminHomeState extends State<AdminHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(t('ax_title')), actions: const [RoleSwitcher(light: true), AccountButton(light: true), SizedBox(width: 8)]),
-        body: RefreshIndicator(
+        body: AppState.i.me['admin_needs_code'] == true ? const AdminCodeGate() : RefreshIndicator(
           onRefresh: () async => _reload(),
           child: FutureBuilder(
             future: _f,
@@ -95,6 +96,9 @@ class _AdminHomeState extends State<AdminHome> {
                 (Icons.category_rounded, t('ct_admin'), cBlue, const AdminCategories(), 'admin'),
                 (Icons.groups_rounded, t('tm_admin'), cNavy, const AdminStaff(), 'admin'),
                 (Icons.sms_rounded, t('sr_admin'), cGreen, const SmsInboxSettings(), 'admin'),
+                (Icons.gavel_rounded, t('te_admin'), cNavy, const AdminTermsEditor(), 'admin'),
+                (Icons.tune_rounded, t('lm_admin'), cOrange, const AdminLimits(), 'admin'),
+                (Icons.bug_report_rounded, t('er_admin'), cRed, const AdminErrors(), 'admin'),
               ].where((x) => _can(x.$5)).toList();
               return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
                 // Recherche globale
@@ -308,6 +312,8 @@ class _Merchants extends StatelessWidget {
                   },
                 ),
               if (asList(m['documents']).isEmpty) Text(t('empty'), style: const TextStyle(color: cMuted)),
+              const Divider(),
+              MerchantChecklist(merchantId: '${m['id']}'),
               const SizedBox(height: 12),
               Text(t('a_shop_status'), style: const TextStyle(fontWeight: FontWeight.w800)),
               Wrap(spacing: 6, children: [
@@ -903,6 +909,8 @@ class _AdminBroadcastState extends State<AdminBroadcast> {
         TextField(controller: _body, maxLength: 300, maxLines: 4, decoration: InputDecoration(labelText: t('ax_bc_body'))),
         const SizedBox(height: 8),
         MainButton(t('ax_bc_send'), busy: _busy, color: cOrange, icon: Icons.campaign_rounded, onPressed: () async {
+          if (!await confirmDialog(context, tf('ax_bc_confirm', {'who': t('ax_seg_$_seg')}))) return;
+          if (!mounted) return;
           setState(() => _busy = true);
           num sent = 0;
           final ok = await run(context, () async {

@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'client.dart';
 import 'core.dart';
+import 'launch.dart';
 import 'i18n.dart';
 import 'more.dart';
 import 'feat4.dart';
@@ -22,6 +23,7 @@ Future<void> main() async {
     await AppState.i.refresh();
     MarketPush.i.resume();
   });
+  installErrorReporting();
   runApp(const LenaApp());
   Updater.i.start();
 }
@@ -51,6 +53,7 @@ class LenaApp extends StatelessWidget {
               color: AppState.i.dark ? const Color(0xFF050D1A) : const Color(0xFFDDE7F5),
               child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1240), child: child!)),
             );
+            c = MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(AppState.i.bigText ? 1.18 : 1.0)), child: c);
             return kPreview ? Banner(message: t('preview_badge'), location: BannerLocation.topEnd, color: cOrange, child: c) : c;
           },
           home: const RoleRoot(),

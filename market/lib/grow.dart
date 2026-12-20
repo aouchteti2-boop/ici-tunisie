@@ -12,6 +12,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core.dart';
+import 'launch.dart';
 import 'i18n.dart';
 import 'client.dart';
 import 'auth.dart';
@@ -252,6 +253,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       ]),
       const SizedBox(height: 8),
       ReqSteps(status),
+                    RequestAgreementTile(asMap(r['agreement'])),
       if (total != null)
         Row(children: [
           Text(r['final_total'] != null ? t('req_total_final') : t('req_total_est'), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -1099,7 +1101,7 @@ class RoleState extends ChangeNotifier {
       if (asMap(me['merchant']).isNotEmpty) 'merchant',
       if (asMap(me['company']).isNotEmpty) 'company',
       if (asMap(me['driver']).isNotEmpty) 'driver',
-      if (me['admin'] == true || (me['staff'] as List? ?? const []).isNotEmpty) 'admin',
+      if (me['admin'] == true || (me['staff'] as List? ?? const []).isNotEmpty || me['admin_needs_code'] == true) 'admin',
       'client',
     ];
   }

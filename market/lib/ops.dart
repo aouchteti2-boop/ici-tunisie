@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'core.dart';
+import 'launch.dart' show appVisible;
 import 'i18n.dart';
 import 'client.dart' show catIcon, catName;
 
@@ -109,7 +110,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   void initState() {
     super.initState();
     _load();
-    _t = Timer.periodic(const Duration(seconds: 6), (_) => _load());
+    _t = Timer.periodic(const Duration(seconds: 12), (_) { if (appVisible) _load(); });
   }
 
   @override
@@ -272,7 +273,7 @@ class _AdminThreadState extends State<_AdminThread> {
   void initState() {
     super.initState();
     _load();
-    _t = Timer.periodic(const Duration(seconds: 6), (_) => _load());
+    _t = Timer.periodic(const Duration(seconds: 12), (_) { if (appVisible) _load(); });
   }
 
   @override

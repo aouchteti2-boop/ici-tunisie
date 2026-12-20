@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core.dart';
+import 'launch.dart' show appVisible;
 import 'i18n.dart';
 
 // ================================================================ Discussion client ↔ commerçant
@@ -27,7 +28,7 @@ class _OrderChatState extends State<OrderChat> with AutoReload {
   void initState() {
     super.initState();
     _load();
-    _poll = Timer.periodic(const Duration(seconds: 20), (_) => _load());
+    _poll = Timer.periodic(const Duration(seconds: 20), (_) { if (appVisible) _load(); });
   }
 
   @override

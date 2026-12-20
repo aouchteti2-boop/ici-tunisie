@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'client.dart' show catName, ProductScreen, StoreScreen;
 import 'auth.dart';
 import 'core.dart';
+import 'launch.dart';
 import 'ops.dart';
 import 'grow2.dart';
 import 'grow.dart';
@@ -201,6 +202,7 @@ class _Dashboard extends StatelessWidget {
             ),
         ]),
         const SizedBox(height: 12),
+        const MerchantTermsBanner(),
         Box(color: bg, children: [
           Row(children: [
             Icon(status == 'approved' ? Icons.check_circle_rounded : Icons.hourglass_top_rounded, color: fg),
@@ -276,6 +278,8 @@ class _Dashboard extends StatelessWidget {
             ]);
           },
         ),
+        const MerchantStatsCard(),
+        const ShopClosedBox(),
         const MerchantWeekly(),
         const ExportButton(),
         Box(children: [

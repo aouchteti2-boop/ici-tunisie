@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 import 'core.dart';
+import 'launch.dart';
 import 'grow.dart';
 import 'i18n.dart';
 import 'orders.dart';
@@ -638,7 +639,7 @@ class _CompareScreenState extends State<CompareScreen> {
   final _form = GlobalKey<FormState>();
   final _item = TextEditingController(), _shop = TextEditingController(), _price = TextEditingController(), _note = TextEditingController();
   final _colorText = TextEditingController();
-  bool _reading = false, _sending = false, _read = false;
+  bool _reading = false, _sending = false, _read = false, _terms = false;
   Map<String, dynamic> _post = {};
   Uint8List? _picture;
   String? _network, _foreign, _address;
@@ -739,6 +740,10 @@ class _CompareScreenState extends State<CompareScreen> {
 
   Future<void> _send() async {
     if (!_form.currentState!.validate()) return;
+    if (!_terms) {
+      toast(context, t('st_need'), error: true);
+      return;
+    }
     if (!await ensureSignedIn(context, reason: t('so_login'))) return;
     if (!mounted) return;
     final st = AppState.i;
@@ -998,6 +1003,7 @@ class _CompareScreenState extends State<CompareScreen> {
                     const SizedBox(height: 4),
                     Text(t('so_est_cash'), style: const TextStyle(color: cMuted, fontSize: 12.5)),
                   ]),
+                  SaleTermsBox(value: _terms, onChanged: (v) => setState(() => _terms = v)),
                   MainButton(t('so_send'), busy: _sending, color: cOrange, icon: Icons.shopping_bag_rounded, onPressed: _send),
                   const SizedBox(height: 8),
                   Text(t('so_trust'), textAlign: TextAlign.center, style: const TextStyle(color: cMuted, fontSize: 12.5)),
