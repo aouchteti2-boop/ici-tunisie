@@ -9,7 +9,7 @@ pubspec.lock
 /linux/
 /macos/
 /windows/
-/test/
+/test/widget_test.dart
 analysis_options.yaml
 .metadata
 *.iml
