@@ -190,4 +190,5 @@ const kServerMessages = <String, List<String>>{
   'Réservé aux vendeurs particuliers.': ['خاص بالبيّاعة العاديين.', 'Individual sellers only.'],
   'Indiquez le registre de commerce ou le matricule fiscal.': ['اكتب السجل التجاري ولا المعرّف الجبائي.', 'Enter the trade register or tax ID.'],
   'Ajoutez la photo de la patente ou du registre.': ['زيد تصويرة الباتيندة ولا السجل.', 'Add a photo of the licence or register.'],
+  'Le commerçant doit être reconnu fautif au stade juridique.': ['لازم التاجر يكون غالط في المرحلة القانونية.', 'The merchant must be found at fault at the legal stage.'],
 };

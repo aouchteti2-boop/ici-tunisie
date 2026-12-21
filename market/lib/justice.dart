@@ -284,6 +284,17 @@ class AdminDisputeActions extends StatelessWidget {
         if (d['status'] == 'open') FilledButton(onPressed: () => _step(context, 'propose'), child: Text(t('ju_a_propose'))),
         if (st != 'legal' && st != 'closed' || (d['status'] == 'rejected' && d['legal_by'] == null))
           OutlinedButton(style: OutlinedButton.styleFrom(foregroundColor: cRed), onPressed: () => _step(context, 'legal'), child: Text(t('ju_a_legal'))),
+        if (st == 'legal' && d['at_fault'] == 'merchant')
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: cRed),
+            onPressed: () async {
+              final note = await askText(context, t('ju_sanction'), label: t('ju_sanction_note'));
+              if (note == null || !context.mounted) return;
+              if (await run(context, () => sb.rpc('mk_admin_merchant_sanction', params: {'p_dispute': d['id'], 'p_note': note}), done: t('saved'))) onDone();
+            },
+            icon: const Icon(Icons.block_rounded),
+            label: Text(t('ju_sanction')),
+          ),
         if (st == 'legal') FilledButton(style: FilledButton.styleFrom(backgroundColor: cNavy), onPressed: () => _step(context, 'close'), child: Text(t('ju_a_close'))),
       ]),
     ]);
@@ -382,7 +393,7 @@ class _AdminFundState extends State<AdminFund> {
               for (final c in asList(d['charges']))
                 ListTile(
                   title: Text('${c['merchant']} · ${money(c['amount'])}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text('${c['reason'] ?? ''} · ${when(c['at'])}'),
+                  subtitle: Text('${t('ju_ck_${c['kind'] ?? 'lena_fee'}')} · ${c['reason'] ?? ''} · ${when(c['at'])}${c['blocked'] != null ? ' · ⛔ ${t('ju_blocked_short')}' : ''}'),
                   trailing: c['paid_at'] != null
                       ? Pill(t('cm_paid'), fg: Colors.white, bg: cGreen)
                       : TextButton(
@@ -415,7 +426,20 @@ class MerchantCharges extends StatelessWidget {
           final l = s.data ?? [];
           if (l.isEmpty) return const SizedBox.shrink();
           final due = l.where((c) => c['paid_at'] == null).fold<num>(0, (a, c) => a + (c['amount'] as num? ?? 0));
+          final m = asMap(AppState.i.me['merchant']);
+          final blocked = m['block_kind'] != null;
           return Box(color: due > 0 ? const Color(0xFFFEF2F2) : null, children: [
+            if (blocked) ...[
+              Row(children: [
+                const Icon(Icons.block_rounded, color: cRed),
+                const SizedBox(width: 8),
+                Expanded(child: Text(t('ju_blocked_${m['block_kind']}'), style: const TextStyle(fontWeight: FontWeight.w900, color: cRed))),
+              ]),
+              if ('${m['block_note'] ?? ''}'.isNotEmpty) Text('${m['block_note']}'),
+              Text(t('ju_blocked_how'), style: const TextStyle(fontSize: 13)),
+              const Divider(),
+            ] else if (due > 0)
+              Text(t('ju_debt_rule'), style: const TextStyle(fontSize: 12.5, color: cMuted)),
             Text(t('ju_my_charges'), style: const TextStyle(fontWeight: FontWeight.w900)),
             if (due > 0) Text(tf('ju_due', {'v': money(due)}), style: const TextStyle(color: cRed, fontWeight: FontWeight.w800)),
             for (final c in l)
@@ -423,7 +447,7 @@ class MerchantCharges extends StatelessWidget {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text('${c['reason'] ?? ''}'),
-                subtitle: Text(when(c['at'])),
+                subtitle: Text('${t('ju_ck_${c['kind'] ?? 'lena_fee'}')} · ${when(c['at'])}${c['paid_at'] != null ? ' · ${t('cm_paid')}' : ''}'),
                 trailing: Text(money(c['amount']), style: TextStyle(fontWeight: FontWeight.w900, color: c['paid_at'] == null ? cRed : cGreen)),
               ),
           ]);
