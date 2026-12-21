@@ -713,7 +713,6 @@ Future<void> invoicePdf(BuildContext context, String orderId) async {
         pw.SizedBox(height: 24),
         pw.Text(
           'Vente conclue entre le vendeur et le client via la plateforme ${pf['name'] ?? 'LENA'}, qui agit comme intermédiaire. '
-          'Le client dispose d\'un délai de 10 jours ouvrables pour renoncer à l\'achat, sauf exceptions légales (loi n° 2000-83). '
           'Conservez cette facture : elle sert de preuve d\'achat pour la garantie.',
           style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
         ),
