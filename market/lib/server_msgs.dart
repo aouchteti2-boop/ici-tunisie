@@ -202,4 +202,11 @@ const kServerMessages = <String, List<String>>{
   'Le n° RNE d\'une boutique vérifiée se change via le support (nouvelle vérification).': ['رقم السجل متاع حانوت متثبّت فيه يتبدّل عن طريق الدعم (تثبّت جديد).', 'A verified shop\'s RNE is changed through support (new check).'],
   'La facture est disponible une fois la commande livrée.': ['الفاتورة تطلع كي الطلبية توصل.', 'The invoice is available once the order is delivered.'],
   'Expliquez en quelques mots pourquoi le produit est faux (au moins 10 caractères).': ['فسّر في كلمتين علاش المنتوج مزيّف (10 حروف على الأقل).', 'Explain briefly why the product is fake (at least 10 characters).'],
+  'Aucun remboursement à faire pour cette commande.': ['ما فما حتى فلوس لازم ترجع في الطلبية هاذي.', 'No refund to make for this order.'],
+  'Remboursement déjà enregistré.': ['ترجيع الفلوس متسجّل من قبل.', 'Refund already recorded.'],
+  'Écrivez comment vous avez remboursé (espèces, D17, virement…).': ['اكتب كيفاش رجّعت الفلوس (كاش، D17، تحويل…).', 'Write how you refunded (cash, D17, transfer…).'],
+  'Choisissez le moyen de paiement.': ['اختار طريقة الخلاص.', 'Choose the payment method.'],
+  'Rien à payer pour le moment.': ['ما فما شي تخلّصو توّا.', 'Nothing to pay right now.'],
+  'Trop de tentatives. Réessayez dans quelques minutes.': ['برشا محاولات. عاود بعد دقائق.', 'Too many attempts. Try again in a few minutes.'],
+  'Vous avez déjà % commandes en cours. Attendez qu\'une commande soit livrée avant d\'en passer une nouvelle.': ['عندك % طلبيات ماشين. استنى وحدة توصل قبل ما تعمل جديدة.', 'You already have % orders in progress. Wait for one to be delivered before placing a new one.'],
 };

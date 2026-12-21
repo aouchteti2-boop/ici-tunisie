@@ -500,12 +500,25 @@ class _AdminFundState extends State<AdminFund> {
                   ]),
                 ]),
               Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(t('ju_fund_help'), style: const TextStyle(color: cMuted))),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.account_balance_rounded, color: cNavy),
+                title: Text(t('pay_info_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text('${d['pay_info'] ?? ''}'.trim().isEmpty ? t('pay_info_empty') : '${d['pay_info']}'),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () async {
+                  final v = await askText(context, t('pay_info_title'), label: t('pay_info_hint'), initial: '${d['pay_info'] ?? ''}');
+                  if (v == null || !context.mounted) return;
+                  if (await run(context, () => sb.rpc('mk_admin_pay_info', params: {'p_text': v}), done: t('saved'))) _reload();
+                },
+              ),
               SectionTitle(t('ju_charges')),
               if (asList(d['charges']).isEmpty) EmptyState(t('empty')),
               for (final c in asList(d['charges']))
                 ListTile(
                   title: Text('${c['merchant']} · ${money(c['amount'])}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text('${t('ju_ck_${c['kind'] ?? 'lena_fee'}')} · ${c['reason'] ?? ''} · ${when(c['at'])}${c['blocked'] != null ? ' · ⛔ ${t('ju_blocked_short')}' : ''}'),
+                  subtitle: Text('${t('ju_ck_${c['kind'] ?? 'lena_fee'}')} · ${c['reason'] ?? ''} · ${when(c['at'])}${c['blocked'] != null ? ' · ⛔ ${t('ju_blocked_short')}' : ''}'
+                      '${c['declared_at'] != null && c['paid_at'] == null ? '\n💬 ${tf('pay_declared_admin', {'m': '${c['declared_method']}', 'r': '${c['declared_ref'] ?? ''}', 'd': when(c['declared_at'])})}' : ''}'),
                   trailing: c['paid_at'] != null
                       ? Pill(t('cm_paid'), fg: Colors.white, bg: cGreen)
                       : TextButton(
@@ -529,15 +542,53 @@ class _AdminFundState extends State<AdminFund> {
 }
 
 // ================================================================ Commerçant : frais LENA dus
-class MerchantCharges extends StatelessWidget {
+class MerchantCharges extends StatefulWidget {
   const MerchantCharges({super.key});
   @override
-  Widget build(BuildContext context) => Fetch(
-        id: 'mk_merchant_charges',
-        load: () => sb.rpc('mk_merchant_charges').then(asList),        builder: (_, s) {
-          final l = s.data ?? [];
+  State<MerchantCharges> createState() => _MerchantChargesState();
+}
+
+class _MerchantChargesState extends State<MerchantCharges> {
+  late Future<Map<String, dynamic>> _f = _load();
+  Future<Map<String, dynamic>> _load() => sb.rpc('mk_merchant_charges').then(asMap);
+
+  Future<void> _declare() async {
+    const methods = ['D17', 'Virement', 'Espèces', 'Autre'];
+    var sel = methods.first;
+    final ref = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (b) => StatefulBuilder(
+        builder: (b, set) => AlertDialog(
+          title: Text(t('pay_declare')),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            for (final m in methods)
+              RadioListTile<String>(contentPadding: EdgeInsets.zero, value: m, groupValue: sel, onChanged: (v) => set(() => sel = v!), title: Text(m)),
+            TextField(controller: ref, decoration: InputDecoration(labelText: t('pay_ref'))),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(b, false), child: Text(t('cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(b, true), child: Text(t('pay_declare'))),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (await run(context, () => sb.rpc('mk_merchant_charge_declare', params: {'p_method': sel, 'p_ref': ref.text.trim()}), done: t('pay_declared'))) {
+      setState(() => _f = _load());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _f,
+        builder: (_, s) {
+          final d = s.data ?? {};
+          final l = asList(d['lines']);
           if (l.isEmpty) return const SizedBox.shrink();
-          final due = l.where((c) => c['paid_at'] == null).fold<num>(0, (a, c) => a + (c['amount'] as num? ?? 0));
+          final open = l.where((c) => c['paid_at'] == null).toList();
+          final due = open.fold<num>(0, (a, c) => a + (c['amount'] as num? ?? 0));
+          final waiting = open.isNotEmpty && open.every((c) => c['declared_at'] != null);
           final m = asMap(AppState.i.me['merchant']);
           final blocked = m['block_kind'] != null;
           return Box(color: due > 0 ? const Color(0xFFFEF2F2) : null, children: [
@@ -554,12 +605,29 @@ class MerchantCharges extends StatelessWidget {
               Text(t('ju_debt_rule'), style: const TextStyle(fontSize: 12.5, color: cMuted)),
             Text(t('ju_my_charges'), style: const TextStyle(fontWeight: FontWeight.w900)),
             if (due > 0) Text(tf('ju_due', {'v': money(due)}), style: const TextStyle(color: cRed, fontWeight: FontWeight.w800)),
+            if (due > 0 && '${d['pay_info'] ?? ''}'.trim().isNotEmpty)
+              Container(
+                margin: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t('pay_how'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  SelectableText('${d['pay_info']}'),
+                ]),
+              ),
+            if (due > 0)
+              waiting
+                  ? Padding(padding: const EdgeInsets.only(top: 4), child: Text('⏳ ${t('pay_waiting')}', style: const TextStyle(color: cOrange, fontWeight: FontWeight.w700)))
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: FilledButton.icon(onPressed: _declare, icon: const Icon(Icons.check_circle_outline), label: Text(t('pay_declare'))),
+                    ),
             for (final c in l)
               ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text('${c['reason'] ?? ''}'),
-                subtitle: Text('${t('ju_ck_${c['kind'] ?? 'lena_fee'}')} · ${when(c['at'])}${c['paid_at'] != null ? ' · ${t('cm_paid')}' : ''}'),
+                subtitle: Text('${t('ju_ck_${c['kind'] ?? 'lena_fee'}')} · ${when(c['at'])}${c['paid_at'] != null ? ' · ${t('cm_paid')}' : c['declared_at'] != null ? ' · ${t('pay_waiting_short')}' : ''}'),
                 trailing: Text(money(c['amount']), style: TextStyle(fontWeight: FontWeight.w900, color: c['paid_at'] == null ? cRed : cGreen)),
               ),
           ]);

@@ -731,3 +731,50 @@ Future<void> invoicePdf(BuildContext context, String orderId) async {
     if (context.mounted) toast(context, errText(e), error: true);
   }
 }
+
+// ================================================================ 15. Remboursement après retour (délai)
+class RefundBox extends StatelessWidget {
+  final Map<String, dynamic> order;
+  final VoidCallback onDone;
+  const RefundBox({super.key, required this.order, required this.onDone});
+  @override
+  Widget build(BuildContext context) {
+    if (order['refund_due'] == null) return const SizedBox.shrink();
+    final viewer = '${order['viewer']}';
+    final done = order['refunded_at'] != null;
+    final due = DateTime.tryParse('${order['refund_due']}')?.toLocal();
+    final late = !done && due != null && due.isBefore(DateTime.now());
+    final days = due == null ? 0 : due.difference(DateTime.now()).inHours / 24;
+    return Box(color: done ? const Color(0xFFEFFAF3) : late ? const Color(0xFFFEF2F2) : const Color(0xFFFFF7F2), children: [
+      Row(children: [
+        Icon(done ? Icons.check_circle_rounded : Icons.payments_rounded, color: done ? cGreen : late ? cRed : cOrange),
+        const SizedBox(width: 8),
+        Expanded(child: Text(t('rf_box_title'), style: const TextStyle(fontWeight: FontWeight.w900))),
+        Text(money(order['refund_amount']), style: const TextStyle(fontWeight: FontWeight.w900)),
+      ]),
+      const SizedBox(height: 6),
+      if (done)
+        Text(tf('rf_done_on', {'d': when(order['refunded_at']), 'n': '${order['refund_note'] ?? ''}'}))
+      else ...[
+        Text(late
+            ? t(viewer == 'client' ? 'rf_late_client' : 'rf_late_merchant')
+            : tf(viewer == 'client' ? 'rf_wait_client' : 'rf_wait_merchant', {'n': '${days.ceil()}', 'd': when(order['refund_due'])}),
+            style: TextStyle(color: late ? cRed : null, fontWeight: late ? FontWeight.w800 : null)),
+        if (viewer == 'merchant' || viewer == 'admin')
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: FilledButton.icon(
+              onPressed: () async {
+                final note = await askText(context, t('rf_mark'), label: t('rf_how'));
+                if (note == null || !context.mounted) return;
+                if (await run(context, () => sb.rpc('mk_merchant_refund_done', params: {'p_id': order['id'], 'p_note': note}), done: t('saved'))) onDone();
+              },
+              icon: const Icon(Icons.check_rounded),
+              label: Text(t('rf_mark')),
+            ),
+          ),
+        if (viewer == 'client') Padding(padding: const EdgeInsets.only(top: 6), child: Text(t('rf_client_help'), style: const TextStyle(color: cMuted, fontSize: 12))),
+      ],
+    ]);
+  }
+}

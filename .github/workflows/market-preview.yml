@@ -23,7 +23,7 @@ jobs:
       run:
         working-directory: market
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -65,13 +65,6 @@ jobs:
           for f in firebase-app-compat.js firebase-messaging-compat.js; do
             curl -fsSL "https://www.gstatic.com/firebasejs/10.12.5/$f" -o "web/firebase/$f" || true
           done
-      - name: Police Cairo intégrée (plus besoin de la télécharger à chaque ouverture)
-        run: |
-          mkdir -p assets/google_fonts
-          if curl -fsSL -o /tmp/cairo.zip "https://fonts.google.com/download?family=Cairo"; then
-            unzip -o -j /tmp/cairo.zip 'static/*.ttf' -d assets/google_fonts >/dev/null 2>&1 || unzip -o -j /tmp/cairo.zip '*.ttf' -d assets/google_fonts >/dev/null 2>&1 || true
-          fi
-          ls assets/google_fonts | head -20 || true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
       - name: Tests automatiques
@@ -107,7 +100,7 @@ jobs:
           node shots.mjs http://localhost:8099 /tmp/shots
           # copie lisible dans le journal (pour la vérification du design)
           for f in /tmp/shots/*.jpg; do echo "SHOT-BEGIN $(basename $f)"; base64 -w0 "$f"; echo; echo "SHOT-END"; done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: captures-ecran
@@ -132,8 +125,8 @@ jobs:
       run:
         working-directory: market
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -168,13 +161,6 @@ jobs:
           f=android/build.gradle.kts; [ -f $f ] || f=android/build.gradle
           printf '\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital")) enabled = false\n    }\n}\n' >> $f
           tail -6 $f
-      - name: Police Cairo intégrée (plus besoin de la télécharger à chaque ouverture)
-        run: |
-          mkdir -p assets/google_fonts
-          if curl -fsSL -o /tmp/cairo.zip "https://fonts.google.com/download?family=Cairo"; then
-            unzip -o -j /tmp/cairo.zip 'static/*.ttf' -d assets/google_fonts >/dev/null 2>&1 || unzip -o -j /tmp/cairo.zip '*.ttf' -d assets/google_fonts >/dev/null 2>&1 || true
-          fi
-          ls assets/google_fonts | head -20 || true
       - run: flutter pub get
       - name: Construire l'APK de test
         run: >-
@@ -186,7 +172,7 @@ jobs:
           --dart-define=FIREBASE_SENDER_ID=${{ secrets.FIREBASE_SENDER_ID }}
           --dart-define=FIREBASE_PROJECT_ID=${{ secrets.FIREBASE_PROJECT_ID }}
           --dart-define=LENA_PREVIEW=true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: lena-nouvelle-apk
           path: market/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
