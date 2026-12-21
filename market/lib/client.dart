@@ -1815,6 +1815,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with AutoRelo
         'mk_appeal_decided' => t('r_$s'),
         'mk_dispute_decided' => t('d_$s'),
         'mk_subscription_decided' => t('req_$s'),
+        'mk_upgrade_decided' => t('up_st_$s'),
         _ => t('st_$s'),
       };
     }

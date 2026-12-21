@@ -187,4 +187,7 @@ const kServerMessages = <String, List<String>>{
   'Vous avez déjà une boutique.': ['عندك حانوت من قبل.', 'You already have a shop.'],
   'Prix maximum pour un particulier : % DT.': ['أقصى سوم للشخص العادي: % د.', 'Maximum price for an individual: % DT.'],
   'Maximum % objets en vente pour un particulier.': ['أقصى حد % حوايج في البيع للشخص العادي.', 'Maximum % items for sale for an individual.'],
+  'Réservé aux vendeurs particuliers.': ['خاص بالبيّاعة العاديين.', 'Individual sellers only.'],
+  'Indiquez le registre de commerce ou le matricule fiscal.': ['اكتب السجل التجاري ولا المعرّف الجبائي.', 'Enter the trade register or tax ID.'],
+  'Ajoutez la photo de la patente ou du registre.': ['زيد تصويرة الباتيندة ولا السجل.', 'Add a photo of the licence or register.'],
 };

@@ -257,3 +257,141 @@ class ConditionBadge extends StatelessWidget {
     );
   }
 }
+
+// ================================================================ Particulier → commerçant
+class UpgradeCard extends StatelessWidget {
+  const UpgradeCard({super.key});
+  @override
+  Widget build(BuildContext context) {
+    if (!isIndividualSeller) return const SizedBox.shrink();
+    final req = asMap(asMap(AppState.i.me['merchant'])['upgrade_request']);
+    final st = req['status'];
+    return Box(color: st == 'rejected' ? const Color(0xFFFEF2F2) : const Color(0xFFEFF6FF), children: [
+      Row(children: [
+        const Icon(Icons.storefront_rounded, color: cBlue),
+        const SizedBox(width: 8),
+        Expanded(child: Text(t('up_title'), style: const TextStyle(fontWeight: FontWeight.w900))),
+        if (st != null) Pill(t('up_st_$st'), fg: st == 'rejected' ? cRed : cOrange),
+      ]),
+      const SizedBox(height: 4),
+      Text(st == 'pending' ? t('up_pending') : t('up_sub'), style: const TextStyle(fontSize: 13)),
+      if (st == 'rejected' && '${req['note'] ?? ''}'.isNotEmpty) Text('LENA : ${req['note']}', style: const TextStyle(color: cRed)),
+      if (st != 'pending')
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: FilledButton(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UpgradeScreen())),
+            child: Text(st == 'rejected' ? t('up_retry') : t('up_btn')),
+          ),
+        ),
+    ]);
+  }
+}
+
+class UpgradeScreen extends StatefulWidget {
+  const UpgradeScreen({super.key});
+  @override
+  State<UpgradeScreen> createState() => _UpgradeScreenState();
+}
+
+class _UpgradeScreenState extends State<UpgradeScreen> {
+  final _rne = TextEditingController(), _tax = TextEditingController();
+  late final _name = TextEditingController(text: '${asMap(AppState.i.me['merchant'])['name'] ?? ''}');
+  String? _doc;
+  bool _busy = false;
+
+  Future<void> _send() async {
+    if (_rne.text.trim().length < 3 && _tax.text.trim().length < 3) return toast(context, t('up_need_id'), error: true);
+    if (_doc == null) return toast(context, t('up_need_doc'), error: true);
+    setState(() => _busy = true);
+    final ok = await run(context, () => sb.rpc('mk_individual_upgrade_request', params: {
+          'p_rne': _rne.text.trim(), 'p_tax': _tax.text.trim(), 'p_doc_path': _doc, 'p_name': _name.text.trim()}), done: t('up_sent'));
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) {
+      await AppState.i.refresh();
+      if (mounted) Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(t('up_title'))),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          Box(color: const Color(0xFFEFF6FF), children: [
+            Text(t('up_keep'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text(t('up_gain'), style: const TextStyle(fontSize: 13)),
+          ]),
+          TextField(controller: _name, decoration: InputDecoration(labelText: t('m_business_name'))),
+          const SizedBox(height: 12),
+          TextField(controller: _rne, decoration: InputDecoration(labelText: t('m_rne'))),
+          const SizedBox(height: 12),
+          TextField(controller: _tax, decoration: InputDecoration(labelText: t('m_tax'))),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final p = await pickAndUpload(context, bucket: 'mk-private');
+              if (p != null) setState(() => _doc = p);
+            },
+            icon: Icon(_doc == null ? Icons.description_outlined : Icons.check_circle_rounded, color: _doc == null ? null : cGreen),
+            label: Text(_doc == null ? t('up_doc') : t('up_doc_done')),
+          ),
+          const SizedBox(height: 16),
+          MainButton(t('up_send'), busy: _busy, onPressed: _send),
+        ]),
+      );
+}
+
+class AdminUpgrades extends StatefulWidget {
+  const AdminUpgrades({super.key});
+  @override
+  State<AdminUpgrades> createState() => _AdminUpgradesState();
+}
+
+class _AdminUpgradesState extends State<AdminUpgrades> {
+  late Future<List<Map<String, dynamic>>> _f = sb.rpc('mk_admin_upgrades').then(asList);
+  void _reload() => setState(() => _f = sb.rpc('mk_admin_upgrades').then(asList));
+
+  Future<void> _decide(Map<String, dynamic> m, bool ok) async {
+    final note = await askText(context, ok ? t('up_accept') : t('reject'), label: t('a_note'), required: !ok);
+    if (note == null || !mounted) return;
+    if (await run(context, () => sb.rpc('mk_admin_upgrade_decide', params: {'p_merchant': m['id'], 'p_accept': ok, 'p_note': note}), done: t('saved'))) _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _f,
+        builder: (_, s) {
+          if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          if (s.hasError) return EmptyState(errText(s.error!));
+          final l = s.data ?? [];
+          if (l.isEmpty) return EmptyState(t('empty'));
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            for (final m in l)
+              Box(children: [
+                Text('${m['name']}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                Text('${m['phone'] ?? ''} · ${m['governorate'] ?? ''} · ${m['delivered'] ?? 0} ${t('c_k_delivered')}', style: const TextStyle(color: cMuted)),
+                const SizedBox(height: 6),
+                Text('${t('m_rne')} : ${asMap(m['request'])['rne'] ?? '—'}\n${t('m_tax')} : ${asMap(m['request'])['tax_id'] ?? '—'}'
+                    '${asMap(m['request'])['name'] != null ? '\n${t('m_business_name')} : ${asMap(m['request'])['name']}' : ''}'),
+                Wrap(alignment: WrapAlignment.end, spacing: 6, children: [
+                  TextButton.icon(
+                    onPressed: () async {
+                      try {
+                        await openUrl(await sb.storage.from('mk-private').createSignedUrl('${asMap(m['request'])['doc_path']}', 600));
+                      } catch (e) {
+                        if (context.mounted) toast(context, errText(e), error: true);
+                      }
+                    },
+                    icon: const Icon(Icons.description_outlined),
+                    label: Text(t('up_see_doc')),
+                  ),
+                  TextButton(onPressed: () => _decide(m, false), child: Text(t('reject'), style: const TextStyle(color: cRed))),
+                  FilledButton(onPressed: () => _decide(m, true), child: Text(t('up_accept'))),
+                ]),
+              ]),
+          ]);
+        },
+      );
+}

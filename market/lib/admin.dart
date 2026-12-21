@@ -13,6 +13,7 @@ import 'trust.dart';
 import 'batch.dart';
 import 'feat4.dart';
 import 'justice.dart';
+import 'sellers.dart';
 
 class AdminHome extends StatefulWidget {
   const AdminHome({super.key});
@@ -85,6 +86,7 @@ class _AdminHomeState extends State<AdminHome> {
                 (Icons.content_paste_go_rounded, t('a_requests'), cOrange, const AdminRequests(), 'orders'),
                 (Icons.gavel_rounded, t('a_disputes'), cRed, const AdminDisputes(), 'support'),
                 (Icons.savings_rounded, t('ju_fund'), cGreen, const AdminFund(), 'admin'),
+                (Icons.upgrade_rounded, t('up_admin'), cBlue, const AdminUpgrades(), 'moderation'),
                 (Icons.how_to_reg_rounded, t('a_appeals'), cBlue, const AdminAppeals(), 'admin'),
                 (Icons.flag_rounded, t('a_reports'), cRed, const AdminReports(), 'moderation'),
                 (Icons.account_balance_wallet_rounded, t('a_billing'), cGreen, const AdminBilling(), 'admin'),

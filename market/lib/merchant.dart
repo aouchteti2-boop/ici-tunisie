@@ -215,6 +215,7 @@ class _Dashboard extends StatelessWidget {
         const MerchantTermsBanner(),
         const InvitedRequests(),
         const MerchantTrustLink(),
+        const UpgradeCard(),
         Box(color: bg, children: [
           Row(children: [
             Icon(status == 'approved' ? Icons.check_circle_rounded : Icons.hourglass_top_rounded, color: fg),
