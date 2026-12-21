@@ -59,6 +59,8 @@ String errText(Object e) {
   if (RegExp(r'SocketException|Failed host lookup|ClientException|XMLHttpRequest|Failed to fetch|Connection (closed|refused|reset)|TimeoutException|Network', caseSensitive: false).hasMatch(raw)) {
     return t('err_network');
   }
+  if (raw.contains('mk_one_company_per_driver')) return t('err_driver_taken');
+  if (raw.contains('duplicate key value')) return t('err_duplicate');
   if (e is PostgrestException || e is AuthException || e is StorageException) return serverMsg(raw);
   return raw.startsWith('Exception: ') ? serverMsg(raw.substring(11)) : t('error');
 }

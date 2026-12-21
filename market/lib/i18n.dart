@@ -1441,4 +1441,6 @@ const Map<String, List<String>> _t = {
   'n_mk_request_expired': ['⌛ « {title} » : pas de réponse à temps, demande fermée', '⌛ « {title} »: ما فماش جواب في الوقت، الطلب تسكّر', '⌛ "{title}": no answer in time, request closed'],
   'n_mk_request_declined': ['« {title} » : le client n\'a pas accepté votre prix', '« {title} »: الحريف ما قبلش السوم', '"{title}": the client declined your price'],
   'pp_proof': ['Voir la preuve du livreur', 'شوف الإثبات متاع الليفرور', 'See driver proof'],
+  'err_driver_taken': ['Ce livreur travaille déjà pour une autre société de livraison.', 'الليفرور هذا يخدم مع شركة توصيل أخرى.', 'This driver already works for another delivery company.'],
+  'err_duplicate': ['Cet élément existe déjà.', 'هذا موجود من قبل.', 'This already exists.'],
 };
