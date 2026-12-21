@@ -203,7 +203,7 @@ class _InvitedRequestsState extends State<InvitedRequests> {
                   if (r['status'] == 'open' || r['status'] == 'found')
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       FilledButton(onPressed: () => _confirm(r), child: Text(t('iv_confirm_btn'))),
-                      if (r['expires_at'] != null) Text('⏱ ${leftTime(r['expires_at'])}', style: const TextStyle(color: cOrange, fontSize: 11.5)),
+                      if (r['expires_at'] != null) Text('⏱ ${leftWait(r['expires_at'])}', style: const TextStyle(color: cOrange, fontSize: 11.5)),
                     ])
                   else
                     Pill(t('req_s_${r['status']}')),
@@ -214,7 +214,7 @@ class _InvitedRequestsState extends State<InvitedRequests> {
       );
 }
 
-String leftTime(Object? iso) {
+String leftWait(Object? iso) {
   final d = DateTime.tryParse('${iso ?? ''}');
   if (d == null) return '';
   final x = d.difference(DateTime.now());

@@ -261,7 +261,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       if (r['merchant_id'] != null && status == 'open')
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text('✅ ${tf('po_waiting_shop', {'shop': '${r['merchant'] ?? ''}', 'left': leftTime(r['expires_at'])})}',
+          child: Text('✅ ${tf('po_waiting_shop', {'shop': '${r['merchant'] ?? ''}', 'left': leftWait(r['expires_at'])})}',
               style: const TextStyle(color: cGreen, fontWeight: FontWeight.w800)),
         ),
       if (status == 'quoted')
@@ -272,7 +272,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(tf('po_quote', {'shop': '${r['merchant'] ?? ''}', 'total': money(((r['quote_total'] as num?) ?? 0) + ((r['delivery_fee'] as num?) ?? 0)),
                 'post': price == null ? '—' : money(price * qty)}), style: const TextStyle(fontWeight: FontWeight.w800)),
-            Text('⏱ ${leftTime(r['quote_until'])}', style: const TextStyle(color: cOrange, fontSize: 12.5)),
+            Text('⏱ ${leftWait(r['quote_until'])}', style: const TextStyle(color: cOrange, fontSize: 12.5)),
             const SizedBox(height: 8),
             Row(children: [
               Expanded(
