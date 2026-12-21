@@ -191,4 +191,11 @@ const kServerMessages = <String, List<String>>{
   'Indiquez le registre de commerce ou le matricule fiscal.': ['اكتب السجل التجاري ولا المعرّف الجبائي.', 'Enter the trade register or tax ID.'],
   'Ajoutez la photo de la patente ou du registre.': ['زيد تصويرة الباتيندة ولا السجل.', 'Add a photo of the licence or register.'],
   'Le commerçant doit être reconnu fautif au stade juridique.': ['لازم التاجر يكون غالط في المرحلة القانونية.', 'The merchant must be found at fault at the legal stage.'],
+  'Indiquez au moins un e-mail ou un téléphone.': ['اكتب على الأقل إيميل ولا تليفون.', 'Enter at least an email or a phone.'],
+  'Membre introuvable.': ['العضو ما لقيناهوش.', 'Member not found.'],
+  'Le litige doit être au stade juridique.': ['النزاع لازم يكون في المرحلة القانونية.', 'The dispute must be at the legal stage.'],
+  'Ajoutez d\'abord les membres du comité juridique.': ['زيد أعضاء اللجنة القانونية قبل.', 'Add the legal committee members first.'],
+  'E-mail invalide.': ['الإيميل غالط.', 'Invalid email.'],
+  'Téléphone invalide.': ['النومرو غالط.', 'Invalid phone number.'],
+  'Nom obligatoire.': ['الاسم لازم.', 'Name is required.'],
 };

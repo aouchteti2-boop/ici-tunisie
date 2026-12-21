@@ -18,6 +18,7 @@ import 'i18n.dart';
 import 'client.dart';
 import 'auth.dart';
 import 'bridge.dart';
+import 'route.dart';
 
 // ================================================================ Outils
 /// Recherche tapée sur l'accueil, envoyée à l'onglet Recherche quand on valide
@@ -1008,6 +1009,14 @@ class DriverQuickActions extends StatelessWidget {
     final phone = '${task['phone'] ?? ''}';
     if (phone.isEmpty) return const SizedBox.shrink();
     return Row(children: [
+      Expanded(
+        child: FilledButton.icon(
+          onPressed: () => openDriverRoute(context, task),
+          icon: const Icon(Icons.map_rounded, size: 18),
+          label: Text(t('rt_map')),
+        ),
+      ),
+      const SizedBox(width: 6),
       Expanded(child: OutlinedButton.icon(onPressed: () => callPhone(phone), icon: const Icon(Icons.call_rounded, size: 18), label: Text(t('call')))),
       const SizedBox(width: 6),
       Expanded(

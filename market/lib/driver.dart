@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'core.dart';
+import 'route.dart';
 import 'wallet.dart';
 import 'ops.dart';
 import 'grow2.dart';
@@ -105,6 +106,8 @@ class DriverSteps extends StatelessWidget {
   Future<void> _step(BuildContext context, String step, {String? reason}) async {
     if (await run(context, () => sb.rpc('mk_driver_step', params: {'p_id': order['id'], 'p_step': step, 'p_reason': reason}), done: t('saved'))) {
       onDone();
+      // Colis récupéré / en livraison → la carte s'ouvre dans l'application vers le client
+      if ((step == 'picked_up' || step == 'out_for_delivery') && context.mounted) openDriverRoute(context, {...order, 'status': step});
     }
   }
 

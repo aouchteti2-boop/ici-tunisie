@@ -295,6 +295,14 @@ class AdminDisputeActions extends StatelessWidget {
             icon: const Icon(Icons.block_rounded),
             label: Text(t('ju_sanction')),
           ),
+        if (st == 'legal')
+          OutlinedButton.icon(
+            onPressed: () async {
+              if (await run(context, () => sb.rpc('mk_admin_legal_notify', params: {'p_dispute': d['id']}), done: t('lg_sent'))) onDone();
+            },
+            icon: const Icon(Icons.forward_to_inbox_rounded),
+            label: Text(t('lg_notify')),
+          ),
         if (st == 'legal') FilledButton(style: FilledButton.styleFrom(backgroundColor: cNavy), onPressed: () => _step(context, 'close'), child: Text(t('ju_a_close'))),
       ]),
     ]);
