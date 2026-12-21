@@ -387,6 +387,14 @@ class _AdminFundState extends State<AdminFund> {
                 Kpi(money(d['in']), t('ju_in'), color: cBlue),
                 Kpi(money(d['out']), t('ju_out'), color: cOrange),
               ]),
+              if ((d['balance'] as num? ?? 0) < 0)
+                Box(color: const Color(0xFFFEF2F2), children: [
+                  Row(children: [
+                    const Icon(Icons.warning_amber_rounded, color: cRed),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(tf('ju_fund_negative', {'v': money(-(d['balance'] as num))}), style: const TextStyle(color: cRed, fontWeight: FontWeight.w800))),
+                  ]),
+                ]),
               Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(t('ju_fund_help'), style: const TextStyle(color: cMuted))),
               SectionTitle(t('ju_charges')),
               if (asList(d['charges']).isEmpty) EmptyState(t('empty')),

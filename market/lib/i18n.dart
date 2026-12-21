@@ -1357,4 +1357,6 @@ const Map<String, List<String>> _t = {
   'n_mk_merchant_blocked': ['⛔ Votre boutique est bloquée par LENA. Montant à payer : {due} DT', '⛔ الحانوت متاعك توقّف من LENA. لازم تخلّص: {due} د', '⛔ Your shop is blocked by LENA. Amount due: {due} DT'],
   'n_mk_merchant_unblocked': ['✅ Frais payés : votre boutique est de nouveau active', '✅ المصاريف تخلّصت: الحانوت رجع يخدم', '✅ Fees paid: your shop is active again'],
   'n_mk_debt_warning': ['⚠️ Frais LENA impayés ({due} DT) : la boutique sera bloquée dans {days} jours', '⚠️ مصاريف LENA ما تخلّصتش ({due} د): الحانوت يتوقّف بعد {days} أيام', '⚠️ Unpaid LENA fees ({due} DT): the shop will be blocked in {days} days'],
+  'ju_fund_negative': ['Fonds en négatif : LENA doit {v}. Le client a été indemnisé quand même ; alimentez le fonds.', 'الصندوق تحت الصفر: LENA تلزمها {v}. الحريف خذا حقّو؛ زيد فلوس في الصندوق.', 'Fund is negative: LENA owes {v}. The client was still compensated; top up the fund.'],
+  'n_mk_fund_negative': ['⚠️ Fonds d\'indemnisation en négatif : {balance} DT', '⚠️ صندوق التعويض تحت الصفر: {balance} د', '⚠️ Compensation fund is negative: {balance} DT'],
 };
