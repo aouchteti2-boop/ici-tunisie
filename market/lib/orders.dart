@@ -67,6 +67,7 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
                 if (const ['client', 'merchant', 'admin'].contains(viewer) && const ['picked_up', 'in_transit', 'out_for_delivery', 'returning'].contains(status))
                   LiveDriverMap(orderId: widget.id),
                 PackPhotoBox(order: o, onDone: _reload),
+                InvoiceButton(o),
                 // Code de livraison (client seulement)
                 if (viewer == 'client' && o['delivery_code'] != null && !const ['delivered', 'rejected', 'cancelled', 'returned'].contains(status))
                   Box(color: const Color(0xFFFFF3EC), children: [

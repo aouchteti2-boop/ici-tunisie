@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'admin.dart';
 import 'auth.dart';
 import 'company.dart';
+import 'legal.dart' show SellerLegalBox, LegalPagesScreen;
 import 'core.dart';
 import 'launch.dart';
 import 'ops.dart' show SupportChatScreen;
@@ -931,6 +932,7 @@ class StoreScreen extends StatelessWidget {
                     ],
                   ]),
                   TermsBox(asMap(m['terms'])),
+                  SellerLegalBox(asMap(m['legal']), name: '${m['name']}'),
                   StoreReviews(merchantId: id, rating: m['rating'] as num?, count: (m['ratings_count'] as num?)?.toInt() ?? 0),
                   Align(
                     alignment: AlignmentDirectional.centerEnd,
@@ -1784,6 +1786,10 @@ class ProfileTab extends StatelessWidget {
                 onTap: () => open(const NotificationsScreen())),
           ]),
         ],
+        Box(padding: const EdgeInsets.all(6), children: [
+          ListTile(leading: const Icon(Icons.policy_outlined, color: cNavy), title: Text(t('lp_title')), subtitle: Text(t('lp_sub')),
+              trailing: const Icon(Icons.chevron_right), onTap: () => LegalPagesScreen.open(context)),
+        ]),
         Box(padding: const EdgeInsets.all(6), children: [
           if (st.signedIn) const PushTile(),
           SwitchListTile(

@@ -599,3 +599,136 @@ class _LiveDriverMapState extends State<LiveDriverMap> {
     ]);
   }
 }
+
+// ================================================================ 14. Facture PDF (commande livrée)
+const kInvoiceStatuses = ['delivered', 'return_requested', 'returning', 'returned', 'disputed'];
+
+class InvoiceButton extends StatelessWidget {
+  final Map<String, dynamic> order;
+  const InvoiceButton(this.order, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    if (!const ['client', 'merchant', 'admin'].contains('${order['viewer']}') || !kInvoiceStatuses.contains('${order['status']}')) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+        onPressed: () => invoicePdf(context, '${order['id']}'),
+        icon: const Icon(Icons.receipt_long_rounded, color: cOrange),
+        label: Text(t('inv_button')),
+      ),
+    );
+  }
+}
+
+Future<void> invoicePdf(BuildContext context, String orderId) async {
+  try {
+    final v = asMap(await sb.rpc('mk_order_invoice', params: {'p_id': orderId}));
+    final s = asMap(v['seller']), c = asMap(v['customer']), pf = asMap(v['platform']);
+    final base = await PdfGoogleFonts.notoSansRegular();
+    final bold = await PdfGoogleFonts.notoSansBold();
+    final doc = pw.Document(theme: pw.ThemeData.withFont(base: base, bold: bold));
+    String d(Object? iso) {
+      final x = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+      return x == null ? '—' : '${x.day.toString().padLeft(2, '0')}/${x.month.toString().padLeft(2, '0')}/${x.year}';
+    }
+    String dt(num? n) => '${(n ?? 0).toStringAsFixed(3)} DT';
+    pw.Widget line(String k, Object? val) => '${val ?? ''}'.isEmpty
+        ? pw.SizedBox()
+        : pw.Text('$k : $val', style: const pw.TextStyle(fontSize: 9.5));
+    pw.Widget tot(String k, num? n, {bool strong = false}) => pw.Row(mainAxisAlignment: pw.MainAxisAlignment.end, children: [
+          pw.SizedBox(width: 160, child: pw.Text(k, style: pw.TextStyle(fontWeight: strong ? pw.FontWeight.bold : null))),
+          pw.SizedBox(width: 90, child: pw.Text(dt(n), textAlign: pw.TextAlign.right, style: pw.TextStyle(fontWeight: strong ? pw.FontWeight.bold : null))),
+        ]);
+    final items = asList(v['items']);
+    final pay = '${v['payment_method']}' == 'cod' ? 'Paiement à la livraison (espèces)' : '${v['payment_method'] ?? ''}';
+    doc.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(32),
+      build: (_) => [
+        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            pw.Text('FACTURE', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFF0B1F3A))),
+            pw.Text('N° ${v['invoice_no']}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+            pw.Text('Commande ${v['number']} du ${d(v['ordered_at'])}'),
+            pw.Text('Livrée le ${d(v['delivered_at'])}'),
+          ])),
+          pw.Text('LENA', style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: PdfColor.fromInt(0xFFF26B21))),
+        ]),
+        pw.SizedBox(height: 18),
+        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Expanded(child: pw.Container(
+            padding: const pw.EdgeInsets.all(10),
+            decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey400), borderRadius: pw.BorderRadius.circular(6)),
+            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Text('VENDEUR', style: pw.TextStyle(fontSize: 9, color: PdfColors.grey700, fontWeight: pw.FontWeight.bold)),
+              pw.Text('${s['legal_name'] ?? s['name']}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+              if (s['legal_name'] != null) line('Boutique', s['name']),
+              if (s['individual'] == true) pw.Text('Vendeur particulier', style: const pw.TextStyle(fontSize: 9.5)),
+              line('RNE', s['rne']),
+              line('Matricule fiscal', s['tax_id']),
+              line('Adresse', s['address']),
+              line('Tél.', s['phone']),
+            ]),
+          )),
+          pw.SizedBox(width: 12),
+          pw.Expanded(child: pw.Container(
+            padding: const pw.EdgeInsets.all(10),
+            decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey400), borderRadius: pw.BorderRadius.circular(6)),
+            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Text('CLIENT', style: pw.TextStyle(fontSize: 9, color: PdfColors.grey700, fontWeight: pw.FontWeight.bold)),
+              pw.Text('${c['name'] ?? ''}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+              line('Adresse', c['address']),
+              line('Tél.', c['phone']),
+            ]),
+          )),
+        ]),
+        pw.SizedBox(height: 16),
+        pw.TableHelper.fromTextArray(
+          headers: ['Article', 'Qté', 'Prix unitaire', 'Total'],
+          headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+          headerDecoration: pw.BoxDecoration(color: PdfColor.fromInt(0xFF0B1F3A)),
+          cellAlignments: {1: pw.Alignment.center, 2: pw.Alignment.centerRight, 3: pw.Alignment.centerRight},
+          columnWidths: {0: const pw.FlexColumnWidth(4), 1: const pw.FlexColumnWidth(1), 2: const pw.FlexColumnWidth(2), 3: const pw.FlexColumnWidth(2)},
+          data: [
+            for (final it in items)
+              [
+                '${it['name']}${'${it['variant'] ?? ''}'.isEmpty ? '' : ' (${it['variant']})'}',
+                '${it['qty'] ?? 1}',
+                dt(it['unit_price'] as num?),
+                dt((it['total'] ?? ((it['unit_price'] as num? ?? 0) * (it['qty'] as num? ?? 1))) as num?),
+              ],
+          ],
+        ),
+        pw.SizedBox(height: 10),
+        tot('Sous-total', v['subtotal'] as num?),
+        if ((v['discount'] as num? ?? 0) > 0) tot('Remise${'${v['promo_code'] ?? ''}'.isEmpty ? '' : ' (${v['promo_code']})'}', -(v['discount'] as num)),
+        tot('Livraison', v['delivery_fee'] as num?),
+        pw.Divider(),
+        tot('TOTAL TTC', v['total'] as num?, strong: true),
+        pw.SizedBox(height: 8),
+        pw.Text(pay, style: const pw.TextStyle(fontSize: 10)),
+        pw.SizedBox(height: 24),
+        pw.Text(
+          'Vente conclue entre le vendeur et le client via la plateforme ${pf['name'] ?? 'LENA'}, qui agit comme intermédiaire. '
+          'Le client dispose d\'un délai de 10 jours ouvrables pour renoncer à l\'achat, sauf exceptions légales (loi n° 2000-83). '
+          'Conservez cette facture : elle sert de preuve d\'achat pour la garantie.',
+          style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
+        ),
+        pw.SizedBox(height: 4),
+        pw.Text([
+          '${pf['name'] ?? 'LENA'}',
+          if ('${pf['rne'] ?? ''}'.isNotEmpty) 'RNE ${pf['rne']}',
+          if ('${pf['tax_id'] ?? ''}'.isNotEmpty) 'MF ${pf['tax_id']}',
+          if ('${pf['address'] ?? ''}'.isNotEmpty) '${pf['address']}',
+          if ('${pf['email'] ?? ''}'.isNotEmpty) '${pf['email']}',
+        ].join(' · '), style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
+      ],
+    ));
+    await Printing.sharePdf(bytes: await doc.save(), filename: 'facture-${v['invoice_no']}.pdf');
+  } catch (e) {
+    if (context.mounted) toast(context, errText(e), error: true);
+  }
+}

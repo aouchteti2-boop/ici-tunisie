@@ -198,4 +198,8 @@ const kServerMessages = <String, List<String>>{
   'E-mail invalide.': ['الإيميل غالط.', 'Invalid email.'],
   'Téléphone invalide.': ['النومرو غالط.', 'Invalid phone number.'],
   'Nom obligatoire.': ['الاسم لازم.', 'Name is required.'],
+  'Écrivez le nom légal (personne ou société).': ['اكتب الاسم القانوني (شخص ولا شركة).', 'Write the legal name (person or company).'],
+  'Le n° RNE d\'une boutique vérifiée se change via le support (nouvelle vérification).': ['رقم السجل متاع حانوت متثبّت فيه يتبدّل عن طريق الدعم (تثبّت جديد).', 'A verified shop\'s RNE is changed through support (new check).'],
+  'La facture est disponible une fois la commande livrée.': ['الفاتورة تطلع كي الطلبية توصل.', 'The invoice is available once the order is delivered.'],
+  'Expliquez en quelques mots pourquoi le produit est faux (au moins 10 caractères).': ['فسّر في كلمتين علاش المنتوج مزيّف (10 حروف على الأقل).', 'Explain briefly why the product is fake (at least 10 characters).'],
 };

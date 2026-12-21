@@ -103,6 +103,7 @@ class _AdminHomeState extends State<AdminHome> {
                 (Icons.groups_rounded, t('tm_admin'), cNavy, const AdminStaff(), 'admin'),
                 (Icons.sms_rounded, t('sr_admin'), cGreen, const SmsInboxSettings(), 'admin'),
                 (Icons.gavel_rounded, t('te_admin'), cNavy, const AdminTermsEditor(), 'admin'),
+                (Icons.policy_rounded, t('lp_admin'), cNavy, const AdminLegalPagesEditor(), 'admin'),
                 (Icons.tune_rounded, t('lm_admin'), cOrange, const AdminLimits(), 'admin'),
                 (Icons.bug_report_rounded, t('er_admin'), cRed, const AdminErrors(), 'admin'),
               ].where((x) => _can(x.$5)).toList();
@@ -177,33 +178,33 @@ class _AdminHomeState extends State<AdminHome> {
                 ),
                 SectionTitle(t('ax_manage')),
                 LayoutBuilder(builder: (_, c) {
-                  final cols = c.maxWidth > 700 ? 5 : 3;
+                  final cols = c.maxWidth > 900 ? 7 : c.maxWidth > 600 ? 5 : 4;
                   return GridView.count(
                     crossAxisCount: cols,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: .95,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: .92,
                     children: [
                       for (final x in manage)
                         Material(
                           color: Theme.of(context).colorScheme.surface.withValues(alpha: .9),
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(16),
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(22),
+                            borderRadius: BorderRadius.circular(16),
                             onTap: () => _open(x.$2, x.$4),
                             child: Padding(
-                              padding: const EdgeInsets.all(8),
+                              padding: const EdgeInsets.all(5),
                               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                                 Container(
-                                  width: 46, height: 46,
-                                  decoration: BoxDecoration(color: x.$3.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)),
-                                  child: Icon(x.$1, color: x.$3),
+                                  width: 34, height: 34,
+                                  decoration: BoxDecoration(color: x.$3.withValues(alpha: .12), borderRadius: BorderRadius.circular(11)),
+                                  child: Icon(x.$1, color: x.$3, size: 19),
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 5),
                                 Text(x.$2, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, height: 1.15)),
+                                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11, height: 1.1)),
                               ]),
                             ),
                           ),

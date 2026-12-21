@@ -284,7 +284,7 @@ class _PromoManagerState extends State<PromoManager> {
 
 // ================================================================ Signaler
 Future<void> reportDialog(BuildContext context, String type, String id) async {
-  final reasons = ['r_fake', 'r_scam', 'r_wrong_price', 'r_offensive', 'r_other'];
+  final reasons = [if (type == 'product') 'r_counterfeit', 'r_fake', 'r_scam', 'r_wrong_price', 'r_offensive', 'r_other'];
   var sel = reasons.first;
   final d = TextEditingController();
   final ok = await showDialog<bool>(
@@ -295,7 +295,8 @@ Future<void> reportDialog(BuildContext context, String type, String id) async {
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           for (final r in reasons)
             RadioListTile<String>(contentPadding: EdgeInsets.zero, value: r, groupValue: sel, onChanged: (v) => set(() => sel = v!), title: Text(t(r))),
-          TextField(controller: d, maxLines: 2, decoration: InputDecoration(labelText: t('note_opt'))),
+          if (sel == 'r_counterfeit') Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(t('r_counterfeit_help'), style: const TextStyle(color: cMuted, fontSize: 12))),
+          TextField(controller: d, maxLines: 2, decoration: InputDecoration(labelText: t(sel == 'r_counterfeit' ? 'r_counterfeit_why' : 'note_opt'))),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(b, false), child: Text(t('cancel'))),
@@ -306,7 +307,8 @@ Future<void> reportDialog(BuildContext context, String type, String id) async {
   );
   if (ok != true || !context.mounted) return;
   if (!AppState.i.signedIn) return toast(context, t('login_to_order'), error: true);
-  await run(context, () => sb.rpc('mk_report', params: {'p_type': type, 'p_id': id, 'p_reason': t(sel), 'p_details': d.text.trim()}), done: t('report_sent'));
+  await run(context, () => sb.rpc('mk_report', params: {'p_type': type, 'p_id': id, 'p_reason': t(sel), 'p_details': d.text.trim(),
+        'p_kind': sel == 'r_counterfeit' ? 'counterfeit' : null}), done: t(sel == 'r_counterfeit' ? 'r_counterfeit_sent' : 'report_sent'));
 }
 
 // ================================================================ Suivre une boutique / alerte stock
@@ -647,10 +649,18 @@ class _AdminReportsState extends State<AdminReports> {
                   Expanded(child: Text('${r['title'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.w900))),
                   Pill('×${r['count']}', fg: cRed, bg: const Color(0xFFFEE2E2)),
                 ]),
+                if (r['kind'] == 'counterfeit')
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Wrap(spacing: 6, children: [
+                      Pill(t('r_counterfeit'), fg: cRed, bg: const Color(0xFFFEE2E2)),
+                      if (r['auto_hidden'] == true) Pill(t('r_auto_hidden'), fg: cOrange, bg: const Color(0xFFFFF3EC)),
+                    ]),
+                  ),
                 Text('${r['reason']}${'${r['details'] ?? ''}'.isEmpty ? '' : ' · ${r['details']}'}'),
                 Text(when(r['created_at']), style: const TextStyle(color: cMuted, fontSize: 12)),
                 Wrap(alignment: WrapAlignment.end, spacing: 4, children: [
-                  TextButton(onPressed: () => _close(r, 'none'), child: Text(t('r_ignore'))),
+                  TextButton(onPressed: () => _close(r, 'none'), child: Text(t(r['auto_hidden'] == true ? 'r_genuine' : 'r_ignore'))),
                   if (r['target_type'] == 'product') TextButton(onPressed: () => _close(r, 'hide_product'), child: Text(t('r_hide'))),
                   TextButton(onPressed: () => _close(r, 'suspend_merchant'), child: Text(t('r_suspend'), style: const TextStyle(color: cRed))),
                 ]),

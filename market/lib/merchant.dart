@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'client.dart' show catName, lbl, ProductScreen, StoreScreen;
 import 'auth.dart';
+import 'legal.dart' show MerchantLegalForm;
 import 'core.dart';
 import 'offers.dart';
 import 'launch.dart';
@@ -896,6 +897,8 @@ class _StoreSettingsState extends State<_StoreSettings> {
         TextField(controller: _web, decoration: const InputDecoration(labelText: 'Site web')),
         const SizedBox(height: 16),
         MainButton(t('save'), busy: _busy, onPressed: _save),
+        const SizedBox(height: 8),
+        MerchantLegalForm(m: widget.m, onSaved: widget.onSaved),
         const SizedBox(height: 24),
       ]);
 }

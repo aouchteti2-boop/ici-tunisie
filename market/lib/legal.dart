@@ -88,3 +88,209 @@ class _AdminLegalCommitteeState extends State<AdminLegalCommittee> {
         ),
       );
 }
+
+// ================================================================ Pages légales publiques : CGU, confidentialité, mentions légales
+Future<Map<String, dynamic>> _legalPages() async => asMap(asMap(await sb.rpc('mk_terms'))['legal']);
+
+class LegalPagesScreen extends StatelessWidget {
+  final int initial;
+  const LegalPagesScreen({super.key, this.initial = 0});
+
+  static void open(BuildContext context, [int tab = 0]) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => LegalPagesScreen(initial: tab)));
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+        length: 3,
+        initialIndex: initial,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(t('lp_title')),
+            bottom: TabBar(isScrollable: true, tabs: [Tab(text: t('lp_cgu')), Tab(text: t('lp_privacy')), Tab(text: t('lp_mentions'))]),
+          ),
+          body: FutureBuilder(
+            future: _legalPages(),
+            builder: (_, s) {
+              if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+              if (s.hasError) return EmptyState(errText(s.error!));
+              final d = s.data ?? {};
+              final e = asMap(d['entity']);
+              Widget page(List<Widget> c) => ListView(padding: const EdgeInsets.all(16), children: [
+                    if (I18n.lang != 'fr') Box(color: cSoft, children: [Text(t('lp_fr_only'), style: const TextStyle(fontSize: 12.5))]),
+                    ...c,
+                    const SizedBox(height: 8),
+                    Text('v${d['version'] ?? 1}', style: const TextStyle(color: cMuted, fontSize: 11)),
+                  ]);
+              Widget text(Object? v) => Box(children: [SelectableText('${v ?? ''}', style: const TextStyle(height: 1.5))]);
+              String f(String k) => '${e[k] ?? ''}'.trim().isEmpty ? t('lp_missing') : '${e[k]}'.trim();
+              return TabBarView(children: [
+                page([text(d['cgu'])]),
+                page([text(d['privacy'])]),
+                page([
+                  Box(children: [
+                    for (final k in const ['name', 'form', 'capital', 'rne', 'tax_id', 'address', 'email', 'phone', 'director', 'inpdp', 'host'])
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          SizedBox(width: 130, child: Text(t('lp_e_$k'), style: const TextStyle(color: cMuted, fontSize: 12.5))),
+                          Expanded(child: SelectableText(f(k), style: TextStyle(fontWeight: FontWeight.w700, color: '${e[k] ?? ''}'.trim().isEmpty ? cMuted : null))),
+                        ]),
+                      ),
+                  ]),
+                ]),
+              ]);
+            },
+          ),
+        ),
+      );
+}
+
+/// Liens courts « CGU · Confidentialité · Mentions légales »
+class LegalLinks extends StatelessWidget {
+  const LegalLinks({super.key});
+  @override
+  Widget build(BuildContext context) => Wrap(alignment: WrapAlignment.center, children: [
+        TextButton(onPressed: () => LegalPagesScreen.open(context, 0), child: Text(t('lp_cgu'), style: const TextStyle(fontSize: 12))),
+        TextButton(onPressed: () => LegalPagesScreen.open(context, 1), child: Text(t('lp_privacy'), style: const TextStyle(fontSize: 12))),
+        TextButton(onPressed: () => LegalPagesScreen.open(context, 2), child: Text(t('lp_mentions'), style: const TextStyle(fontSize: 12))),
+      ]);
+}
+
+/// Admin : modifier les pages légales et l'identité de l'exploitant
+class AdminLegalPagesEditor extends StatefulWidget {
+  const AdminLegalPagesEditor({super.key});
+  @override
+  State<AdminLegalPagesEditor> createState() => _AdminLegalPagesEditorState();
+}
+
+class _AdminLegalPagesEditorState extends State<AdminLegalPagesEditor> {
+  static const _keys = ['name', 'form', 'capital', 'rne', 'tax_id', 'address', 'email', 'phone', 'director', 'inpdp', 'host'];
+  final _e = {for (final k in _keys) k: TextEditingController()};
+  final _cgu = TextEditingController(), _pv = TextEditingController();
+  int? _v;
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _legalPages().then((d) {
+      if (!mounted) return;
+      final e = asMap(d['entity']);
+      setState(() {
+        for (final k in _keys) {
+          _e[k]!.text = '${e[k] ?? ''}';
+        }
+        _cgu.text = '${d['cgu'] ?? ''}';
+        _pv.text = '${d['privacy'] ?? ''}';
+        _v = (d['version'] as num?)?.toInt();
+        _loaded = true;
+      });
+    }, onError: (_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(t('lp_admin'))),
+        body: !_loaded
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(padding: const EdgeInsets.all(16), children: [
+                Box(color: cSoft, children: [Text(t('lp_admin_help'))]),
+                SectionTitle('${t('lp_mentions')} · v${_v ?? 0}'),
+                for (final k in _keys)
+                  Padding(padding: const EdgeInsets.only(bottom: 8), child: TextField(controller: _e[k], decoration: InputDecoration(labelText: t('lp_e_$k')))),
+                SectionTitle(t('lp_cgu')),
+                TextField(controller: _cgu, minLines: 6, maxLines: 20),
+                SectionTitle(t('lp_privacy')),
+                TextField(controller: _pv, minLines: 6, maxLines: 20),
+                const SizedBox(height: 12),
+                MainButton(t('te_publish'), onPressed: () async {
+                  await run(context, () async {
+                    final v = await sb.rpc('mk_admin_terms_save', params: {'p_kind': 'legal', 'p_value': {
+                      'entity': {for (final k in _keys) k: _e[k]!.text.trim()},
+                      'cgu': _cgu.text.trim(),
+                      'privacy': _pv.text.trim(),
+                    }});
+                    if (mounted) setState(() => _v = (v as num?)?.toInt());
+                  }, done: t('te_published'));
+                }),
+                const SizedBox(height: 8),
+                OutlinedButton(onPressed: () => LegalPagesScreen.open(context, 2), child: Text(t('lp_preview'))),
+              ]),
+      );
+}
+
+// ================================================================ Identité légale du vendeur
+class SellerLegalBox extends StatelessWidget {
+  final Map<String, dynamic> legal;
+  final String name;
+  const SellerLegalBox(this.legal, {super.key, required this.name});
+  @override
+  Widget build(BuildContext context) {
+    final rows = <(String, String)>[
+      (t('sl_legal_name'), '${legal['legal_name'] ?? (legal['individual'] == true ? name : '')}'),
+      if (legal['individual'] == true) (t('sl_kind'), t('sl_individual')),
+      (t('m_rne'), '${legal['rne'] ?? ''}'),
+      (t('m_tax'), '${legal['tax_id'] ?? ''}'),
+      (t('address'), '${legal['address'] ?? ''}'),
+    ].where((r) => r.$2.trim().isNotEmpty).toList();
+    return Box(children: [
+      Row(children: [
+        const Icon(Icons.badge_outlined, color: cNavy, size: 20),
+        const SizedBox(width: 8),
+        Expanded(child: Text(t('sl_seller_id'), style: const TextStyle(fontWeight: FontWeight.w900))),
+      ]),
+      const SizedBox(height: 6),
+      if (rows.isEmpty) Text(t('sl_seller_missing'), style: const TextStyle(color: cMuted, fontSize: 12.5)),
+      for (final r in rows)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: 120, child: Text(r.$1, style: const TextStyle(color: cMuted, fontSize: 12.5))),
+            Expanded(child: Text(r.$2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+          ]),
+        ),
+    ]);
+  }
+}
+
+/// Commerçant : nom légal, RNE, matricule fiscal
+class MerchantLegalForm extends StatefulWidget {
+  final Map<String, dynamic> m;
+  final VoidCallback onSaved;
+  const MerchantLegalForm({super.key, required this.m, required this.onSaved});
+  @override
+  State<MerchantLegalForm> createState() => _MerchantLegalFormState();
+}
+
+class _MerchantLegalFormState extends State<MerchantLegalForm> {
+  late final l = asMap(widget.m['legal']);
+  late final _name = TextEditingController(text: '${l['legal_name'] ?? ''}');
+  late final _rne = TextEditingController(text: '${l['rne'] ?? ''}');
+  late final _tax = TextEditingController(text: '${l['tax_id'] ?? ''}');
+  bool _busy = false;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SectionTitle(t('sl_seller_id')),
+        Text(t('sl_why'), style: const TextStyle(color: cMuted, fontSize: 12.5)),
+        const SizedBox(height: 8),
+        TextField(controller: _name, decoration: InputDecoration(labelText: t('sl_legal_name'), helperText: t('sl_legal_name_hint'))),
+        const SizedBox(height: 10),
+        TextField(controller: _rne, decoration: InputDecoration(labelText: t('m_rne'))),
+        const SizedBox(height: 10),
+        TextField(controller: _tax, decoration: InputDecoration(labelText: t('m_tax'))),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: _busy
+              ? null
+              : () async {
+                  setState(() => _busy = true);
+                  final ok = await run(context, () => sb.rpc('mk_merchant_legal_save', params: {'p_legal_name': _name.text.trim(), 'p_rne': _rne.text.trim(), 'p_tax_id': _tax.text.trim()}), done: t('saved'));
+                  if (!mounted) return;
+                  setState(() => _busy = false);
+                  if (ok) widget.onSaved();
+                },
+          icon: const Icon(Icons.save_outlined),
+          label: Text(t('save')),
+        ),
+      ]);
+}

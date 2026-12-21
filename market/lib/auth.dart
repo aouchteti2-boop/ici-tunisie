@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'client.dart' show ProfileTab;
+import 'legal.dart' show LegalLinks;
 import 'core.dart';
 import 'ops.dart';
 import 'i18n.dart';
@@ -391,8 +392,12 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
               validator: vPhone,
             ),
             const SizedBox(height: 16),
-            if (!_sent)
-              MainButton(t('send_code'), busy: _busy, onPressed: _send, icon: Icons.sms_rounded)
+            if (!_sent) ...[
+              MainButton(t('send_code'), busy: _busy, onPressed: _send, icon: Icons.sms_rounded),
+              const SizedBox(height: 8),
+              Text(t('lp_accept_login'), textAlign: TextAlign.center, style: const TextStyle(color: cMuted, fontSize: 11.5)),
+              const LegalLinks(),
+            ]
             else ...[
               Text(tf('code_sent_to', {'p': _to}), textAlign: TextAlign.center, style: const TextStyle(color: cMuted)),
               const SizedBox(height: 12),

@@ -1231,8 +1231,9 @@ class _AdminDisputesState extends State<AdminDisputes> {
                   Text('${t(d['role'] == 'client' ? 'customer' : 'merchant')} : ${d['role'] == 'client' ? d['customer'] : d['merchant']} · ${money(d['total'])} · ${t('s_${d['order_status']}')}',
                       style: const TextStyle(color: cMuted)),
                   const SizedBox(height: 6),
-                  Text('${d['details']}'),
-                  if ('${d['response'] ?? ''}'.isNotEmpty) Text('${t('dispute_response')} : ${d['response']}'),
+                  Text('${t(d['role'] == 'client' ? 'dsp_by_client' : 'dsp_by_merchant')} : ${d['details']}'),
+                  if ('${d['response'] ?? ''}'.isNotEmpty) Text('${t(d['role'] == 'client' ? 'dsp_resp_merchant' : 'dsp_resp_client')} : ${d['response']}',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
                   if ('${d['resolution'] ?? ''}'.isNotEmpty) Text('${t('dispute_resolution')} : ${d['resolution']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                   AdminDisputeActions(d: d, onDone: () => setState(() => _f = _load())),
                   Row(mainAxisAlignment: MainAxisAlignment.end, children: [
