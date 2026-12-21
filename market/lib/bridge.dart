@@ -163,10 +163,16 @@ class _InvitedRequestsState extends State<InvitedRequests> {
 
   Future<void> _confirm(Map<String, dynamic> r) async {
     final qty = (r['qty'] as num? ?? 1).toInt();
-    final guess = r['price'] == null ? '' : '${(r['price'] as num) * qty + ((r['delivery_fee'] as num?) ?? 0)}';
-    final v = await askText(context, t('iv_confirm'), label: t('req_total_final'), initial: guess);
+    final guess = r['price'] == null ? '' : '${(r['price'] as num) * qty}';
+    final v = await askText(context, t('iv_confirm'), label: t('po_items_price'), initial: guess);
     if (v == null || !mounted) return;
-    if (await run(context, () => sb.rpc('mk_merchant_request_confirm', params: {'p_id': r['id'], 'p_total': num.tryParse(v.replaceAll(',', '.'))}), done: t('saved'))) _reload();
+    try {
+      final x = asMap(await sb.rpc('mk_merchant_request_confirm', params: {'p_id': r['id'], 'p_total': num.tryParse(v.replaceAll(',', '.'))}));
+      if (mounted) toast(context, t(x['status'] == 'ordered' ? 'po_ordered_m' : 'po_quoted_m'));
+      _reload();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
   }
 
   @override
@@ -195,7 +201,10 @@ class _InvitedRequestsState extends State<InvitedRequests> {
                     ]),
                   ),
                   if (r['status'] == 'open' || r['status'] == 'found')
-                    FilledButton(onPressed: () => _confirm(r), child: Text(t('iv_confirm_btn')))
+                    Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      FilledButton(onPressed: () => _confirm(r), child: Text(t('iv_confirm_btn'))),
+                      if (r['expires_at'] != null) Text('⏱ ${leftTime(r['expires_at'])}', style: const TextStyle(color: cOrange, fontSize: 11.5)),
+                    ])
                   else
                     Pill(t('req_s_${r['status']}')),
                 ]),
@@ -204,6 +213,18 @@ class _InvitedRequestsState extends State<InvitedRequests> {
         },
       );
 }
+
+String leftTime(Object? iso) {
+  final d = DateTime.tryParse('${iso ?? ''}');
+  if (d == null) return '';
+  final x = d.difference(DateTime.now());
+  if (x.isNegative) return '0 h';
+  return x.inHours >= 24 ? '${x.inDays} j ${x.inHours % 24} h' : '${x.inHours} h ${x.inMinutes % 60} min';
+}
+
+/// Message prêt à envoyer à la boutique du post (WhatsApp, Messenger…)
+void shareInvite(BuildContext context, String code, String title) =>
+    _share(context, tf('iv_msg', {'title': title, 'link': '$kSiteUrl/?invite=$code'}));
 
 // ================================================================ Client : inviter la boutique d'un post
 Future<void> inviteMerchant(BuildContext context, Map<String, dynamic> r) async {

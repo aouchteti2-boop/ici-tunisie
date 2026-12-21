@@ -16,6 +16,7 @@ import 'i18n.dart';
 import 'orders.dart';
 import 'batch.dart';
 import 'justice.dart';
+import 'bridge.dart' show shareInvite;
 
 String leftTime(Object? iso) {
   final d = DateTime.tryParse('${iso ?? ''}');
@@ -761,14 +762,27 @@ class _CompareScreenState extends State<CompareScreen> {
       String? imgPath;
       final img = '${_post['image'] ?? ''}';
       if (img.startsWith('data:')) imgPath = await uploadDataImage(img);
-      await sb.rpc('mk_social_order', params: {
+      final res = asMap(await sb.rpc('mk_social_order', params: {
         'p_link': _link.text.trim(), 'p_network': _network, 'p_shop': _shop.text.trim(), 'p_item': _item.text.trim(),
         'p_image': imgPath, 'p_price': num.tryParse(_price.text.trim().replaceAll(',', '.')), 'p_qty': _qty,
         'p_options': _options(), 'p_note': _note.text.trim(), 'p_address_id': addr,
-      });
+        'p_handle': '${_post['handle'] ?? ''}'.trim().isEmpty ? null : '${_post['handle']}'.trim(),
+      }));
       if (!mounted) return;
-      toast(context, t('so_sent'));
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen()));
+      if (res['merchant'] != null) {
+        toast(context, tf('po_sent_shop', {'shop': '${res['merchant']}'}));
+      } else {
+        toast(context, t('so_sent'));
+      }
+      final nav = Navigator.of(context);
+      nav.pushReplacement(MaterialPageRoute(builder: (_) => const MyRequestsScreen()));
+      if (res['invite'] != null) {
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        final ctx = nav.context;
+        if (ctx.mounted) {
+          shareInvite(ctx, '${res['invite']}', '${res['title'] ?? _item.text.trim()}');
+        }
+      }
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     } finally {

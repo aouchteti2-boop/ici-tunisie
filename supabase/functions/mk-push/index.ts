@@ -35,6 +35,11 @@ const T: Record<string, [string, string, string]> = {
   request_found: ['Bonne nouvelle : « {title} » est sur LENA', 'خبر باهي: « {title} » موجود في لنا', 'Good news: "{title}" is on LENA'],
   request_confirmed: ['✅ « {title} » confirmé · {total} DT à la livraison', '✅ « {title} » تأكّد · {total} د عند التوصيل', '✅ "{title}" confirmed · {total} TND on delivery'],
   request_on_the_way: ['🛵 « {title} » est en route', '🛵 « {title} » في الطريق', '🛵 "{title}" is on the way'],
+  request_new: ['🛍️ Un client veut acheter « {title} » vu sur votre page · répondez sous {hours} h', '🛍️ حريف يحب يشري « {title} » من صفحتك · جاوب في {hours} ساعة', '🛍️ A client wants "{title}" from your page · answer within {hours} h'],
+  request_quote: ['💬 Nouveau prix pour « {title} » : {total} DT · à accepter', '💬 سوم جديد لـ « {title} »: {total} د · لازم تقبلو', '💬 New price for "{title}": {total} TND · to accept'],
+  request_ordered: ['✅ « {title} » est devenu la commande {number}', '✅ « {title} » ولّى الطلبية {number}', '✅ "{title}" became order {number}'],
+  request_expired: ['⌛ « {title} » : pas de réponse à temps, demande fermée', '⌛ « {title} »: ما فماش جواب في الوقت، الطلب تسكّر', '⌛ "{title}": no answer in time, request closed'],
+  request_declined: ['« {title} » : le client n\'a pas accepté votre prix', '« {title} »: الحريف ما قبلش السوم', '"{title}": the client declined your price'],
   request_delivered: ['« {title} » livré. Merci !', '« {title} » توصل. يعيشك!', '"{title}" delivered. Thank you!'],
   request_closed: ['« {title} » : LENA n\'a pas pu confirmer', '« {title} »: لنا ما نجمتش تأكّد', '"{title}": LENA couldn\'t confirm'],
   request_cancelled: ['Une commande depuis un post a été annulée', 'طلب من بوست تلغى', 'An order from a post was cancelled'],
@@ -155,7 +160,7 @@ Deno.serve(async (req) => {
     const tpl = (kind === 'order_status' && d.reason !== 'reminder' ? S[String(d.status)] : undefined) ?? T[kind];
     const body = tpl ? fill(tpl[lang === 'ar' ? 1 : lang === 'en' ? 2 : 0], d) : (lang === 'ar' ? 'إشعار جديد' : lang === 'en' ? 'New notification' : 'Nouvelle notification');
     const link = d.order_id ? `${SITE}/?o=${d.order_id}` : d.product_id ? `${SITE}/?p=${d.product_id}` : SITE;
-    const urgent = ['order_new', 'parcel_new', 'parcel_offer', 'task_new', 'rescue_offer', 'rescue_offer_driver', 'rescue_accepted'].includes(kind);
+    const urgent = ['order_new', 'parcel_new', 'parcel_offer', 'task_new', 'rescue_offer', 'rescue_offer_driver', 'rescue_accepted', 'request_new', 'request_quote'].includes(kind);
     const at = await token(sa);
     let sent = 0;
     for (const { token: tk } of n.tokens) {

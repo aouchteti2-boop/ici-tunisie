@@ -19,6 +19,7 @@ import 'client.dart';
 import 'auth.dart';
 import 'bridge.dart';
 import 'route.dart';
+import 'orders.dart' show OrderScreen;
 
 // ================================================================ Outils
 /// Recherche tapée sur l'accueil, envoyée à l'onglet Recherche quand on valide
@@ -211,9 +212,9 @@ class MyRequestsScreen extends StatefulWidget {
 }
 
 Color reqTone(String s) => switch (s) {
-      'confirmed' || 'on_the_way' => cBlue,
+      'confirmed' || 'on_the_way' || 'ordered' => cBlue,
       'delivered' || 'found' => cGreen,
-      'closed' || 'cancelled' => cMuted,
+      'closed' || 'cancelled' || 'expired' => cMuted,
       _ => cOrange,
     };
 
@@ -257,7 +258,54 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       const SizedBox(height: 8),
       ReqSteps(status),
       if (status == 'open' && r['merchant_id'] == null && '${r['link'] ?? ''}'.isNotEmpty) InviteHint(r),
-      if (r['merchant_id'] != null && status == 'open') Padding(padding: const EdgeInsets.only(top: 6), child: Text('✅ ${t('iv_shop_joined')}', style: const TextStyle(color: cGreen, fontWeight: FontWeight.w800))),
+      if (r['merchant_id'] != null && status == 'open')
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text('✅ ${tf('po_waiting_shop', {'shop': '${r['merchant'] ?? ''}', 'left': leftTime(r['expires_at'])})}',
+              style: const TextStyle(color: cGreen, fontWeight: FontWeight.w800)),
+        ),
+      if (status == 'quoted')
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(16)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(tf('po_quote', {'shop': '${r['merchant'] ?? ''}', 'total': money(((r['quote_total'] as num?) ?? 0) + ((r['delivery_fee'] as num?) ?? 0)),
+                'post': price == null ? '—' : money(price * qty)}), style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('⏱ ${leftTime(r['quote_until'])}', style: const TextStyle(color: cOrange, fontSize: 12.5)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () async {
+                    if (await run(context, () => sb.rpc('mk_request_answer', params: {'p_id': r['id'], 'p_accept': false}), done: t('saved'))) _reload();
+                  },
+                  child: Text(t('po_refuse')),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () async {
+                    if (await run(context, () => sb.rpc('mk_request_answer', params: {'p_id': r['id'], 'p_accept': true}), done: t('po_ordered'))) _reload();
+                  },
+                  child: Text(t('po_accept')),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      if (status == 'expired')
+        Padding(padding: const EdgeInsets.only(top: 6), child: Text(t('po_expired'), style: const TextStyle(color: cMuted))),
+      if (r['order_id'] != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: FilledButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: '${r['order_id']}'))),
+            icon: const Icon(Icons.receipt_long_rounded),
+            label: Text(t('po_see_order')),
+          ),
+        ),
                     RequestAgreementTile(asMap(r['agreement'])),
       if (total != null)
         Row(children: [
@@ -284,7 +332,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             label: Text(t('req_see_product')),
           ),
         ),
-      if (status == 'open' || status == 'confirmed')
+      if (status == 'open' || status == 'confirmed' || status == 'quoted')
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: TextButton(
