@@ -260,7 +260,7 @@ class AdminDisputeActions extends StatelessWidget {
         context: context,
         builder: (b) => SimpleDialog(title: Text(t('ju_who_fault')), children: [
           for (final f in const ['merchant', 'client', 'none'])
-            SimpleDialogOption(onPressed: () => Navigator.pop(b, f), child: Text(t('ju_fault_$f'))),
+            SimpleDialogOption(onPressed: () => Navigator.pop(b, f), child: Text(t('ju_who_$f'))),
         ]),
       );
       if (fault == null || !context.mounted) return;
@@ -342,12 +342,12 @@ class _ProposeDialogState extends State<_ProposeDialog> {
             ]),
             if (_type != null && _type != 'free_delivery')
               TextField(controller: _val, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: _type == 'promo' ? '%' : t('d_amount'))),
+                  decoration: InputDecoration(labelText: _type == 'promo' ? '%' : t('ju_amount'))),
             const SizedBox(height: 10),
             Text(t('ju_who_fault'), style: const TextStyle(fontWeight: FontWeight.w800)),
             Wrap(spacing: 6, children: [
               for (final f in const ['merchant', 'client'])
-                ChoiceChip(label: Text(t('ju_fault_$f')), selected: _fault == f, onSelected: (v) => setState(() => _fault = v ? f : null)),
+                ChoiceChip(label: Text(t('ju_who_$f')), selected: _fault == f, onSelected: (v) => setState(() => _fault = v ? f : null)),
             ]),
           ]),
         ),
@@ -357,7 +357,7 @@ class _ProposeDialogState extends State<_ProposeDialog> {
             onPressed: () {
               if (_note.text.trim().length < 3) return toast(context, t('required'), error: true);
               final v = _type == 'free_delivery' ? 1 : num.tryParse(_val.text.replaceAll(',', '.'));
-              if (_type != null && (v == null || v <= 0)) return toast(context, t('d_amount'), error: true);
+              if (_type != null && (v == null || v <= 0)) return toast(context, t('ju_amount'), error: true);
               Navigator.pop(context, {'p_note': _note.text.trim(), 'p_comp_type': _type, 'p_comp_value': _type == null ? null : v, 'p_at_fault': _fault});
             },
             child: Text(t('send')),
@@ -379,7 +379,7 @@ class _AdminFundState extends State<AdminFund> {
   void _reload() => setState(() => _f = _load());
 
   Future<void> _add() async {
-    final v = await askText(context, t('ju_fund_add'), label: t('d_amount'));
+    final v = await askText(context, t('ju_fund_add'), label: t('ju_amount'));
     if (v == null || !mounted) return;
     final note = await askText(context, t('ju_fund_add'), label: t('a_note'), required: false);
     if (note == null || !mounted) return;
@@ -422,7 +422,7 @@ class _AdminFundState extends State<AdminFund> {
                           onPressed: () async {
                             if (await run(context, () => sb.rpc('mk_admin_charge_paid', params: {'p_id': c['id']}), done: t('saved'))) _reload();
                           },
-                          child: Text(t('cm_paid_btn'))),
+                          child: Text(t('ju_mark_paid'))),
                 ),
               SectionTitle(t('ju_moves')),
               for (final l in asList(d['lines']))

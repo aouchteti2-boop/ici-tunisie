@@ -1384,4 +1384,9 @@ const Map<String, List<String>> _t = {
   'lg_notify': ['Alerter le comité', 'نعلم اللجنة', 'Alert the committee'],
   'lg_sent': ['Comité alerté', 'اللجنة تعلمت', 'Committee alerted'],
   'rt_approx': ['⚠️ Position approximative (quartier / ville) : appelez le client pour l\'adresse exacte.', '⚠️ البلاصة تقريبية (الحي / المدينة): عيّط للحريف على العنوان بالضبط.', '⚠️ Approximate location (area / city): call the client for the exact address.'],
+  'ju_who_merchant': ['Commerçant', 'التاجر', 'Merchant'],
+  'ju_who_client': ['Client', 'الحريف', 'Client'],
+  'ju_who_none': ['Personne / à déterminer', 'حتى حد / مازال', 'No one / to be determined'],
+  'ju_amount': ['Montant (DT)', 'المبلغ (د)', 'Amount (DT)'],
+  'ju_mark_paid': ['Marquer payé', 'نعلّم تخلّص', 'Mark as paid'],
 };
