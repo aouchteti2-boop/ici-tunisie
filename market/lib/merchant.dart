@@ -16,6 +16,7 @@ import 'more.dart';
 import 'batch.dart';
 import 'feat4.dart';
 import 'justice.dart';
+import 'bridge.dart';
 
 class MerchantHome extends StatefulWidget {
   const MerchantHome({super.key});
@@ -114,7 +115,11 @@ class _MerchantRegisterState extends State<MerchantRegister> {
         }), done: t('m_status_pending'));
     if (!mounted) return;
     setState(() => _busy = false);
-    if (ok) widget.onDone();
+    if (ok) {
+      await AppState.i.refresh();
+      if (mounted) await claimPendingInvite(context);
+      widget.onDone();
+    }
   }
 
   @override
@@ -205,6 +210,8 @@ class _Dashboard extends StatelessWidget {
         ]),
         const SizedBox(height: 12),
         const MerchantTermsBanner(),
+        const InvitedRequests(),
+        const MerchantTrustLink(),
         Box(color: bg, children: [
           Row(children: [
             Icon(status == 'approved' ? Icons.check_circle_rounded : Icons.hourglass_top_rounded, color: fg),
@@ -281,6 +288,7 @@ class _Dashboard extends StatelessWidget {
           },
         ),
         const MerchantStatsCard(),
+        const MerchantBenefitsCard(),
         const MerchantCharges(),
         const ShopClosedBox(),
         const MerchantCompanyPref(),

@@ -17,6 +17,7 @@ import 'launch.dart';
 import 'i18n.dart';
 import 'client.dart';
 import 'auth.dart';
+import 'bridge.dart';
 
 // ================================================================ Outils
 /// Recherche tapée sur l'accueil, envoyée à l'onglet Recherche quand on valide
@@ -254,6 +255,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       ]),
       const SizedBox(height: 8),
       ReqSteps(status),
+      if (status == 'open' && r['merchant_id'] == null && '${r['link'] ?? ''}'.isNotEmpty) InviteHint(r),
+      if (r['merchant_id'] != null && status == 'open') Padding(padding: const EdgeInsets.only(top: 6), child: Text('✅ ${t('iv_shop_joined')}', style: const TextStyle(color: cGreen, fontWeight: FontWeight.w800))),
                     RequestAgreementTile(asMap(r['agreement'])),
       if (total != null)
         Row(children: [

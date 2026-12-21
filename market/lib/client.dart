@@ -17,6 +17,7 @@ import 'orders.dart';
 import 'trust.dart';
 import 'more.dart';
 import 'justice.dart';
+import 'bridge.dart';
 import 'batch.dart';
 import 'feat4.dart';
 
@@ -68,6 +69,17 @@ class _ClientShellState extends State<ClientShell> {
         _ => null,
       };
       if (space != null && AppState.i.signedIn) Navigator.push(context, MaterialPageRoute(builder: (_) => space));
+      // Invitation d'un commerçant par un client : ?invite=CODE
+      if ((q['invite'] ?? '').length >= 6) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => InviteScreen(
+              code: q['invite']!,
+              openMerchantSpace: (ctx) async {
+                if (!await ensureSignedIn(ctx)) return;
+                await claimPendingInvite(ctx);
+                if (ctx.mounted) Navigator.push(ctx, MaterialPageRoute(builder: (_) => const MerchantHome()));
+              },
+            )));
+      }
       // Partage depuis Facebook / Instagram / TikTok (« Partager » → LENA)
       final shared = [q['shared_url'], q['shared_text'], q['shared_title']].whereType<String>().join(' ');
       final sharedLink = RegExp(r'https?://\S+').firstMatch(shared)?.group(0);

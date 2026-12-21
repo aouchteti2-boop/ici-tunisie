@@ -174,4 +174,12 @@ const kServerMessages = <String, List<String>>{
   'Acceptez d\'abord les frais.': ['اقبل المصاريف قبل.', 'Accept the fees first.'],
   'Numéro ou mot de passe incorrect.': ['النومرو ولا كلمة السر غالطين.', 'Wrong number or password.'],
   'Trop d\'essais. Réessayez dans 15 minutes.': ['برشا محاولات. عاود بعد 15 دقيقة.', 'Too many attempts. Try again in 15 minutes.'],
+  'Réservé aux sociétés de livraison.': ['خاص بشركات التوصيل.', 'Delivery companies only.'],
+  'Les conditions ont changé : relisez-les.': ['الشروط تبدّلت: عاود اقراها.', 'The terms changed: read them again.'],
+  'Réservé aux commerçants.': ['خاص بالتجّار.', 'Merchants only.'],
+  'Étape impossible pour cette demande.': ['ما ينجمش في المرحلة هذي متاع الطلب.', 'Not possible at this stage of the request.'],
+  'Créez d\'abord votre boutique.': ['اعمل الحانوت متاعك قبل.', 'Create your shop first.'],
+  'Invitation introuvable.': ['الدعوة ما لقيناهاش.', 'Invitation not found.'],
+  'Invitation déjà utilisée.': ['الدعوة هذي تستعملت.', 'Invitation already used.'],
+  'Boutique pas encore validée par LENA.': ['الحانوت مازال LENA ما قبلتوش.', 'Shop not yet approved by LENA.'],
 };

@@ -9,6 +9,7 @@ import 'grow.dart';
 import 'i18n.dart';
 import 'orders.dart';
 import 'batch.dart';
+import 'bridge.dart';
 
 class CompanyHome extends StatefulWidget {
   const CompanyHome({super.key});
@@ -97,6 +98,7 @@ class _Overview extends StatelessWidget {
             if ('${c['review_note'] ?? ''}'.isNotEmpty) Text('${c['review_note']}'),
             if (status == 'pending' || status == 'under_review') Text(t('c_pending'), style: const TextStyle(color: cMuted)),
           ]),
+        const CompanyTermsBanner(),
         KpiGrid([
           Kpi('${k['new'] ?? 0}', t('c_k_new'), color: cOrange),
           Kpi('${k['assigned'] ?? 0}', t('c_k_assigned'), color: cBlue),
@@ -113,6 +115,7 @@ class _Overview extends StatelessWidget {
         ]),
         const SizedBox(height: 12),
         const CompanyBalances(),
+        const CompanyBenefitsCard(),
       ]),
     );
   }
