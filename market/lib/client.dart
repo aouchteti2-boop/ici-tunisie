@@ -16,6 +16,7 @@ import 'merchant.dart';
 import 'orders.dart';
 import 'trust.dart';
 import 'more.dart';
+import 'justice.dart';
 import 'batch.dart';
 import 'feat4.dart';
 
@@ -1692,6 +1693,8 @@ class ProfileTab extends StatelessWidget {
             if (me['admin'] == true || (me['staff'] as List? ?? const []).isNotEmpty) _SpaceTile(Icons.admin_panel_settings_rounded, t('space_admin'), null, cNavy, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('admin'); }),
           ]),
           Box(padding: const EdgeInsets.all(6), children: [
+            ListTile(leading: const Icon(Icons.shopping_bag_rounded, color: cBlue), title: Text(t('ju_purchases')), subtitle: Text(t('ju_purchases_sub')),
+                trailing: const Icon(Icons.chevron_right), onTap: () => open(const MyPurchasesScreen())),
             ListTile(leading: const Icon(Icons.storefront_outlined), title: Text(t('followed_stores')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const FollowsScreen())),
             ListTile(leading: const Icon(Icons.favorite_border_rounded, color: cOrange), title: Text(t('favorites')), trailing: const Icon(Icons.chevron_right),

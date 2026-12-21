@@ -15,6 +15,7 @@ import 'grow.dart';
 import 'i18n.dart';
 import 'orders.dart';
 import 'batch.dart';
+import 'justice.dart';
 
 String leftTime(Object? iso) {
   final d = DateTime.tryParse('${iso ?? ''}');
@@ -146,7 +147,7 @@ class _OrderExtrasState extends State<OrderExtras> {
           final review = x['review'] == null ? null : asMap(x['review']);
           final disputes = asList(x['disputes']);
           final refusal = x['refusal'] == null ? null : asMap(x['refusal']);
-          final out = <Widget>[];
+          final out = <Widget>[RescueBox(order: widget.order, onChanged: widget.onChanged)];
 
           // Commerçant : demande de retour à traiter
           if (_viewer == 'merchant' && _status == 'return_requested') {
@@ -276,6 +277,7 @@ class _OrderExtrasState extends State<OrderExtras> {
                 Align(alignment: AlignmentDirectional.centerEnd, child: TextButton(onPressed: () => _respond(d), child: Text(t('dispute_respond')))),
             ]));
           }
+          if (disputes.isNotEmpty) out.add(DisputeFlow(orderId: _id, onChanged: widget.onChanged));
           if (x['can_dispute'] == true) {
             out.add(TextButton.icon(
               onPressed: _openDispute,
@@ -1218,6 +1220,7 @@ class _AdminDisputesState extends State<AdminDisputes> {
                   Text('${d['details']}'),
                   if ('${d['response'] ?? ''}'.isNotEmpty) Text('${t('dispute_response')} : ${d['response']}'),
                   if ('${d['resolution'] ?? ''}'.isNotEmpty) Text('${t('dispute_resolution')} : ${d['resolution']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  AdminDisputeActions(d: d, onDone: () => setState(() => _f = _load())),
                   Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                     TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: '${d['order_id']}'))), child: Text(t('order'))),
                     if (d['status'] == 'open') ...[

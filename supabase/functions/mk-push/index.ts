@@ -52,6 +52,11 @@ const T: Record<string, [string, string, string]> = {
   staff_added: ['Vous faites maintenant partie de l\'équipe LENA', 'ولّيت في فريق LENA', 'You are now on the LENA team'],
   phone_verified: ['✅ Votre numéro est vérifié', '✅ النومرو متاعك تأكّد', '✅ Your number is verified'],
   health_alert: ['⚠️ Alerte LENA : {text}', '⚠️ تنبيه LENA: {text}', '⚠️ LENA alert: {text}'],
+  dispute_step: ['⚖️ Litige {number} : nouvelle étape. Ouvrez la commande pour voir.', '⚖️ النزاع {number}: مرحلة جديدة. حلّ الطلب باش تشوف.', '⚖️ Dispute {number}: new step. Open the order to see.'],
+  rescue_offer: ['🔥 Le commerçant vous fait une offre : votre commande {number} à {new} DT au lieu de {old} DT. Répondez vite !', '🔥 التاجر عملك عرض: الطلب {number} بـ {new} د عوض {old} د. جاوب بالزربة!', '🔥 The merchant has an offer: order {number} for {new} DT instead of {old} DT. Answer quickly!'],
+  rescue_offer_driver: ['⏳ Offre envoyée au client pour {number} ({new} DT). Attendez sa réponse avant de repartir.', '⏳ عرض تبعث للحريف على {number} ({new} د). استنّى جوابو قبل ما ترجع.', '⏳ Offer sent to the client for {number} ({new} DT). Wait for the answer before leaving.'],
+  rescue_accepted: ['✅ Offre acceptée : livrez {number} et encaissez {new} DT.', '✅ العرض تقبل: وصّل {number} وخلّص {new} د.', '✅ Offer accepted: deliver {number} and collect {new} DT.'],
+  rescue_declined: ['Le client a refusé l\'offre pour {number}.', 'الحريف رفض العرض على {number}.', 'The client declined the offer for {number}.'],
   parcel_offer: ['📦 Nouveau colis disponible : {merchant} → {city}, {governorate}. Le premier qui accepte le prend.', '📦 كولي جديد متوفّر: {merchant} ← {city}، {governorate}. اللي يقبل الأول ياخذو.', '📦 New parcel available: {merchant} → {city}, {governorate}. First to accept takes it.'],
   parcel_taken: ['🚚 {company} a pris le colis {number}', '🚚 {company} هزّت الكولي {number}', '🚚 {company} took parcel {number}'],
   offer_declined_all: ['⚠️ Commande {number} ({governorate}) : aucune société ne l\'a prise. Choisissez une société.', '⚠️ الطلب {number} ({governorate}): حتى شركة ما خذاتو. اختار شركة.', '⚠️ Order {number} ({governorate}): no company took it. Choose a company.'],
@@ -144,7 +149,7 @@ Deno.serve(async (req) => {
     const tpl = (kind === 'order_status' && d.reason !== 'reminder' ? S[String(d.status)] : undefined) ?? T[kind];
     const body = tpl ? fill(tpl[lang === 'ar' ? 1 : lang === 'en' ? 2 : 0], d) : (lang === 'ar' ? 'إشعار جديد' : lang === 'en' ? 'New notification' : 'Nouvelle notification');
     const link = d.order_id ? `${SITE}/?o=${d.order_id}` : d.product_id ? `${SITE}/?p=${d.product_id}` : SITE;
-    const urgent = ['order_new', 'parcel_new', 'parcel_offer', 'task_new'].includes(kind);
+    const urgent = ['order_new', 'parcel_new', 'parcel_offer', 'task_new', 'rescue_offer', 'rescue_offer_driver', 'rescue_accepted'].includes(kind);
     const at = await token(sa);
     let sent = 0;
     for (const { token: tk } of n.tokens) {

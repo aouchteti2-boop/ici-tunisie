@@ -15,6 +15,7 @@ import 'trust.dart';
 import 'more.dart';
 import 'batch.dart';
 import 'feat4.dart';
+import 'justice.dart';
 
 class MerchantHome extends StatefulWidget {
   const MerchantHome({super.key});
@@ -280,6 +281,7 @@ class _Dashboard extends StatelessWidget {
           },
         ),
         const MerchantStatsCard(),
+        const MerchantCharges(),
         const ShopClosedBox(),
         const MerchantCompanyPref(),
         const MerchantWeekly(),

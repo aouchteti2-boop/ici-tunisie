@@ -11,6 +11,7 @@ import 'i18n.dart';
 import 'more.dart';
 import 'feat4.dart';
 import 'grow.dart';
+import 'justice.dart';
 
 const _url = String.fromEnvironment('SUPABASE_URL');
 const _key = String.fromEnvironment('SUPABASE_ANON_KEY');
@@ -24,6 +25,7 @@ Future<void> main() async {
     MarketPush.i.resume();
   });
   installErrorReporting();
+  RescueAlerts.install();
   runApp(const LenaApp());
   Updater.i.start();
 }
@@ -37,6 +39,7 @@ class LenaApp extends StatelessWidget {
           title: 'LENA',
           debugShowCheckedModeBanner: false,
           scaffoldMessengerKey: Updater.messenger,
+          navigatorKey: lenaNav,
           locale: I18n.locale,
           supportedLocales: const [Locale('fr'), Locale('ar'), Locale('en')],
           localizationsDelegates: const [

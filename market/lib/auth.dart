@@ -59,7 +59,17 @@ class _AuthScreenState extends State<AuthScreen> {
           return;
         }
       } else {
-        await sb.auth.signInWithPassword(email: _email.text.trim(), password: _pass.text);
+        final id = _email.text.trim();
+        if (id.contains('@')) {
+          await sb.auth.signInWithPassword(email: id, password: _pass.text);
+        } else {
+          try {
+            final r = await sb.functions.invoke('mk-phone-login', body: {'phone': id, 'password': _pass.text});
+            await sb.auth.setSession('${asMap(r.data)['refresh_token']}');
+          } on FunctionException catch (e) {
+            throw AuthException(serverMsg('${asMap(e.details)['error'] ?? t('error')}'));
+          }
+        }
       }
       await AppState.i.refresh();
       if (mounted && !_closed) {
@@ -123,9 +133,18 @@ class _AuthScreenState extends State<AuthScreen> {
           TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
-            decoration: InputDecoration(labelText: t('email'), prefixIcon: const Icon(Icons.alternate_email_rounded)),
-            validator: (v) => (v ?? '').contains('@') ? null : t('email'),
+            autofillHints: const [AutofillHints.email, AutofillHints.telephoneNumber],
+            decoration: InputDecoration(
+                labelText: _signUp ? t('email') : t('login_id'),
+                helperText: _signUp ? null : t('login_phone_hint'),
+                prefixIcon: const Icon(Icons.alternate_email_rounded)),
+            validator: (v) {
+              final x = (v ?? '').trim();
+              if (x.contains('@')) return null;
+              if (_signUp) return t('email');
+              final d = x.replaceAll(RegExp(r'\D'), '');
+              return RegExp(r'^[2-9]\d{7}$').hasMatch(d.length >= 8 ? d.substring(d.length - 8) : d) ? null : t('login_id_bad');
+            },
           ),
           const SizedBox(height: 12),
           TextFormField(

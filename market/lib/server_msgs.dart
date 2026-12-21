@@ -169,4 +169,10 @@ const kServerMessages = <String, List<String>>{
   'Terminez ou annulez d\'abord vos commandes en cours.': ['كمّل ولا ألغي طلباتك الماشية قبل.', 'Finish or cancel your orders in progress first.'],
   'Fermez d\'abord votre boutique ou votre société (contactez LENA).': ['سكّر حانوتك ولا شركتك قبل (كلّم LENA).', 'Close your shop or company first (contact LENA).'],
   'Code de sécurité requis : ouvrez de nouveau l\'espace admin.': ['لازم كود الأمان: حلّ فضاء الأدمين من جديد.', 'Security code required: open the admin space again.'],
+  'Le nouveau prix doit être plus bas.': ['السوم الجديد لازم يكون أقل.', 'The new price must be lower.'],
+  'Cette offre n\'est plus valable.': ['العرض هذا ما عادش صالح.', 'This offer is no longer valid.'],
+  'Acceptez d\'abord les frais.': ['اقبل المصاريف قبل.', 'Accept the fees first.'],
+  'Réservé à l\'équipe LENA.': ['خاص بفريق LENA.', 'LENA team only.'],
+  'Numéro ou mot de passe incorrect.': ['النومرو ولا كلمة السر غالطين.', 'Wrong number or password.'],
+  'Trop d\'essais. Réessayez dans 15 minutes.': ['برشا محاولات. عاود بعد 15 دقيقة.', 'Too many attempts. Try again in 15 minutes.'],
 };
