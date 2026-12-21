@@ -84,7 +84,8 @@ class MerchantBenefitsCard extends StatelessWidget {
             KpiGrid([
               Kpi('${d['reliable_clients']}', t('bn_reliable'), color: cGreen),
               Kpi('${d['returning_clients']}', t('bn_returning'), color: cBlue),
-              Kpi(mine == null ? '—' : '$mine %', t('bn_refused_pct'), color: (mine ?? 0) > (plat ?? 100) ? cRed : cGreen),
+              Kpi(mine == null ? '—' : '$mine %', t('bn_refused_pct'),
+                  color: (mine ?? 0) >= 20 ? cRed : ((mine ?? 0) > (plat ?? 100) ? cOrange : cGreen)),
               Kpi(money(d['collected']), t('bn_collected'), color: cOrange),
             ]),
             _row(Icons.verified_user_rounded, cGreen, t('bn_m_1')),

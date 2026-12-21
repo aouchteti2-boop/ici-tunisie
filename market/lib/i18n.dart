@@ -1239,7 +1239,7 @@ const Map<String, List<String>> _t = {
   'bn_refused_pct': ['Colis refusés', 'كوليات مرفوضة', 'Refused parcels'],
   'bn_collected': ['Encaissé', 'تقبض', 'Collected'],
   'bn_m_1': ['Avant d\'accepter, vous voyez si le client est fiable (colis reçus, refus).', 'قبل ما تقبل، تشوف الحريف مريڨل ولا لا (قدّاش استلم، قدّاش رفض).', 'Before accepting, you see if the client is reliable (received, refused).'],
-  'bn_m_2': ['Les clients qui refusent trop sont bloqués par LENA ({n} commandes à risque signalées).', 'الحرفاء اللي يرفضو برشا LENA توقّفهم ({n} طلبات فيها خطر تعلّمت).', 'Clients who refuse too often are blocked ({n} risky orders flagged).'],
+  'bn_m_2': ['Les clients qui refusent trop sont bloqués par LENA ({n} commande(s) à risque signalée(s)).', 'الحرفاء اللي يرفضو برشا LENA توقّفهم ({n} طلبات فيها خطر تعلّمت).', 'Clients who refuse too often are blocked ({n} risky order(s) flagged).'],
   'bn_m_3': ['Colis refusé ? Faites une offre et évitez le retour ({n} colis sauvés).', 'كولي ترفض؟ اعمل عرض وما يرجعش ({n} كوليات تمنعت من الرجوع).', 'Refused parcel? Make an offer and avoid the return ({n} saved).'],
   'bn_m_4': ['{n} sociétés de livraison partenaires engagées avec LENA, partout en Tunisie.', '{n} شركات توصيل متعاقدة وملتزمة مع LENA، في تونس الكل.', '{n} partner delivery companies committed to LENA, all over Tunisia.'],
   'bn_m_5': ['En cas de problème, LENA fait la médiation ({n} litiges réglés).', 'كي يصير مشكل، LENA تتدخّل ({n} نزاعات تحلّو).', 'If there is a problem, LENA mediates ({n} disputes solved).'],
@@ -1382,4 +1382,5 @@ const Map<String, List<String>> _t = {
   'lg_st_pending': ['En attente', 'يستنّى', 'Pending'],
   'lg_notify': ['Alerter le comité', 'نعلم اللجنة', 'Alert the committee'],
   'lg_sent': ['Comité alerté', 'اللجنة تعلمت', 'Committee alerted'],
+  'rt_approx': ['⚠️ Position approximative (quartier / ville) : appelez le client pour l\'adresse exacte.', '⚠️ البلاصة تقريبية (الحي / المدينة): عيّط للحريف على العنوان بالضبط.', '⚠️ Approximate location (area / city): call the client for the exact address.'],
 };

@@ -12,6 +12,8 @@ import 'i18n.dart';
 
 const _tunis = LatLng(36.8065, 10.1815);
 final Map<String, LatLng?> _geoCache = {};
+/// Vrai si la dernière adresse a été trouvée telle quelle (sinon : ville ou gouvernorat seulement)
+bool geoExact = true;
 
 Future<LatLng?> geocodeTn(List<String?> parts) async {
   final clean = [for (final p in parts) if ((p ?? '').trim().isNotEmpty) p!.trim()];
@@ -23,6 +25,7 @@ Future<LatLng?> geocodeTn(List<String?> parts) async {
   };
   for (final q in tries) {
     if (q.isEmpty) continue;
+    geoExact = q == tries.first;
     if (_geoCache.containsKey(q)) {
       if (_geoCache[q] != null) return _geoCache[q];
       continue;
@@ -55,7 +58,7 @@ class _DriverRouteScreenState extends State<DriverRouteScreen> {
   LatLng? _me, _dest;
   List<LatLng> _line = [];
   double? _km, _min;
-  bool _follow = true, _loading = true;
+  bool _follow = true, _loading = true, _approx = false;
   String? _err;
   StreamSubscription<Position>? _sub;
   DateTime _lastRoute = DateTime(2000);
@@ -85,6 +88,7 @@ class _DriverRouteScreenState extends State<DriverRouteScreen> {
     _dest = _toShop
         ? await geocodeTn([o['merchant_address'] ?? _m['address'], o['merchant_governorate'] ?? _m['governorate']])
         : await geocodeTn([o['address'], o['city'], o['governorate']]);
+    _approx = _dest != null && !geoExact;
     try {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
@@ -218,6 +222,7 @@ class _DriverRouteScreenState extends State<DriverRouteScreen> {
                     const SizedBox(height: 4),
                     Text(_destAddr, style: const TextStyle(color: cMuted)),
                     if (_dest == null && !_loading) Text(t('rt_not_found'), style: const TextStyle(color: cRed, fontSize: 12.5)),
+                    if (_approx) Text(t('rt_approx'), style: const TextStyle(color: cOrange, fontSize: 12.5, fontWeight: FontWeight.w700)),
                     if (_err != null) Text(_err!, style: const TextStyle(color: cRed, fontSize: 12.5)),
                     if (!_toShop && (o['cod'] ?? o['cod_expected']) != null)
                       Padding(

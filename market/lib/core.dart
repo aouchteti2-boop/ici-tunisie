@@ -531,7 +531,7 @@ class EmptyState extends StatelessWidget {
   final VoidCallback? onAction;
   const EmptyState(this.text, {super.key, this.icon = Icons.inbox_outlined, this.title, this.action, this.onAction});
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => Center(child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 28),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
@@ -554,7 +554,7 @@ class EmptyState extends StatelessWidget {
             ),
           ],
         ]),
-      );
+      ));
 }
 
 class NetImage extends StatelessWidget {
