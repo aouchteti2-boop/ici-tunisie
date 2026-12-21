@@ -7,7 +7,7 @@ import 'orders.dart';
 
 final lenaNav = GlobalKey<NavigatorState>();
 
-const _stages = ['opened', 'mediation', 'agreement', 'legal', 'closed'];
+const _stages = ['opened', 'mediation', 'agreement', 'decision', 'legal', 'closed'];
 
 String _role(Object? r) => t('ju_role_$r');
 
@@ -92,6 +92,34 @@ class _DisputeFlowState extends State<DisputeFlow> with AutoReload {
     if (await run(context, () => sb.rpc('mk_dispute_client_legal', params: {'p_id': d['id'], 'p_accept_fees': true}), done: t('saved'))) _reload();
   }
 
+  Future<void> _appeal(Map<String, dynamic> d) async {
+    var agree = false;
+    final fee = money(d['appeal_fee']);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (b) => StatefulBuilder(
+        builder: (b, set) => AlertDialog(
+          title: Text(t('ju_appeal_btn')),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tf('ju_appeal_text', {'fee': fee})),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: agree,
+              onChanged: (v) => set(() => agree = v ?? false),
+              title: Text(tf('ju_legal_agree', {'fee': fee}), style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(b, false), child: Text(t('cancel'))),
+            FilledButton(onPressed: agree ? () => Navigator.pop(b, true) : null, child: Text(t('ju_legal_btn'))),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (await run(context, () => sb.rpc('mk_dispute_appeal', params: {'p_id': d['id'], 'p_accept_fees': true}), done: t('saved'))) _reload();
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder(
         future: _f,
@@ -106,7 +134,7 @@ class _DisputeFlowState extends State<DisputeFlow> with AutoReload {
               if (d['deadline'] != null) Pill('⏱ ${leftDeadline(d['deadline'])}', fg: cOrange, bg: const Color(0xFFFFE8D9)),
             ]),
             const SizedBox(height: 12),
-            StageBar(stage: '${d['stage']}', legal: d['legal_by'] != null),
+            StageBar(stage: '${d['stage']}', legal: d['legal_by'] != null, decision: d['decided_at'] != null),
             const SizedBox(height: 8),
             Text(t('ju_stage_help_${d['stage']}'), style: const TextStyle(color: cMuted, fontSize: 13)),
             if (d['stage'] == 'agreement' || ('${d['proposal'] ?? ''}'.isNotEmpty)) ...[
@@ -115,17 +143,16 @@ class _DisputeFlowState extends State<DisputeFlow> with AutoReload {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(16)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t('ju_proposal'), style: const TextStyle(fontWeight: FontWeight.w900, color: cBlue)),
+                  Text(t(d['decided_at'] != null ? 'ju_final' : 'ju_proposal'), style: const TextStyle(fontWeight: FontWeight.w900, color: cBlue)),
                   const SizedBox(height: 4),
                   Text('${d['proposal'] ?? ''}'),
                   if (d['comp_type'] != null) ...[
                     const SizedBox(height: 6),
                     Text('🎁 ${compText(d['comp_type'], d['comp_value'])}', style: const TextStyle(fontWeight: FontWeight.w800)),
                   ],
-                  if (d['stage'] == 'agreement') ...[
+                  if (d['stage'] == 'agreement' || d['stage'] == 'decision') ...[
                     const SizedBox(height: 6),
-                    Text('${t('customer')} : ${d['client_accepted_at'] != null ? '✅' : '⏳'}   ${t('merchant')} : ${d['merchant_accepted_at'] != null ? '✅' : '⏳'}',
-                        style: const TextStyle(fontSize: 13)),
+                    Text(answers(d), style: const TextStyle(fontSize: 13)),
                   ],
                 ]),
               ),
@@ -163,6 +190,26 @@ class _DisputeFlowState extends State<DisputeFlow> with AutoReload {
                 const SizedBox(width: 8),
                 Expanded(child: FilledButton(onPressed: () => _accept(d, true), child: Text(t('ju_accept_deal')))),
               ]),
+            if (d['appeal_by'] != null && d['stage'] == 'legal')
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(tf('ju_appeal_by_${d['appeal_by']}', {'fee': money(d['legal_fee'])}), style: const TextStyle(color: cRed, fontWeight: FontWeight.w800)),
+              ),
+            if (d['appeal_won'] != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(t(d['appeal_won'] == true ? 'ju_appeal_won' : 'ju_appeal_lost'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            if (d['can_appeal'] == true) ...[
+              const SizedBox(height: 6),
+              Text(tf('ju_appeal_hint', {'left': leftDeadline(d['appeal_until'])}), style: const TextStyle(color: cMuted, fontSize: 13)),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: cRed),
+                onPressed: () => _appeal(d),
+                icon: const Icon(Icons.gavel_rounded),
+                label: Text(t('ju_appeal_btn')),
+              ),
+            ],
             if (d['can_legal'] == true)
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(foregroundColor: cRed),
@@ -173,6 +220,11 @@ class _DisputeFlowState extends State<DisputeFlow> with AutoReload {
           ]);
         },
       );
+}
+
+String answers(Map<String, dynamic> d) {
+  String one(String who) => d['${who}_accepted_at'] != null ? '✅' : (d['${who}_refused_at'] != null ? '❌' : '⏳');
+  return '${t('customer')} : ${one('client')}   ${t('merchant')} : ${one('merchant')}';
 }
 
 String leftDeadline(Object? iso) {
@@ -194,10 +246,13 @@ String compText(Object? type, Object? value) => switch ('$type') {
 class StageBar extends StatelessWidget {
   final String stage;
   final bool legal;
-  const StageBar({super.key, required this.stage, this.legal = false});
+  final bool decision;
+  const StageBar({super.key, required this.stage, this.legal = false, this.decision = false});
   @override
   Widget build(BuildContext context) {
-    final steps = legal || stage == 'legal' ? _stages : _stages.where((s) => s != 'legal').toList();
+    final steps = _stages
+        .where((s) => (s != 'legal' || legal || stage == 'legal') && (s != 'decision' || decision || stage == 'decision'))
+        .toList();
     final cur = steps.indexOf(stage);
     return Row(children: [
       for (var i = 0; i < steps.length; i++) ...[
@@ -254,6 +309,26 @@ class AdminDisputeActions extends StatelessWidget {
       if (await run(context, () => sb.rpc('mk_admin_dispute_step', params: {'p_id': d['id'], 'p_action': 'propose', ...r}), done: t('saved'))) onDone();
       return;
     }
+    if (action == 'decide') {
+      final r = await showDialog<Map<String, dynamic>>(context: context, builder: (_) => _ProposeDialog(d: d, finalDecision: true));
+      if (r == null || !context.mounted) return;
+      if (await run(context, () => sb.rpc('mk_admin_dispute_step', params: {'p_id': d['id'], 'p_action': 'decide', ...r}), done: t('saved'))) onDone();
+      return;
+    }
+    if (action == 'appeal') {
+      final won = await showDialog<bool>(
+        context: context,
+        builder: (b) => SimpleDialog(title: Text(t('ju_appeal_result')), children: [
+          SimpleDialogOption(onPressed: () => Navigator.pop(b, true), child: Text(t('ju_appeal_won'))),
+          SimpleDialogOption(onPressed: () => Navigator.pop(b, false), child: Text(t('ju_appeal_lost'))),
+        ]),
+      );
+      if (won == null || !context.mounted) return;
+      final note = await askText(context, t('ju_appeal_result'), label: t('a_note'));
+      if (note == null || !context.mounted) return;
+      if (await run(context, () => sb.rpc('mk_admin_appeal_result', params: {'p_id': d['id'], 'p_won': won, 'p_note': note}), done: t('saved'))) onDone();
+      return;
+    }
     String? fault;
     if (action == 'legal') {
       fault = await showDialog<String>(
@@ -277,17 +352,23 @@ class AdminDisputeActions extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 8),
       Row(children: [
-        Expanded(child: StageBar(stage: st, legal: d['legal_by'] != null)),
+        Expanded(child: StageBar(stage: st, legal: d['legal_by'] != null, decision: d['decided_at'] != null || st == 'decision')),
       ]),
       if (d['late'] == true) Padding(padding: const EdgeInsets.only(top: 6), child: Pill(t('ju_late'), fg: Colors.white, bg: cRed)),
       if (d['deadline'] != null && d['late'] != true) Padding(padding: const EdgeInsets.only(top: 6), child: Text('⏱ ${leftDeadline(d['deadline'])}', style: const TextStyle(color: cOrange))),
       if ('${d['proposal'] ?? ''}'.isNotEmpty)
         Padding(padding: const EdgeInsets.only(top: 6), child: Text('${t('ju_proposal')} : ${d['proposal']}${d['comp_type'] != null ? ' · ${compText(d['comp_type'], d['comp_value'])}' : ''}')),
-      if (d['legal_by'] == 'client') Text(tf('ju_legal_client', {'fee': money(d['legal_fee'])}), style: const TextStyle(color: cRed, fontWeight: FontWeight.w800)),
+      if (st == 'agreement' || st == 'decision') Padding(padding: const EdgeInsets.only(top: 4), child: Text(answers(d))),
+      for (final e in asMap(d['refuse_notes']).entries) Text('❌ ${t(e.key == 'client' ? 'customer' : 'merchant')} : ${e.value}', style: const TextStyle(color: cRed)),
+      if (st == 'decision') Padding(padding: const EdgeInsets.only(top: 4), child: Text(t('ju_stage_help_decision'), style: const TextStyle(fontWeight: FontWeight.w800, color: cOrange))),
+      if (d['appeal_by'] != null) Text(tf('ju_appeal_by_${d['appeal_by']}', {'fee': money(d['legal_fee'])}), style: const TextStyle(color: cRed, fontWeight: FontWeight.w800))
+      else if (d['legal_by'] == 'client') Text(tf('ju_legal_client', {'fee': money(d['legal_fee'])}), style: const TextStyle(color: cRed, fontWeight: FontWeight.w800)),
       ExpansionTile(tilePadding: EdgeInsets.zero, title: Text(t('ju_history')), children: [Timeline(events: asList(d['events']))]),
       Wrap(alignment: WrapAlignment.end, spacing: 6, runSpacing: 6, children: [
         if (d['status'] == 'open' && st == 'opened') OutlinedButton(onPressed: () => _step(context, 'mediation'), child: Text(t('ju_a_mediation'))),
-        if (d['status'] == 'open') FilledButton(onPressed: () => _step(context, 'propose'), child: Text(t('ju_a_propose'))),
+        if (d['status'] == 'open' && st != 'decision') FilledButton(onPressed: () => _step(context, 'propose'), child: Text(t('ju_a_propose'))),
+        if (d['status'] == 'open' && (st == 'decision' || st == 'agreement' || st == 'mediation'))
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: st == 'decision' ? cOrange : cNavy), onPressed: () => _step(context, 'decide'), child: Text(t('ju_a_decide'))),
         if (st != 'legal' && st != 'closed' || (d['status'] == 'rejected' && d['legal_by'] == null))
           OutlinedButton(style: OutlinedButton.styleFrom(foregroundColor: cRed), onPressed: () => _step(context, 'legal'), child: Text(t('ju_a_legal'))),
         if (st == 'legal' && d['at_fault'] == 'merchant')
@@ -309,7 +390,10 @@ class AdminDisputeActions extends StatelessWidget {
             icon: const Icon(Icons.forward_to_inbox_rounded),
             label: Text(t('lg_notify')),
           ),
-        if (st == 'legal') FilledButton(style: FilledButton.styleFrom(backgroundColor: cNavy), onPressed: () => _step(context, 'close'), child: Text(t('ju_a_close'))),
+        if (st == 'legal' && d['appeal_by'] != null)
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: cNavy), onPressed: () => _step(context, 'appeal'), child: Text(t('ju_appeal_result')))
+        else if (st == 'legal')
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: cNavy), onPressed: () => _step(context, 'close'), child: Text(t('ju_a_close'))),
       ]),
     ]);
   }
@@ -317,7 +401,8 @@ class AdminDisputeActions extends StatelessWidget {
 
 class _ProposeDialog extends StatefulWidget {
   final Map<String, dynamic> d;
-  const _ProposeDialog({required this.d});
+  final bool finalDecision;
+  const _ProposeDialog({required this.d, this.finalDecision = false});
   @override
   State<_ProposeDialog> createState() => _ProposeDialogState();
 }
@@ -329,10 +414,12 @@ class _ProposeDialogState extends State<_ProposeDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: Text(t('ju_a_propose')),
+        title: Text(t(widget.finalDecision ? 'ju_a_decide' : 'ju_a_propose')),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            TextField(controller: _note, maxLines: 3, decoration: InputDecoration(labelText: t('ju_proposal'))),
+            if (widget.finalDecision)
+              Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t('ju_decide_help'), style: const TextStyle(color: cOrange, fontWeight: FontWeight.w700))),
+            TextField(controller: _note, maxLines: 3, decoration: InputDecoration(labelText: t(widget.finalDecision ? 'ju_final' : 'ju_proposal'))),
             const SizedBox(height: 10),
             Text(t('ju_comp'), style: const TextStyle(fontWeight: FontWeight.w800)),
             Wrap(spacing: 6, children: [

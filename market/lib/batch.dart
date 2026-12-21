@@ -601,7 +601,7 @@ Future<void> importCsv(BuildContext context, VoidCallback onDone) async {
       await sb.rpc('mk_product_save', params: {
         'p_id': null, 'p_name': at(iName), 'p_description': at(iDesc), 'p_category': null,
         'p_price': num.parse(at(iPrice).replaceAll(',', '.')), 'p_old_price': num.tryParse(at(iOld).replaceAll(',', '.')),
-        'p_stock': int.tryParse(at(iStock)) ?? 1, 'p_images': <String>[], 'p_specs': [], 'p_variants': [], 'p_active': true,
+        'p_stock': int.tryParse(at(iStock)) ?? 1, 'p_images': <String>[], 'p_specs': [], 'p_variants': [], 'p_active': false,
       });
       ok++;
     } catch (_) {

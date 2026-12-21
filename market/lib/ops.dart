@@ -373,6 +373,61 @@ class _AdminCategoriesState extends State<AdminCategories> {
     }
   }
 
+  static String _line(Map x, {bool req = false}) =>
+      '${req && x['req'] == true ? '* ' : ''}${[x['fr'], x['ar'], x['en']].map((v) => '${v ?? ''}'.trim()).join(' | ').replaceAll(RegExp(r'( \| )+$'), '')}';
+
+  static Map<String, dynamic> _parse(String line, {bool field = false}) {
+    var l = line.trim();
+    final req = field && l.startsWith('*');
+    if (req) l = l.substring(1).trim();
+    final parts = l.split('|').map((x) => x.trim()).toList();
+    String at(int i) => i < parts.length ? parts[i] : '';
+    final fr = at(0);
+    final key = fr.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_|_$'), '');
+    return {if (field) 'k': key.isEmpty ? 'f${fr.hashCode.abs()}' : key, 'fr': fr, 'ar': at(1), 'en': at(2), if (field) 'req': req};
+  }
+
+  Future<void> _sheet(Map<String, dynamic> c) async {
+    final fields = TextEditingController(text: [for (final f in asList(c['fields'])) _line(f, req: true)].join('\n'));
+    final checks = TextEditingController(text: [for (final x in asList(c['checks'])) _line(x)].join('\n'));
+    final photos = TextEditingController(text: '${c['min_photos'] ?? 2}');
+    final desc = TextEditingController(text: '${c['min_desc'] ?? 30}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text('${t('ps_cat_sheet')} · ${catName(c)}'),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              TextField(controller: fields, maxLines: 8, decoration: InputDecoration(labelText: t('ps_fields'), helperText: t('ps_fields_help'), helperMaxLines: 3)),
+              const SizedBox(height: 12),
+              TextField(controller: checks, maxLines: 6, decoration: InputDecoration(labelText: t('ps_checks_t'), helperText: t('ps_checks_help'), helperMaxLines: 2)),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: TextField(controller: photos, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('ps_min_photos')))),
+                const SizedBox(width: 10),
+                Expanded(child: TextField(controller: desc, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('ps_min_desc')))),
+              ]),
+            ]),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(t('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(t('save'))),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final f = [for (final l in fields.text.split('\n')) if (l.trim().replaceAll('*', '').trim().isNotEmpty) _parse(l, field: true)];
+    final ch = [for (final l in checks.text.split('\n')) if (l.trim().isNotEmpty) _parse(l)];
+    if (await run(context, () => sb.rpc('mk_admin_category_sheet', params: {
+          'p_id': c['id'], 'p_fields': f, 'p_checks': ch, 'p_min_photos': int.tryParse(photos.text.trim()), 'p_min_desc': int.tryParse(desc.text.trim())}),
+        done: t('saved'))) {
+      _reload();
+    }
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder(
         future: _f,
@@ -387,9 +442,10 @@ class _AdminCategoriesState extends State<AdminCategories> {
                 ListTile(
                   leading: CircleAvatar(backgroundColor: cSoft, child: Icon(catIcon('${c['icon']}'), color: cOrange)),
                   title: Text(catName(c), style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text('${c['name_fr']} · ${c['name_ar']} · ${c['name_en']}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text('${asList(c['fields']).length} ${t('ps_fields').toLowerCase()} · ${asList(c['checks']).length} ✓ · ${c['name_fr']} · ${c['name_ar']}', maxLines: 1, overflow: TextOverflow.ellipsis),
                   onTap: () => _edit(c),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(tooltip: t('ps_cat_sheet'), icon: const Icon(Icons.fact_check_rounded, color: cBlue), onPressed: () => _sheet(c)),
                     IconButton(icon: const Icon(Icons.arrow_upward_rounded), onPressed: () async {
                       if (await run(context, () => sb.rpc('mk_admin_category_move', params: {'p_id': c['id'], 'p_dir': -1}))) _reload();
                     }),

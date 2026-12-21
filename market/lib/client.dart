@@ -35,6 +35,31 @@ IconData catIcon(String? n) => switch (n) {
 
 String catName(Map c) => '${c[switch (I18n.lang) { 'ar' => 'name_ar', 'en' => 'name_en', _ => 'name_fr' }] ?? c['name_fr'] ?? ''}';
 
+/// Libellé d'un champ / point à vérifier dans la langue de l'app
+String lbl(Map f) {
+  final v = '${f[switch (I18n.lang) { 'ar' => 'ar', 'en' => 'en', _ => 'fr' }] ?? ''}'.trim();
+  return v.isNotEmpty ? v : '${f['fr'] ?? f['k'] ?? ''}';
+}
+
+/// Fiche : champs de la catégorie (dans l'ordre, traduits) puis les autres caractéristiques
+List<MapEntry<String, String>> sheetRows(Map<String, dynamic> p) {
+  final specs = asList(p['specs']);
+  final fields = asList(asMap(p['category'])['fields']);
+  final used = <int>{};
+  final out = <MapEntry<String, String>>[];
+  for (final f in fields) {
+    final i = specs.indexWhere((s) => s['id'] == f['k'] || '${s['k']}'.trim().toLowerCase() == '${f['fr']}'.toLowerCase());
+    if (i >= 0 && '${specs[i]['v'] ?? ''}'.trim().isNotEmpty) {
+      used.add(i);
+      out.add(MapEntry(lbl(f), '${specs[i]['v']}'));
+    }
+  }
+  for (var i = 0; i < specs.length; i++) {
+    if (!used.contains(i) && '${specs[i]['v'] ?? ''}'.trim().isNotEmpty) out.add(MapEntry('${specs[i]['k']}', '${specs[i]['v']}'));
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------ Coquille avec onglets
 class ClientShell extends StatefulWidget {
   const ClientShell({super.key});
@@ -1004,7 +1029,8 @@ class _ProductScreenState extends State<ProductScreen> {
           final selV = vs.where((x) => x['label'] == _variant).firstOrNull;
           final vImg = '${selV?['image'] ?? ''}';
           final imgs = [if (vImg.isNotEmpty) vImg, for (final x in (p['images'] as List? ?? const [])) if ('$x' != vImg) '$x'];
-          final specs = asList(p['specs']);
+          final specs = sheetRows(p);
+          final checks = asList(asMap(p['category'])['checks']);
           // Stock de la variante choisie (si la boutique gère le stock par variante)
           final stock = selV != null && selV['stock'] != null ? (selV['stock'] as num).toInt() : (p['stock'] as num?)?.toInt() ?? 0;
           final old = p['old_price'] as num?;
@@ -1188,10 +1214,37 @@ class _ProductScreenState extends State<ProductScreen> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Expanded(flex: 2, child: Text('${sp['k']}', style: const TextStyle(color: cMuted))),
-                        Expanded(flex: 3, child: Text('${sp['v']}', style: const TextStyle(fontWeight: FontWeight.w700))),
+                        Expanded(flex: 2, child: Text(sp.key, style: const TextStyle(color: cMuted))),
+                        Expanded(flex: 3, child: Text(sp.value, style: const TextStyle(fontWeight: FontWeight.w700))),
                       ]),
                     ),
+                ]),
+              if (checks.isNotEmpty || '${p['defects'] ?? ''}'.trim().isNotEmpty)
+                Box(color: const Color(0xFFFFF7ED), children: [
+                  Row(children: [
+                    const Icon(Icons.fact_check_rounded, color: cOrange),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(t('pc_title'), style: const TextStyle(fontWeight: FontWeight.w900))),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(t('pc_sub'), style: const TextStyle(color: cMuted, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  if ('${p['defects'] ?? ''}'.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text('⚠️ ${t('pc_defects')} : ${p['defects']}', style: const TextStyle(fontWeight: FontWeight.w700, color: cRed)),
+                    ),
+                  for (final c in checks)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Icon(Icons.check_box_outline_blank_rounded, size: 18, color: cOrange),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(lbl(asMap(c)))),
+                      ]),
+                    ),
+                  const SizedBox(height: 6),
+                  Text(t('pc_code'), style: const TextStyle(fontWeight: FontWeight.w800, color: cNavy, fontSize: 13)),
                 ]),
               TermsBox(asMap(p['terms'])),
               RelatedProducts(productId: widget.id),

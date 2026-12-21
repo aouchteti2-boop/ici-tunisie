@@ -1,7 +1,7 @@
 // Espace commerçant : inscription + documents, tableau de bord, produits, commandes, boutique et conditions.
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'client.dart' show catName, ProductScreen, StoreScreen;
+import 'client.dart' show catName, lbl, ProductScreen, StoreScreen;
 import 'auth.dart';
 import 'core.dart';
 import 'offers.dart';
@@ -435,7 +435,15 @@ class _ProductEditorState extends State<ProductEditor> {
   late final _guide = TextEditingController(text: '${p['size_guide'] ?? ''}');
   late String _cond = '${p['condition'] ?? (isIndividualSeller ? 'good' : 'new')}';
   late final _defects = TextEditingController(text: '${p['defects'] ?? ''}');
-  late final _specs = TextEditingController(text: [for (final s in asList(p['specs'])) '${s['k']}: ${s['v']}'].join('\n'));
+  late final _specs = TextEditingController(text: [for (final s in asList(p['specs'])) if (s['id'] == null) '${s['k']}: ${s['v']}'].join('\n'));
+  // Champs de la fiche (selon la catégorie)
+  final Map<String, TextEditingController> _fv = {};
+  TextEditingController _field(Map f) => _fv.putIfAbsent('${f['k']}', () {
+        final s = asList(p['specs']).where((s) => s['id'] == f['k'] || '${s['k']}'.trim().toLowerCase() == '${f['fr']}'.toLowerCase()).firstOrNull;
+        return TextEditingController(text: '${s?['v'] ?? ''}');
+      });
+  Map<String, dynamic> get _catRow => _cats.where((c) => c['id'] == _cat).firstOrNull ?? const {};
+  List<Map<String, dynamic>> get _fields => asList(_catRow['fields']);
   late final _vars = TextEditingController(
       text: [for (final v in asList(p['variants'])) '${v['label']}${v['price'] != null ? ' = ${v['price']}' : ''}'].join('\n'));
   late final List<String> _imgs = [for (final x in (p['images'] as List? ?? const [])) '$x'];
@@ -497,9 +505,16 @@ class _ProductEditorState extends State<ProductEditor> {
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     final specs = [
+      for (final f in _fields)
+        if (_field(f).text.trim().isNotEmpty) {'id': '${f['k']}', 'k': '${f['fr']}', 'v': _field(f).text.trim()},
       for (final line in _specs.text.split('\n'))
         if (line.contains(':')) {'k': line.substring(0, line.indexOf(':')).trim(), 'v': line.substring(line.indexOf(':') + 1).trim()}
     ];
+    final minPhotos = (_catRow['min_photos'] as num?)?.toInt() ?? 2;
+    if (_active && _imgs.length < minPhotos) {
+      toast(context, tf('ps_photos', {'n': minPhotos}), error: true);
+      return;
+    }
     final variants = [
       for (final line in _vars.text.split('\n'))
         if (line.trim().isNotEmpty)
@@ -552,7 +567,7 @@ class _ProductEditorState extends State<ProductEditor> {
                   label: Text(t('import_link')),
                 ),
               ),
-            Text(t('m_photos'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('${t('m_photos')} (${_imgs.length} / ${tf('ps_min', {'n': (_catRow['min_photos'] as num?)?.toInt() ?? 2})})', style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             SizedBox(
               height: 92,
@@ -643,7 +658,41 @@ class _ProductEditorState extends State<ProductEditor> {
             const SizedBox(height: 12),
             TextFormField(controller: _stock, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t('m_stock'))),
             const SizedBox(height: 12),
-            TextFormField(controller: _desc, maxLines: 4, decoration: InputDecoration(labelText: t('description'))),
+            TextFormField(
+              controller: _desc,
+              maxLines: 5,
+              decoration: InputDecoration(labelText: '${t('description')} *', helperText: t('ps_desc_hint'), helperMaxLines: 3),
+              validator: (v) {
+                final min = (_catRow['min_desc'] as num?)?.toInt() ?? 30;
+                return !_active || (v ?? '').trim().length >= min ? null : tf('ps_desc_min', {'n': min});
+              },
+            ),
+            if (_fields.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(18)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(t('ps_title'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                  Text(t('ps_sub'), style: const TextStyle(color: cMuted, fontSize: 12)),
+                  const SizedBox(height: 8),
+                  for (final f in _fields)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: TextFormField(
+                        controller: _field(f),
+                        decoration: InputDecoration(labelText: '${lbl(f)}${f['req'] == true ? ' *' : ''}', isDense: true),
+                        validator: (v) => !_active || f['req'] != true || (v ?? '').trim().isNotEmpty ? null : t('required'),
+                      ),
+                    ),
+                  if (asList(_catRow['checks']).isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(t('ps_checks'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    for (final c in asList(_catRow['checks'])) Text('• ${lbl(asMap(c))}', style: const TextStyle(color: cMuted, fontSize: 12.5)),
+                  ],
+                ]),
+              ),
+            ],
             const SizedBox(height: 12),
             TextFormField(controller: _vars, maxLines: 4, onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(labelText: t('variants'), helperText: t('m_variants_hint'), helperMaxLines: 2)),
@@ -687,7 +736,7 @@ class _ProductEditorState extends State<ProductEditor> {
                 ]),
               ),
             const SizedBox(height: 12),
-            TextFormField(controller: _specs, maxLines: 4, decoration: InputDecoration(labelText: t('specs'), helperText: t('m_specs_hint'), helperMaxLines: 2)),
+            TextFormField(controller: _specs, maxLines: 4, decoration: InputDecoration(labelText: t('ps_more'), helperText: t('m_specs_hint'), helperMaxLines: 2)),
             const SizedBox(height: 12),
             ConditionPicker(value: _cond, defects: _defects, onChanged: (v) => setState(() => _cond = v)),
             TextFormField(controller: _guide, maxLines: 5, decoration: InputDecoration(labelText: t('size_guide'), helperText: t('size_guide_hint'), helperMaxLines: 3)),
