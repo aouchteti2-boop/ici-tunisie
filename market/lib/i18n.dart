@@ -1440,4 +1440,5 @@ const Map<String, List<String>> _t = {
   'n_mk_request_ordered': ['✅ « {title} » est devenu la commande {number}', '✅ « {title} » ولّى الطلبية {number}', '✅ "{title}" became order {number}'],
   'n_mk_request_expired': ['⌛ « {title} » : pas de réponse à temps, demande fermée', '⌛ « {title} »: ما فماش جواب في الوقت، الطلب تسكّر', '⌛ "{title}": no answer in time, request closed'],
   'n_mk_request_declined': ['« {title} » : le client n\'a pas accepté votre prix', '« {title} »: الحريف ما قبلش السوم', '"{title}": the client declined your price'],
+  'pp_proof': ['Voir la preuve du livreur', 'شوف الإثبات متاع الليفرور', 'See driver proof'],
 };

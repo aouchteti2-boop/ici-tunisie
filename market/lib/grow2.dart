@@ -310,7 +310,10 @@ class PackPhotoBox extends StatelessWidget {
             label: Text(photo.isEmpty ? t('pp_add') : t('pp_replace')),
           ),
         if (sig.isNotEmpty)
-          OutlinedButton.icon(onPressed: () => openPrivate(sig), icon: const Icon(Icons.draw_rounded), label: Text(t('pp_signature'))),
+          OutlinedButton.icon(
+              onPressed: () => openPrivate(sig),
+              icon: Icon(const ['failed', 'refused', 'returned', 'return_requested'].contains(status) && order['cod_collected_at'] == null ? Icons.photo_camera_back_rounded : Icons.draw_rounded),
+              label: Text(t(const ['failed', 'refused'].contains(status) ? 'pp_proof' : 'pp_signature'))),
       ]),
     ]);
   }

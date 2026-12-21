@@ -21,10 +21,13 @@ class DisputeFlow extends StatefulWidget {
 }
 
 class _DisputeFlowState extends State<DisputeFlow> with AutoReload {
+  Map<String, dynamic>? _last;
   late Future<Map<String, dynamic>?> _f = _load();
   Future<Map<String, dynamic>?> _load() async {
     final r = await sb.rpc('mk_dispute_detail', params: {'p_order': widget.orderId});
-    return r == null ? null : asMap(r);
+    final d = r == null ? null : asMap(r);
+    _last = d;
+    return d;
   }
 
   void _reload() {
@@ -35,7 +38,7 @@ class _DisputeFlowState extends State<DisputeFlow> with AutoReload {
   @override
   void didUpdateWidget(covariant DisputeFlow old) {
     super.didUpdateWidget(old);
-    _f = _load();
+    _f = _load(); // les données affichées restent visibles pendant le rechargement
   }
 
   @override
@@ -124,7 +127,7 @@ class _DisputeFlowState extends State<DisputeFlow> with AutoReload {
   Widget build(BuildContext context) => FutureBuilder(
         future: _f,
         builder: (_, s) {
-          final d = s.data;
+          final d = s.data ?? _last;
           if (d == null) return const SizedBox.shrink();
           return Box(color: d['stage'] == 'closed' ? null : const Color(0xFFFFF7F2), children: [
             Row(children: [
