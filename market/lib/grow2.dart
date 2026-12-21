@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -215,16 +216,34 @@ class SignaturePadState extends State<SignaturePad> {
         return Container(
           height: 160,
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: cLine, width: 1.5)),
-          child: GestureDetector(
-            onPanStart: (d) => setState(() => _lines.add([d.localPosition])),
-            onPanUpdate: (d) {
-              setState(() => _lines.last.add(d.localPosition));
-              widget.onChanged(true);
+          child: RawGestureDetector(
+            behavior: HitTestBehavior.opaque,
+            gestures: {
+              _DrawGesture: GestureRecognizerFactoryWithHandlers<_DrawGesture>(
+                () => _DrawGesture(),
+                (r) {
+                  r.onStart = (d) => setState(() => _lines.add([d.localPosition]));
+                  r.onUpdate = (d) {
+                    if (_lines.isEmpty) _lines.add([d.localPosition]);
+                    setState(() => _lines.last.add(d.localPosition));
+                    widget.onChanged(true);
+                  };
+                },
+              ),
             },
-            child: CustomPaint(painter: _SigPainter(_lines), size: Size.infinite),
+            child: ClipRRect(borderRadius: BorderRadius.circular(16), child: CustomPaint(painter: _SigPainter(_lines), size: Size.infinite)),
           ),
         );
       });
+}
+
+/// Le doigt dessine tout de suite : la feuille ne défile pas et ne se ferme pas pendant la signature.
+class _DrawGesture extends PanGestureRecognizer {
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
+  }
 }
 
 class _SigPainter extends CustomPainter {

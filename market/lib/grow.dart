@@ -12,6 +12,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core.dart';
+import 'wallet.dart';
 import 'launch.dart';
 import 'i18n.dart';
 import 'client.dart';
@@ -773,8 +774,11 @@ class _CompanyCashState extends State<CompanyCash> {
   String get _d => _day.toIso8601String().substring(0, 10);
   Future<List<Map<String, dynamic>>> _load() => sb.rpc('mk_company_cash', params: {'p_day': _d}).then(asList);
 
+  final _pending = GlobalKey<CompanyCashPendingState>();
+
   Future<void> _confirm(Map<String, dynamic> r) async {
-    final c = TextEditingController(text: '${r['handed'] ?? r['expected'] ?? 0}');
+    final day = '${r['day'] ?? _d}';
+    final c = TextEditingController(text: '${r['expected'] ?? r['handed'] ?? 0}');
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
@@ -792,8 +796,10 @@ class _CompanyCashState extends State<CompanyCash> {
     );
     if (ok != true || !mounted) return;
     if (await run(context, () => sb.rpc('mk_company_cash_confirm', params: {
-          'p_driver': r['driver_id'], 'p_day': _d, 'p_amount': num.tryParse(c.text.replaceAll(',', '.'))}), done: t('saved'))) {
+          'p_driver': r['driver_id'], 'p_day': day, 'p_amount': num.tryParse(c.text.replaceAll(',', '.'))}), done: t('saved'))) {
       setState(() => _f = _load());
+      _pending.currentState?.reload();
+      if (mounted) await cashReceiptPdf(context, '${r['driver_id']}', day);
     }
   }
 
@@ -816,6 +822,7 @@ class _CompanyCashState extends State<CompanyCash> {
                 label: Text(_d),
               ),
             ]),
+            CompanyCashPending(key: _pending, onConfirm: _confirm),
             KpiGrid([Kpi(money(exp), t('cash_k_expected'), color: cOrange), Kpi(money(got), t('cash_k_received'), color: cGreen)]),
             if (s.connectionState != ConnectionState.done) const LinearProgressIndicator(),
             if (s.connectionState == ConnectionState.done && l.isEmpty) EmptyState(t('cash_none'), icon: Icons.payments_outlined),
@@ -832,7 +839,15 @@ class _CompanyCashState extends State<CompanyCash> {
                 Text(tf('cash_expected', {'m': money(r['expected']), 'n': r['parcels']}), style: const TextStyle(color: cMuted)),
                 if (r['handed'] != null) Text('${t('cash_received')} : ${money(r['handed'])}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
-                FilledButton.tonalIcon(onPressed: () => _confirm(r), icon: const Icon(Icons.payments_rounded), label: Text(t('cash_confirm'))),
+                Wrap(spacing: 8, runSpacing: 6, children: [
+                  FilledButton.tonalIcon(onPressed: () => _confirm(r), icon: const Icon(Icons.payments_rounded), label: Text(t('cash_confirm'))),
+                  if (r['receipt_no'] != null)
+                    OutlinedButton.icon(
+                      onPressed: () => cashReceiptPdf(context, '${r['driver_id']}', _d),
+                      icon: const Icon(Icons.receipt_long_rounded),
+                      label: Text('${t('rc_title')} N° ${r['receipt_no']}'),
+                    ),
+                ]),
               ]),
           ]);
         },

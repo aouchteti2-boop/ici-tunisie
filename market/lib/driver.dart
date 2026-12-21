@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'core.dart';
+import 'wallet.dart';
 import 'ops.dart';
 import 'grow2.dart';
 import 'grow.dart';
@@ -47,6 +48,7 @@ class _DriverHomeState extends State<DriverHome> with AutoReload {
                   },
                 ),
                 const SizedBox(height: 12),
+                if (_filter == 'current') const DriverWalletTile(),
                 if (_filter == 'current') const LiveShareTile(),
                 if (_filter == 'current') const DriverCashCard(),
                 if (_filter == 'current' && l.isNotEmpty)
@@ -138,6 +140,7 @@ class DriverSteps extends StatelessWidget {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      enableDrag: false,
       builder: (_) => _DeliverSheet(order: order),
     );
     if (ok == true) onDone();
@@ -197,25 +200,30 @@ class _DeliverSheetState extends State<_DeliverSheet> {
   bool _busy = false;
   final _sig = GlobalKey<SignaturePadState>();
 
+  bool _signed = false;
+
   Future<void> _go() async {
-    setState(() => _busy = true);
-    final ok = await run(context, () => sb.rpc('mk_driver_step', params: {
-          'p_id': widget.order['id'],
-          'p_step': 'delivered',
-          'p_code': _code.text.trim(),
-          'p_amount': num.tryParse(_amount.text.replaceAll(',', '.')),
-          'p_proof': _proof,
-        }), done: t('s_delivered'));
-    if (ok) {
-      // Signature du client (si elle a été faite)
-      try {
-        final png = await _sig.currentState?.png();
-        if (png != null) {
-          final path = await uploadSignature(png);
-          if (path != null) await sb.rpc('mk_driver_signature', params: {'p_id': widget.order['id'], 'p_path': path});
-        }
-      } catch (_) {}
+    if (!_signed || (_sig.currentState?.isEmpty ?? true)) {
+      toast(context, t('sig_needed'), error: true);
+      return;
     }
+    setState(() => _busy = true);
+    final ok = await run(context, () async {
+      // 1. la signature d'abord : si l'envoi échoue, le livreur le voit et peut réessayer
+      final png = await _sig.currentState!.png();
+      if (png == null) throw t('sig_needed');
+      final path = await uploadSignature(png);
+      if (path == null) throw t('error');
+      await sb.rpc('mk_driver_signature', params: {'p_id': widget.order['id'], 'p_path': path});
+      // 2. puis la livraison
+      await sb.rpc('mk_driver_step', params: {
+        'p_id': widget.order['id'],
+        'p_step': 'delivered',
+        'p_code': _code.text.trim(),
+        'p_amount': num.tryParse(_amount.text.replaceAll(',', '.')),
+        'p_proof': _proof,
+      });
+    }, done: t('s_delivered'));
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) Navigator.pop(context, true);
@@ -249,9 +257,10 @@ class _DeliverSheetState extends State<_DeliverSheet> {
           const SizedBox(height: 12),
           Row(children: [
             Expanded(child: Text(t('sig_title'), style: const TextStyle(fontWeight: FontWeight.w800))),
-            TextButton(onPressed: () => _sig.currentState?.clear(), child: Text(t('sig_clear'))),
+            TextButton(onPressed: () { _sig.currentState?.clear(); setState(() => _signed = false); }, child: Text(t('sig_clear'))),
           ]),
-          SignaturePad(key: _sig, onChanged: (_) {}),
+          SignaturePad(key: _sig, onChanged: (v) => setState(() => _signed = v)),
+          Text(t('sig_hint'), style: const TextStyle(color: cMuted, fontSize: 12)),
           const SizedBox(height: 12),
           if (_proof == null) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(t('proof_needed'), style: const TextStyle(color: cMuted, fontSize: 12))),
           MainButton(t('confirm'), busy: _busy, color: cGreen, onPressed: _proof == null ? null : _go),

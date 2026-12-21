@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'core.dart';
+import 'wallet.dart';
 import 'offers.dart';
 import 'ops.dart';
 import 'grow.dart';
@@ -244,11 +245,17 @@ class _Drivers extends StatelessWidget {
                       },
                     ),
                   ),
-                  if ('${x['phone'] ?? ''}'.isNotEmpty)
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: TextButton.icon(onPressed: () => callPhone('${x['phone']}'), icon: const Icon(Icons.call_rounded), label: Text(t('call'))),
+                  Wrap(alignment: WrapAlignment.end, spacing: 4, children: [
+                    TextButton.icon(
+                      onPressed: () async {
+                        if (await editDriverRate(context, x)) onReload();
+                      },
+                      icon: const Icon(Icons.payments_outlined),
+                      label: Text(x['rate'] == null ? t('rt_set') : tf('rt_per', {'m': money(x['rate'])})),
                     ),
+                    if ('${x['phone'] ?? ''}'.isNotEmpty)
+                      TextButton.icon(onPressed: () => callPhone('${x['phone']}'), icon: const Icon(Icons.call_rounded), label: Text(t('call'))),
+                  ]),
                 ]),
             ]),
     );

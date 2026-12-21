@@ -39,7 +39,7 @@ const T: Record<string, [string, string, string]> = {
   request_closed: ['« {title} » : LENA n\'a pas pu confirmer', '« {title} »: لنا ما نجمتش تأكّد', '"{title}": LENA couldn\'t confirm'],
   request_cancelled: ['Une commande depuis un post a été annulée', 'طلب من بوست تلغى', 'An order from a post was cancelled'],
   daily_summary: ['Aujourd\'hui : {new} nouvelles commandes, {waiting} en attente, {returns} retours', 'اليوم: {new} طلبات جدد، {waiting} يستناو، {returns} رجوع', 'Today: {new} new orders, {waiting} waiting, {returns} returns'],
-  cash_confirmed: ['Votre société a reçu {amount} DT', 'الشركة وصلها {amount} د', 'Your company received {amount} TND'],
+  cash_confirmed: ['🧾 Reçu N° {receipt_no} : votre société a reçu {amount} DT', '🧾 وصل {receipt_no}: الشركة قبضت منك {amount} د', '🧾 Receipt {receipt_no}: your company received {amount} TND'],
   announcement: ['📣 {title} : {body}', '📣 {title}: {body}', '📣 {title}: {body}'],
   product_hidden: ['Produit masqué par LENA : {name}', 'منتوج تخبّى من لنا: {name}', 'Product hidden by LENA: {name}'],
   product_restored: ['Produit réaffiché : {name}', 'المنتوج رجع: {name}', 'Product restored: {name}'],
@@ -55,6 +55,8 @@ const T: Record<string, [string, string, string]> = {
   parcel_offer: ['📦 Nouveau colis disponible : {merchant} → {city}, {governorate}. Le premier qui accepte le prend.', '📦 كولي جديد متوفّر: {merchant} ← {city}، {governorate}. اللي يقبل الأول ياخذو.', '📦 New parcel available: {merchant} → {city}, {governorate}. First to accept takes it.'],
   parcel_taken: ['🚚 {company} a pris le colis {number}', '🚚 {company} هزّت الكولي {number}', '🚚 {company} took parcel {number}'],
   offer_declined_all: ['⚠️ Commande {number} ({governorate}) : aucune société ne l\'a prise. Choisissez une société.', '⚠️ الطلب {number} ({governorate}): حتى شركة ما خذاتو. اختار شركة.', '⚠️ Order {number} ({governorate}): no company took it. Choose a company.'],
+  refusal_warning: ['⚠️ Attention : encore un colis refusé et vos commandes seront suspendues.', '⚠️ رد بالك: كولي آخر مرفوض والطلبات متاعك تتوقف.', '⚠️ Careful: one more refused parcel and your ordering will be paused.'],
+  refusal_blocked: ['⛔ Commandes suspendues après {n} colis refusés. Vous pouvez faire un recours dans Profil.', '⛔ الطلبات توقفت بعد {n} كوليات مرفوضة. تنجم تعمل طعن من الحساب.', '⛔ Ordering paused after {n} refused parcels. You can appeal from Profile.'],
   no_coverage: ['⚠️ Commande {number} à {governorate} : aucune société n\'y livre', '⚠️ الطلب {number} في {governorate}: حتى شركة ما توصّل غادي', '⚠️ Order {number} in {governorate}: no company delivers there'],
 };
 // Suivi de la commande : un texte clair par étape

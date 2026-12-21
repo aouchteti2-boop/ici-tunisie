@@ -340,13 +340,26 @@ class _Reliability extends StatelessWidget {
         builder: (_, s) {
           final r = s.data ?? {};
           if (r.isEmpty) return const SizedBox.shrink();
-          final refused = (r['refused'] as num? ?? 0).toInt();
-          return Box(color: refused > 0 ? const Color(0xFFFFF3EC) : const Color(0xFFEFFAF3), children: [
+          final level = '${r['level'] ?? 'new'}';
+          final (Color bg, Color fg, IconData ic) = switch (level) {
+            'blocked' => (const Color(0xFFFEE2E2), cRed, Icons.block_rounded),
+            'risky' => (const Color(0xFFFFF3EC), cOrange, Icons.warning_amber_rounded),
+            'reliable' => (const Color(0xFFEFFAF3), cGreen, Icons.verified_user_rounded),
+            _ => (const Color(0xFFEFF4FB), cBlue, Icons.fiber_new_rounded),
+          };
+          return Box(color: bg, children: [
             Row(children: [
-              Icon(refused > 0 ? Icons.warning_amber_rounded : Icons.verified_user_rounded, color: refused > 0 ? cOrange : cGreen),
-              const SizedBox(width: 8),
-              Text(t('m_client_file'), style: const TextStyle(fontWeight: FontWeight.w900)),
+              Icon(ic, color: fg, size: 28),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t('cl_level_$level'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: fg)),
+                  Text(tf('cl_level_${level}_sub', {'n': r['refusals'] ?? 0, 'l': r['limit'] ?? 3}), style: const TextStyle(fontSize: 12.5)),
+                ]),
+              ),
             ]),
+            const SizedBox(height: 4),
+            Text(t('m_client_file'), style: const TextStyle(fontWeight: FontWeight.w800, color: cMuted, fontSize: 12.5)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 6, children: [
               Pill('${r['orders']} ${t('m_k_total')}'),
