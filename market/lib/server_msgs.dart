@@ -172,7 +172,6 @@ const kServerMessages = <String, List<String>>{
   'Le nouveau prix doit être plus bas.': ['السوم الجديد لازم يكون أقل.', 'The new price must be lower.'],
   'Cette offre n\'est plus valable.': ['العرض هذا ما عادش صالح.', 'This offer is no longer valid.'],
   'Acceptez d\'abord les frais.': ['اقبل المصاريف قبل.', 'Accept the fees first.'],
-  'Réservé à l\'équipe LENA.': ['خاص بفريق LENA.', 'LENA team only.'],
   'Numéro ou mot de passe incorrect.': ['النومرو ولا كلمة السر غالطين.', 'Wrong number or password.'],
   'Trop d\'essais. Réessayez dans 15 minutes.': ['برشا محاولات. عاود بعد 15 دقيقة.', 'Too many attempts. Try again in 15 minutes.'],
 };
