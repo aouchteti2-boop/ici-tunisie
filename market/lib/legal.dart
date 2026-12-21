@@ -69,7 +69,7 @@ class _AdminLegalCommitteeState extends State<AdminLegalCommittee> {
                     title: Text('${m['name']}${'${m['role'] ?? ''}'.isNotEmpty ? ' · ${m['role']}' : ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text([if ('${m['email'] ?? ''}'.isNotEmpty) '${m['email']}', if ('${m['phone'] ?? ''}'.isNotEmpty) '${m['phone']}',
                       if (m['active'] != true) t('lg_inactive')].join('\n')),
-                    trailing: IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(m)),
+                    trailing: IconButton(tooltip: t('tt_edit'), icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(m)),
                   ),
                 ]),
               if (alerts.isNotEmpty) ...[

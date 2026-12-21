@@ -64,7 +64,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
                     child: Row(children: [
                       Expanded(child: Text(code, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22, letterSpacing: 3, color: cNavy))),
-                      IconButton(onPressed: () { Clipboard.setData(ClipboardData(text: code)); toast(context, t('copied')); }, icon: const Icon(Icons.copy_rounded, color: cNavy)),
+                      IconButton(tooltip: t('tt_copy'), onPressed: () { Clipboard.setData(ClipboardData(text: code)); toast(context, t('copied')); }, icon: const Icon(Icons.copy_rounded, color: cNavy)),
                     ]),
                   ),
                   const SizedBox(height: 12),
@@ -104,7 +104,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                       leading: Icon(c['used'] == true ? Icons.check_circle_rounded : Icons.local_offer_rounded, color: c['used'] == true ? cMuted : cOrange),
                       title: Text('${c['code']}', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2)),
                       subtitle: Text(c['used'] == true ? t('rf_used') : '-${money(c['value'])} · ${t('rf_valid_until')} ${'${c['ends_at'] ?? ''}'.split('T').first}'),
-                      trailing: c['used'] == true ? null : IconButton(icon: const Icon(Icons.copy_rounded), onPressed: () {
+                      trailing: c['used'] == true ? null : IconButton(tooltip: t('tt_copy'), icon: const Icon(Icons.copy_rounded), onPressed: () {
                         Clipboard.setData(ClipboardData(text: '${c['code']}'));
                         toast(context, t('copied'));
                       }),
@@ -322,7 +322,7 @@ class PackPhotoBox extends StatelessWidget {
 Future<void> openPrivate(String path) async {
   try {
     await openUrl(await sb.storage.from('mk-private').createSignedUrl(path, 600));
-  } catch (_) {}
+  } catch (e, st) { logError(e, 'grow2', st); }
 }
 
 // ================================================================ 10. Étiquettes en série + liste d'enlèvement
@@ -489,7 +489,7 @@ class LiveShare extends ChangeNotifier {
     try {
       final p = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
       await sb.rpc('mk_driver_location', params: {'p_lat': p.latitude, 'p_lng': p.longitude});
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'grow2', st); }
   }
 }
 
@@ -537,9 +537,9 @@ class _LiveDriverMapState extends State<LiveDriverMap> {
       final p = r == null ? null : asMap(r);
       setState(() => _pos = p);
       if (p != null) {
-        try { _map.move(LatLng((p['lat'] as num).toDouble(), (p['lng'] as num).toDouble()), _map.camera.zoom); } catch (_) {}
+        try { _map.move(LatLng((p['lat'] as num).toDouble(), (p['lng'] as num).toDouble()), _map.camera.zoom); } catch (e, st) { logError(e, 'grow2', st); }
       }
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'grow2', st); }
   }
 
   @override

@@ -135,6 +135,7 @@ class _PromoFieldState extends State<PromoField> {
     setState(() => _busy = true);
     try {
       final r = asMap(await sb.rpc('mk_promo_check', params: {'p_merchant': widget.merchantId, 'p_code': _c.text.trim(), 'p_subtotal': widget.subtotal}));
+      if (r['error'] != null) throw '${r['error']}';
       setState(() => _ok = r);
       widget.onChanged(r);
     } catch (e) {
@@ -402,9 +403,9 @@ class FollowsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(t('followed_stores'))),
-        body: FutureBuilder(
-          future: sb.rpc('mk_my_follows').then(asList),
-          builder: (_, s) {
+        body: Fetch(
+          id: 'mk_my_follows',
+          load: () => sb.rpc('mk_my_follows').then(asList),          builder: (_, s) {
             if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             final l = s.data ?? [];
             if (l.isEmpty) return EmptyState(t('empty'), icon: Icons.storefront_outlined);

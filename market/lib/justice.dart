@@ -167,7 +167,7 @@ class _DisputeFlowState extends State<DisputeFlow> with AutoReload {
                 leading: const Icon(Icons.card_giftcard_rounded, color: cGreen),
                 title: Text('${d['comp_code']}', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
                 subtitle: Text(t('ju_code_hint')),
-                trailing: IconButton(
+                trailing: IconButton(tooltip: t('tt_copy'), 
                   icon: const Icon(Icons.copy_rounded),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: '${d['comp_code']}'));
@@ -532,9 +532,9 @@ class _AdminFundState extends State<AdminFund> {
 class MerchantCharges extends StatelessWidget {
   const MerchantCharges({super.key});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: sb.rpc('mk_merchant_charges').then(asList),
-        builder: (_, s) {
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_merchant_charges',
+        load: () => sb.rpc('mk_merchant_charges').then(asList),        builder: (_, s) {
           final l = s.data ?? [];
           if (l.isEmpty) return const SizedBox.shrink();
           final due = l.where((c) => c['paid_at'] == null).fold<num>(0, (a, c) => a + (c['amount'] as num? ?? 0));
@@ -762,9 +762,9 @@ class MyPurchasesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(t('ju_purchases'))),
-        body: FutureBuilder(
-          future: sb.rpc('mk_my_purchases').then(asMap),
-          builder: (_, s) {
+        body: Fetch(
+          id: 'mk_my_purchases',
+          load: () => sb.rpc('mk_my_purchases').then(asMap),          builder: (_, s) {
             if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             if (s.hasError) return EmptyState(errText(s.error!));
             final d = s.data ?? {};
@@ -831,7 +831,7 @@ class MyPurchasesScreen extends StatelessWidget {
                     leading: const Icon(Icons.card_giftcard_rounded, color: cGreen),
                     title: Text('${c['code']}', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
                     subtitle: Text('${c['kind'] == 'percent' ? '${c['value']} %' : money(c['value'])}${c['ends_at'] != null ? ' · ${tf('ju_until', {'d': when(c['ends_at'])})}' : ''}'),
-                    trailing: IconButton(
+                    trailing: IconButton(tooltip: t('tt_copy'), 
                       icon: const Icon(Icons.copy_rounded),
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: '${c['code']}'));

@@ -48,7 +48,7 @@ String when(Object? iso) {
 }
 
 String errText(Object e) {
-  if (e is String) return e;
+  if (e is String) return serverMsg(e);
   final raw = e is PostgrestException
       ? e.message
       : e is AuthException
@@ -229,11 +229,18 @@ class AppState extends ChangeNotifier {
     bigText = p.getBool('mk_big') ?? false;
     try {
       cart.addAll([for (final x in (jsonDecode(p.getString('mk_cart') ?? '[]') as List)) CartLine.fromJson(asMap(x))]);
-    } catch (_) {}
-    try {
-      settings = asMap(await sb.rpc('mk_settings'));
-    } catch (_) {}
-    await refresh();
+    } catch (e, st) { logError(e, 'core', st); }
+    // Réglages et compte en même temps (au lieu de l'un après l'autre)
+    await Future.wait([
+      () async {
+        try {
+          settings = asMap(await sb.rpc('mk_settings'));
+        } catch (e) {
+          logError(e, 'boot.settings');
+        }
+      }(),
+      refresh(),
+    ]);
   }
 
   Future<void> refresh() async {
@@ -241,10 +248,16 @@ class AppState extends ChangeNotifier {
       me = {};
       unread = 0;
     } else {
-      try {
-        me = asMap(await sb.rpc('mk_me'));
-      } catch (_) {}
-      await _countUnread();
+      await Future.wait([
+        () async {
+          try {
+            me = asMap(await sb.rpc('mk_me'));
+          } catch (e) {
+            logError(e, 'refresh.me');
+          }
+        }(),
+        _countUnread(),
+      ]);
     }
     _listen();
     notifyListeners();
@@ -252,9 +265,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> _countUnread() async {
     try {
-      final r = await sb.from('notifications').select('id').eq('user_id', sb.auth.currentUser!.id).like('kind', 'mk_%').eq('is_read', false).limit(99);
-      unread = (r as List).length;
-    } catch (_) {}
+      // Seulement le nombre (pas les lignes)
+      final r = await sb.from('notifications').select('id').eq('user_id', sb.auth.currentUser!.id).like('kind', 'mk_%').eq('is_read', false).count(CountOption.exact);
+      unread = r.count.clamp(0, 99);
+    } catch (e, st) { logError(e, 'core', st); }
   }
 
   void _listen() {
@@ -293,7 +307,7 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       try {
         await sb.from('notifications').update({'is_read': true}).eq('user_id', sb.auth.currentUser!.id).like('kind', 'mk_%');
-      } catch (_) {}
+      } catch (e, st) { logError(e, 'core', st); }
     }
   }
 
@@ -303,7 +317,7 @@ class AppState extends ChangeNotifier {
     if (signedIn && account.isNotEmpty) {
       try {
         await sb.rpc('mk_save_profile', params: {'p_name': account['full_name'] ?? '', 'p_phone': account['phone'] ?? '', 'p_language': l});
-      } catch (_) {}
+      } catch (e, st) { logError(e, 'core', st); }
     }
     notifyListeners();
   }
@@ -362,7 +376,7 @@ class AppState extends ChangeNotifier {
         _saveCart();
         notifyListeners();
       }
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'core', st); }
     return msgs;
   }
 
@@ -841,4 +855,40 @@ class MoreButton extends StatelessWidget {
             label: Text(tf('more_n', {'n': total - shown})),
           ),
         );
+}
+
+/// Comme FutureBuilder, mais la requête n'est lancée qu'une fois (et relancée seulement si `id` change),
+/// au lieu d'être relancée à chaque redessin de l'écran.
+class Fetch<T> extends StatefulWidget {
+  final String id;
+  final Future<T> Function() load;
+  final AsyncWidgetBuilder<T> builder;
+  const Fetch({super.key, required this.id, required this.load, required this.builder});
+  @override
+  State<Fetch<T>> createState() => _FetchState<T>();
+}
+
+class _FetchState<T> extends State<Fetch<T>> {
+  late Future<T> _f = widget.load();
+  DateTime _at = DateTime.now();
+  @override
+  void didUpdateWidget(covariant Fetch<T> old) {
+    super.didUpdateWidget(old);
+    // Nouvelle requête si les paramètres changent, ou si l'écran parent se recharge après 20 s (tirer pour actualiser)
+    if (old.id != widget.id || DateTime.now().difference(_at) > const Duration(seconds: 20)) {
+      _f = widget.load();
+      _at = DateTime.now();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<T>(future: _f, builder: widget.builder);
+}
+
+/// Erreurs qu'on attrape sans les montrer : on les envoie quand même au journal « Erreurs de l'app » (admin).
+void Function(Object e, StackTrace? s, String where)? errorHook;
+void logError(Object e, [String where = '', StackTrace? s]) {
+  try {
+    errorHook?.call(e, s, where);
+  } catch (_) {}
 }

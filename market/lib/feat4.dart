@@ -28,7 +28,7 @@ class _OrderChatState extends State<OrderChat> with AutoReload {
   void initState() {
     super.initState();
     _load();
-    _poll = Timer.periodic(const Duration(seconds: 20), (_) { if (appVisible) _load(); });
+    _poll = Timer.periodic(const Duration(seconds: 60), (_) { if (appVisible) _load(); }); // secours : les messages arrivent par notification
   }
 
   @override
@@ -130,7 +130,7 @@ class _OrderChatState extends State<OrderChat> with AutoReload {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
               child: Row(children: [
-                IconButton(
+                IconButton(tooltip: t('tt_photo'), 
                   onPressed: _sending
                       ? null
                       : () async {
@@ -198,7 +198,7 @@ class MarketPush {
       if (!await _init()) return;
       final s = await FirebaseMessaging.instance.getNotificationSettings();
       if (s.authorizationStatus == AuthorizationStatus.authorized) await _register();
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'feat4', st); }
   }
 
   /// Bouton « Activer les notifications »
@@ -450,7 +450,7 @@ class _AdminBannersState extends State<AdminBanners> {
                     leading: CircleAvatar(backgroundColor: Color(0xFF000000 | (int.tryParse('${b['color']}'.replaceAll('#', ''), radix: 16) ?? 0x1565D8))),
                     title: Text('${b['title']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text('${t('bl_${b['link_type']}')}${b['link_value'] != null ? ' · ${b['link_value']}' : ''}${b['active'] == true ? '' : ' · ⏸'}'),
-                    trailing: IconButton(
+                    trailing: IconButton(tooltip: t('tt_pause'), 
                       icon: const Icon(Icons.pause_circle_outline),
                       onPressed: () async {
                         if (await run(context, () => sb.rpc('mk_admin_banner_delete', params: {'p_id': b['id']}))) _reload();

@@ -29,6 +29,7 @@ void reportError(Object e, StackTrace? s, {String page = ''}) {
 }
 
 void installErrorReporting() {
+  errorHook = (e, s, where) => reportError(e, s, page: where);
   final prev = FlutterError.onError;
   FlutterError.onError = (d) {
     prev?.call(d);
@@ -458,7 +459,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
     try {
       final r = await sb.auth.mfa.listFactors();
       if (mounted) setState(() => _factors = r.totp);
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'launch', st); }
   }
 
   bool get _on => _factors.any((f) => f.status == FactorStatus.verified);
@@ -764,9 +765,9 @@ class RecentSearches {
 class MerchantStatsCard extends StatelessWidget {
   const MerchantStatsCard({super.key});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: sb.rpc('mk_merchant_health', params: {'p_days': 30}).then(asMap),
-        builder: (_, s) {
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_merchant_health:${{'p_days': 30}}',
+        load: () => sb.rpc('mk_merchant_health', params: {'p_days': 30}).then(asMap),        builder: (_, s) {
           final d = s.data;
           if (d == null) return const SizedBox.shrink();
           final orders = (d['orders'] as num? ?? 0).toInt();

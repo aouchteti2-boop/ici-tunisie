@@ -242,9 +242,9 @@ class _Dashboard extends StatelessWidget {
           Kpi(money(c['sales_30d']), t('m_k_sales30'), color: cBlue),
         ]),
         const SizedBox(height: 12),
-        FutureBuilder(
-          future: sb.rpc('mk_merchant_stats').then(asMap),
-          builder: (_, st) {
+        Fetch(
+          id: 'mk_merchant_stats',
+          load: () => sb.rpc('mk_merchant_stats').then(asMap),          builder: (_, st) {
             final x = st.data ?? {};
             if (x.isEmpty) return const Skeleton(height: 170);
             final low = asList(x['low_stock']), top = asList(x['top']);
@@ -544,7 +544,7 @@ class _ProductEditorState extends State<ProductEditor> {
       if (_guide.text.trim() != '${p['size_guide'] ?? ''}'.trim()) {
         try {
           await sb.rpc('mk_product_size_guide', params: {'p_id': pid, 'p_guide': _guide.text});
-        } catch (_) {}
+        } catch (e, st) { logError(e, 'merchant', st); }
       }
     }, done: t('saved'));
     if (!mounted) return;

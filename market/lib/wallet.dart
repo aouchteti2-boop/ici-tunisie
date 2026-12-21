@@ -164,9 +164,9 @@ class _DriverWalletScreenState extends State<DriverWalletScreen> {
 class DriverWalletTile extends StatelessWidget {
   const DriverWalletTile({super.key});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: sb.rpc('mk_driver_wallet', params: {'p_days': 30}).then(asMap),
-        builder: (_, s) {
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_driver_wallet:${{'p_days': 30}}',
+        load: () => sb.rpc('mk_driver_wallet', params: {'p_days': 30}).then(asMap),        builder: (_, s) {
           final d = s.data ?? {};
           final held = d['held'] as num?;
           return Box(padding: const EdgeInsets.all(6), children: [

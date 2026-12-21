@@ -28,7 +28,7 @@ jobs:
         with:
           channel: stable
       - name: Créer le squelette web/android
-        run: flutter create --platforms=web,android --org tn.lena --project-name lena_market . && rm -rf test
+        run: flutter create --platforms=web,android --org tn.lena --project-name lena_market . && rm -f test/widget_test.dart
       - name: Logo, page de chargement, titre et couleurs
         run: |
           cp -r branding/web/. web/
@@ -65,8 +65,17 @@ jobs:
           for f in firebase-app-compat.js firebase-messaging-compat.js; do
             curl -fsSL "https://www.gstatic.com/firebasejs/10.12.5/$f" -o "web/firebase/$f" || true
           done
+      - name: Police Cairo intégrée (plus besoin de la télécharger à chaque ouverture)
+        run: |
+          mkdir -p assets/google_fonts
+          if curl -fsSL -o /tmp/cairo.zip "https://fonts.google.com/download?family=Cairo"; then
+            unzip -o -j /tmp/cairo.zip 'static/*.ttf' -d assets/google_fonts >/dev/null 2>&1 || unzip -o -j /tmp/cairo.zip '*.ttf' -d assets/google_fonts >/dev/null 2>&1 || true
+          fi
+          ls assets/google_fonts | head -20 || true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
+      - name: Tests automatiques
+        run: flutter test
       - name: Construire la version web
         run: >-
           flutter build web --release --pwa-strategy=none
@@ -132,7 +141,7 @@ jobs:
         with:
           channel: stable
       - name: Créer le squelette android
-        run: flutter create --platforms=android --org tn.lena --project-name lena_market . && rm -rf test
+        run: flutter create --platforms=android --org tn.lena --project-name lena_market . && rm -f test/widget_test.dart
       - name: Nom de l'app et accès internet
         run: |
           f=android/app/src/main/AndroidManifest.xml
@@ -159,6 +168,13 @@ jobs:
           f=android/build.gradle.kts; [ -f $f ] || f=android/build.gradle
           printf '\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital")) enabled = false\n    }\n}\n' >> $f
           tail -6 $f
+      - name: Police Cairo intégrée (plus besoin de la télécharger à chaque ouverture)
+        run: |
+          mkdir -p assets/google_fonts
+          if curl -fsSL -o /tmp/cairo.zip "https://fonts.google.com/download?family=Cairo"; then
+            unzip -o -j /tmp/cairo.zip 'static/*.ttf' -d assets/google_fonts >/dev/null 2>&1 || unzip -o -j /tmp/cairo.zip '*.ttf' -d assets/google_fonts >/dev/null 2>&1 || true
+          fi
+          ls assets/google_fonts | head -20 || true
       - run: flutter pub get
       - name: Construire l'APK de test
         run: >-

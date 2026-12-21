@@ -49,14 +49,14 @@ class HomeCache {
     try {
       final s = (await SharedPreferences.getInstance()).getString(_k);
       if (s != null) last = asMap(jsonDecode(s));
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'grow', st); }
   }
 
   static Future<void> save(Map<String, dynamic> d) async {
     last = d;
     try {
       await (await SharedPreferences.getInstance()).setString(_k, jsonEncode(d));
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'grow', st); }
   }
 }
 
@@ -125,9 +125,9 @@ class PopularIn extends StatelessWidget {
   final String gov;
   const PopularIn({super.key, required this.gov});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: sb.rpc('mk_popular_in', params: {'p_gov': gov}).then(asList),
-        builder: (_, s) {
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_popular_in:${{'p_gov': gov}}',
+        load: () => sb.rpc('mk_popular_in', params: {'p_gov': gov}).then(asList),        builder: (_, s) {
           final l = s.data ?? [];
           if (l.isEmpty) return const SizedBox.shrink();
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -743,9 +743,9 @@ Future<bool> quickEditProduct(BuildContext context, Map<String, dynamic> p) asyn
 class MerchantWeekly extends StatelessWidget {
   const MerchantWeekly({super.key});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: sb.rpc('mk_merchant_weekly').then(asMap),
-        builder: (_, s) {
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_merchant_weekly',
+        load: () => sb.rpc('mk_merchant_weekly').then(asMap),        builder: (_, s) {
           final d = s.data ?? {};
           final weeks = asList(d['weeks']);
           if (weeks.isEmpty) return const SizedBox.shrink();
@@ -909,9 +909,9 @@ class _CompanyCashState extends State<CompanyCash> {
 class DriverCashCard extends StatelessWidget {
   const DriverCashCard({super.key});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: sb.rpc('mk_driver_cash_today').then(asMap),
-        builder: (_, s) {
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_driver_cash_today',
+        load: () => sb.rpc('mk_driver_cash_today').then(asMap),        builder: (_, s) {
           final d = s.data ?? {};
           if (d.isEmpty || (d['parcels'] as num? ?? 0) == 0) return const SizedBox.shrink();
           final handed = d['handed'] as num?;
@@ -933,9 +933,9 @@ class DriverCashCard extends StatelessWidget {
 class AdminInsights extends StatelessWidget {
   const AdminInsights({super.key});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: sb.rpc('mk_admin_insights').then(asMap),
-        builder: (_, s) {
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_admin_insights',
+        load: () => sb.rpc('mk_admin_insights').then(asMap),        builder: (_, s) {
           final d = s.data ?? {};
           if (d.isEmpty) return const SizedBox.shrink();
           final days = asList(d['days']);
@@ -1110,7 +1110,7 @@ class DemoAccounts extends StatelessWidget {
               labelText: t('demo_pw'),
               helperText: t('c_owner_password_hint'),
               helperMaxLines: 2,
-              suffixIcon: IconButton(onPressed: () => set(() => show = !show), icon: Icon(show ? Icons.visibility_off_outlined : Icons.visibility_outlined)),
+              suffixIcon: IconButton(tooltip: t('tt_show_pw'), onPressed: () => set(() => show = !show), icon: Icon(show ? Icons.visibility_off_outlined : Icons.visibility_outlined)),
             ),
           ),
           actions: [
@@ -1163,7 +1163,7 @@ class RoleState extends ChangeNotifier {
   Future<void> load() async {
     try {
       _chosen = (await SharedPreferences.getInstance()).getString(_k);
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'grow', st); }
     _loaded = true;
   }
 
@@ -1193,7 +1193,7 @@ class RoleState extends ChangeNotifier {
     notifyListeners();
     try {
       await (await SharedPreferences.getInstance()).setString(_k, role);
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'grow', st); }
   }
 
   bool get loaded => _loaded;

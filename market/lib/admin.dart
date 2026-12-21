@@ -37,7 +37,7 @@ class _AdminHomeState extends State<AdminHome> {
     if (_can('support')) {
       try {
         d['support'] = asList(await sb.rpc('mk_admin_support', params: {'p_status': 'open'})).where((x) => (x['unread'] as num? ?? 0) > 0).length;
-      } catch (_) {}
+      } catch (e, st) { logError(e, 'admin', st); }
     }
     return d;
   }
@@ -116,7 +116,7 @@ class _AdminHomeState extends State<AdminHome> {
                   decoration: InputDecoration(
                     hintText: t('ax_search_ph'),
                     prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: IconButton(onPressed: _search, icon: const Icon(Icons.arrow_forward_rounded, color: cOrange)),
+                    suffixIcon: IconButton(tooltip: t('tt_search'), onPressed: _search, icon: const Icon(Icons.arrow_forward_rounded, color: cOrange)),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -434,7 +434,7 @@ class _Companies extends StatelessWidget {
                         labelText: t('c_owner_password'),
                         helperText: t('c_owner_password_hint'),
                         helperMaxLines: 2,
-                        suffixIcon: IconButton(onPressed: () => set(() => showPw = !showPw), icon: Icon(showPw ? Icons.visibility_off_outlined : Icons.visibility_outlined)),
+                        suffixIcon: IconButton(tooltip: t('tt_show_pw'), onPressed: () => set(() => showPw = !showPw), icon: Icon(showPw ? Icons.visibility_off_outlined : Icons.visibility_outlined)),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -528,9 +528,9 @@ class _Companies extends StatelessWidget {
               child: FilledButton.icon(onPressed: () => _edit(context, null, reload), icon: const Icon(Icons.add_business_rounded), label: Text(t('c_add_company'))),
             ),
             const SizedBox(height: 12),
-            FutureBuilder(
-              future: sb.rpc('mk_admin_uncovered', params: {'p_govs': AppState.i.governorates}),
-              builder: (_, f) {
+            Fetch(
+              id: 'mk_admin_uncovered:${{'p_govs': AppState.i.governorates}}',
+              load: () => sb.rpc('mk_admin_uncovered', params: {'p_govs': AppState.i.governorates}),              builder: (_, f) {
                 final u = [for (final g in (f.data as List? ?? const [])) '$g'];
                 if (u.isEmpty) return const SizedBox.shrink();
                 return Box(children: [
@@ -699,9 +699,9 @@ class AdminSearch extends StatelessWidget {
   final String q;
   const AdminSearch({super.key, required this.q});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: sb.rpc('mk_admin_search', params: {'p_q': q}).then(asMap),
-        builder: (_, s) {
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_admin_search:${{'p_q': q}}',
+        load: () => sb.rpc('mk_admin_search', params: {'p_q': q}).then(asMap),        builder: (_, s) {
           if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
           final d = s.data ?? {};
           final orders = asList(d['orders']), shops = asList(d['merchants']), people = asList(d['customers']), prods = asList(d['products']), cos = asList(d['companies']);
@@ -951,9 +951,9 @@ class _AdminBroadcastState extends State<AdminBroadcast> {
 class AdminLog extends StatelessWidget {
   const AdminLog({super.key});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: sb.rpc('mk_admin_log', params: {'p_limit': 200}).then(asList),
-        builder: (_, s) {
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_admin_log:${{'p_limit': 200}}',
+        load: () => sb.rpc('mk_admin_log', params: {'p_limit': 200}).then(asList),        builder: (_, s) {
           if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
           final l = s.data ?? [];
           if (l.isEmpty) return EmptyState(t('empty'), icon: Icons.history_rounded);

@@ -17,6 +17,9 @@ String tProducts(int n) => n == 1 ? t('one_product') : '$n ${t('products_n')}';
 
 bool tHas(String key) => _t.containsKey(key);
 
+/// Toute la table (pour les tests automatiques)
+Map<String, List<String>> get kI18nTable => _t;
+
 /// Raison envoyée par le livreur (code) ou texte libre
 String reasonText(Object? r) {
   final s = '${r ?? ''}';
@@ -31,14 +34,11 @@ String tf(String key, Map<String, Object?> v) {
 
 const Map<String, List<String>> _t = {
   // Général
-  'app': ['LENA', 'لنا', 'LENA'],
-  'tagline': ['Achetez en confiance, partout en Tunisie', 'اشري بثقة، في تونس الكل', 'Shop with confidence across Tunisia'],
   'ok': ['OK', 'باهي', 'OK'],
   'cancel': ['Annuler', 'إلغاء', 'Cancel'],
   'save': ['Enregistrer', 'سجّل', 'Save'],
   'saved': ['Enregistré', 'تسجّل', 'Saved'],
   'confirm': ['Confirmer', 'أكّد', 'Confirm'],
-  'continue': ['Continuer', 'كمّل', 'Continue'],
   'retry': ['Réessayer', 'عاود', 'Retry'],
   'edit': ['Modifier', 'بدّل', 'Edit'],
   'delete': ['Supprimer', 'احذف', 'Delete'],
@@ -50,7 +50,6 @@ const Map<String, List<String>> _t = {
   'empty': ['Rien pour le moment.', 'ما فما شي توّا.', 'Nothing yet.'],
   'tnd': ['DT', 'د.ت', 'TND'],
   'call': ['Appeler', 'كلّم', 'Call'],
-  'navigate': ['Itinéraire', 'الطريق', 'Directions'],
   'search_ph': ['Rechercher un produit, une boutique…', 'لوّج على منتوج، حانوت…', 'Search a product, a store…'],
   'language': ['Langue', 'اللغة', 'Language'],
   'reason': ['Raison', 'السبب', 'Reason'],
@@ -65,7 +64,6 @@ const Map<String, List<String>> _t = {
   'instructions': ['Instructions de livraison', 'توضيحات للتوصيل', 'Delivery instructions'],
   'description': ['Description', 'الوصف', 'Description'],
   'status': ['Statut', 'الحالة', 'Status'],
-  'date': ['Date', 'التاريخ', 'Date'],
   'total': ['Total', 'المجموع', 'Total'],
   'subtotal': ['Sous-total', 'المجموع الفرعي', 'Subtotal'],
   'delivery_fee': ['Livraison', 'التوصيل', 'Delivery'],
@@ -84,7 +82,6 @@ const Map<String, List<String>> _t = {
   'hero_sub': ['Boutiques vérifiées, contrat d\'achat pour chaque commande, paiement à la livraison.', 'حوانت موثّقة، عقد شراء لكل طلب، خلاص عند التوصيل.', 'Verified stores, a purchase agreement for every order, pay on delivery.'],
   'categories': ['Catégories', 'الأصناف', 'Categories'],
   'stores': ['Boutiques', 'الحوانت', 'Stores'],
-  'verified_stores': ['Boutiques vérifiées', 'حوانت موثّقة', 'Verified stores'],
   'latest': ['Nouveautés', 'الجديد', 'Latest'],
   'popular': ['Les plus vendus', 'الأكثر مبيعا', 'Best sellers'],
   'no_products_yet': ['Les boutiques arrivent bientôt. Revenez vite !', 'الحوانت جايين قريب. ارجع!', 'Stores are coming soon. Check back!'],
@@ -107,7 +104,6 @@ const Map<String, List<String>> _t = {
   // Panier / commande
   'cart_empty': ['Votre panier est vide.', 'السلة فارغة.', 'Your cart is empty.'],
   'checkout': ['Passer la commande', 'كمّل الطلب', 'Checkout'],
-  'per_store_note': ['Une commande par boutique : chaque boutique confirme la sienne.', 'طلب لكل حانوت: كل حانوت يأكّد متاعو.', 'One order per store: each store confirms its own.'],
   'order_this_store': ['Commander chez {s}', 'اطلب من {s}', 'Order from {s}'],
   'login_to_order': ['Pour commander, connectez-vous ou créez un compte.', 'باش تطلب، ادخل ولا اعمل حساب.', 'To order, sign in or create an account.'],
   'your_info': ['Vos informations', 'معلوماتك', 'Your details'],
@@ -129,8 +125,6 @@ const Map<String, List<String>> _t = {
   'sign_in': ['Se connecter', 'دخول', 'Sign in'],
   'sign_up': ['Créer un compte', 'اعمل حساب', 'Create an account'],
   'sign_out': ['Se déconnecter', 'خروج', 'Sign out'],
-  'have_account': ['J\'ai déjà un compte', 'عندي حساب', 'I have an account'],
-  'no_account': ['Pas de compte ? Créer', 'ما عندكش حساب؟ اعمل', 'No account? Create one'],
   'same_login_note': ['Votre compte Lena fonctionne aussi ici.', 'حسابك في لنا يخدم هنا زادة.', 'Your Lena account works here too.'],
   'check_email': ['Vérifiez votre e-mail pour activer le compte, puis connectez-vous.', 'شوف الإيميل باش تفعّل الحساب، ومن بعد ادخل.', 'Check your email to activate the account, then sign in.'],
   'code_sent_to': ['Code envoyé par SMS au {p}', 'الرمز تبعث بـ SMS لـ {p}', 'Code sent by SMS to {p}'],
@@ -182,13 +176,11 @@ const Map<String, List<String>> _t = {
   's_cancelled': ['Annulée', 'ملغية', 'Cancelled'],
   // Profil et espaces
   'my_spaces': ['Mes espaces', 'فضاءاتي', 'My spaces'],
-  'space_client': ['Espace client', 'فضاء الحريف', 'Customer space'],
   'space_merchant': ['Espace commerçant', 'فضاء التاجر', 'Merchant space'],
   'space_company': ['Espace société de livraison', 'فضاء شركة التوصيل', 'Delivery company space'],
   'space_driver': ['Espace livreur', 'فضاء الليفرور', 'Driver space'],
   'space_admin': ['Administration LENA', 'إدارة لنا', 'LENA administration'],
   'become_merchant': ['Vendre sur LENA', 'بيع في لنا', 'Sell on LENA'],
-  'become_company': ['Inscrire ma société de livraison', 'سجّل شركة التوصيل متاعي', 'Register my delivery company'],
   'addresses': ['Mes adresses', 'عناويني', 'My addresses'],
   'notifications': ['Notifications', 'الإشعارات', 'Notifications'],
   'guest_hello': ['Bienvenue sur LENA', 'مرحبا بيك في لنا', 'Welcome to LENA'],
@@ -245,8 +237,6 @@ const Map<String, List<String>> _t = {
   'm_preferred_company': ['Société de livraison préférée', 'شركة التوصيل المفضّلة', 'Preferred delivery company'],
   'none': ['Aucune', 'حتى وحدة', 'None'],
   // Société
-  'c_register_title': ['Inscrire ma société de livraison', 'سجّل شركة التوصيل', 'Register my delivery company'],
-  'c_register_sub': ['LENA vérifie votre société avant de vous confier des colis. Vos livreurs restent sous votre responsabilité.', 'لنا تثبّت في شركتك قبل ما تعطيك كوليات. الليفرورية متاعك تحت مسؤوليتك.', 'LENA reviews your company before sending you parcels. Your drivers remain your responsibility.'],
   'c_name': ['Nom de la société', 'اسم الشركة', 'Company name'],
   'c_zones': ['Gouvernorats desservis', 'الولايات اللي تغطيها', 'Governorates served'],
   'c_all_zones': ['Toute la Tunisie', 'تونس الكل', 'All of Tunisia'],
@@ -275,8 +265,6 @@ const Map<String, List<String>> _t = {
   'c_no_driver': ['Ajoutez d\'abord un livreur.', 'زيد ليفرور قبل.', 'Add a driver first.'],
   'c_current': ['en cours', 'جارية', 'current'],
   'c_cod_held': ['encaissé', 'مقبوض', 'collected'],
-  'c_suspend': ['Suspendre', 'وقّف', 'Suspend'],
-  'c_activate': ['Activer', 'فعّل', 'Activate'],
   // Livreur
   'd_tasks': ['Mes colis', 'كولياتي', 'My parcels'],
   'd_current': ['En cours', 'جارية', 'Current'],
@@ -301,7 +289,6 @@ const Map<String, List<String>> _t = {
   'd_r_damaged': ['Colis abîmé', 'الكولي متضرّر', 'Damaged parcel'],
   'd_r_not_as_described': ['Produit différent de la commande', 'المنتوج موش كيما الطلب', 'Product not as ordered'],
   // Admin
-  'a_dashboard': ['Tableau de bord', 'لوحة القيادة', 'Dashboard'],
   'a_merchants': ['Commerçants', 'التجار', 'Merchants'],
   'a_companies': ['Sociétés de livraison', 'شركات التوصيل', 'Delivery companies'],
   'a_orders': ['Commandes', 'الطلبات', 'Orders'],
@@ -379,7 +366,6 @@ const Map<String, List<String>> _t = {
   'flash_price': ['Prix flash (DT)', 'سوم الفلاش', 'Flash price (TND)'],
   'flash_qty': ['Quantité', 'الكمية', 'Quantity'],
   'flash_hours': ['Durée (heures)', 'المدة (ساعات)', 'Duration (hours)'],
-  'flash_live': ['En cours', 'جاري', 'Live'],
   'flash_over': ['Terminée', 'وفات', 'Ended'],
   'flash_stop': ['Arrêter', 'وقّف', 'Stop'],
   'flash_from_ret_badge': ['Colis retourné', 'كولي راجع', 'Returned parcel'],
@@ -426,11 +412,7 @@ const Map<String, List<String>> _t = {
   'more': ['Plus', 'أكثر', 'More'],
   // Lien / comparaison / import
   'compare_title': ['Achat depuis un post', 'الشراء من بوست', 'Buy from a post'],
-  'compare_sub': ['Collez le lien d\'un post Facebook, Instagram, TikTok ou d\'un site : LENA trouve le même produit chez des boutiques vérifiées.', 'حط لينك بوست فيسبوك، إنستغرام، تيك توك ولا موقع: لنا تلقالك نفس المنتوج عند حوانت موثّقة.', 'Paste a Facebook, Instagram, TikTok or website link: LENA finds the same product at verified stores.'],
-  'paste_link': ['Coller le lien', 'حط اللينك', 'Paste the link'],
-  'find': ['Chercher', 'لوّج', 'Search'],
   'seen_price': ['Prix vu : {p}', 'السوم اللي شفتو: {p}', 'Price seen: {p}'],
-  'cheaper': ['Moins cher', 'أرخص', 'Cheaper'],
   'no_match': ['Aucun produit semblable pour le moment.', 'ما فماش منتوج كيفو توّا.', 'No similar product yet.'],
   'read_fail': ['Impossible de lire ce lien. Tapez le nom du produit.', 'ما نجمناش نقراو اللينك. اكتب اسم المنتوج.', 'Couldn\'t read this link. Type the product name.'],
   'import_link': ['Importer depuis un lien', 'جيب من لينك', 'Import from a link'],
@@ -462,14 +444,11 @@ const Map<String, List<String>> _t = {
   'n_mk_subscription_decided': ['Votre abonnement : {status}', 'الاشتراك متاعك: {status}', 'Your subscription: {status}'],
   'forgot': ['Mot de passe oublié ?', 'نسيت كلمة السر؟', 'Forgot password?'],
   'reset_sent': ['E-mail envoyé : suivez le lien pour choisir un nouveau mot de passe.', 'تبعثلك إيميل: اتبع اللينك باش تختار كلمة سر جديدة.', 'Email sent: follow the link to choose a new password.'],
-  'mark_read': ['Tout marquer comme lu', 'علّم الكل مقروء', 'Mark all read'],
-  'new_badge': ['Nouveau', 'جديد', 'New'],
   'recent': ['Vus récemment', 'شفتهم مؤخرا', 'Recently viewed'],
   'favorites': ['Mes favoris', 'المفضّلة', 'Favorites'],
   'fav_empty': ['Touchez ♡ sur un produit pour le garder ici.', 'اضغط ♡ على منتوج باش تخبّيه هنا.', 'Tap ♡ on a product to keep it here.'],
   'share': ['Partager', 'شارك', 'Share'],
   'link_copied': ['Lien copié : collez-le sur Facebook, Instagram ou WhatsApp.', 'اللينك تنسخ: حطّو في فيسبوك، إنستغرام ولا واتساب.', 'Link copied: paste it on Facebook, Instagram or WhatsApp.'],
-  'results': ['résultats', 'نتيجة', 'results'],
   'sort_best': ['Pertinence', 'الأنسب', 'Best match'],
   'sort_price_up': ['Prix croissant', 'السوم من الأرخص', 'Price: low to high'],
   'sort_price_down': ['Prix décroissant', 'السوم من الأغلى', 'Price: high to low'],
@@ -480,8 +459,6 @@ const Map<String, List<String>> _t = {
   'low_stock': ['Stock bas', 'مخزون قليل', 'Low stock'],
   'top_products': ['Meilleures ventes', 'الأكثر مبيعا', 'Best sellers'],
   'acceptance': ['Taux d\'acceptation', 'نسبة القبول', 'Acceptance rate'],
-  'stock_update': ['Nouveau stock', 'المخزون الجديد', 'New stock'],
-  'continue_with': ['Continuer avec {n}', 'كمّل بـ {n}', 'Continue with {n}'],
   'or_email': ['ou avec votre e-mail', 'ولا بالإيميل', 'or with your email'],
   'account': ['Compte', 'الحساب', 'Account'],
   'promo_code': ['Code promo', 'كود تخفيض', 'Promo code'],
@@ -595,7 +572,6 @@ const Map<String, List<String>> _t = {
   'orders_guest': ['Connectez-vous pour suivre vos commandes, le livreur et votre contrat d\'achat.', 'ادخل باش تتابع طلباتك، الليفرور وعقد الشراء.', 'Sign in to follow your orders, the driver and your purchase agreement.'],
   'orders_empty': ['Pas encore de commande', 'مازال ما عندكش طلبات', 'No orders yet'],
   'orders_empty_sub': ['Vos commandes et leur suivi apparaîtront ici.', 'طلباتك ومتابعتها يظهرو هنا.', 'Your orders and their tracking will show up here.'],
-  'quick_links': ['Raccourcis', 'اختصارات', 'Shortcuts'],
   'one_product': ['1 produit', 'منتوج واحد', '1 product'],
   'login_to_finish': ['Connectez-vous ou créez un compte pour finaliser votre commande. Votre panier est gardé.', 'ادخل ولا اعمل حساب باش تكمّل الطلب. السلة متاعك محفوظة.', 'Sign in or create an account to finish your order. Your cart is kept.'],
   'se_badge': ['Achat depuis un post', 'الشراء من بوست', 'Buy from a post'],
@@ -605,7 +581,6 @@ const Map<String, List<String>> _t = {
   'se_sites': ['Sites web', 'مواقع', 'Websites'],
   'se_paste_ph': ['Collez le lien du post…', 'حط لينك البوست…', 'Paste the post link…'],
   'se_paste_btn': ['Coller', 'لصّق', 'Paste'],
-  'se_paste_title': ['Lien du post ou du produit', 'لينك البوست ولا المنتوج', 'Post or product link'],
   'se_no_link': ['Aucun lien trouvé.', 'ما فماش لينك.', 'No link found.'],
   'company_by_lena': ['Les sociétés de livraison sont ajoutées par LENA. Contactez-nous si vous êtes une société de livraison.', 'شركات التوصيل تزيدهم لنا. كلّمنا كان عندك شركة توصيل.', 'Delivery companies are added by LENA. Contact us if you run a delivery company.'],
   'c_add_company': ['Ajouter une société', 'زيد شركة', 'Add a company'],
@@ -1263,7 +1238,6 @@ const Map<String, List<String>> _t = {
   'iv_hint': ['Cette boutique n\'est pas encore sur LENA. Invitez-la : la vente sera garantie pour vous et pour elle.', 'الحانوت هذا مازال موش في LENA. استدعيه: البيعة تولّي مضمونة ليك وليه.', 'This shop is not on LENA yet. Invite it: the sale will be guaranteed for you both.'],
   'iv_btn': ['Inviter la boutique sur LENA', 'استدعي الحانوت لـ LENA', 'Invite the shop to LENA'],
   'iv_msg': ['Bonjour 👋 je veux acheter « {title} » chez vous, mais avec LENA pour que la vente soit sûre pour vous et pour moi (paiement à la livraison, livreur partenaire, protection). L\'inscription est gratuite : {link}', 'عسلامة 👋 نحب نشري « {title} » من عندكم، أما مع LENA باش البيعة تكون مضمونة ليكم وليّا (الخلاص كي توصل، ليفرور متعاقد، حماية). التسجيل بلاش: {link}', 'Hello 👋 I want to buy "{title}" from you, through LENA so the sale is safe for both of us (pay on delivery, partner courier, protection). Sign-up is free: {link}'],
-  'iv_shop_joined': ['La boutique a rejoint LENA : elle va confirmer votre achat.', 'الحانوت دخل لـ LENA: باش يأكّد الشراء متاعك.', 'The shop joined LENA: it will confirm your purchase.'],
   'iv_title': ['Un client vous attend sur LENA', 'حريف يستنّاك في LENA', 'A client is waiting for you on LENA'],
   'iv_head': ['Un client veut acheter chez {shop} avec LENA', 'حريف يحب يشري من {shop} مع LENA', 'A client wants to buy from {shop} with LENA'],
   'iv_unknown': ['Invitation introuvable.', 'الدعوة هذي ما لقيناهاش.', 'Invitation not found.'],
@@ -1484,4 +1458,21 @@ const Map<String, List<String>> _t = {
   'dsp_by_merchant': ['Plainte du commerçant', 'شكوى التاجر', 'Merchant complaint'],
   'dsp_resp_merchant': ['Réponse du commerçant', 'جواب التاجر', 'Merchant reply'],
   'dsp_resp_client': ['Réponse du client', 'جواب الحريف', 'Customer reply'],
+  // --- Noms des boutons-icônes (lecteurs d'écran, appui long)
+  'tt_copy': ['Copier', 'انسخ', 'Copy'],
+  'tt_show_pw': ['Afficher / masquer le mot de passe', 'ورّي / خبّي كلمة السر', 'Show / hide password'],
+  'tt_delete': ['Supprimer', 'افسخ', 'Delete'],
+  'tt_call': ['Appeler', 'كلّم', 'Call'],
+  'tt_close': ['Fermer', 'سكّر', 'Close'],
+  'tt_more': ['Ajouter un', 'زيد واحد', 'Add one'],
+  'tt_map': ['Ouvrir la carte', 'حلّ الخريطة', 'Open map'],
+  'tt_photo': ['Ajouter une photo', 'زيد تصويرة', 'Add a photo'],
+  'tt_pause': ['Mettre en pause', 'وقّف شوية', 'Pause'],
+  'tt_edit': ['Modifier', 'بدّل', 'Edit'],
+  'tt_up': ['Monter', 'طلّع', 'Move up'],
+  'tt_down': ['Descendre', 'هبّط', 'Move down'],
+  'tt_remove': ['Retirer', 'نحّي', 'Remove'],
+  'tt_search': ['Rechercher', 'لوّج', 'Search'],
+  'tt_rate': ['Note', 'التقييم', 'Rating'],
+  'tt_accept': ['Accepter', 'اقبل', 'Accept'],
 };

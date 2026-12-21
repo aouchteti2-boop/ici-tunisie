@@ -31,7 +31,7 @@ class Saved extends ChangeNotifier {
         favorites['${m['id']}'] = m;
       }
       recent.addAll(asList(jsonDecode(sp.getString('mk_recent') ?? '[]')));
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'more', st); }
   }
 
   Future<void> _save() async {

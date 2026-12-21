@@ -99,7 +99,12 @@ class SupportChatScreen extends StatefulWidget {
   State<SupportChatScreen> createState() => _SupportChatScreenState();
 }
 
-class _SupportChatScreenState extends State<SupportChatScreen> {
+class _SupportChatScreenState extends State<SupportChatScreen> with AutoReload {
+  @override
+  void onEvent(Map<String, dynamic> n) {
+    if ('${n['kind']}'.contains('support')) _load();
+  }
+
   List<Map<String, dynamic>> _msgs = [];
   final _c = TextEditingController();
   final _scroll = ScrollController();
@@ -110,7 +115,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   void initState() {
     super.initState();
     _load();
-    _t = Timer.periodic(const Duration(seconds: 12), (_) { if (appVisible) _load(); });
+    _t = Timer.periodic(const Duration(seconds: 60), (_) { if (appVisible) _load(); }); // secours : les nouveaux messages arrivent par notification
   }
 
   @override
@@ -127,7 +132,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       final grew = l.length != _msgs.length;
       setState(() => _msgs = l);
       if (grew) WidgetsBinding.instance.addPostFrameCallback((_) => _scroll.hasClients ? _scroll.jumpTo(_scroll.position.maxScrollExtent) : null);
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'ops', st); }
   }
 
   Future<void> _send({String? image}) async {
@@ -179,7 +184,7 @@ class ChatBubble extends StatelessWidget {
             if ('${m['image'] ?? ''}'.isNotEmpty)
               TextButton.icon(
                 onPressed: () async {
-                  try { await openUrl(await sb.storage.from('mk-private').createSignedUrl('${m['image']}', 600)); } catch (_) {}
+                  try { await openUrl(await sb.storage.from('mk-private').createSignedUrl('${m['image']}', 600)); } catch (e, st) { logError(e, 'ops', st); }
                 },
                 icon: const Icon(Icons.photo_rounded, size: 18),
                 label: Text(t('sp_photo')),
@@ -203,7 +208,7 @@ class ChatInput extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
           color: Theme.of(context).colorScheme.surface,
           child: Row(children: [
-            IconButton(onPressed: busy ? null : onPhoto, icon: const Icon(Icons.add_photo_alternate_outlined)),
+            IconButton(tooltip: t('tt_photo'), onPressed: busy ? null : onPhoto, icon: const Icon(Icons.add_photo_alternate_outlined)),
             Expanded(child: TextField(controller: controller, minLines: 1, maxLines: 4, decoration: InputDecoration(hintText: t('sp_type'), isDense: true))),
             const SizedBox(width: 6),
             IconButton.filled(style: IconButton.styleFrom(backgroundColor: cOrange), onPressed: busy ? null : onSend, icon: const Icon(Icons.send_rounded, color: Colors.white)),
@@ -264,7 +269,12 @@ class _AdminThread extends StatefulWidget {
   State<_AdminThread> createState() => _AdminThreadState();
 }
 
-class _AdminThreadState extends State<_AdminThread> {
+class _AdminThreadState extends State<_AdminThread> with AutoReload {
+  @override
+  void onEvent(Map<String, dynamic> n) {
+    if ('${n['kind']}'.contains('support')) _load();
+  }
+
   Map<String, dynamic> _d = {};
   final _c = TextEditingController();
   bool _busy = false;
@@ -273,7 +283,7 @@ class _AdminThreadState extends State<_AdminThread> {
   void initState() {
     super.initState();
     _load();
-    _t = Timer.periodic(const Duration(seconds: 12), (_) { if (appVisible) _load(); });
+    _t = Timer.periodic(const Duration(seconds: 60), (_) { if (appVisible) _load(); }); // secours : les nouveaux messages arrivent par notification
   }
 
   @override
@@ -286,7 +296,7 @@ class _AdminThreadState extends State<_AdminThread> {
     try {
       final d = asMap(await sb.rpc('mk_admin_support_thread', params: {'p_id': widget.id}));
       if (mounted) setState(() => _d = d);
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'ops', st); }
   }
 
   Future<void> _reply({bool close = false}) async {
@@ -304,7 +314,7 @@ class _AdminThreadState extends State<_AdminThread> {
     final th = asMap(_d['thread']);
     return Scaffold(
       appBar: AppBar(title: Text('${th['name'] ?? t('sp_title')}'), actions: [
-        if ('${th['phone'] ?? ''}'.isNotEmpty) IconButton(onPressed: () => callPhone('${th['phone']}'), icon: const Icon(Icons.call_rounded)),
+        if ('${th['phone'] ?? ''}'.isNotEmpty) IconButton(tooltip: t('tt_call'), onPressed: () => callPhone('${th['phone']}'), icon: const Icon(Icons.call_rounded)),
         TextButton(onPressed: _busy ? null : () => _reply(close: true), child: Text(t('sp_close'), style: const TextStyle(color: Colors.white))),
       ]),
       body: Column(children: [
@@ -446,13 +456,13 @@ class _AdminCategoriesState extends State<AdminCategories> {
                   onTap: () => _edit(c),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     IconButton(tooltip: t('ps_cat_sheet'), icon: const Icon(Icons.fact_check_rounded, color: cBlue), onPressed: () => _sheet(c)),
-                    IconButton(icon: const Icon(Icons.arrow_upward_rounded), onPressed: () async {
+                    IconButton(tooltip: t('tt_up'), icon: const Icon(Icons.arrow_upward_rounded), onPressed: () async {
                       if (await run(context, () => sb.rpc('mk_admin_category_move', params: {'p_id': c['id'], 'p_dir': -1}))) _reload();
                     }),
-                    IconButton(icon: const Icon(Icons.arrow_downward_rounded), onPressed: () async {
+                    IconButton(tooltip: t('tt_down'), icon: const Icon(Icons.arrow_downward_rounded), onPressed: () async {
                       if (await run(context, () => sb.rpc('mk_admin_category_move', params: {'p_id': c['id'], 'p_dir': 1}))) _reload();
                     }),
-                    IconButton(icon: const Icon(Icons.delete_outline_rounded, color: cRed), onPressed: () async {
+                    IconButton(tooltip: t('tt_delete'), icon: const Icon(Icons.delete_outline_rounded, color: cRed), onPressed: () async {
                       if (await run(context, () => sb.rpc('mk_admin_category_delete', params: {'p_id': c['id']}), done: t('saved'))) _reload();
                     }),
                   ]),
@@ -573,7 +583,7 @@ class _AdminStaffState extends State<AdminStaff> {
                   title: Text('${m['name'] ?? m['email']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text('${m['email']}\n${[for (final a in (m['areas'] as List? ?? const [])) t('tm_$a')].join(' · ')}'),
                   onTap: () => _edit(m),
-                  trailing: IconButton(
+                  trailing: IconButton(tooltip: t('tt_remove'), 
                     icon: const Icon(Icons.person_remove_rounded, color: cRed),
                     onPressed: () async {
                       if (await run(context, () => sb.rpc('mk_admin_staff_set', params: {'p_email': m['email'], 'p_areas': <String>[]}), done: t('saved'))) _reload();

@@ -156,7 +156,7 @@ class _AuthScreenState extends State<AuthScreen> {
             decoration: InputDecoration(
               labelText: t('password'),
               prefixIcon: const Icon(Icons.lock_outline_rounded),
-              suffixIcon: IconButton(
+              suffixIcon: IconButton(tooltip: t('tt_show_pw'), 
                 onPressed: () => setState(() => _showPass = !_showPass),
                 icon: Icon(_showPass ? Icons.visibility_off_outlined : Icons.visibility_outlined),
               ),
@@ -204,7 +204,7 @@ class _AuthScreenState extends State<AuthScreen> {
             if (!wide)
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: IconButton(
+                child: IconButton(tooltip: t('tt_close'), 
                   style: IconButton.styleFrom(backgroundColor: const Color(0x26FFFFFF)),
                   onPressed: () => Navigator.maybePop(context),
                   icon: const Icon(Icons.close_rounded, color: Colors.white),
@@ -268,7 +268,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: _form_(context)),
                 ),
               ),
-              PositionedDirectional(top: 16, end: 16, child: IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.close_rounded))),
+              PositionedDirectional(top: 16, end: 16, child: IconButton(tooltip: t('tt_close'), onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.close_rounded))),
             ]),
           ),
         ]),

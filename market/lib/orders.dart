@@ -190,8 +190,8 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
               if (sub != null && sub.trim().isNotEmpty) Text(sub, style: const TextStyle(color: cMuted, fontSize: 12.5)),
             ]),
           ),
-          if (address != null) IconButton(onPressed: () => openMaps(address), icon: const Icon(Icons.map_outlined, color: cBlue)),
-          if (phone != null && phone.isNotEmpty) IconButton(onPressed: () => callPhone(phone), icon: const Icon(Icons.call_rounded, color: cGreen)),
+          if (address != null) IconButton(tooltip: t('tt_map'), onPressed: () => openMaps(address), icon: const Icon(Icons.map_outlined, color: cBlue)),
+          if (phone != null && phone.isNotEmpty) IconButton(tooltip: t('tt_call'), onPressed: () => callPhone(phone), icon: const Icon(Icons.call_rounded, color: cGreen)),
         ]),
       );
 
@@ -336,9 +336,9 @@ class _Reliability extends StatelessWidget {
   final VoidCallback onChanged;
   const _Reliability({required this.orderId, required this.phone, required this.onChanged});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: sb.rpc('mk_client_reliability', params: {'p_order': orderId}).then(asMap),
-        builder: (_, s) {
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_client_reliability:${{'p_order': orderId}}',
+        load: () => sb.rpc('mk_client_reliability', params: {'p_order': orderId}).then(asMap),        builder: (_, s) {
           final r = s.data ?? {};
           if (r.isEmpty) return const SizedBox.shrink();
           final level = '${r['level'] ?? 'new'}';

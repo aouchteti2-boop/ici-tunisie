@@ -17,7 +17,7 @@ Future<void> claimPendingInvite(BuildContext context) async {
     await sb.rpc('mk_invite_claim', params: {'p_code': c});
     pendingInvite = null;
     if (context.mounted) toast(context, t('iv_claimed'));
-  } catch (_) {}
+  } catch (e, st) { logError(e, 'bridge', st); }
 }
 
 void _share(BuildContext context, String msg) => showModalBottomSheet(
@@ -67,9 +67,9 @@ Widget _row(IconData i, Color c, String text) => Padding(
 class MerchantBenefitsCard extends StatelessWidget {
   const MerchantBenefitsCard({super.key});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: sb.rpc('mk_merchant_benefits').then(asMap),
-        builder: (_, s) {
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_merchant_benefits',
+        load: () => sb.rpc('mk_merchant_benefits').then(asMap),        builder: (_, s) {
           final d = s.data;
           if (d == null) return const SizedBox.shrink();
           final mine = d['refused_pct'] as num?, plat = d['platform_refused_pct'] as num?;
@@ -129,7 +129,7 @@ class MerchantTrustLink extends StatelessWidget {
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
             Expanded(child: Text(link, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: cNavy, fontWeight: FontWeight.w700))),
-            IconButton(
+            IconButton(tooltip: t('tt_copy'), 
               icon: const Icon(Icons.copy_rounded, color: cNavy),
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: link));
@@ -405,9 +405,9 @@ class _CompanyTermsScreenState extends State<CompanyTermsScreen> {
 class CompanyBenefitsCard extends StatelessWidget {
   const CompanyBenefitsCard({super.key});
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-        future: sb.rpc('mk_company_benefits').then(asMap),
-        builder: (_, s) {
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_company_benefits',
+        load: () => sb.rpc('mk_company_benefits').then(asMap),        builder: (_, s) {
           final d = s.data;
           if (d == null) return const SizedBox.shrink();
           return Box(children: [

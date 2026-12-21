@@ -37,7 +37,7 @@ Future<LatLng?> geocodeTn(List<String?> parts) async {
       final p = l.isEmpty ? null : LatLng(double.parse('${l[0]['lat']}'), double.parse('${l[0]['lon']}'));
       _geoCache[q] = p;
       if (p != null) return p;
-    } catch (_) {}
+    } catch (e, st) { logError(e, 'route', st); }
   }
   return null;
 }

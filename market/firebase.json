@@ -14,6 +14,15 @@
     ],
     "headers": [
       {
+        "source": "**/*.@(png|jpg|jpeg|webp|svg|ttf|otf|woff|woff2|wasm)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=604800"
+          }
+        ]
+      },
+      {
         "source": "**/*.@(js|json|html)",
         "headers": [
           {
