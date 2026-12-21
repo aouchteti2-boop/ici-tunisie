@@ -391,6 +391,7 @@ const Map<String, List<String>> _t = {
   'dispute_evidence': ['Ajouter une photo (preuve)', 'زيد تصويرة (دليل)', 'Add a photo (evidence)'],
   'dispute_respond': ['Répondre', 'جاوب', 'Respond'],
   'dispute_response': ['Réponse de l\'autre partie', 'جواب الطرف الآخر', 'Other party\'s response'],
+  'dispute_my_response': ['Votre réponse', 'الجواب متاعك', 'Your response'],
   'dispute_resolution': ['Décision LENA', 'قرار لنا', 'LENA decision'],
   'd_open': ['Ouvert', 'مفتوح', 'Open'],
   'd_resolved': ['Résolu', 'محلول', 'Resolved'],

@@ -267,13 +267,13 @@ class _OrderExtrasState extends State<OrderExtras> {
                 ),
               if ('${d['response'] ?? ''}'.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                Text('${t('dispute_response')} : ${d['response']}'),
+                Text('${t(mine ? 'dispute_response' : 'dispute_my_response')} : ${d['response']}'),
               ],
               if ('${d['resolution'] ?? ''}'.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text('${t('dispute_resolution')} : ${d['resolution']}', style: const TextStyle(fontWeight: FontWeight.w800)),
               ],
-              if (d['status'] == 'open' && !mine && (_viewer == 'client' || _viewer == 'merchant'))
+              if (d['status'] == 'open' && !mine && '${d['response'] ?? ''}'.isEmpty && (_viewer == 'client' || _viewer == 'merchant'))
                 Align(alignment: AlignmentDirectional.centerEnd, child: TextButton(onPressed: () => _respond(d), child: Text(t('dispute_respond')))),
             ]));
           }

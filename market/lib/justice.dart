@@ -33,6 +33,12 @@ class _DisputeFlowState extends State<DisputeFlow> with AutoReload {
   }
 
   @override
+  void didUpdateWidget(covariant DisputeFlow old) {
+    super.didUpdateWidget(old);
+    _f = _load();
+  }
+
+  @override
   void onEvent(Map<String, dynamic> n) {
     if ('${n['kind']}'.startsWith('mk_dispute') && '${asMap(n['data'])['order_id']}' == widget.orderId) setState(() => _f = _load());
   }
@@ -498,6 +504,12 @@ class _RescueBoxState extends State<RescueBox> with AutoReload {
   void _done() {
     setState(() => _f = _load());
     widget.onChanged();
+  }
+
+  @override
+  void didUpdateWidget(covariant RescueBox old) {
+    super.didUpdateWidget(old);
+    _f = _load();
   }
 
   Future<void> _offer() async {
