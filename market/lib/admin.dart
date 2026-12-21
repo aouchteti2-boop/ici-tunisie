@@ -293,7 +293,20 @@ class _Merchants extends StatelessWidget {
               Text('${m['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
               Text('${m['phone']} · ${m['email_login'] ?? m['email'] ?? ''}\n${m['address'] ?? ''} · ${m['governorate'] ?? ''}', style: const TextStyle(color: cMuted)),
               const SizedBox(height: 6),
-              Text('${asMap(m['legal'])}', style: const TextStyle(fontSize: 12)),
+              if (m['kind'] == 'individual') Pill(t('sl_badge'), fg: Colors.white, bg: cOrange, icon: Icons.person_rounded),
+              Text('${asMap(m['legal'])..remove('cin_path')}', style: const TextStyle(fontSize: 12)),
+              if ('${asMap(m['legal'])['cin_path'] ?? ''}'.isNotEmpty)
+                TextButton.icon(
+                  onPressed: () async {
+                    try {
+                      await openUrl(await sb.storage.from('mk-private').createSignedUrl('${asMap(m['legal'])['cin_path']}', 600));
+                    } catch (e) {
+                      if (context.mounted) toast(context, errText(e), error: true);
+                    }
+                  },
+                  icon: const Icon(Icons.badge_outlined),
+                  label: Text(t('sl_cin_see')),
+                ),
               const Divider(),
               Text(t('a_docs'), style: const TextStyle(fontWeight: FontWeight.w800)),
               for (final d in asList(m['documents']))

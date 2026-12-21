@@ -182,4 +182,9 @@ const kServerMessages = <String, List<String>>{
   'Invitation introuvable.': ['الدعوة ما لقيناهاش.', 'Invitation not found.'],
   'Invitation déjà utilisée.': ['الدعوة هذي تستعملت.', 'Invitation already used.'],
   'Boutique pas encore validée par LENA.': ['الحانوت مازال LENA ما قبلتوش.', 'Shop not yet approved by LENA.'],
+  'Vérifiez d\'abord ce numéro de téléphone.': ['ثبّت النومرو هذا قبل.', 'Verify this phone number first.'],
+  'Ajoutez la photo de votre carte d\'identité.': ['زيد تصويرة بطاقة التعريف.', 'Add a photo of your ID card.'],
+  'Vous avez déjà une boutique.': ['عندك حانوت من قبل.', 'You already have a shop.'],
+  'Prix maximum pour un particulier : % DT.': ['أقصى سوم للشخص العادي: % د.', 'Maximum price for an individual: % DT.'],
+  'Maximum % objets en vente pour un particulier.': ['أقصى حد % حوايج في البيع للشخص العادي.', 'Maximum % items for sale for an individual.'],
 };

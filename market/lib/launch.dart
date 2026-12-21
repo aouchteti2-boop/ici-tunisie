@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core.dart';
 import 'i18n.dart';
+import 'sellers.dart';
 
 const _build = String.fromEnvironment('BUILD', defaultValue: 'dev');
 
@@ -66,6 +67,7 @@ class _MerchantTermsBannerState extends State<MerchantTermsBanner> {
 
   @override
   Widget build(BuildContext context) {
+    if (isIndividualSeller) return const IndividualTermsBanner();
     final mine = (asMap(AppState.i.me['merchant'])['terms_version'] as num?)?.toInt();
     if (_current == null || mine == _current) return const SizedBox.shrink();
     return Box(color: const Color(0xFFFFF4EC), children: [

@@ -17,6 +17,7 @@ import 'batch.dart';
 import 'feat4.dart';
 import 'justice.dart';
 import 'bridge.dart';
+import 'sellers.dart';
 
 class MerchantHome extends StatefulWidget {
   const MerchantHome({super.key});
@@ -41,10 +42,11 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
           final d = s.data ?? {};
           final m = asMap(d['merchant']);
           if (m.isEmpty) {
-            return MerchantRegister(onDone: () async {
+            Future<void> done() async {
               await AppState.i.refresh();
               _reload();
-            });
+            }
+            return SellerTypeChooser(proForm: MerchantRegister(onDone: done), individualForm: IndividualRegister(onDone: done));
           }
           final pages = [
             _Dashboard(d: d, onReload: _reload),
@@ -119,6 +121,7 @@ class _MerchantRegisterState extends State<MerchantRegister> {
       await AppState.i.refresh();
       if (mounted) await claimPendingInvite(context);
       widget.onDone();
+      if (mounted && Navigator.canPop(context)) Navigator.pop(context);
     }
   }
 
@@ -429,6 +432,8 @@ class _ProductEditorState extends State<ProductEditor> {
   late final _old = TextEditingController(text: '${p['old_price'] ?? ''}');
   late final _stock = TextEditingController(text: '${p['stock'] ?? 1}');
   late final _guide = TextEditingController(text: '${p['size_guide'] ?? ''}');
+  late String _cond = '${p['condition'] ?? (isIndividualSeller ? 'good' : 'new')}';
+  late final _defects = TextEditingController(text: '${p['defects'] ?? ''}');
   late final _specs = TextEditingController(text: [for (final s in asList(p['specs'])) '${s['k']}: ${s['v']}'].join('\n'));
   late final _vars = TextEditingController(
       text: [for (final v in asList(p['variants'])) '${v['label']}${v['price'] != null ? ' = ${v['price']}' : ''}'].join('\n'));
@@ -516,6 +521,9 @@ class _ProductEditorState extends State<ProductEditor> {
           'p_stock': int.tryParse(_stock.text.trim()) ?? 0, 'p_images': _imgs,
           'p_specs': jsonDecode(jsonEncode(specs)), 'p_variants': jsonDecode(jsonEncode(variants)), 'p_active': _active,
         });
+      if (_cond != '${p['condition'] ?? ''}' || _defects.text.trim() != '${p['defects'] ?? ''}'.trim()) {
+        await sb.rpc('mk_product_condition', params: {'p_id': pid, 'p_condition': _cond, 'p_defects': _defects.text});
+      }
       if (_guide.text.trim() != '${p['size_guide'] ?? ''}'.trim()) {
         try {
           await sb.rpc('mk_product_size_guide', params: {'p_id': pid, 'p_guide': _guide.text});
@@ -680,6 +688,7 @@ class _ProductEditorState extends State<ProductEditor> {
             const SizedBox(height: 12),
             TextFormField(controller: _specs, maxLines: 4, decoration: InputDecoration(labelText: t('specs'), helperText: t('m_specs_hint'), helperMaxLines: 2)),
             const SizedBox(height: 12),
+            ConditionPicker(value: _cond, defects: _defects, onChanged: (v) => setState(() => _cond = v)),
             TextFormField(controller: _guide, maxLines: 5, decoration: InputDecoration(labelText: t('size_guide'), helperText: t('size_guide_hint'), helperMaxLines: 3)),
             SwitchListTile(value: _active, onChanged: (v) => setState(() => _active = v), title: Text(t('m_active'))),
             const SizedBox(height: 8),

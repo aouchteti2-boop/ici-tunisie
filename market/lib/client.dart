@@ -18,6 +18,7 @@ import 'trust.dart';
 import 'more.dart';
 import 'justice.dart';
 import 'bridge.dart';
+import 'sellers.dart';
 import 'batch.dart';
 import 'feat4.dart';
 
@@ -612,6 +613,7 @@ class StoreTile extends StatelessWidget {
           title: Row(children: [
             Flexible(child: Text('${m['name']}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900))),
             if (m['verified'] == true) ...[const SizedBox(width: 6), const Icon(Icons.verified_rounded, color: cGreen, size: 18)],
+            if (m['kind'] == 'individual') ...[const SizedBox(width: 6), Pill(t('sl_badge'), fg: cOrange)],
           ]),
           subtitle: Text('${m['governorate'] ?? ''} · ${tProducts((m['products'] as num? ?? 0).toInt())}'),
           trailing: const Icon(Icons.chevron_right_rounded),
@@ -1078,6 +1080,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 ),
               const SizedBox(height: 14),
               Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
+              ConditionBadge(product: p, merchant: m),
               const SizedBox(height: 6),
               Row(children: [
                 Text(money(_price(p)), style: TextStyle(color: p['flash'] != null ? cOrange : cBlue, fontWeight: FontWeight.w900, fontSize: 24)),
