@@ -104,7 +104,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
   Future<void> _save() async {
     setState(() => _busy = true);
     final ok = await run(context, () => sb.rpc('mk_merchant_site_save', params: {'p_slug': _slug.text.trim().toLowerCase(), 'p_site': _site}),
-        done: t('st_saved'));
+        done: t('ws_saved'));
     if (!mounted) return;
     setState(() { _busy = false; if (ok) _saved = true; });
   }
@@ -120,7 +120,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
         Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          ChoiceChip(label: Text(t('st_default')), selected: value == null, onSelected: (_) => on(null)),
+          ChoiceChip(label: Text(t('ws_default')), selected: value == null, onSelected: (_) => on(null)),
           for (final h in _swatches)
             InkWell(
               onTap: () => on(h),
@@ -146,20 +146,20 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
   Widget build(BuildContext context) {
     final ar = I18n.lang == 'ar';
     return Scaffold(
-      appBar: AppBar(title: Text(t('st_title'))),
+      appBar: AppBar(title: Text(t('ws_title'))),
       bottomNavigationBar: _loading || _error != null
           ? null
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: Row(children: [
-                  Expanded(child: OutlinedButton.icon(onPressed: () => _preview(), icon: const Icon(Icons.visibility_rounded), label: Text(t('st_preview')))),
+                  Expanded(child: OutlinedButton.icon(onPressed: () => _preview(), icon: const Icon(Icons.visibility_rounded), label: Text(t('ws_preview')))),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: _busy ? null : _save,
                       icon: const Icon(Icons.public_rounded),
-                      label: Text(_saved ? t('st_save') : t('st_publish')),
+                      label: Text(_saved ? t('ws_save') : t('ws_publish')),
                     ),
                   ),
                 ]),
@@ -171,7 +171,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
               ? EmptyState(_error!)
               : ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
                   Box(color: cNavy, children: [
-                    Text(t('st_intro'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                    Text(t('ws_intro'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
                     const SizedBox(height: 10),
                     TextField(
                       controller: _slug,
@@ -179,7 +179,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9-]')), LengthLimitingTextInputFormatter(40)],
                       decoration: InputDecoration(
-                        labelText: t('st_slug'),
+                        labelText: t('ws_slug'),
                         labelStyle: const TextStyle(color: Color(0xFFC9D7EC)),
                         prefixText: '/b/',
                         prefixStyle: const TextStyle(color: Color(0xFFC9D7EC)),
@@ -196,12 +196,12 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
                           icon: const Icon(Icons.copy_rounded, color: Colors.white),
                           onPressed: () { Clipboard.setData(ClipboardData(text: _link)); toast(context, t('copied')); },
                         ),
-                        IconButton(tooltip: t('st_open'), icon: const Icon(Icons.open_in_new_rounded, color: Colors.white), onPressed: () => openUrl(_link)),
+                        IconButton(tooltip: t('ws_open'), icon: const Icon(Icons.open_in_new_rounded, color: Colors.white), onPressed: () => openUrl(_link)),
                       ],
                     ]),
-                    if (!_saved) Text(t('st_not_yet'), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 12.5)),
+                    if (!_saved) Text(t('ws_not_yet'), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 12.5)),
                   ]),
-                  SectionTitle(tf('st_templates', {'n': siteTemplates.length})),
+                  SectionTitle(tf('ws_templates', {'n': siteTemplates.length})),
                   GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
@@ -251,58 +251,58 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
                     },
                   ),
                   const SizedBox(height: 6),
-                  Text(t('st_tpl_hint'), style: const TextStyle(color: cMuted, fontSize: 12.5)),
-                  SectionTitle(t('st_style')),
+                  Text(t('ws_tpl_hint'), style: const TextStyle(color: cMuted, fontSize: 12.5)),
+                  SectionTitle(t('ws_style')),
                   Box(children: [
-                    _colorRow(t('st_color'), _color, (v) => setState(() => _color = v)),
+                    _colorRow(t('ws_color'), _color, (v) => setState(() => _color = v)),
                     const SizedBox(height: 14),
-                    _colorRow(t('st_accent'), _accent, (v) => setState(() => _accent = v)),
+                    _colorRow(t('ws_accent'), _accent, (v) => setState(() => _accent = v)),
                     const SizedBox(height: 14),
                     DropdownButtonFormField<String?>(
                       value: _font,
-                      decoration: InputDecoration(labelText: t('st_font')),
+                      decoration: InputDecoration(labelText: t('ws_font')),
                       items: [
-                        DropdownMenuItem(value: null, child: Text(t('st_default'))),
+                        DropdownMenuItem(value: null, child: Text(t('ws_default'))),
                         for (final f in _fonts) DropdownMenuItem(value: f, child: Text(f)),
                       ],
                       onChanged: (v) => setState(() => _font = v),
                     ),
                   ]),
-                  SectionTitle(t('st_texts')),
+                  SectionTitle(t('ws_texts')),
                   Box(children: [
-                    _field('title', t('st_f_title')),
-                    _field('subtitle', t('st_f_subtitle')),
-                    _field('announce', t('st_f_announce')),
-                    _field('button', t('st_f_button'), max: 40),
-                    _field('about', t('st_f_about'), lines: 4, max: 800),
-                    _field('whatsapp', t('st_f_whatsapp'), max: 15, type: TextInputType.phone),
+                    _field('title', t('ws_f_title')),
+                    _field('subtitle', t('ws_f_subtitle')),
+                    _field('announce', t('ws_f_announce')),
+                    _field('button', t('ws_f_button'), max: 40),
+                    _field('about', t('ws_f_about'), lines: 4, max: 800),
+                    _field('whatsapp', t('ws_f_whatsapp'), max: 15, type: TextInputType.phone),
                     if (_products.isNotEmpty)
                       DropdownButtonFormField<String?>(
                         value: _products.any((p) => '${p['id']}' == _featured) ? _featured : null,
                         isExpanded: true,
-                        decoration: InputDecoration(labelText: t('st_featured'), helperText: t('st_featured_hint'), helperMaxLines: 2),
+                        decoration: InputDecoration(labelText: t('ws_featured'), helperText: t('ws_featured_hint'), helperMaxLines: 2),
                         items: [
-                          DropdownMenuItem(value: null, child: Text(t('st_auto'))),
+                          DropdownMenuItem(value: null, child: Text(t('ws_auto'))),
                           for (final p in _products) DropdownMenuItem(value: '${p['id']}', child: Text('${p['name']}', overflow: TextOverflow.ellipsis)),
                         ],
                         onChanged: (v) => setState(() => _featured = v),
                       ),
                   ]),
-                  SectionTitle(t('st_blocks')),
+                  SectionTitle(t('ws_blocks')),
                   Box(padding: const EdgeInsets.symmetric(vertical: 4), children: [
                     for (final e in {
-                      'show_trust': t('st_b_trust'),
-                      'show_reviews': t('st_b_reviews'),
-                      'show_search': t('st_b_search'),
-                      'show_categories': t('st_b_categories'),
-                      'show_socials': t('st_b_socials'),
-                      'show_whatsapp': t('st_b_whatsapp'),
+                      'show_trust': t('ws_b_trust'),
+                      'show_reviews': t('ws_b_reviews'),
+                      'show_search': t('ws_b_search'),
+                      'show_categories': t('ws_b_categories'),
+                      'show_socials': t('ws_b_socials'),
+                      'show_whatsapp': t('ws_b_whatsapp'),
                     }.entries)
                       SwitchListTile(value: _flags[e.key] ?? true, title: Text(e.value), onChanged: (v) => setState(() => _flags[e.key] = v)),
                   ]),
                   const SizedBox(height: 8),
                   Box(color: const Color(0xFFECFDF3), children: [
-                    Text(t('st_order_note'), style: const TextStyle(color: Color(0xFF166534), fontWeight: FontWeight.w600)),
+                    Text(t('ws_order_note'), style: const TextStyle(color: Color(0xFF166534), fontWeight: FontWeight.w600)),
                   ]),
                 ]),
     );
@@ -329,9 +329,9 @@ class MerchantSiteCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t('st_title'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
+                  Text(t('ws_title'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
                   const SizedBox(height: 2),
-                  Text(tf('st_card_sub', {'n': siteTemplates.length}), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 13)),
+                  Text(tf('ws_card_sub', {'n': siteTemplates.length}), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 13)),
                 ]),
               ),
               const Icon(Icons.chevron_right_rounded, color: Colors.white),
