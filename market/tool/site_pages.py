@@ -30,13 +30,14 @@ def money(v):
 
 
 def page(title, desc, image, canonical, body, ld):
+    ld_json = json.dumps(ld, ensure_ascii=False).replace('<', '\\u003c')
     head = (f'<title>{e(title)}</title>\n<meta name="description" content="{e(desc)}">\n'
             f'<link rel="canonical" href="{e(canonical)}">\n'
             f'<meta property="og:type" content="website"><meta property="og:site_name" content="LENA">'
             f'<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">'
             f'<meta property="og:image" content="{e(image)}"><meta property="og:url" content="{e(canonical)}">'
             f'<meta name="twitter:card" content="summary_large_image">\n'
-            f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c")}</script>\n')
+            f'<script type="application/ld+json">{ld_json}</script>\n')
     h = template.replace('<title>Boutique sur LENA</title>', '')
     h = h.replace('<meta name="description" content="Boutique vérifiée sur LENA : paiement à la livraison et achat protégé.">', head)
     return h.replace('<div id="app"><div class="boot"><div class="spin"></div></div></div>', f'<div id="app">{body}</div>')
