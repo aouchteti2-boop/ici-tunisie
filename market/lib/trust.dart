@@ -699,7 +699,9 @@ class _MerchantMoreState extends State<MerchantMore> {
               const MerchantBalances(),
               SectionTitle(t('billing')),
               Box(children: [
-                Text(tf('commission_rule', {'a': fees['commission_free'], 'b': fees['commission_subscribed']})),
+                Text((fees['commission_free'] as num? ?? 0) == 0 && (fees['commission_subscribed'] as num? ?? 0) == 0
+                    ? t('ls_merchant_free')
+                    : tf('commission_rule', {'a': fees['commission_free'], 'b': fees['commission_subscribed']})),
                 const SizedBox(height: 8),
                 Text(bill['subscribed_until'] != null && DateTime.tryParse('${bill['subscribed_until']}')!.isAfter(DateTime.now().subtract(const Duration(days: 1)))
                     ? tf('sub_until', {'d': bill['subscribed_until']})

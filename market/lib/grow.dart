@@ -20,6 +20,7 @@ import 'auth.dart';
 import 'bridge.dart';
 import 'route.dart';
 import 'orders.dart' show OrderScreen;
+import 'lena_share.dart';
 
 // ================================================================ Outils
 /// Recherche tapée sur l'accueil, envoyée à l'onglet Recherche quand on valide
@@ -874,6 +875,7 @@ class _CompanyCashState extends State<CompanyCash> {
                 label: Text(_d),
               ),
             ]),
+            const CompanyLenaShare(),
             CompanyCashPending(key: _pending, onConfirm: _confirm),
             KpiGrid([Kpi(money(exp), t('cash_k_expected'), color: cOrange), Kpi(money(got), t('cash_k_received'), color: cGreen)]),
             if (s.connectionState != ConnectionState.done) const LinearProgressIndicator(),
