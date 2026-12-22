@@ -1,0 +1,33 @@
+// Les 14 modèles de site LENA : chaque modèle combine une mise en page (10 au total), un style d'en-tête et une palette.
+// Le commerçant peut ensuite changer la couleur principale, la couleur d'accent et la police.
+window.LENA_TEMPLATES = [
+  { id: 'classique', fr: 'Classique', ar: 'كلاسيك', layout: 'grid2', hero: 'cover', font: 'Cairo', radius: 16,
+    bg: '#F4F6FA', surface: '#FFFFFF', text: '#0B1F3A', muted: '#5B6B82', color: '#1565D8', accent: '#F26B21' },
+  { id: 'minimal', fr: 'Minimal', ar: 'بسيط', layout: 'list', hero: 'minimal', font: 'Poppins', radius: 6,
+    bg: '#FFFFFF', surface: '#FFFFFF', text: '#111111', muted: '#6B6B6B', color: '#111111', accent: '#111111' },
+  { id: 'luxe', fr: 'Luxe', ar: 'فخم', layout: 'grid2', hero: 'centered', font: 'Playfair Display', radius: 2, dark: true,
+    bg: '#0E0E0E', surface: '#181818', text: '#F5EFE3', muted: '#A99F8A', color: '#C9A45C', accent: '#C9A45C' },
+  { id: 'mode', fr: 'Mode', ar: 'موضة', layout: 'masonry', hero: 'split', font: 'Poppins', radius: 0,
+    bg: '#FAF7F4', surface: '#FFFFFF', text: '#1D1D1D', muted: '#7A706A', color: '#1D1D1D', accent: '#D94F70' },
+  { id: 'tech', fr: 'Tech', ar: 'تكنولوجيا', layout: 'compact', hero: 'banner', font: 'Cairo', radius: 12, dark: true,
+    bg: '#0B1220', surface: '#121B2E', text: '#E6EDF7', muted: '#8A9BB5', color: '#2F80ED', accent: '#20C997' },
+  { id: 'beaute', fr: 'Beauté', ar: 'تجميل', layout: 'grid2', hero: 'centered', font: 'El Messiri', radius: 28,
+    bg: '#FFF5F7', surface: '#FFFFFF', text: '#4A2B35', muted: '#9A7480', color: '#E27396', accent: '#B98B73' },
+  { id: 'promo', fr: 'Promo', ar: 'تخفيضات', layout: 'grid3', hero: 'banner', font: 'Cairo', radius: 10,
+    bg: '#FFF8E6', surface: '#FFFFFF', text: '#1F1300', muted: '#6E5B33', color: '#E53935', accent: '#FFC107' },
+  { id: 'produit', fr: 'Un produit', ar: 'منتوج واحد', layout: 'landing', hero: 'none', font: 'Cairo', radius: 18,
+    bg: '#FFFFFF', surface: '#F5F7FB', text: '#0B1F3A', muted: '#5B6B82', color: '#F26B21', accent: '#18A058' },
+  { id: 'magazine', fr: 'Magazine', ar: 'مجلّة', layout: 'magazine', hero: 'minimal', font: 'Lora', radius: 4,
+    bg: '#FBFAF7', surface: '#FFFFFF', text: '#222222', muted: '#6F6A60', color: '#8C2F39', accent: '#8C2F39' },
+  { id: 'catalogue', fr: 'Catalogue', ar: 'كاتالوغ', layout: 'catalog', hero: 'minimal', font: 'Tajawal', radius: 12,
+    bg: '#F3F5F8', surface: '#FFFFFF', text: '#0F172A', muted: '#64748B', color: '#0EA5E9', accent: '#F97316' },
+  { id: 'bijoux', fr: 'Bijoux & montres', ar: 'مصوغ وساعات', layout: 'carousel', hero: 'centered', font: 'Playfair Display', radius: 999,
+    bg: '#FFFFFF', surface: '#F7F7F7', text: '#1A1A1A', muted: '#777777', color: '#1A1A1A', accent: '#B08D57' },
+  { id: 'enfants', fr: 'Enfants', ar: 'صغار', layout: 'grid2', hero: 'split', font: 'Baloo Bhaijaan 2', radius: 24,
+    bg: '#F0FAFF', surface: '#FFFFFF', text: '#1E3A5F', muted: '#5D7A99', color: '#FF7A59', accent: '#3CC4A6' },
+  { id: 'maison', fr: 'Maison & déco', ar: 'دار وديكور', layout: 'alternate', hero: 'cover', font: 'Lora', radius: 10,
+    bg: '#F6F1EA', surface: '#FFFDF9', text: '#3B2F25', muted: '#8A7A69', color: '#7A8B5C', accent: '#C08457' },
+  { id: 'epicerie', fr: 'Épicerie', ar: 'عطّار', layout: 'compact', hero: 'banner', font: 'Tajawal', radius: 14,
+    bg: '#F3FAF3', surface: '#FFFFFF', text: '#173B1F', muted: '#5C7A61', color: '#2E9E4F', accent: '#F2A900' },
+];
+window.LENA_FONTS = ['Cairo', 'Tajawal', 'Poppins', 'Playfair Display', 'Lora', 'El Messiri', 'Baloo Bhaijaan 2', 'Amiri'];

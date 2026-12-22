@@ -83,6 +83,13 @@ jobs:
           --dart-define=BUILD=${{ github.sha }}
       - name: Numéro de version (mise à jour automatique de l'app)
         run: echo "{\"build\":\"${{ github.sha }}\"}" > build/web/build.json
+      - name: Sites des commerçants (/b/<nom>)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          mkdir -p build/web/b && cp -r site/* build/web/b/
+          sed -i "s#__SB_URL__#${SUPABASE_URL}#; s#__SB_KEY__#${SUPABASE_ANON_KEY}#; s#__BUILD__#${GITHUB_SHA}#g" build/web/b/index.html
       - name: Pages de partage (aperçus WhatsApp / Facebook)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -94,10 +101,12 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          mkdir -p /tmp/shots /tmp/pw && cp tool/shots.mjs /tmp/pw/
+          mkdir -p /tmp/shots /tmp/pw && cp tool/shots.mjs tool/site_thumbs.mjs /tmp/pw/ && TH=$PWD/build/web/b/thumbs
           (cd build/web && python3 -m http.server 8099 >/dev/null 2>&1 &)
           cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
           node shots.mjs http://localhost:8099 /tmp/shots
+          node site_thumbs.mjs http://localhost:8099 "$TH" || true
+          for f in "$TH"/*.jpg; do echo "SHOT-BEGIN site-$(basename $f)"; base64 -w0 "$f"; echo; echo "SHOT-END"; done
           # copie lisible dans le journal (pour la vérification du design)
           for f in /tmp/shots/*.jpg; do echo "SHOT-BEGIN $(basename $f)"; base64 -w0 "$f"; echo; echo "SHOT-END"; done
       - uses: actions/upload-artifact@v7

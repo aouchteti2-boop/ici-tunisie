@@ -17,6 +17,7 @@ import 'orders.dart';
 import 'batch.dart';
 import 'justice.dart';
 import 'bridge.dart' show shareInvite;
+import 'site_editor.dart' show MerchantSiteCard;
 part 'trust_links.dart';
 part 'trust_admin.dart';
 
@@ -658,6 +659,7 @@ class _MerchantMoreState extends State<MerchantMore> {
           return RefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView(padding: const EdgeInsets.all(16), children: [
+              const MerchantSiteCard(),
               SectionTitle('⚡ ${t('flash')}', action: t('add'), onAction: () async {
                 final p = await showModalBottomSheet<Map<String, dynamic>>(
                   context: context,

@@ -1,0 +1,261 @@
+// Site d'un commerçant LENA : /b/<nom>. Page légère (pas de Flutter) pour charger vite depuis la publicité.
+// La commande s'ouvre dans LENA (accord de vente, paiement à la livraison, protection du client).
+(function () {
+  'use strict';
+  var SB = window.LENA_SB || {};
+  var Q = new URLSearchParams(location.search);
+  var TPL = window.LENA_TEMPLATES || [];
+  var lang = Q.get('lang') || safeGet('lena_site_lang') || ((navigator.language || '').indexOf('ar') === 0 ? 'ar' : 'fr');
+  var T = {
+    fr: { verified: 'Vérifiée par LENA', search: 'Rechercher un produit', all: 'Tout', products: 'Nos produits', order: 'Commander',
+      orderLena: 'Commander sur LENA', cod: 'Paiement à la livraison', codS: 'Vous payez en recevant le colis', ver: 'Vendeur vérifié',
+      verS: 'Identité contrôlée par LENA', ret: 'Retour possible', retS: 'Selon la loi et la boutique', prot: 'Achat protégé', protS: 'LENA règle les litiges',
+      about: 'À propos', reviews: 'avis', none: 'Aucun produit pour le moment.', notFound: "Cette boutique n'existe pas ou n'est pas encore en ligne.",
+      powered: 'Boutique propulsée par', soldOut: 'Épuisé', sold: 'vendus', protNote: 'Commande enregistrée dans LENA : accord de vente écrit, paiement à la réception, aide en cas de problème.',
+      details: 'Voir le produit', preview: 'Aperçu du modèle', why: 'Pourquoi acheter ici', back: 'Retour', share: 'Partager', switchTo: 'عربي' },
+    ar: { verified: 'متثبّت منها LENA', search: 'لوّج على منتوج', all: 'الكل', products: 'منتوجاتنا', order: 'اطلب',
+      orderLena: 'اطلب على LENA', cod: 'الخلاص عند الاستلام', codS: 'تخلّص كي تستلم الكولي', ver: 'بايع متثبّت منو',
+      verS: 'LENA ثبّتت في هويتو', ret: 'ترجيع ممكن', retS: 'حسب القانون والحانوت', prot: 'شراء محمي', protS: 'LENA تحلّ المشاكل',
+      about: 'علينا', reviews: 'تقييم', none: 'ما فماش منتوجات توّا.', notFound: 'الحانوت هذا موش موجود ولا مازال ما تحلّش.',
+      powered: 'حانوت على', soldOut: 'وفى', sold: 'تباعو', protNote: 'الطلبية تتسجّل في LENA: اتفاق بيع مكتوب، الخلاص عند الاستلام، ومعاونة كي يصير مشكل.',
+      details: 'شوف المنتوج', preview: 'معاينة القالب', why: 'علاش تشري من هنا', back: 'رجوع', share: 'بارتاجي', switchTo: 'Français' },
+  };
+  var t = function (k) { return (T[lang] || T.fr)[k] || k; };
+
+  function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* rien */ } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(v) { var n = Number(v || 0); return (Math.round(n * 1000) / 1000).toString().replace('.', ',') + ' DT'; }
+  function img(p) { if (!p) return ''; if (/^(https?:|data:|\/)/.test(p)) return p; return SB.url + '/storage/v1/object/public/mk-public/' + p; }
+  function bg(p) { return p ? "background-image:url('" + String(img(p)).replace(/'/g, '%27') + "')" : ''; }
+  function token() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (/^sb-.*-auth-token$/.test(k)) { var v = JSON.parse(localStorage.getItem(k)); if (v && v.access_token) return v.access_token; }
+      }
+    } catch (e) { /* rien */ }
+    return null;
+  }
+  function lum(hex) {
+    var h = String(hex || '#000').replace('#', ''); if (h.length !== 6) return 0;
+    var c = [0, 2, 4].map(function (i) { var x = parseInt(h.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  var onColor = function (hex) { return lum(hex) > 0.45 ? '#111111' : '#FFFFFF'; };
+  var hex = function (v) { return /^#[0-9a-fA-F]{6}$/.test(v || '') ? v : null; };
+
+  var slug = decodeURIComponent((location.pathname.split('/b/')[1] || '').split('/')[0] || '').trim();
+  var app = document.getElementById('app');
+
+  function load() {
+    if (Q.get('demo') !== null) return Promise.resolve(window.LENA_DEMO || null);
+    if (!slug || !SB.url) return Promise.resolve(null);
+    var h = { apikey: SB.key, 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token() || SB.key) };
+    return fetch(SB.url + '/rest/v1/rpc/mk_site', { method: 'POST', headers: h, body: JSON.stringify({ p_slug: slug }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+
+  var S = null, tpl = null, st = {}, cat = null, query = '', previewing = false;
+
+  function setup(d) {
+    S = d; st = Object.assign({}, d.site || {});
+    if (Q.get('t')) { st.template = Q.get('t'); previewing = true; }
+    if (hex(Q.get('c'))) { st.color = Q.get('c'); previewing = true; }
+    if (hex(Q.get('a'))) { st.accent = Q.get('a'); previewing = true; }
+    if (Q.get('f')) { st.font = Q.get('f'); previewing = true; }
+    tpl = TPL.filter(function (x) { return x.id === st.template; })[0] || TPL[0];
+    var color = hex(st.color) || tpl.color, accent = hex(st.accent) || tpl.accent;
+    var font = (window.LENA_FONTS || []).indexOf(st.font) >= 0 ? st.font : tpl.font;
+    var r = document.documentElement.style;
+    r.setProperty('--bg', tpl.bg); r.setProperty('--surface', tpl.surface); r.setProperty('--text', tpl.text); r.setProperty('--muted', tpl.muted);
+    r.setProperty('--color', color); r.setProperty('--accent', accent); r.setProperty('--on', onColor(color)); r.setProperty('--on2', onColor(accent));
+    r.setProperty('--r', tpl.radius + 'px'); r.setProperty('--font', "'" + font + "'");
+    r.setProperty('--line', tpl.dark ? '#ffffff1f' : '#0000001a');
+    var fams = [font, lang === 'ar' && font !== 'Cairo' && font !== 'Tajawal' && font !== 'El Messiri' && font !== 'Amiri' ? 'Cairo' : null].filter(Boolean);
+    if (Q.get('demo') === null || Q.get('fonts') !== null) {
+      var l = document.createElement('link'); l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?' + fams.map(function (f) { return 'family=' + f.replace(/ /g, '+') + ':wght@400;600;700;800;900'; }).join('&') + '&display=swap';
+      document.head.appendChild(l);
+    }
+    document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = d.name + ' · LENA';
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = tpl.bg;
+  }
+
+  function productUrl(p) { return Q.get('demo') !== null ? '#' : '/?p=' + encodeURIComponent(p.id) + '&from=site'; }
+  function off(p) { return p.old_price && Number(p.old_price) > Number(p.price) ? Math.round((1 - p.price / p.old_price) * 100) : 0; }
+  function priceHtml(p) { return '<div class="pr">' + money(p.price) + (off(p) ? ' <s>' + money(p.old_price) + '</s>' : '') + '</div>'; }
+
+  function card(p, extra) {
+    var o = off(p), out = p.stock != null && Number(p.stock) <= 0;
+    var h = tpl.layout === 'masonry' ? ' style="--h:' + (180 + (p.name.length * 7) % 120) + 'px;' + bg((p.images || [])[0]) + '"' : ' style="' + bg((p.images || [])[0]) + '"';
+    var desc = (tpl.layout === 'list' || tpl.layout === 'alternate') ? '<div class="desc">' + esc(p.description) + '</div>' : '';
+    var btn = tpl.layout === 'compact' ? '<button class="add">' + t('order') + '</button>' : tpl.layout === 'alternate' ? '<span class="btn">' + t('details') + '</span>' : '';
+    var go = tpl.layout === 'catalog' ? '<button class="go" aria-label="' + t('order') + '">+</button>' : '';
+    return '<div class="card' + (out ? ' out' : '') + (extra || '') + '" data-id="' + esc(p.id) + '">' + (o ? '<span class="off">-' + o + '%</span>' : '') +
+      '<div class="ph"' + h + '></div><div class="b"><div class="nm">' + esc(p.name) + '</div>' + desc + priceHtml(p) +
+      (out ? '<small>' + t('soldOut') + '</small>' : '') + btn + '</div>' + go + '</div>';
+  }
+
+  function filtered() {
+    return (S.products || []).filter(function (p) {
+      return (!cat || String(p.category_id) === cat) && (!query || (p.name + ' ' + (p.description || '')).toLowerCase().indexOf(query) >= 0);
+    });
+  }
+
+  function productsHtml() {
+    var ps = filtered();
+    if (!ps.length) return '<div class="empty">' + t('none') + '</div>';
+    switch (tpl.layout) {
+      case 'magazine':
+        return '<div class="magazine"><div class="lead">' + card(ps[0]) + '</div><div class="side">' + ps.slice(1, 5).map(function (p) { return card(p); }).join('') +
+          '</div>' + (ps.length > 5 ? '<div class="rest">' + ps.slice(5).map(function (p) { return card(p); }).join('') + '</div>' : '') + '</div>';
+      case 'catalog':
+        return '<div class="catalog"><div class="rows">' + ps.map(function (p) { return card(p); }).join('') + '</div></div>';
+      case 'carousel':
+        return '<div class="carousel">' + ps.slice(0, 8).map(function (p) { return card(p); }).join('') + '</div>' +
+          (ps.length > 8 ? '<div class="grid2">' + ps.slice(8).map(function (p) { return card(p); }).join('') + '</div>' : '');
+      default:
+        return '<div class="' + tpl.layout + '">' + ps.map(function (p) { return card(p); }).join('') + '</div>';
+    }
+  }
+
+  function cats() {
+    var seen = {}, out = [];
+    (S.products || []).forEach(function (p) { if (p.category_id != null && !seen[p.category_id]) { seen[p.category_id] = 1; out.push({ id: String(p.category_id), name: (lang === 'ar' && p.category_ar) || p.category || '' }); } });
+    return out;
+  }
+
+  function header() {
+    var logo = S.logo ? '<img class="logo" src="' + esc(img(S.logo)) + '" alt="">' : '<div class="logo">' + esc((S.name || 'L').trim().charAt(0).toUpperCase()) + '</div>';
+    return (st.announce ? '<div class="ann">' + esc(st.announce) + '</div>' : '') +
+      '<header class="top"><div class="wrap">' + logo + '<div class="brand">' + esc(S.name) +
+      (S.verified ? '<small><span class="vbadge">✓ ' + t('verified') + '</span></small>' : '') +
+      '</div><button class="lang" id="lang">' + t('switchTo') + '</button></div></header>';
+  }
+
+  function hero() {
+    var title = esc(st.title || S.name), sub = esc(st.subtitle || S.description || ''), first = (S.products || [])[0];
+    var cover = S.cover || (first && (first.images || [])[0]);
+    var cta = '<a class="btn" href="#produits">' + esc(st.button || t('products')) + '</a>';
+    switch (tpl.hero) {
+      case 'cover': return '<section class="hero cover" style="' + bg(cover) + '"><div class="in"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</div></section>';
+      case 'centered':
+        return '<section class="hero centered">' + (S.logo ? '<img class="logo" src="' + esc(img(S.logo)) + '" alt="">' : '<div class="logo">' + esc((S.name || 'L').charAt(0)) + '</div>') +
+          '<h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</section>';
+      case 'split': return '<section class="hero split"><div class="wrap"><div><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</div><div class="pic" style="' + bg((first && (first.images || [])[0]) || cover) + '"></div></div></section>';
+      case 'banner': return '<div class="wrap"><section class="hero banner"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</section></div>';
+      case 'minimal': return '<div class="wrap"><section class="hero minimal"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</section></div>';
+      default: return '';
+    }
+  }
+
+  function trust() {
+    if (st.show_trust === false) return '';
+    return '<div class="wrap"><div class="trust">' +
+      '<div><i>💵</i><span>' + t('cod') + '<small>' + t('codS') + '</small></span></div>' +
+      '<div><i>✅</i><span>' + t('ver') + '<small>' + t('verS') + '</small></span></div>' +
+      '<div><i>↩️</i><span>' + t('ret') + '<small>' + t('retS') + '</small></span></div>' +
+      '<div><i>🛡️</i><span>' + t('prot') + '<small>' + t('protS') + '</small></span></div></div></div>';
+  }
+
+  function aboutBlock() {
+    var socials = st.show_socials === false ? '' : Object.keys(S.socials || {}).filter(function (k) { return S.socials[k]; }).map(function (k) {
+      var v = String(S.socials[k]); var u = /^https?:/.test(v) ? v : null;
+      return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(k) + '</a>' : '';
+    }).join('');
+    var rating = st.show_reviews !== false && S.ratings_count ? '<div class="stars">★ ' + Number(S.rating || 0).toFixed(1) + '<small>' + S.ratings_count + ' ' + t('reviews') + '</small></div>' : '';
+    var about = st.about || S.description;
+    if (!about && !rating && !socials) return '';
+    return '<div class="wrap"><section class="about"><div><b>' + t('about') + '</b>' + (about ? '<p>' + esc(about) + '</p>' : '') +
+      (socials ? '<div class="socials">' + socials + '</div>' : '') + '</div>' + rating + '</section></div>';
+  }
+
+  function landing() {
+    var p = (S.products || [])[0];
+    if (!p) return '<div class="wrap"><div class="empty">' + t('none') + '</div></div>';
+    var ims = (p.images || []).length ? p.images : [''];
+    var vars = (p.variants || []).map(function (v) { return '<span>' + esc(v.label || v.name || '') + '</span>'; }).join('');
+    return '<div class="wrap"><section class="landing"><div class="gal"><div class="ph" id="main" style="' + bg(ims[0]) + '"></div>' +
+      (ims.length > 1 ? '<div class="thumbs">' + ims.slice(0, 5).map(function (u) { return '<div class="ph" data-img="' + esc(u) + '" style="' + bg(u) + '"></div>'; }).join('') + '</div>' : '') +
+      '</div><div>' + (S.verified ? '<span class="vbadge">✓ ' + t('verified') + '</span>' : '') + '<h1>' + esc(st.title || p.name) + '</h1>' +
+      '<div class="big">' + money(p.price) + (off(p) ? '<s>' + money(p.old_price) + '</s>' : '') + '</div>' +
+      (st.subtitle ? '<p><b>' + esc(st.subtitle) + '</b></p>' : '') + '<div class="desc">' + esc(p.description) + '</div>' +
+      (vars ? '<div class="vars">' + vars + '</div>' : '') +
+      '<ul class="ok"><li>💵 ' + t('cod') + '</li><li>✅ ' + t('ver') + '</li><li>🛡️ ' + t('prot') + '</li></ul>' +
+      '<a class="btn" style="width:100%" href="' + productUrl(p) + '">' + esc(st.button || t('orderLena')) + ' · ' + money(p.price) + '</a></div></section></div>' +
+      ((S.products || []).length > 1 ? '<div class="wrap"><h2 class="sec">' + t('products') + '</h2><div class="grid2">' + S.products.slice(1).map(function (x) { return card(x); }).join('') + '</div></div>' : '') +
+      '<div class="sticky"><a class="btn" href="' + productUrl(p) + '">' + esc(st.button || t('orderLena')) + ' · ' + money(p.price) + '</a></div>';
+  }
+
+  function shop() {
+    var cs = cats(), showCats = st.show_categories !== false && cs.length > 1, showSearch = st.show_search !== false && (S.products || []).length > 6;
+    var chips = showCats ? (tpl.layout === 'catalog'
+      ? '<div class="catalog"><div class="tabs"><button class="tab' + (!cat ? ' on' : '') + '" data-cat="">' + t('all') + '</button>' + cs.map(function (c) { return '<button class="tab' + (cat === c.id ? ' on' : '') + '" data-cat="' + esc(c.id) + '">' + esc(c.name) + '</button>'; }).join('') + '</div></div>'
+      : '<div class="chips"><button class="chip' + (!cat ? ' on' : '') + '" data-cat="">' + t('all') + '</button>' + cs.map(function (c) { return '<button class="chip' + (cat === c.id ? ' on' : '') + '" data-cat="' + esc(c.id) + '">' + esc(c.name) + '</button>'; }).join('') + '</div>') : '';
+    return hero() + trust() + '<div class="wrap" id="produits">' +
+      (showSearch ? '<div class="tools"><input class="search" id="q" type="search" placeholder="' + t('search') + '" value="' + esc(query) + '"></div>' : '') +
+      (tpl.hero === 'none' || tpl.hero === 'cover' || tpl.hero === 'centered' || tpl.hero === 'split' ? '<h2 class="sec">' + t('products') + '</h2>' : '') +
+      chips + '<div id="list">' + productsHtml() + '</div></div>' + aboutBlock();
+  }
+
+  function render() {
+    var wa = (st.show_whatsapp !== false) && (st.whatsapp || S.phone) ? String(st.whatsapp || S.phone).replace(/\D/g, '') : '';
+    if (wa && wa.length === 8) wa = '216' + wa;
+    app.innerHTML = (previewing && Q.get('nobadge') === null ? '<div class="preview">' + t('preview') + ' · ' + esc(lang === 'ar' ? tpl.ar : tpl.fr) + '</div>' : '') +
+      header() + (tpl.layout === 'landing' ? landing() : shop()) +
+      '<footer><div class="wrap">' + t('powered') + ' <b>LENA</b> · ' + t('protNote') + '</div></footer>' +
+      (wa ? '<a class="wa" href="https://wa.me/' + wa + '" target="_blank" rel="noopener" aria-label="WhatsApp">✆</a>' : '');
+    bind();
+  }
+
+  function rerenderList() { var l = document.getElementById('list'); if (l) { l.innerHTML = productsHtml(); bindCards(l); } }
+
+  function bindCards(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('.card'), function (c) {
+      c.addEventListener('click', function () { var p = (S.products || []).filter(function (x) { return String(x.id) === c.getAttribute('data-id'); })[0]; if (p) open(p); });
+    });
+  }
+
+  function bind() {
+    document.getElementById('lang').onclick = function () { lang = lang === 'ar' ? 'fr' : 'ar'; safeSet('lena_site_lang', lang); setup(S); render(); };
+    var q = document.getElementById('q');
+    if (q) q.oninput = function () { query = q.value.trim().toLowerCase(); rerenderList(); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cat]'), function (b) {
+      b.onclick = function () { cat = b.getAttribute('data-cat') || null; render(); var el = document.getElementById('produits'); if (el) el.scrollIntoView({ block: 'start' }); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.thumbs .ph'), function (th) {
+      th.onclick = function () { document.getElementById('main').setAttribute('style', bg(th.getAttribute('data-img'))); };
+    });
+    bindCards(document);
+  }
+
+  function open(p) {
+    var ims = p.images || [];
+    var vars = (p.variants || []).map(function (v) { return '<span>' + esc(v.label || v.name || '') + '</span>'; }).join('');
+    var m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = '<div class="sheet"><button class="x" aria-label="' + t('back') + '">✕</button><div style="clear:both"></div>' +
+      '<div class="ph" style="aspect-ratio:1;' + bg(ims[0]) + '"></div>' +
+      (ims.length > 1 ? '<div class="thumbs" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px">' + ims.slice(0, 5).map(function (u) { return '<div class="ph" data-img="' + esc(u) + '" style="' + bg(u) + '"></div>'; }).join('') + '</div>' : '') +
+      '<h3>' + esc(p.name) + '</h3>' + priceHtml(p) + (vars ? '<div class="vars">' + vars + '</div>' : '') +
+      (p.description ? '<p class="desc">' + esc(p.description) + '</p>' : '') +
+      '<div class="prot">🛡️ ' + t('protNote') + '</div>' +
+      '<div class="row"><a class="btn" href="' + productUrl(p) + '">' + esc(st.button || t('orderLena')) + '</a></div></div>';
+    document.body.appendChild(m);
+    var close = function () { m.remove(); };
+    m.onclick = function (e) { if (e.target === m) close(); };
+    m.querySelector('.x').onclick = close;
+    var main = m.querySelector('.sheet > .ph');
+    Array.prototype.forEach.call(m.querySelectorAll('.thumbs .ph'), function (th) { th.onclick = function () { main.setAttribute('style', 'aspect-ratio:1;' + bg(th.getAttribute('data-img'))); }; });
+  }
+
+  load().then(function (d) {
+    if (!d || !d.name) {
+      document.documentElement.style.setProperty('--bg', '#F4F6FA'); document.documentElement.style.setProperty('--muted', '#5B6B82');
+      app.innerHTML = '<div class="empty" style="min-height:80vh;display:grid;place-items:center"><div><h2>LENA</h2><p>' + t('notFound') + '</p><a class="btn" style="background:#F26B21;color:#fff" href="/">LENA</a></div></div>';
+      return;
+    }
+    setup(d); render();
+  });
+})();
