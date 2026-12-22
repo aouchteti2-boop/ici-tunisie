@@ -52,7 +52,7 @@ class StoreScreen extends StatelessWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('${m['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
-                          Text('${m['governorate'] ?? ''} · ${tProducts(asList(m['products']).length)}', style: const TextStyle(color: cMuted)),
+                          Text('${m['governorate'] ?? ''} · ${tProducts((m['products_total'] as num?)?.toInt() ?? asList(m['products']).length)}', style: const TextStyle(color: cMuted)),
                         ]),
                       ),
                     ]),
@@ -83,7 +83,9 @@ class StoreScreen extends StatelessWidget {
                     ),
                   ),
                   SectionTitle(t('m_products')),
-                  if (asList(m['products']).isEmpty) EmptyState(t('empty')) else ProductGrid(asList(m['products'])),
+                  if (asList(m['products']).isEmpty) EmptyState(t('empty'))
+                  else
+                    StorePagedProducts(id: id, first: asList(m['products']), total: (m['products_total'] as num?)?.toInt() ?? asList(m['products']).length),
                 ]),
               ),
             ]);
@@ -394,4 +396,48 @@ class _ProductScreenState extends State<ProductScreen> {
           );
         },
       );
+}
+
+
+/// Produits d'une boutique par pages de 60 (bouton « Voir plus »).
+class StorePagedProducts extends StatefulWidget {
+  final String id;
+  final List<Map<String, dynamic>> first;
+  final int total;
+  const StorePagedProducts({super.key, required this.id, required this.first, required this.total});
+  @override
+  State<StorePagedProducts> createState() => _StorePagedProductsState();
+}
+
+class _StorePagedProductsState extends State<StorePagedProducts> {
+  late final List<Map<String, dynamic>> _items = [...widget.first];
+  bool _busy = false;
+
+  Future<void> _more() async {
+    setState(() => _busy = true);
+    try {
+      final l = asList(await sb.rpc('mk_store_products', params: {'p_id': widget.id, 'p_offset': _items.length, 'p_limit': 60}));
+      if (mounted) setState(() => _items.addAll(l));
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ProductGrid(_items),
+        if (_items.length < widget.total)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Center(
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _more,
+                icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.expand_more_rounded),
+                label: Text(tf('see_more_n', {'n': widget.total - _items.length})),
+              ),
+            ),
+          ),
+      ]);
 }

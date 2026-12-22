@@ -18,6 +18,7 @@ import 'batch.dart';
 import 'justice.dart';
 import 'bridge.dart' show shareInvite;
 import 'site_editor.dart' show MerchantSiteCard;
+import 'actions_log.dart' show MerchantActionsScreen;
 part 'trust_links.dart';
 part 'trust_admin.dart';
 
@@ -660,6 +661,16 @@ class _MerchantMoreState extends State<MerchantMore> {
             onRefresh: () async => _reload(),
             child: ListView(padding: const EdgeInsets.all(16), children: [
               const MerchantSiteCard(),
+              Box(padding: const EdgeInsets.symmetric(horizontal: 4), children: [
+                ListTile(
+                  leading: const Icon(Icons.history_rounded, color: cNavy),
+                  title: Text(t('al_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text(t('al_entry_sub')),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantActionsScreen())),
+                ),
+              ]),
+              const SizedBox(height: 12),
               SectionTitle('⚡ ${t('flash')}', action: t('add'), onAction: () async {
                 final p = await showModalBottomSheet<Map<String, dynamic>>(
                   context: context,

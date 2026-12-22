@@ -12,13 +12,13 @@
       verS: 'Identité contrôlée par LENA', ret: 'Retour possible', retS: 'Selon la loi et la boutique', prot: 'Achat protégé', protS: 'LENA règle les litiges',
       about: 'À propos', reviews: 'avis', none: 'Aucun produit pour le moment.', notFound: "Cette boutique n'existe pas ou n'est pas encore en ligne.",
       powered: 'Boutique propulsée par', soldOut: 'Épuisé', sold: 'vendus', protNote: 'Commande enregistrée dans LENA : accord de vente écrit, paiement à la réception, aide en cas de problème.',
-      details: 'Voir le produit', preview: 'Aperçu du modèle', why: 'Pourquoi acheter ici', back: 'Retour', share: 'Partager', switchTo: 'عربي' },
+      details: 'Voir le produit', more: 'Voir plus de produits', preview: 'Aperçu du modèle', why: 'Pourquoi acheter ici', back: 'Retour', share: 'Partager', switchTo: 'عربي' },
     ar: { verified: 'متثبّت منها LENA', search: 'لوّج على منتوج', all: 'الكل', products: 'منتوجاتنا', order: 'اطلب',
       orderLena: 'اطلب على LENA', cod: 'الخلاص عند الاستلام', codS: 'تخلّص كي تستلم الكولي', ver: 'بايع متثبّت منو',
       verS: 'LENA ثبّتت في هويتو', ret: 'ترجيع ممكن', retS: 'حسب القانون والحانوت', prot: 'شراء محمي', protS: 'LENA تحلّ المشاكل',
       about: 'علينا', reviews: 'تقييم', none: 'ما فماش منتوجات توّا.', notFound: 'الحانوت هذا موش موجود ولا مازال ما تحلّش.',
       powered: 'حانوت على', soldOut: 'وفى', sold: 'تباعو', protNote: 'الطلبية تتسجّل في LENA: اتفاق بيع مكتوب، الخلاص عند الاستلام، ومعاونة كي يصير مشكل.',
-      details: 'شوف المنتوج', preview: 'معاينة القالب', why: 'علاش تشري من هنا', back: 'رجوع', share: 'بارتاجي', switchTo: 'Français' },
+      details: 'شوف المنتوج', more: 'زيد شوف منتوجات', preview: 'معاينة القالب', why: 'علاش تشري من هنا', back: 'رجوع', share: 'بارتاجي', switchTo: 'Français' },
   };
   var t = function (k) { return (T[lang] || T.fr)[k] || k; };
 
@@ -104,7 +104,14 @@
     });
   }
 
-  function productsHtml() {
+  function moreBtn() {
+    var left = Number(S.products_total || 0) - (S.products || []).length;
+    return left > 0 && !cat && !query ? '<div style="text-align:center;margin:18px 0"><button class="btn ghost" id="more">' + t('more') + ' (' + left + ')</button></div>' : '';
+  }
+
+  function productsHtml() { return productsInner() + moreBtn(); }
+
+  function productsInner() {
     var ps = filtered();
     if (!ps.length) return '<div class="empty">' + t('none') + '</div>';
     switch (tpl.layout) {
@@ -210,7 +217,20 @@
     bind();
   }
 
-  function rerenderList() { var l = document.getElementById('list'); if (l) { l.innerHTML = productsHtml(); bindCards(l); } }
+  function rerenderList() { var l = document.getElementById('list'); if (l) { l.innerHTML = productsHtml(); bindCards(l); bindMore(); } }
+
+  function bindMore() {
+    var b = document.getElementById('more');
+    if (!b) return;
+    b.onclick = function () {
+      b.disabled = true;
+      var h = { apikey: SB.key, 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token() || SB.key) };
+      fetch(SB.url + '/rest/v1/rpc/mk_site_products', { method: 'POST', headers: h, body: JSON.stringify({ p_slug: slug, p_offset: (S.products || []).length, p_limit: 60 }) })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (l) { S.products = (S.products || []).concat(l || []); if (!l || !l.length) S.products_total = S.products.length; rerenderList(); })
+        .catch(function () { b.disabled = false; });
+    };
+  }
 
   function bindCards(root) {
     Array.prototype.forEach.call(root.querySelectorAll('.card'), function (c) {
@@ -229,6 +249,7 @@
       th.onclick = function () { document.getElementById('main').setAttribute('style', bg(th.getAttribute('data-img'))); };
     });
     bindCards(document);
+    bindMore();
   }
 
   function open(p) {
