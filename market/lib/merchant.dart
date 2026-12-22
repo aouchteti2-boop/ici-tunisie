@@ -24,6 +24,7 @@ import 'merchant_insights.dart';
 import 'collections.dart' show MerchantCollectionsScreen;
 import 'studio.dart' show MerchantStudioScreen;
 import 'team.dart' show MerchantTeamScreen, MemberHomeCard;
+import 'automations.dart' show MerchantAutomationsScreen;
 import 'actions_log.dart' show MerchantActionsScreen;
 
 class MerchantHome extends StatefulWidget {
@@ -53,6 +54,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
         'collections' => const MerchantCollectionsScreen(),
         'studio' => const MerchantStudioScreen(),
         'team' => const MerchantTeamScreen(),
+        'automations' => const MerchantAutomationsScreen(),
         'journal' => const MerchantActionsScreen(),
         'customers' => const MerchantCustomersScreen(),
         'product-stats' => const MerchantProductStatsScreen(),

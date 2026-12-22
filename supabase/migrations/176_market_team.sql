@@ -77,7 +77,7 @@ begin
   if exists (select 1 from mk.merchant_members where user_id = u and active and merchant_id <> m) then raise exception 'Cette personne travaille déjà pour une autre boutique.'; end if;
   insert into mk.merchant_members (merchant_id, user_id, role, active, added_by) values (m, u, p_role, true, auth.uid())
     on conflict (merchant_id, user_id) do update set role = excluded.role, active = true, updated_at = now();
-  perform mk.notify(u, 'mk_team_added', jsonb_build_object('merchant_id', m, 'shop', (select name from mk.merchants where id = m), 'role', p_role));
+  perform mk.notify(u, 'team_added', jsonb_build_object('merchant_id', m, 'shop', (select name from mk.merchants where id = m), 'role', p_role));
   return jsonb_build_object('user_id', u, 'name', nm, 'role', p_role);
 end $$;
 
@@ -90,7 +90,7 @@ begin
    where merchant_id = m and user_id = p_user;
   if not found then raise exception 'Membre introuvable.'; end if;
   if p_active = false then
-    perform mk.notify(p_user, 'mk_team_removed', jsonb_build_object('merchant_id', m, 'shop', (select name from mk.merchants where id = m)));
+    perform mk.notify(p_user, 'team_removed', jsonb_build_object('merchant_id', m, 'shop', (select name from mk.merchants where id = m)));
   end if;
 end $$;
 
