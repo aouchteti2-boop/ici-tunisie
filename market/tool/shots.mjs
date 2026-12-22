@@ -78,6 +78,7 @@ const shots = [
   ['46-commercant-import-posts', '/?screen=import', null, 'merchant'],
   ['47-commercant-conditions', '/?screen=merchant-terms', null, 'merchant'],
   ['48-commercant-sms', '/?screen=sms', null, 'merchant'],
+  ['49-commercant-site', '/?screen=site', null, 'merchant', 9000],
   ['50-societe', '/?screen=company', null, 'company'],
   ['51-societe-offres', '/?screen=company&ptab=1', null, 'company'],
   ['52-societe-commandes', '/?screen=company&ptab=2', null, 'company'],
