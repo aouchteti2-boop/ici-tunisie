@@ -20,6 +20,8 @@ import 'justice.dart';
 import 'bridge.dart';
 import 'sellers.dart';
 import 'site_editor.dart' show MerchantSiteEditor;
+import 'collections.dart' show MerchantCollectionsScreen;
+import 'actions_log.dart' show MerchantActionsScreen;
 
 class MerchantHome extends StatefulWidget {
   const MerchantHome({super.key});
@@ -45,6 +47,8 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
         'merchant-terms' => const MerchantTermsScreen(),
         'sms' => const SmsInboxSettings(),
         'site' => const MerchantSiteEditor(),
+        'collections' => const MerchantCollectionsScreen(),
+        'journal' => const MerchantActionsScreen(),
         _ => null,
       };
       if (w != null && mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => w));

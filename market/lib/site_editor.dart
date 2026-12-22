@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'core.dart';
 import 'i18n.dart';
 import 'more.dart' show kSiteUrl;
+import 'collections.dart' show MerchantCollectionsScreen;
 
 /// Les 14 modèles (mêmes identifiants que site/templates.js) avec leurs couleurs par défaut.
 const siteTemplates = <(String, String, String, Color, Color)>[
@@ -48,13 +49,14 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
   bool _loading = true, _saved = false, _busy = false;
   String? _error;
   final _slug = TextEditingController();
-  final _c = {for (final k in ['title', 'subtitle', 'announce', 'button', 'about', 'whatsapp']) k: TextEditingController()};
+  final _c = {for (final k in ['title', 'subtitle', 'announce', 'button', 'about', 'whatsapp', 'pixel_meta', 'pixel_tiktok']) k: TextEditingController()};
   String _tpl = 'classique';
   String? _color, _accent, _font, _featured;
   final _flags = <String, bool>{
-    'show_trust': true, 'show_reviews': true, 'show_search': true, 'show_categories': true, 'show_socials': true, 'show_whatsapp': true,
+    'show_trust': true, 'show_collections': true, 'show_reviews': true, 'show_search': true, 'show_categories': true, 'show_socials': true, 'show_whatsapp': true,
   };
   List<Map<String, dynamic>> _products = [];
+  Map<String, dynamic> _stats = {};
 
   @override
   void initState() {
@@ -65,6 +67,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
   Future<void> _load() async {
     try {
       final d = asMap(await sb.rpc('mk_merchant_site'));
+      try { _stats = asMap(await sb.rpc('mk_merchant_site_stats', params: {'p_days': 30})); } catch (_) {}
       final s = asMap(d['site']);
       setState(() {
         _slug.text = '${d['slug'] ?? ''}';
@@ -95,7 +98,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
         if (_font != null) 'font': _font,
         if (_featured != null) 'featured': _featured,
         for (final e in _c.entries)
-          if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
+          if (e.value.text.trim().isNotEmpty) e.key: e.key == 'pixel_tiktok' ? e.value.text.trim().toUpperCase() : e.value.text.trim(),
         ..._flags,
       };
 
@@ -136,6 +139,25 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
             ),
         ]),
       ]);
+
+  Widget _statsBox() {
+    num n(String k) => (_stats[k] as num?) ?? 0;
+    final clicks = n('order_clicks'), visits = n('visits');
+    final rate = visits > 0 ? (clicks * 100 / visits).toStringAsFixed(1) : '0';
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Box(children: [
+        Text(tf('ws_stats', {'n': _stats['days'] ?? 30}), style: const TextStyle(fontWeight: FontWeight.w900)),
+        const SizedBox(height: 8),
+        KpiGrid([
+          Kpi('${n('visits')}', t('ws_k_visits'), color: cBlue),
+          Kpi('${n('product_views')}', t('ws_k_views')),
+          Kpi('${n('order_clicks')}', t('ws_k_clicks'), color: cOrange),
+          Kpi('$rate %', t('ws_k_rate'), color: cGreen),
+        ]),
+      ]),
+    );
+  }
 
   Widget _field(String k, String label, {int lines = 1, int max = 160, TextInputType? type}) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
@@ -200,6 +222,16 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
                       ],
                     ]),
                     if (!_saved) Text(t('ws_not_yet'), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 12.5)),
+                  ]),
+                  if (_saved) _statsBox(),
+                  Box(padding: const EdgeInsets.symmetric(horizontal: 4), children: [
+                    ListTile(
+                      leading: const Icon(Icons.collections_bookmark_rounded, color: cOrange),
+                      title: Text(t('co_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text(t('co_entry_sub')),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantCollectionsScreen())),
+                    ),
                   ]),
                   SectionTitle(tf('ws_templates', {'n': siteTemplates.length})),
                   GridView.builder(
@@ -288,10 +320,18 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
                         onChanged: (v) => setState(() => _featured = v),
                       ),
                   ]),
+                  SectionTitle(t('ws_ads')),
+                  Box(children: [
+                    Text(t('ws_ads_hint'), style: const TextStyle(color: cMuted, fontSize: 13)),
+                    const SizedBox(height: 10),
+                    _field('pixel_meta', t('ws_pixel_meta'), max: 20, type: TextInputType.number),
+                    _field('pixel_tiktok', t('ws_pixel_tiktok'), max: 30),
+                  ]),
                   SectionTitle(t('ws_blocks')),
                   Box(padding: const EdgeInsets.symmetric(vertical: 4), children: [
                     for (final e in {
                       'show_trust': t('ws_b_trust'),
+                      'show_collections': t('ws_b_collections'),
                       'show_reviews': t('ws_b_reviews'),
                       'show_search': t('ws_b_search'),
                       'show_categories': t('ws_b_categories'),

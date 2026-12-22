@@ -3,6 +3,11 @@ window.LENA_DEMO = {
   id: 'demo', name: 'Maison Yasmine', description: 'Montres, parfums et accessoires choisis avec soin. Livraison partout en Tunisie.',
   verified: true, phone: '99000000', rating: 4.8, ratings_count: 126, logo: null, cover: '/b/demo/cover.jpg',
   socials: {}, site: { show_whatsapp: false },
+  collections: [
+    { id: 'c1', name: 'Idées cadeaux', description: 'Montres, parfums et sacs pour faire plaisir.', products: ['d1', 'd2', 'd3', 'd8'] },
+    { id: 'c2', name: 'Maison', description: 'Pour une maison chaleureuse.', products: ['d6', 'd7', 'd9'] },
+    { id: 'c3', name: 'Sport et son', products: ['d4', 'd5'] },
+  ],
   products: [
     { id: 'd1', name: 'Montre classique cuir marron', price: 129, old_price: 159, images: ['/b/demo/montre.jpg'], category_id: 1, category: 'Montres', category_ar: 'ساعات', stock: 8, description: 'Boîtier doré 40 mm, bracelet en cuir véritable, étanche 3 ATM. Garantie 1 an.' },
     { id: 'd2', name: 'Parfum floral 100 ml', price: 89, images: ['/b/demo/parfum.jpg'], category_id: 2, category: 'Beauté', category_ar: 'تجميل', stock: 12, description: 'Notes de rose et de jasmin, tenue longue durée.' },
