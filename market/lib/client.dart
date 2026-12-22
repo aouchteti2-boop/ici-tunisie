@@ -8,7 +8,8 @@ import 'company.dart';
 import 'legal.dart' show SellerLegalBox, LegalPagesScreen;
 import 'core.dart';
 import 'launch.dart';
-import 'ops.dart' show SupportChatScreen;
+import 'ops.dart' show SupportChatScreen, SmsInboxSettings;
+import 'wallet.dart' show DriverWalletScreen;
 import 'grow2.dart';
 import 'grow.dart';
 import 'driver.dart';
@@ -96,8 +97,42 @@ class _ClientShellState extends State<ClientShell> {
         'driver' => const DriverHome(),
         'requests' => const MyRequestsScreen(),
         'post' => const CompareScreen(),
+        'notifications' => const NotificationsScreen(),
+        'favorites' => const FavoritesScreen(),
+        'follows' => const FollowsScreen(),
+        'addresses' => const AddressesScreen(),
+        'referral' => const ReferralScreen(),
+        'security' => const SecurityScreen(),
+        'privacy' => const PrivacyScreen(),
+        'purchases' => const MyPurchasesScreen(),
+        'support' => const SupportChatScreen(),
+        'reliability' => const ReliabilityScreen(),
+        'phone' => const PhoneVerifyScreen(),
+        'checkout' => const MultiCheckoutScreen(),
+        'upgrade' => const UpgradeScreen(),
+        'import' => const ImportPostsScreen(),
+        'product-new' => const ProductEditor(),
+        'merchant-terms' => const MerchantTermsScreen(),
+        'sms' => const SmsInboxSettings(),
+        'wallet' => const DriverWalletScreen(),
         _ => null,
       };
+      // Pages publiques (sans compte) : boutiques et pages légales
+      final pub = switch (q['screen']) {
+        'stores' => const StoresScreen() as Widget,
+        'legal' => const LegalPagesScreen(),
+        'cgu' => const LegalPagesScreen(initial: 1),
+        'legal-privacy' => const LegalPagesScreen(initial: 2),
+        _ => null,
+      };
+      if (pub != null) Navigator.push(context, MaterialPageRoute(builder: (_) => pub));
+      // Dernière commande du compte connecté (captures automatiques)
+      if (q['screen'] == 'last-order' && AppState.i.signedIn) {
+        () async {
+          final l = asList(await sb.rpc('mk_my_orders'));
+          if (l.isNotEmpty && mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: '${l.first['id']}')));
+        }();
+      }
       if (space != null && AppState.i.signedIn) Navigator.push(context, MaterialPageRoute(builder: (_) => space));
       // Invitation d'un commerçant par un client : ?invite=CODE
       if ((q['invite'] ?? '').length >= 6) {

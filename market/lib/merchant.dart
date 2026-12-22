@@ -30,7 +30,8 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
   @override
   void onEvent(Map<String, dynamic> n) => _reload();
 
-  int _tab = 0;
+  // ?ptab=N : onglet de départ (captures automatiques)
+  int _tab = (int.tryParse(Uri.base.queryParameters['ptab'] ?? '') ?? 0).clamp(0, 4);
   late Future<Map<String, dynamic>> _f = _load();
   Future<Map<String, dynamic>> _load() async => asMap(await sb.rpc('mk_merchant_dashboard'));
   void _reload() => setState(() => _f = _load());
