@@ -32,6 +32,22 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
 
   // ?ptab=N : onglet de départ (captures automatiques)
   int _tab = (int.tryParse(Uri.base.queryParameters['ptab'] ?? '') ?? 0).clamp(0, 4);
+
+  @override
+  void initState() {
+    super.initState();
+    // Aperçu : ?screen=… ouvre une page de l'espace commerçant (captures automatiques)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final w = switch (Uri.base.queryParameters['screen']) {
+        'product-new' => const ProductEditor() as Widget,
+        'import' => const ImportPostsScreen(),
+        'merchant-terms' => const MerchantTermsScreen(),
+        'sms' => const SmsInboxSettings(),
+        _ => null,
+      };
+      if (w != null && mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    });
+  }
   late Future<Map<String, dynamic>> _f = _load();
   Future<Map<String, dynamic>> _load() async => asMap(await sb.rpc('mk_merchant_dashboard'));
   void _reload() => setState(() => _f = _load());

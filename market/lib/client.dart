@@ -8,8 +8,7 @@ import 'company.dart';
 import 'legal.dart' show SellerLegalBox, LegalPagesScreen;
 import 'core.dart';
 import 'launch.dart';
-import 'ops.dart' show SupportChatScreen, SmsInboxSettings;
-import 'wallet.dart' show DriverWalletScreen;
+import 'ops.dart' show SupportChatScreen;
 import 'grow2.dart';
 import 'grow.dart';
 import 'driver.dart';
@@ -110,11 +109,6 @@ class _ClientShellState extends State<ClientShell> {
         'phone' => const PhoneVerifyScreen(),
         'checkout' => const MultiCheckoutScreen(),
         'upgrade' => const UpgradeScreen(),
-        'import' => const ImportPostsScreen(),
-        'product-new' => const ProductEditor(),
-        'merchant-terms' => const MerchantTermsScreen(),
-        'sms' => const SmsInboxSettings(),
-        'wallet' => const DriverWalletScreen(),
         _ => null,
       };
       // Pages publiques (sans compte) : boutiques et pages légales

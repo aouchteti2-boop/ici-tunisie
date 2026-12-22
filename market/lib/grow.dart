@@ -1056,36 +1056,39 @@ class DriverQuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final phone = '${task['phone'] ?? ''}';
     if (phone.isEmpty) return const SizedBox.shrink();
-    return Row(children: [
-      Expanded(
-        child: FilledButton.icon(
-          onPressed: () => openDriverRoute(context, task),
-          icon: const Icon(Icons.map_rounded, size: 18),
-          label: Text(t('rt_map')),
-        ),
+    // Carte en pleine largeur, puis appel / WhatsApp / absent sur une ligne (libellés sur une seule ligne)
+    Widget lbl(String x) => FittedBox(fit: BoxFit.scaleDown, child: Text(x, maxLines: 1));
+    final pad = OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      FilledButton.icon(
+        onPressed: () => openDriverRoute(context, task),
+        icon: const Icon(Icons.map_rounded, size: 18),
+        label: Text(t('rt_map')),
       ),
-      const SizedBox(width: 6),
-      Expanded(child: OutlinedButton.icon(onPressed: () => callPhone(phone), icon: const Icon(Icons.call_rounded, size: 18), label: Text(t('call')))),
-      const SizedBox(width: 6),
-      Expanded(
-        child: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(foregroundColor: cGreen),
-          onPressed: () => openWhatsApp(phone, tf('wa_driver_hello', {'n': task['number'], 'm': task['merchant']})),
-          icon: const Icon(Icons.chat_rounded, size: 18),
-          label: const Text('WhatsApp'),
+      const SizedBox(height: 6),
+      Row(children: [
+        Expanded(child: OutlinedButton.icon(style: pad, onPressed: () => callPhone(phone), icon: const Icon(Icons.call_rounded, size: 18), label: lbl(t('call')))),
+        const SizedBox(width: 6),
+        Expanded(
+          child: OutlinedButton.icon(
+            style: pad.copyWith(foregroundColor: const WidgetStatePropertyAll(cGreen)),
+            onPressed: () => openWhatsApp(phone, tf('wa_driver_hello', {'n': task['number'], 'm': task['merchant']})),
+            icon: const Icon(Icons.chat_rounded, size: 18),
+            label: lbl('WhatsApp'),
+          ),
         ),
-      ),
-      if (const ['in_transit', 'out_for_delivery'].contains('${task['status']}')) ...[
-      const SizedBox(width: 6),
-      Expanded(
-        child: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(foregroundColor: cRed),
-          onPressed: () => _absent(context),
-          icon: const Icon(Icons.person_off_outlined, size: 18),
-          label: Text(t('d_r_absent')),
-        ),
-      ),
-      ],
+        if (const ['in_transit', 'out_for_delivery'].contains('${task['status']}')) ...[
+          const SizedBox(width: 6),
+          Expanded(
+            child: OutlinedButton.icon(
+              style: pad.copyWith(foregroundColor: const WidgetStatePropertyAll(cRed)),
+              onPressed: () => _absent(context),
+              icon: const Icon(Icons.person_off_outlined, size: 18),
+              label: lbl(t('d_r_absent')),
+            ),
+          ),
+        ],
+      ]),
     ]);
   }
 }

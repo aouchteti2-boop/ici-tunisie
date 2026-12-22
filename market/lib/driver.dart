@@ -21,6 +21,15 @@ class _DriverHomeState extends State<DriverHome> with AutoReload {
   void onEvent(Map<String, dynamic> n) => _reload();
 
   String _filter = 'current';
+
+  @override
+  void initState() {
+    super.initState();
+    // Aperçu : ?screen=wallet ouvre le portefeuille du livreur (captures automatiques)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Uri.base.queryParameters['screen'] == 'wallet' && mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverWalletScreen()));
+    });
+  }
   late Future<List<Map<String, dynamic>>> _f = _load();
   Future<List<Map<String, dynamic>>> _load() => sb.rpc('mk_driver_tasks', params: {'p_filter': _filter}).then(asList);
   void _reload() => setState(() => _f = _load());
