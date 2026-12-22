@@ -77,6 +77,9 @@ const T: Record<string, [string, string, string]> = {
   company_lena_warning: ['⏳ Part LENA à verser : {due} DT. Versez sous {days} jours pour continuer à recevoir des colis.', '⏳ حق LENA: {due} د. حوّلهم في {days} أيام باش تبقى تجيك الطرود.', '⏳ LENA share due: {due} DT. Pay within {days} days to keep receiving parcels.'],
   company_lena_blocked: ['⛔ Société suspendue : {due} DT de part LENA non versés', '⛔ الشركة توقفت: {due} د حق LENA ما تحوّلوش', '⛔ Company suspended: {due} DT LENA share unpaid'],
   company_lena_unblocked: ['✅ {name} reçoit de nouveau des colis', '✅ {name} رجعت تجيها الطرود', '✅ {name} receives parcels again'],
+  team_added: ['👥 Vous rejoignez l\'équipe de {shop} ({role_label})', '👥 ولّيت في فريق {shop} ({role_label})', '👥 You joined the {shop} team ({role_label})'],
+  team_removed: ['Vous ne faites plus partie de l\'équipe de {shop}', 'ما عادش في فريق {shop}', 'You are no longer on the {shop} team'],
+  rule_alert: ['⚙️ {message}', '⚙️ {message}', '⚙️ {message}'],
   company_lena_declared: ['💰 {name} dit avoir versé {amount} DT de part LENA : à confirmer', '💰 {name} تقول حوّلت {amount} د حق LENA: أكّد', '💰 {name} says it paid {amount} DT LENA share: to confirm'],
   company_lena_confirmed: ['✅ Versement de {amount} DT confirmé par LENA', '✅ LENA أكّدت التحويل متاع {amount} د', '✅ LENA confirmed your {amount} DT payment'],
   company_lena_rejected: ['❌ Versement de {amount} DT non reçu par LENA', '❌ LENA ما لقاتش التحويل متاع {amount} د', '❌ LENA did not receive your {amount} DT payment'],
@@ -171,6 +174,10 @@ Deno.serve(async (req) => {
     const kind = String(n.kind).replace(/^mk_/, '');
     const lang: L = n.lang === 'ar' || n.lang === 'en' ? n.lang : 'fr';
     const d = n.data ?? {};
+    if (kind === 'team_added') {
+      const R: Record<string, [string, string, string]> = { manager: ['gérant', 'مسيّر', 'manager'], orders: ['commandes', 'الطلبيات', 'orders'], stock: ['stock', 'الستوك', 'stock'] };
+      d.role_label = (R[String(d.role)] ?? ['', '', ''])[lang === 'ar' ? 1 : lang === 'en' ? 2 : 0];
+    }
     const tpl = (kind === 'order_status' && d.reason !== 'reminder' ? S[String(d.status)] : undefined) ?? T[kind];
     const body = tpl ? fill(tpl[lang === 'ar' ? 1 : lang === 'en' ? 2 : 0], d) : (lang === 'ar' ? 'إشعار جديد' : lang === 'en' ? 'New notification' : 'Nouvelle notification');
     const link = d.order_id ? `${SITE}/?o=${d.order_id}` : d.product_id ? `${SITE}/?p=${d.product_id}` : SITE;
