@@ -99,6 +99,7 @@ const kServerMessages = <String, List<String>>{
   'Livreur introuvable.': ['الليفرور مش موجود.', 'Driver not found.'],
   'Message vide.': ['الميساج فارغ.', 'Empty message.'],
   'Montant invalide.': ['المبلغ غالط.', 'Invalid amount.'],
+  'Mode inconnu.': ['وضع موش معروف.', 'Unknown mode.'],
   'Donnez un nom à la collection.': ['عطي اسم للمجموعة.', 'Give the collection a name.'],
   'Produit introuvable dans votre boutique.': ['المنتوج موش موجود في حانوتك.', 'Product not found in your shop.'],
   'Maximum 50 collections.': ['50 مجموعة على الأكثر.', 'Maximum 50 collections.'],

@@ -19,7 +19,8 @@ import 'feat4.dart';
 import 'justice.dart';
 import 'bridge.dart';
 import 'sellers.dart';
-import 'site_editor.dart' show MerchantSiteEditor;
+import 'site_editor.dart' show MerchantSiteEditor, siteBase;
+import 'merchant_insights.dart';
 import 'collections.dart' show MerchantCollectionsScreen;
 import 'actions_log.dart' show MerchantActionsScreen;
 
@@ -49,6 +50,8 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
         'site' => const MerchantSiteEditor(),
         'collections' => const MerchantCollectionsScreen(),
         'journal' => const MerchantActionsScreen(),
+        'customers' => const MerchantCustomersScreen(),
+        'product-stats' => const MerchantProductStatsScreen(),
         _ => null,
       };
       if (w != null && mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => w));
@@ -72,13 +75,15 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
             }
             return SellerTypeChooser(proForm: MerchantRegister(onDone: done), individualForm: IndividualRegister(onDone: done));
           }
+          final simple = m['mode'] == 'simple';
           final pages = [
             _Dashboard(d: d, onReload: _reload),
             const _Products(),
             const _MerchantOrders(),
             _StoreSettings(m: m, onSaved: _reload),
-            const MerchantMore(),
+            if (!simple) const MerchantMore(),
           ];
+          final tab = _tab.clamp(0, pages.length - 1);
           return Scaffold(
             appBar: AppBar(title: Text('${m['name']}'), actions: [
               const RoleSwitcher(light: true),
@@ -86,9 +91,9 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
               const AccountButton(light: true),
               if (m['verification'] == 'approved') const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: VerifiedBadge(small: true)),
             ]),
-            body: pages[_tab],
+            body: pages[tab],
             bottomNavigationBar: floatingNav(context, NavigationBar(
-              selectedIndex: _tab,
+              selectedIndex: tab,
               onDestinationSelected: (i) => setState(() => _tab = i),
               backgroundColor: Colors.transparent,
               elevation: 0,
@@ -106,7 +111,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
                         child: const Icon(Icons.receipt_long_outlined)),
                     label: t('m_orders')),
                 NavigationDestination(icon: const Icon(Icons.storefront_outlined), label: t('m_settings')),
-                NavigationDestination(icon: const Icon(Icons.bolt_outlined), label: t('more')),
+                if (!simple) NavigationDestination(icon: const Icon(Icons.bolt_outlined), label: t('more')),
               ],
             )),
           );
@@ -205,6 +210,22 @@ class _Dashboard extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () async => onReload(),
       child: ListView(padding: const EdgeInsets.all(16), children: [
+        _SiteCard(m: m, onReload: onReload),
+        const SizedBox(height: 12),
+        _ModeSwitch(mode: '${m['mode'] ?? 'pro'}', onChanged: onReload),
+        const SizedBox(height: 12),
+        if (m['mode'] != 'simple')
+          Row(children: [
+            Expanded(child: _MiniTile(icon: Icons.people_alt_rounded, color: cBlue, label: t('cu_short'),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantCustomersScreen())))),
+            const SizedBox(width: 8),
+            Expanded(child: _MiniTile(icon: Icons.query_stats_rounded, color: cGreen, label: t('ps_short'),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantProductStatsScreen())))),
+          ])
+        else
+          _MiniTile(icon: Icons.apps_rounded, color: cNavy, label: t('md_more_tools'),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(t('more'))), body: const MerchantMore())))),
+        const SizedBox(height: 12),
         // Actions rapides : ce que le commerçant fait le plus, en un geste
         Row(children: [
           for (final (icon, label, color, go) in [
@@ -924,4 +945,106 @@ class _StoreSettingsState extends State<_StoreSettings> {
         MerchantLegalForm(m: widget.m, onSaved: widget.onSaved),
         const SizedBox(height: 24),
       ]);
+}
+
+
+/// Grande carte en haut du tableau de bord : voir le site du commerçant, ou le créer.
+class _SiteCard extends StatelessWidget {
+  final Map<String, dynamic> m;
+  final VoidCallback onReload;
+  const _SiteCard({required this.m, required this.onReload});
+  @override
+  Widget build(BuildContext context) {
+    final slug = '${m['slug'] ?? ''}';
+    final has = slug.isNotEmpty;
+    Future<void> edit() async {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantSiteEditor()));
+      onReload();
+    }
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(colors: [Color(0xFF0B1F3A), Color(0xFF1565D8)]),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.language_rounded, color: Colors.white, size: 30),
+          const SizedBox(width: 10),
+          Expanded(child: Text(t('ws_title'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17))),
+        ]),
+        const SizedBox(height: 4),
+        Text(has ? '$siteBase/b/$slug' : t('md_site_none'), maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 13)),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: cOrange, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+              onPressed: has ? () => openUrl('$siteBase/b/$slug') : edit,
+              icon: Icon(has ? Icons.open_in_new_rounded : Icons.add_rounded),
+              label: Text(has ? t('md_see_site') : t('md_create_site'), style: const TextStyle(fontWeight: FontWeight.w900)),
+            ),
+          ),
+          if (has) ...[
+            const SizedBox(width: 8),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14)),
+              onPressed: edit,
+              child: Text(t('md_edit_site')),
+            ),
+          ],
+        ]),
+      ]),
+    );
+  }
+}
+
+/// Choix du mode : Simple (4 onglets) ou Pro (tous les outils).
+class _ModeSwitch extends StatelessWidget {
+  final String mode;
+  final VoidCallback onChanged;
+  const _ModeSwitch({required this.mode, required this.onChanged});
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(child: Text(mode == 'simple' ? t('md_simple_hint') : t('md_pro_hint'), style: const TextStyle(color: cMuted, fontSize: 12.5))),
+        const SizedBox(width: 8),
+        SegmentedButton<String>(
+          segments: [
+            ButtonSegment(value: 'simple', label: Text(t('md_simple'))),
+            ButtonSegment(value: 'pro', label: Text(t('md_pro'))),
+          ],
+          selected: {mode},
+          showSelectedIcon: false,
+          onSelectionChanged: (v) async {
+            if (await run(context, () => sb.rpc('mk_merchant_mode_set', params: {'p_mode': v.first}))) onChanged();
+          },
+        ),
+      ]);
+}
+
+class _MiniTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+  final VoidCallback onTap;
+  const _MiniTile({required this.icon, required this.color, required this.label, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Theme.of(context).colorScheme.surface.withValues(alpha: .9),
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+            child: Row(children: [
+              Icon(icon, color: color),
+              const SizedBox(width: 8),
+              Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800))),
+              const Icon(Icons.chevron_right_rounded, color: cMuted),
+            ]),
+          ),
+        ),
+      );
 }

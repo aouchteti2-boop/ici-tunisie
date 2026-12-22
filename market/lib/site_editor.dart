@@ -29,6 +29,8 @@ const _swatches = [
 ];
 const _fonts = ['Cairo', 'Tajawal', 'Poppins', 'Playfair Display', 'Lora', 'El Messiri', 'Baloo Bhaijaan 2', 'Amiri'];
 
+String get siteBase => _siteBase;
+
 String get _siteBase {
   final o = Uri.base;
   return o.scheme.startsWith('http') && o.host.isNotEmpty ? o.origin : kSiteUrl;
