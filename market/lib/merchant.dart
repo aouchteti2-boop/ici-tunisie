@@ -22,6 +22,7 @@ import 'sellers.dart';
 import 'site_editor.dart' show MerchantSiteEditor, siteBase;
 import 'merchant_insights.dart';
 import 'collections.dart' show MerchantCollectionsScreen;
+import 'studio.dart' show MerchantStudioScreen;
 import 'actions_log.dart' show MerchantActionsScreen;
 
 class MerchantHome extends StatefulWidget {
@@ -49,6 +50,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
         'sms' => const SmsInboxSettings(),
         'site' => const MerchantSiteEditor(),
         'collections' => const MerchantCollectionsScreen(),
+        'studio' => const MerchantStudioScreen(),
         'journal' => const MerchantActionsScreen(),
         'customers' => const MerchantCustomersScreen(),
         'product-stats' => const MerchantProductStatsScreen(),
@@ -221,6 +223,9 @@ class _Dashboard extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(child: _MiniTile(icon: Icons.query_stats_rounded, color: cGreen, label: t('ps_short'),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantProductStatsScreen())))),
+            const SizedBox(width: 8),
+            Expanded(child: _MiniTile(icon: Icons.dashboard_customize_rounded, color: cOrange, label: 'Studio',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantStudioScreen())))),
           ])
         else
           _MiniTile(icon: Icons.apps_rounded, color: cNavy, label: t('md_more_tools'),

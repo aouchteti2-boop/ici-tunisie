@@ -20,3 +20,18 @@ window.LENA_DEMO = {
     { id: 'd9', name: 'Miel de thym 500 g', price: 32, images: ['/b/demo/miel.jpg'], category_id: 7, category: 'Épicerie', category_ar: 'عطرية', stock: 40, description: 'Miel naturel de la région de Zaghouan.' },
   ],
 };
+// Exemple de page composée avec LENA Studio : /b/exemple?demo&studio
+if (new URLSearchParams(location.search).get('studio') !== null) {
+  window.LENA_DEMO.site.sections = [
+    { type: 'hero' },
+    { type: 'countdown', data: { title: 'Soldes d’hiver : -20 % sur les montres', body: 'Jusqu’à dimanche minuit.', ends_at: new Date(Date.now() + 3 * 86400000 + 5 * 3600000).toISOString() } },
+    { type: 'featured', data: { product: 'd1', title: 'Coup de cœur', body: 'Notre montre la plus vendue ce mois-ci, livrée dans son coffret.' } },
+    { type: 'collections' },
+    { type: 'products', data: { title: 'Toute la boutique' } },
+    { type: 'banner', data: { title: 'Livraison partout en Tunisie', body: 'Vous payez en recevant le colis.', button: 'Commander', image: '/b/demo/cover.jpg' } },
+    { type: 'text', data: { title: 'Notre histoire', body: 'Une petite boutique familiale de Sousse, ouverte en 2019.', align: 'center' } },
+    { type: 'faq', data: { items: [{ q: 'Combien coûte la livraison ?', a: '10 DT partout en Tunisie.' }, { q: 'Puis-je retourner un produit ?', a: 'Oui, selon les conditions de la boutique et la loi.' }] } },
+    { type: 'trust' },
+    { type: 'about' },
+  ];
+}

@@ -12,13 +12,13 @@
       verS: 'Identité contrôlée par LENA', ret: 'Retour possible', retS: 'Selon la loi et la boutique', prot: 'Achat protégé', protS: 'LENA règle les litiges',
       about: 'À propos', reviews: 'avis', none: 'Aucun produit pour le moment.', notFound: "Cette boutique n'existe pas ou n'est pas encore en ligne.",
       powered: 'Boutique propulsée par', soldOut: 'Épuisé', sold: 'vendus', protNote: 'Commande enregistrée dans LENA : accord de vente écrit, paiement à la réception, aide en cas de problème.',
-      details: 'Voir le produit', more: 'Voir plus de produits', collections: 'Nos collections', related: 'Vous aimerez aussi', specs: 'Caractéristiques', options: 'Choix disponibles', allProducts: 'Tous les produits', inStock: 'En stock', notFoundP: "Ce produit n'est plus disponible.", preview: 'Aperçu du modèle', why: 'Pourquoi acheter ici', back: 'Retour', share: 'Partager', switchTo: 'عربي' },
+      details: 'Voir le produit', more: 'Voir plus de produits', collections: 'Nos collections', related: 'Vous aimerez aussi', specs: 'Caractéristiques', options: 'Choix disponibles', allProducts: 'Tous les produits', inStock: 'En stock', notFoundP: "Ce produit n'est plus disponible.", preview: 'Aperçu du modèle', why: 'Pourquoi acheter ici', back: 'Retour', share: 'Partager', switchTo: 'عربي', draft: 'Brouillon (pas encore publié)', ends: 'Se termine dans', d: 'j', faq: 'Questions fréquentes', phone: 'Mobile', tablet: 'Tablette', desktop: 'Ordinateur' },
     ar: { verified: 'متثبّت منها LENA', search: 'لوّج على منتوج', all: 'الكل', products: 'منتوجاتنا', order: 'اطلب',
       orderLena: 'اطلب على LENA', cod: 'الخلاص عند الاستلام', codS: 'تخلّص كي تستلم الكولي', ver: 'بايع متثبّت منو',
       verS: 'LENA ثبّتت في هويتو', ret: 'ترجيع ممكن', retS: 'حسب القانون والحانوت', prot: 'شراء محمي', protS: 'LENA تحلّ المشاكل',
       about: 'علينا', reviews: 'تقييم', none: 'ما فماش منتوجات توّا.', notFound: 'الحانوت هذا موش موجود ولا مازال ما تحلّش.',
       powered: 'حانوت على', soldOut: 'وفى', sold: 'تباعو', protNote: 'الطلبية تتسجّل في LENA: اتفاق بيع مكتوب، الخلاص عند الاستلام، ومعاونة كي يصير مشكل.',
-      details: 'شوف المنتوج', more: 'زيد شوف منتوجات', collections: 'المجموعات متاعنا', related: 'تنجم يعجبك زادة', specs: 'الخصائص', options: 'الاختيارات', allProducts: 'المنتوجات الكل', inStock: 'متوفّر', notFoundP: 'المنتوج هذا ما عادش متوفّر.', preview: 'معاينة القالب', why: 'علاش تشري من هنا', back: 'رجوع', share: 'بارتاجي', switchTo: 'Français' },
+      details: 'شوف المنتوج', more: 'زيد شوف منتوجات', collections: 'المجموعات متاعنا', related: 'تنجم يعجبك زادة', specs: 'الخصائص', options: 'الاختيارات', allProducts: 'المنتوجات الكل', inStock: 'متوفّر', notFoundP: 'المنتوج هذا ما عادش متوفّر.', preview: 'معاينة القالب', why: 'علاش تشري من هنا', back: 'رجوع', share: 'بارتاجي', switchTo: 'Français', draft: 'مسودّة (مازالت ما تنشرتش)', ends: 'يوفى بعد', d: 'ي', faq: 'أسئلة متكرّرة', phone: 'تليفون', tablet: 'تابلات', desktop: 'كمبيوتر' },
   };
   var t = function (k) { return (T[lang] || T.fr)[k] || k; };
 
@@ -89,11 +89,16 @@
     if (Q.get('demo') !== null) return Promise.resolve(window.LENA_DEMO || null);
     if (!slug || !SB.url) return Promise.resolve(null);
     var h = { apikey: SB.key, 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token() || SB.key) };
+    if (Q.get('draft') !== null && token()) {
+      return fetch(SB.url + '/rest/v1/rpc/mk_site_draft', { method: 'POST', headers: h, body: JSON.stringify({ p_slug: slug }) })
+        .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+        .then(function (d) { if (d && d.name) { previewing = !!d.draft; draftMode = !!d.draft; return d; } return fetch(SB.url + '/rest/v1/rpc/mk_site', { method: 'POST', headers: h, body: JSON.stringify({ p_slug: slug }) }).then(function (r) { return r.ok ? r.json() : null; }); });
+    }
     return fetch(SB.url + '/rest/v1/rpc/mk_site', { method: 'POST', headers: h, body: JSON.stringify({ p_slug: slug }) })
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
 
-  var S = null, tpl = null, st = {}, cat = null, query = '', previewing = false;
+  var S = null, tpl = null, st = {}, cat = null, query = '', previewing = false, draftMode = false;
 
   function setup(d) {
     S = d; st = Object.assign({}, d.site || {});
@@ -241,10 +246,10 @@
     var first = (S.products || []).filter(function (p) { return (c.products || []).map(String).indexOf(String(p.id)) >= 0; })[0];
     return first && (first.images || [])[0];
   }
-  function collectionsBlock() {
+  function collectionsBlock(title) {
     var cs = (S.collections || []).filter(function (c) { return (c.products || []).length; });
     if (st.show_collections === false || !cs.length) return '';
-    return '<div class="wrap"><h2 class="sec">' + t('collections') + '</h2><div class="cols">' + cs.map(function (c) {
+    return '<div class="wrap"><h2 class="sec">' + esc(title || t('collections')) + '</h2><div class="cols">' + cs.map(function (c) {
       return '<a class="col" href="' + base() + '/c/' + encodeURIComponent(c.id) + location.search + '" data-go="/c/' + esc(c.id) + '"><div class="ph" style="' + bg(colImage(c)) + '"></div><b>' + esc(c.name) + '</b><small>' + (c.products || []).length + '</small></a>';
     }).join('') + '</div></div>';
   }
@@ -295,21 +300,82 @@
       '</div>' + (out ? '' : '<div class="sticky"><a class="btn"' + orderAttrs(p) + '>' + esc(st.button || t('orderLena')) + ' · ' + money(p.price) + '</a></div>');
   }
 
-  function shop() {
+  // LENA Studio : sections dans l'ordre choisi par le commerçant
+  var DEFAULT_SECTIONS = [{ type: 'hero' }, { type: 'trust' }, { type: 'collections' }, { type: 'products' }, { type: 'about' }];
+  function ytId(u) { var m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{6,15})/); return m ? m[1] : null; }
+  function linkAttr(l) { return l ? (/^\/b\//.test(l) ? ' href="' + esc(l) + '"' : ' href="' + esc(l) + '" target="_blank" rel="noopener"') : ' href="#produits" data-scroll="1"'; }
+  function section(s) {
+    var d = s.data || {};
+    switch (s.type) {
+      case 'hero': return hero();
+      case 'trust': return trustInner();
+      case 'collections': return collectionsBlock(d.title);
+      case 'about': return aboutBlock();
+      case 'products': return productsSection(d.title);
+      case 'text':
+        return '<div class="wrap"><section class="txt' + (d.align === 'center' ? ' c' : '') + '">' + (d.title ? '<h2 class="sec">' + esc(d.title) + '</h2>' : '') +
+          (d.body ? '<p>' + esc(d.body).replace(/\n/g, '<br>') + '</p>' : '') + '</section></div>';
+      case 'faq':
+        var it = (d.items || []).filter(function (x) { return x && x.q; });
+        if (!it.length) return '';
+        return '<div class="wrap"><h2 class="sec">' + esc(d.title || t('faq')) + '</h2><div class="faq">' + it.map(function (x) {
+          return '<details><summary>' + esc(x.q) + '</summary><p>' + esc(x.a || '').replace(/\n/g, '<br>') + '</p></details>'; }).join('') + '</div></div>';
+      case 'banner':
+        return '<div class="wrap"><a class="bnr"' + linkAttr(d.link) + ' style="' + bg(d.image) + '"><div class="in">' + (d.title ? '<h2>' + esc(d.title) + '</h2>' : '') +
+          (d.body ? '<p>' + esc(d.body) + '</p>' : '') + (d.button ? '<span class="btn">' + esc(d.button) + '</span>' : '') + '</div></a></div>';
+      case 'countdown':
+        var end = d.ends_at ? Date.parse(d.ends_at.length <= 10 ? d.ends_at + 'T23:59:59' : d.ends_at) : NaN;
+        if (!(end > Date.now())) return '';
+        return '<div class="wrap"><section class="cd"><div><h2>' + esc(d.title || '') + '</h2>' + (d.body ? '<p>' + esc(d.body) + '</p>' : '') + '</div>' +
+          '<div class="clock" data-end="' + end + '"><small>' + t('ends') + '</small><b>' + clockText(end) + '</b></div></section></div>';
+      case 'video':
+        var id = ytId(d.url); if (!id) return '';
+        return '<div class="wrap">' + (d.title ? '<h2 class="sec">' + esc(d.title) + '</h2>' : '') + '<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/' + esc(id) +
+          '" title="video" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div>';
+      case 'featured':
+        var p = (S.products || []).filter(function (x) { return String(x.id) === String(d.product); })[0];
+        if (!p) return '';
+        return '<div class="wrap"><section class="feat">' + '<div class="pic" style="' + bg((p.images || [])[0]) + '"></div><div>' + (d.title ? '<small>' + esc(d.title) + '</small>' : '') +
+          '<h2>' + esc(p.name) + '</h2>' + priceHtml(p) + (d.body ? '<p>' + esc(d.body) + '</p>' : '') +
+          '<a class="btn" data-go="/p/' + esc(p.id) + '" href="#">' + t('details') + '</a></div></section></div>';
+    }
+    return '';
+  }
+  function clockText(end) {
+    var s = Math.max(0, Math.floor((end - Date.now()) / 1000)), dd = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (dd ? dd + t('d') + ' ' : '') + p2(h) + ':' + p2(m) + ':' + p2(x);
+  }
+  setInterval(function () { Array.prototype.forEach.call(document.querySelectorAll('.clock[data-end]'), function (c) { c.querySelector('b').textContent = clockText(Number(c.getAttribute('data-end'))); }); }, 1000);
+  function trustInner() { var k = st.show_trust; st.show_trust = true; var h = trust(); st.show_trust = k; return h; }
+
+  function shopBody() {
+    var secs = Array.isArray(st.sections) && st.sections.length ? st.sections : null;
+    if (!secs) return hero() + trust() + collectionsBlock() + productsSection() + aboutBlock();
+    var done = false, html = secs.filter(function (s) { return s && s.on !== false; }).map(function (s) {
+      if (s.type === 'products') { if (done) return ''; done = true; }
+      return section(s);
+    }).join('');
+    return html + (done ? '' : productsSection());
+  }
+
+  function shop() { return shopBody(); }
+
+  function productsSection(title) {
     var cs = cats(), showCats = st.show_categories !== false && cs.length > 1, showSearch = st.show_search !== false && (S.products || []).length > 6;
     var chips = showCats ? (tpl.layout === 'catalog'
       ? '<div class="catalog"><div class="tabs"><button class="tab' + (!cat ? ' on' : '') + '" data-cat="">' + t('all') + '</button>' + cs.map(function (c) { return '<button class="tab' + (cat === c.id ? ' on' : '') + '" data-cat="' + esc(c.id) + '">' + esc(c.name) + '</button>'; }).join('') + '</div></div>'
       : '<div class="chips"><button class="chip' + (!cat ? ' on' : '') + '" data-cat="">' + t('all') + '</button>' + cs.map(function (c) { return '<button class="chip' + (cat === c.id ? ' on' : '') + '" data-cat="' + esc(c.id) + '">' + esc(c.name) + '</button>'; }).join('') + '</div>') : '';
-    return hero() + trust() + collectionsBlock() + '<div class="wrap" id="produits">' +
+    return '<div class="wrap" id="produits">' +
       (showSearch ? '<div class="tools"><input class="search" id="q" type="search" placeholder="' + t('search') + '" value="' + esc(query) + '"></div>' : '') +
-      (tpl.hero === 'none' || tpl.hero === 'cover' || tpl.hero === 'centered' || tpl.hero === 'split' ? '<h2 class="sec">' + t('products') + '</h2>' : '') +
-      chips + '<div id="list">' + productsHtml() + '</div></div>' + aboutBlock();
+      (title ? '<h2 class="sec">' + esc(title) + '</h2>' : tpl.hero === 'none' || tpl.hero === 'cover' || tpl.hero === 'centered' || tpl.hero === 'split' ? '<h2 class="sec">' + t('products') + '</h2>' : '') +
+      chips + '<div id="list">' + productsHtml() + '</div></div>';
   }
 
   function render() {
     var wa = (st.show_whatsapp !== false) && (st.whatsapp || S.phone) ? String(st.whatsapp || S.phone).replace(/\D/g, '') : '';
     if (wa && wa.length === 8) wa = '216' + wa;
-    app.innerHTML = (previewing && Q.get('nobadge') === null ? '<div class="preview">' + t('preview') + ' · ' + esc(lang === 'ar' ? tpl.ar : tpl.fr) + '</div>' : '') +
+    app.innerHTML = (draftMode ? '<div class="preview">' + t('draft') + '</div>' : previewing && Q.get('nobadge') === null ? '<div class="preview">' + t('preview') + ' · ' + esc(lang === 'ar' ? tpl.ar : tpl.fr) + '</div>' : '') +
       header() + (R.kind === 'product' ? productPage() : R.kind === 'collection' ? collectionPage() : tpl.layout === 'landing' ? landing() : shop()) +
       '<footer><div class="wrap">' + t('powered') + ' <b>LENA</b> · ' + t('protNote') + '</div></footer>' +
       (wa ? '<a class="wa" href="https://wa.me/' + wa + '" target="_blank" rel="noopener" aria-label="WhatsApp">✆</a>' : '');
@@ -360,6 +426,9 @@
     });
     bindCards(document);
     bindMore();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-scroll]'), function (a) {
+      a.onclick = function (e) { e.preventDefault(); var el = document.getElementById('produits'); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
+    });
     Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (a) {
       a.onclick = function (e) { e.preventDefault(); go(base() + a.getAttribute('data-go')); };
     });
@@ -370,6 +439,23 @@
         track('order'); pix('InitiateCheckout', p);
       });
     });
+  }
+
+  // Aperçu sur 3 écrans : /b/<nom>?devices (avec les autres paramètres)
+  if (Q.get('devices') !== null) {
+    var qs = new URLSearchParams(location.search); qs.delete('devices'); qs.set('nobadge', '');
+    var src = location.pathname + '?' + qs.toString();
+    document.documentElement.style.setProperty('--bg', '#1B2333');
+    var dev = [['phone', 390, 760], ['tablet', 820, 1000], ['desktop', 1366, 860]];
+    app.innerHTML = '<div class="devices">' + dev.map(function (x) {
+      return '<figure class="dv dv-' + x[0] + '" style="--w:' + x[1] + ';--h:' + x[2] + '"><div class="sc"><iframe src="' + esc(src) + '" width="' + x[1] + '" height="' + x[2] + '" title="' + x[0] + '"></iframe></div><figcaption>' + t(x[0]) + ' · ' + x[1] + 'px</figcaption></figure>';
+    }).join('') + '</div>';
+    var fit = function () { Array.prototype.forEach.call(document.querySelectorAll('.dv'), function (f) {
+      var w = Number(f.style.getPropertyValue('--w')), h = Number(f.style.getPropertyValue('--h')), avail = f.clientWidth, k = Math.min(1, avail / w);
+      var sc = f.querySelector('.sc'); sc.style.height = (h * k) + 'px'; f.querySelector('iframe').style.transform = 'scale(' + k + ')';
+    }); };
+    window.addEventListener('resize', fit); setTimeout(fit, 0);
+    return;
   }
 
   load().then(function (d) {

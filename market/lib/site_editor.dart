@@ -5,6 +5,7 @@ import 'core.dart';
 import 'i18n.dart';
 import 'more.dart' show kSiteUrl;
 import 'collections.dart' show MerchantCollectionsScreen;
+import 'studio.dart' show MerchantStudioScreen;
 
 /// Les 14 modèles (mêmes identifiants que site/templates.js) avec leurs couleurs par défaut.
 const siteTemplates = <(String, String, String, Color, Color)>[
@@ -58,6 +59,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
     'show_trust': true, 'show_collections': true, 'show_reviews': true, 'show_search': true, 'show_categories': true, 'show_socials': true, 'show_whatsapp': true,
   };
   List<Map<String, dynamic>> _products = [];
+  List<dynamic>? _sections; // gardées telles quelles : elles se modifient dans LENA Studio
   Map<String, dynamic> _stats = {};
 
   @override
@@ -86,6 +88,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
           if (s[k] is bool) _flags[k] = s[k] as bool;
         }
         _products = asList(d['products']);
+        _sections = s['sections'] is List ? s['sections'] as List : null;
         _loading = false;
       });
     } catch (e) {
@@ -102,6 +105,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
         for (final e in _c.entries)
           if (e.value.text.trim().isNotEmpty) e.key: e.key == 'pixel_tiktok' ? e.value.text.trim().toUpperCase() : e.value.text.trim(),
         ..._flags,
+        if (_sections != null) 'sections': _sections,
       };
 
   String get _link => '$_siteBase/b/${_slug.text.trim().toLowerCase()}';
@@ -227,6 +231,17 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
                   ]),
                   if (_saved) _statsBox(),
                   Box(padding: const EdgeInsets.symmetric(horizontal: 4), children: [
+                    ListTile(
+                      leading: const Icon(Icons.dashboard_customize_rounded, color: cOrange),
+                      title: Text(t('stu_open'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text(t('stu_hint'), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () async {
+                        if (!_saved) { toast(context, t('stu_need_site'), error: true); return; }
+                        await Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantStudioScreen()));
+                        if (mounted) _load();
+                      },
+                    ),
                     ListTile(
                       leading: const Icon(Icons.collections_bookmark_rounded, color: cOrange),
                       title: Text(t('co_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
