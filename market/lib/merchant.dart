@@ -23,6 +23,7 @@ import 'site_editor.dart' show MerchantSiteEditor, siteBase;
 import 'merchant_insights.dart';
 import 'collections.dart' show MerchantCollectionsScreen;
 import 'studio.dart' show MerchantStudioScreen;
+import 'team.dart' show MerchantTeamScreen, MemberHomeCard;
 import 'actions_log.dart' show MerchantActionsScreen;
 
 class MerchantHome extends StatefulWidget {
@@ -51,6 +52,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
         'site' => const MerchantSiteEditor(),
         'collections' => const MerchantCollectionsScreen(),
         'studio' => const MerchantStudioScreen(),
+        'team' => const MerchantTeamScreen(),
         'journal' => const MerchantActionsScreen(),
         'customers' => const MerchantCustomersScreen(),
         'product-stats' => const MerchantProductStatsScreen(),
@@ -76,6 +78,27 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
               _reload();
             }
             return SellerTypeChooser(proForm: MerchantRegister(onDone: done), individualForm: IndividualRegister(onDone: done));
+          }
+          // Membre de l'équipe : seulement les onglets de son rôle
+          final role = asMap(AppState.i.me['merchant'])['member_role'] as String?;
+          if (role != null) {
+            final mp = <(Widget, NavigationDestination)>[
+              (MemberHomeCard(shop: '${m['name']}', role: role, counts: asMap(d['counts'])),
+                  NavigationDestination(icon: const Icon(Icons.home_outlined), label: t('m_dashboard'))),
+              if (role != 'orders') (const _Products(), NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), label: t('m_products'))),
+              if (role != 'stock') (const _MerchantOrders(), NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), label: t('m_orders'))),
+            ];
+            final mt = _tab.clamp(0, mp.length - 1);
+            return Scaffold(
+              appBar: AppBar(title: Text('${m['name']}'), actions: const [RoleSwitcher(light: true), AccountButton(light: true)]),
+              body: mp[mt].$1,
+              bottomNavigationBar: floatingNav(context, NavigationBar(
+                selectedIndex: mt, onDestinationSelected: (i) => setState(() => _tab = i),
+                backgroundColor: Colors.transparent, elevation: 0, height: 68, indicatorColor: cSoft,
+                labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+                destinations: [for (final x in mp) x.$2],
+              )),
+            );
           }
           final simple = m['mode'] == 'simple';
           final pages = [

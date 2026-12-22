@@ -293,7 +293,7 @@ class AppState extends ChangeNotifier {
             events.value = n;
             notifyListeners();
             // rôle ou statut changé (boutique approuvée, livreur ajouté…)
-            if (const ['mk_merchant_review', 'mk_company_review', 'mk_driver_added', 'mk_subscription_decided', 'mk_upgrade_decided', 'mk_merchant_blocked', 'mk_merchant_unblocked'].contains(n['kind'])) refresh();
+            if (const ['mk_merchant_review', 'mk_company_review', 'mk_driver_added', 'mk_subscription_decided', 'mk_upgrade_decided', 'mk_merchant_blocked', 'mk_merchant_unblocked', 'mk_team_added', 'mk_team_removed'].contains(n['kind'])) refresh();
           },
         )
         .subscribe();

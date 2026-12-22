@@ -19,6 +19,7 @@ import 'justice.dart';
 import 'bridge.dart' show shareInvite;
 import 'site_editor.dart' show MerchantSiteCard;
 import 'actions_log.dart' show MerchantActionsScreen;
+import 'team.dart' show MerchantTeamScreen;
 part 'trust_links.dart';
 part 'trust_admin.dart';
 
@@ -668,6 +669,13 @@ class _MerchantMoreState extends State<MerchantMore> {
                   subtitle: Text(t('al_entry_sub')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantActionsScreen())),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.groups_rounded, color: cBlue),
+                  title: Text(t('tm_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text(t('tm_entry_sub')),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantTeamScreen())),
                 ),
               ]),
               const SizedBox(height: 12),
