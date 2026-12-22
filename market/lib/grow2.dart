@@ -713,6 +713,7 @@ Future<void> invoicePdf(BuildContext context, String orderId) async {
         pw.SizedBox(height: 24),
         pw.Text(
           'Vente conclue entre le vendeur et le client via la plateforme ${pf['name'] ?? 'LENA'}, qui agit comme intermédiaire. '
+          'Droit de rétractation : 10 jours ouvrables après la livraison, sauf exceptions légales (voir les conditions d\'utilisation). '
           'Conservez cette facture : elle sert de preuve d\'achat pour la garantie.',
           style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
         ),

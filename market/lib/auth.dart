@@ -185,6 +185,9 @@ class _AuthScreenState extends State<AuthScreen> {
             const SizedBox(width: 6),
             Flexible(child: Text(t('same_login_note'), style: const TextStyle(color: cMuted, fontSize: 12))),
           ]),
+          const SizedBox(height: 6),
+          Text(t('lp_accept_login'), textAlign: TextAlign.center, style: const TextStyle(color: cMuted, fontSize: 11.5)),
+          const LegalLinks(),
         ]),
       );
 

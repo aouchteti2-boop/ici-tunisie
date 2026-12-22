@@ -54,10 +54,37 @@ class _OrderExtrasState extends State<OrderExtras> {
   String get _viewer => '${widget.order['viewer']}';
   String get _status => '${widget.order['status']}';
 
-  Future<void> _returnRequest(int days) async {
-    final r = await askText(context, t('return_request'), label: t('return_reason'));
+  Future<void> _returnRequest(Map<String, dynamic> x) async {
+    final canDefect = x['can_return'] == true, canWithdraw = x['can_withdraw'] == true;
+    String? kind = canDefect && !canWithdraw ? 'defect' : (!canDefect && canWithdraw ? 'withdrawal' : null);
+    if (kind == null) {
+      kind = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (b) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(
+              leading: const Icon(Icons.report_problem_outlined, color: cRed),
+              title: Text(t('ret_defect'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(t('ret_defect_sub')),
+              onTap: () => Navigator.pop(b, 'defect'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.undo_rounded, color: cNavy),
+              title: Text(t('ret_withdraw'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(tf('ret_withdraw_sub', {'d': when(x['withdraw_until'])})),
+              onTap: () => Navigator.pop(b, 'withdrawal'),
+            ),
+            const SizedBox(height: 8),
+          ]),
+        ),
+      );
+    }
+    if (kind == null || !mounted) return;
+    final r = await askText(context, t(kind == 'withdrawal' ? 'ret_withdraw' : 'return_request'),
+        label: t(kind == 'withdrawal' ? 'ret_withdraw_reason' : 'return_reason'), required: kind != 'withdrawal');
     if (r == null || !mounted) return;
-    if (await run(context, () => sb.rpc('mk_return_request', params: {'p_id': _id, 'p_reason': r}), done: t('saved'))) _done();
+    if (await run(context, () => sb.rpc('mk_return_request', params: {'p_id': _id, 'p_reason': r, 'p_kind': kind}), done: t('saved'))) _done();
   }
 
   Future<void> _returnDecide(bool accept) async {
@@ -205,16 +232,22 @@ class _OrderExtrasState extends State<OrderExtras> {
             ]));
           }
           // Client : retour, avis
-          if (x['can_return'] == true) {
+          if (x['can_return'] == true || x['can_withdraw'] == true) {
             out.add(OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-              onPressed: () => _returnRequest((x['return_days'] as num?)?.toInt() ?? 3),
+              onPressed: () => _returnRequest(x),
               icon: const Icon(Icons.assignment_return_outlined),
               label: Text(t('return_request')),
             ));
             out.add(Padding(
               padding: const EdgeInsets.only(top: 4, bottom: 10),
-              child: Text(tf('return_hint', {'d': x['return_days']}), textAlign: TextAlign.center, style: const TextStyle(color: cMuted, fontSize: 12)),
+              child: Text(
+                  [
+                    if (x['can_return'] == true) tf('return_hint', {'d': x['return_days']}),
+                    if (x['can_withdraw'] == true) tf('ret_withdraw_hint', {'d': when(x['withdraw_until'])}),
+                  ].join('\n'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: cMuted, fontSize: 12)),
             ));
           }
           if (review != null || x['can_review'] == true) {

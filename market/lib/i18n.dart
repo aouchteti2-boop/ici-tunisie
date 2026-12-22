@@ -1503,4 +1503,11 @@ const Map<String, List<String>> _t = {
   'n_mk_parcel_released_merchant': ['{company} n\'a pas pris en charge {number} : le colis est reproposé aux autres sociétés', '{company} ما هزّتش {number}: الكولي تعرض على شركات أخرى', '{company} did not handle {number}: the parcel is offered to other companies'],
   'n_mk_sheet_incomplete': ['{count} produit(s) avec une fiche incomplète : complétez-les pour rassurer les clients', '{count} منتوج فيشتو ناقصة: كمّلهم باش الحريف يثق', '{count} product(s) with an incomplete sheet: complete them to reassure customers'],
   'n_mk_charge_declared': ['{name} dit avoir payé {amount} DT ({method}) : à confirmer', '{name} يقول خلّص {amount} د ({method}): أكّد', '{name} says they paid {amount} DT ({method}): to confirm'],
+  // --- Rétractation
+  'ret_defect': ['Le produit a un problème', 'المنتوج فيه مشكل', 'The product has a problem'],
+  'ret_defect_sub': ['Abîmé, faux, différent de l\'annonce… Le commerçant paie le retour.', 'مكسّر، مقلّد، موش كيف الإعلان… التاجر يخلّص الرجوع.', 'Damaged, fake, not as described… The merchant pays the return.'],
+  'ret_withdraw': ['J\'ai changé d\'avis', 'بدّلت رايي', 'I changed my mind'],
+  'ret_withdraw_sub': ['Sans motif, jusqu\'au {d}. Produit non utilisé, dans son emballage. Livraison non remboursée.', 'بلا سبب، حتى {d}. المنتوج ما تستعملش وفي الكرتونة متاعو. التوصيل ما يترجعش.', 'No reason needed, until {d}. Unused, in its box. Delivery not refunded.'],
+  'ret_withdraw_reason': ['Un mot pour le commerçant (facultatif)', 'كلمة للتاجر (اختياري)', 'A word for the merchant (optional)'],
+  'ret_withdraw_hint': ['Rétractation possible jusqu\'au {d}', 'تنجم تبدّل رايك حتى {d}', 'You can change your mind until {d}'],
 };
