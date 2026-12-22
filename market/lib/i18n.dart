@@ -422,7 +422,7 @@ const Map<String, List<String>> _t = {
   'cu_last': ['Dernière commande : {d}', 'آخر طلبية: {d}', 'Last order: {d}'],
   'cu_last_order': ['Dernière commande', 'آخر طلبية', 'Last order'],
   'ps_short': ['Statistiques produits', 'ستاتيستيك المنتوجات', 'Product statistics'],
-  'ps_title': ['Statistiques par produit', 'ستاتيستيك كل منتوج', 'Statistics by product'],
+  'pst_title': ['Statistiques par produit', 'ستاتيستيك كل منتوج', 'Statistics by product'],
   'ps_days': ['{n} jours', '{n} يوم', '{n} days'],
   'ps_views': ['Vues', 'مشاهدات', 'Views'],
   'ps_orders': ['Commandes', 'طلبيات', 'Orders'],

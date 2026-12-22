@@ -112,7 +112,7 @@ class _MerchantProductStatsScreenState extends State<MerchantProductStatsScreen>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(t('ps_title'))),
+        appBar: AppBar(title: Text(t('pst_title'))),
         body: FutureBuilder(
           future: _f,
           builder: (_, s) {
