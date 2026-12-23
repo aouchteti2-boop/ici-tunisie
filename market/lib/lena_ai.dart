@@ -86,7 +86,7 @@ class _MerchantAiScreenState extends State<MerchantAiScreen> {
     final d = _d;
     return Scaffold(
       appBar: AppBar(title: const Text('LENA IA'), actions: [
-        TextButton(onPressed: () { setState(() { _history = !_history; _d = null; }); _load(); }, child: Text(_history ? t('ai_pending') : t('ai_history'))),
+        TextButton(style: TextButton.styleFrom(foregroundColor: Colors.white), onPressed: () { setState(() { _history = !_history; _d = null; }); _load(); }, child: Text(_history ? t('ai_pending') : t('ai_history'))),
       ]),
       body: _error != null
           ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
