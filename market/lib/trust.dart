@@ -22,6 +22,7 @@ import 'actions_log.dart' show MerchantActionsScreen;
 import 'team.dart' show MerchantTeamScreen;
 import 'automations.dart' show MerchantAutomationsScreen;
 import 'developer.dart' show MerchantDeveloperScreen;
+import 'lena_ai.dart' show MerchantAiScreen;
 part 'trust_links.dart';
 part 'trust_admin.dart';
 
@@ -678,6 +679,13 @@ class _MerchantMoreState extends State<MerchantMore> {
                   subtitle: Text(t('tm_entry_sub')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantTeamScreen())),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.auto_awesome_rounded, color: Color(0xFF6D3BD8)),
+                  title: const Text('LENA IA', style: TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text(t('ai_entry_sub')),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantAiScreen())),
                 ),
                 ListTile(
                   leading: const Icon(Icons.auto_mode_rounded, color: cOrange),

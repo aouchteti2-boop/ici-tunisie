@@ -87,6 +87,7 @@ const shots = [
   ['4f-commercant-equipe', '/?screen=team', null, 'merchant', 8000],
   ['4g-commercant-automatisations', '/?screen=automations', null, 'merchant', 8000],
   ['4h-commercant-api', '/?screen=developer', null, 'merchant', 8000],
+  ['4i-commercant-ia', '/?screen=ai', null, 'merchant', 8000],
   ['50-societe', '/?screen=company', null, 'company'],
   ['51-societe-offres', '/?screen=company&ptab=1', null, 'company'],
   ['52-societe-commandes', '/?screen=company&ptab=2', null, 'company'],

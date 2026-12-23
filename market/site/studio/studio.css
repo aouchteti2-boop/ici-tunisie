@@ -125,3 +125,4 @@ h4{margin:18px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.04e
   #mnav button.on{color:#F26B21}
   #devices{display:none}
 }
+.ai{border:0;border-radius:12px;padding:11px 14px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(90deg,#6D3BD8,#1565D8);margin:0 0 6px}.ai:disabled{opacity:.6}

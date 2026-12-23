@@ -26,6 +26,7 @@
       login: 'Connectez-vous d\u2019abord à LENA dans ce navigateur, puis revenez sur cette page.', loginBtn: 'Se connecter à LENA',
       noShop: 'Réservé aux commerçants LENA.', needSlug: 'Choisissez le nom de votre site', slugHint: 'Lettres sans accents, chiffres et tirets. Exemple : boutique-amel',
       create: 'Créer mon site', heroNote: 'Ces textes s\u2019affichent en haut du site.', trustNote: 'Paiement à la livraison, vendeur vérifié, retour et achat protégé : ces garanties rassurent vos clients.',
+      ai: '✨ Proposer mes textes avec LENA IA', aiWait: 'LENA IA écrit…', aiApply: 'Appliquer', aiReject: 'Refuser', aiNote: 'Proposition gratuite : relisez avant d\u2019appliquer.',
       phone: 'Mobile', tablet: 'Tablette', desktop: 'Ordinateur', demo: 'Exemple : rien n\u2019est enregistré', del: 'Supprimer', dup: 'Dupliquer', hide: 'Masquer', showS: 'Afficher',
       edit: 'Modifier', preview: 'Aperçu', landingNote: 'Ce modèle « page unique » n\u2019utilise pas les sections : choisissez un autre modèle pour les voir.',
     },
@@ -45,6 +46,7 @@
       login: 'ادخل لـ LENA في المتصفّح هذا قبل، ومبعد ارجع للصفحة هذي.', loginBtn: 'ادخل لـ LENA',
       noShop: 'هذا للتجّار في LENA برك.', needSlug: 'اختار اسم السيت متاعك', slugHint: 'حروف لاتينية، أرقام وتيريه. مثلا: boutique-amel',
       create: 'اعمل السيت', heroNote: 'النصوص هذي تبان الفوق في السيت.', trustNote: 'الخلاص عند الاستلام، بايع متثبّت منو، ترجيع وشراء محمي: يطمّنو الحرفاء.',
+      ai: '✨ اقترح النصوص مع LENA IA', aiWait: 'LENA IA تكتب…', aiApply: 'طبّق', aiReject: 'ارفض', aiNote: 'اقتراح بلاش: اقرا قبل ما تطبّق.',
       phone: 'تليفون', tablet: 'تابلات', desktop: 'كمبيوتر', demo: 'مثال: حتى شي ما يتسجّل', del: 'فسّخ', dup: 'اعمل نسخة', hide: 'خبّي', showS: 'ورّي',
       edit: 'بدّل', preview: 'معاينة', landingNote: 'القالب «صفحة وحدة» ما يستعملش الأقسام: اختار قالب آخر باش تشوفهم.',
     },
@@ -359,7 +361,8 @@
   }
 
   function paneSettings() {
-    return '<h4>' + t('link') + '</h4>' + field('s._slug', '', { ph: 'boutique-amel' }).replace('data-p="s._slug" type="text" value=""', 'data-slug="1" type="text" value="' + esc(S.slug) + '"') +
+    return '<button class="ai wide" id="ai-site">' + t('ai') + '</button>' +
+      '<h4>' + t('link') + '</h4>' + field('s._slug', '', { ph: 'boutique-amel' }).replace('data-p="s._slug" type="text" value=""', 'data-slug="1" type="text" value="' + esc(S.slug) + '"') +
       '<p class="hint small">lena.tn/b/<b>' + esc(S.slug) + '</b></p>' +
       field('s.title', t('title')) + field('s.subtitle', t('subtitle')) + field('s.announce', t('announce')) + field('s.button', t('button'), { max: 40 }) +
       field('s.whatsapp', t('whatsapp'), { type: 'tel', ph: '2X XXX XXX', max: 20 }) +
@@ -369,6 +372,7 @@
   }
   function bindSettings(el) {
     bindFields(el);
+    var ai = el.querySelector('#ai-site'); if (ai) ai.onclick = aiSite;
     var sl = el.querySelector('[data-slug]');
     if (sl) sl.addEventListener('change', function () {
       var v = sl.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
@@ -438,6 +442,29 @@
       method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + token(), 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'false' }, body: file,
     }).then(function (r) { if (!r.ok) throw new Error('Upload ' + r.status); setStatus('unsaved'); return path; })
       .catch(function (e) { setStatus('error'); toast(e.message, true); return null; });
+  }
+
+  // ------------------------------------------------------------ LENA IA (gratuit)
+  function aiSite() {
+    if (DEMO) { toast(t('demo')); return; }
+    var b = document.getElementById('ai-site'); if (b) { b.disabled = true; b.textContent = t('aiWait'); }
+    saveDraft().then(function () {
+      return fetch(SB.url + '/functions/v1/mk-ai', { method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task: 'site_texts', lang: L }) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); });
+    }).then(function (j) {
+      var sg = j.suggestion || {}, p = sg.payload || {};
+      var m = document.createElement('div'); m.className = 'modal';
+      m.innerHTML = '<div class="box"><h3>✨ LENA IA</h3><p class="hint">' + t('aiNote') + '</p>' + ['title', 'subtitle', 'announce', 'about'].filter(function (k) { return p[k]; }).map(function (k) {
+        return '<p><b>' + t(k) + ' :</b> ' + esc(p[k]) + '</p>';
+      }).join('') + '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="ghost" id="ai-no">' + t('aiReject') + '</button><button class="primary" id="ai-yes">' + t('aiApply') + '</button></div></div>';
+      document.body.appendChild(m);
+      document.getElementById('ai-no').onclick = function () { rpc('mk_ai_decide', { p_id: sg.id, p_accept: false }).finally(function () { m.remove(); }); };
+      document.getElementById('ai-yes').onclick = function () {
+        rpc('mk_ai_decide', { p_id: sg.id, p_accept: true }).then(function () { return rpc('mk_merchant_site'); }).then(function (d) {
+          snapshot(); S.site = d.site || S.site; m.remove(); changed(); setStatus('saved');
+        }).catch(function (e) { toast(e.message, true); });
+      };
+    }).catch(function (e) { toast(e.message, true); }).finally(function () { var x = document.getElementById('ai-site'); if (x) { x.disabled = false; x.textContent = t('ai'); } });
   }
 
   // ------------------------------------------------------------ Versions
