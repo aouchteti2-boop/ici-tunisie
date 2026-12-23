@@ -69,7 +69,7 @@ const shots = [
   ['13-mentions-legales', '/?screen=legal'],
   ['14-cgu', '/?screen=cgu'],
   ['15-confidentialite', '/?screen=legal-privacy'],
-  ['40-commercant', '/?screen=merchant', null, 'merchant'],
+  ['40-commercant', '/?screen=merchant', null, 'merchant', 9000, 4],
   ['41-commercant-produits', '/?screen=merchant&ptab=1', null, 'merchant'],
   ['42-commercant-commandes', '/?screen=merchant&ptab=2', null, 'merchant'],
   ['43-commercant-boutique', '/?screen=merchant&ptab=3', null, 'merchant'],
@@ -88,6 +88,7 @@ const shots = [
   ['4g-commercant-automatisations', '/?screen=automations', null, 'merchant', 8000],
   ['4h-commercant-api', '/?screen=developer', null, 'merchant', 8000],
   ['4i-commercant-ia', '/?screen=ai', null, 'merchant', 8000],
+  ['4j-inscription-commercant', '/?screen=merchant', null, 'client', 9000],
   ['50-societe', '/?screen=company', null, 'company'],
   ['51-societe-offres', '/?screen=company&ptab=1', null, 'company'],
   ['52-societe-commandes', '/?screen=company&ptab=2', null, 'company'],
@@ -98,7 +99,7 @@ const shots = [
 ];
 const cache = {};
 const browser = await chromium.launch();
-for (const [name, path, vp, role, wait] of shots) {
+for (const [name, path, vp, role, wait, scrolls] of shots) {
   const ctx = await browser.newContext({ viewport: vp ?? { width: 390, height: 844 }, deviceScaleFactor: vp ? 1 : 1.5, locale: 'fr-FR' });
   if (role) {
     cache[role] ??= await session(role);
@@ -112,6 +113,13 @@ for (const [name, path, vp, role, wait] of shots) {
     await page.goto(base + path, { waitUntil: 'networkidle', timeout: 60000 });
     await page.waitForTimeout(wait ?? 7000);
     await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 72 });
+    // Captures en descendant dans la page (vidéos tutoriels)
+    for (let i = 1; i <= (scrolls ?? 0); i++) {
+      await page.mouse.move(195, 520);
+      await page.mouse.wheel(0, 640);
+      await page.waitForTimeout(900);
+      await page.screenshot({ path: `${out}/${name}-s${i}.jpg`, type: 'jpeg', quality: 72 });
+    }
     console.log('ok', name);
   } catch (e) { console.log('fail', name, e.message); }
   await ctx.close();
