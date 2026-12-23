@@ -499,11 +499,12 @@
   }
   function start() {
     if (DEMO) {
-      S = { site: { template: 'classique', title: 'Boutique Amel', subtitle: 'Montres et parfums', sections: null }, slug: 'exemple', pub: null, hasDraft: false,
+      S = { site: { template: 'classique', title: 'Maison Yasmine', subtitle: 'Montres, parfums et accessoires', sections: null }, slug: 'exemple', pub: null, hasDraft: false,
         products: [{ id: 'd1', name: 'Montre classique' }], collections: [] };
       secs(); S.site.sections.splice(1, 0, { type: 'countdown', on: true, data: { title: 'Soldes : -20 %', ends_at: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) } });
       sel = 1; tab = 'props';
       if (Q.get('tab')) { tab = Q.get('tab'); sel = -1; }
+      if (Q.get('step') === 'slug') { sel = -1; tab = 'add'; S.slug = ''; askSlug('maison-yasmine'); return; }
       shell(); return;
     }
     if (!SB.url || !token()) { screen('<p>' + t('login') + '</p><a class="primary wide" href="/">' + t('loginBtn') + '</a>'); return; }
