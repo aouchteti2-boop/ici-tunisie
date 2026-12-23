@@ -54,7 +54,7 @@
   }
   var R = route();
   function base() { return '/b/' + encodeURIComponent(slug); }
-  function go(path) { history.pushState({}, '', path + location.search); R = route(); render(); window.scrollTo(0, 0); }
+  function go(path) { if (EMBED) return; history.pushState({}, '', path + location.search); R = route(); render(); window.scrollTo(0, 0); }
   window.addEventListener('popstate', function () { R = route(); render(); });
 
   // Statistiques de visites (jamais en aperçu ni en exemple)
@@ -349,8 +349,22 @@
   setInterval(function () { Array.prototype.forEach.call(document.querySelectorAll('.clock[data-end]'), function (c) { c.querySelector('b').textContent = clockText(Number(c.getAttribute('data-end'))); }); }, 1000);
   function trustInner() { var k = st.show_trust; st.show_trust = true; var h = trust(); st.show_trust = k; return h; }
 
+  // Mode éditeur (LENA Studio visuel) : chaque section est entourée d'un cadre sélectionnable et déplaçable
+  var EMBED = Q.get('embed') !== null;
+  var SEC_FR = { hero: 'Bannière d\u2019accueil', trust: 'Garanties', collections: 'Collections', products: 'Produits', featured: 'Produit vedette',
+    banner: 'Bannière image', countdown: 'Compte à rebours', text: 'Texte', faq: 'Questions', video: 'Vidéo', about: 'À propos' };
+  function edWrap(i, s, html) {
+    var hidden = s.on === false;
+    if (!html) html = '<div class="wrap"><div class="ed-empty">' + esc(SEC_FR[s.type] || s.type) + ' · ' + (hidden ? 'masquée' : 'à compléter') + '</div></div>';
+    return '<div class="ed-sec' + (hidden ? ' ed-off' : '') + '" data-i="' + i + '" draggable="true"><div class="ed-bar"><b>' + esc(SEC_FR[s.type] || s.type) + '</b>' +
+      '<button data-a="up" title="Monter">↑</button><button data-a="down" title="Descendre">↓</button><button data-a="dup" title="Dupliquer">⧉</button>' +
+      '<button data-a="hide" title="Masquer">' + (hidden ? '◌' : '◉') + '</button><button data-a="del" title="Supprimer">✕</button></div>' + html + '</div>';
+  }
   function shopBody() {
     var secs = Array.isArray(st.sections) && st.sections.length ? st.sections : null;
+    if (EMBED && secs) {
+      return secs.map(function (s, i) { return s ? edWrap(i, s, s.on === false ? '' : section(s)) : ''; }).join('') + '<div class="ed-drop-end" data-i="' + secs.length + '">＋ Déposez une section ici</div>';
+    }
     if (!secs) return hero() + trust() + collectionsBlock() + productsSection() + aboutBlock();
     var done = false, html = secs.filter(function (s) { return s && s.on !== false; }).map(function (s) {
       if (s.type === 'products') { if (done) return ''; done = true; }
@@ -458,7 +472,66 @@
     return;
   }
 
+  function post(m) { try { parent.postMessage(m, location.origin); } catch (e) { /* rien */ } }
+  var sel = -1;
+  function edBind() {
+    if (!EMBED) return;
+    // Pas de navigation dans l'éditeur
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a,.card,button');
+      if (a && !a.closest('.ed-bar')) e.preventDefault();
+    }, true);
+    app.addEventListener('click', function (e) {
+      var b = e.target.closest('.ed-bar button');
+      var box = e.target.closest('.ed-sec');
+      if (!box) return;
+      var i = Number(box.getAttribute('data-i'));
+      if (b) { e.preventDefault(); post({ type: 'lena-act', act: b.getAttribute('data-a'), i: i }); return; }
+      post({ type: 'lena-select', i: i });
+    });
+    var dragFrom = null, over = null;
+    function clearOver() { if (over) { over.classList.remove('ed-over-top', 'ed-over-bottom'); over = null; } }
+    app.addEventListener('dragstart', function (e) {
+      var box = e.target.closest && e.target.closest('.ed-sec'); if (!box) return;
+      dragFrom = Number(box.getAttribute('data-i')); e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', 'lena-move:' + dragFrom); } catch (x) { /* rien */ }
+      box.classList.add('ed-dragging');
+    });
+    app.addEventListener('dragend', function () { dragFrom = null; clearOver(); Array.prototype.forEach.call(document.querySelectorAll('.ed-dragging'), function (x) { x.classList.remove('ed-dragging'); }); });
+    function target(e) {
+      var box = e.target.closest && e.target.closest('.ed-sec,.ed-drop-end'); if (!box) return null;
+      var i = Number(box.getAttribute('data-i'));
+      if (box.classList.contains('ed-sec')) { var r = box.getBoundingClientRect(); if (e.clientY > r.top + r.height / 2) i += 1; }
+      return { box: box, at: i, bottom: box.classList.contains('ed-sec') && i > Number(box.getAttribute('data-i')) };
+    }
+    app.addEventListener('dragover', function (e) {
+      var tg = target(e); if (!tg) return;
+      e.preventDefault(); clearOver(); over = tg.box; over.classList.add(tg.bottom ? 'ed-over-bottom' : 'ed-over-top');
+    });
+    app.addEventListener('drop', function (e) {
+      var tg = target(e); clearOver(); if (!tg) return; e.preventDefault();
+      var data = ''; try { data = e.dataTransfer.getData('text/plain') || ''; } catch (x) { /* rien */ }
+      if (data.indexOf('lena-add:') === 0) post({ type: 'lena-add', kind: data.slice(9), at: tg.at });
+      else if (dragFrom !== null) post({ type: 'lena-move', from: dragFrom, to: tg.at });
+      dragFrom = null;
+    });
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || !S) return;
+      if (e.data.type === 'lena-site') {
+        var y = window.scrollY; S.site = e.data.site; setup(S); render(); window.scrollTo(0, y); mark();
+      } else if (e.data.type === 'lena-sel') { sel = e.data.i; mark(true); }
+    });
+  }
+  function mark(scroll) {
+    Array.prototype.forEach.call(document.querySelectorAll('.ed-sec'), function (x) {
+      var on = Number(x.getAttribute('data-i')) === sel; x.classList.toggle('ed-sel', on);
+      if (on && scroll) x.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+  if (EMBED) { previewing = true; document.documentElement.classList.add('ed'); }
+
   load().then(function (d) {
+    if (EMBED) { edBind(); post({ type: 'lena-ready' }); }
     if (!d || !d.name) {
       document.documentElement.style.setProperty('--bg', '#F4F6FA'); document.documentElement.style.setProperty('--muted', '#5B6B82');
       app.innerHTML = '<div class="empty" style="min-height:80vh;display:grid;place-items:center"><div><h2>LENA</h2><p>' + t('notFound') + '</p><a class="btn" style="background:#F26B21;color:#fff" href="/">LENA</a></div></div>';

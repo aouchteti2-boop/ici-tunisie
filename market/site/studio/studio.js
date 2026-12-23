@@ -1,0 +1,491 @@
+// LENA Studio visuel : panneau latéral + aperçu en direct du site, glisser-déposer des sections.
+// L'aperçu est la vraie page /b/<nom>?embed : elle reçoit la configuration par postMessage (même origine)
+// et renvoie les clics, déplacements et dépôts. Enregistrement automatique en brouillon, puis « Publier ».
+(function () {
+  'use strict';
+  var SB = window.LENA_SB || {}, TPL = window.LENA_TEMPLATES || [], FONTS = window.LENA_FONTS || [];
+  var Q = new URLSearchParams(location.search);
+  var DEMO = Q.get('demo') !== null;
+  var root = document.getElementById('studio');
+  var L = (function () { try { return localStorage.getItem('lena_studio_lang') || 'fr'; } catch (e) { return 'fr'; } })();
+
+  var TX = {
+    fr: {
+      add: 'Ajouter', page: 'Page', style: 'Style', settings: 'Réglages', back: 'Retour',
+      undo: 'Annuler', redo: 'Rétablir', publish: 'Publier', versions: 'Versions', view: 'Voir mon site', app: 'Retour à LENA',
+      saved: 'Brouillon enregistré', saving: 'Enregistrement…', unsaved: 'Modifications…', online: 'À jour en ligne', error: 'Erreur d\u2019enregistrement',
+      addHint: 'Glissez une section dans l\u2019aperçu, ou touchez-la pour l\u2019ajouter.', pageHint: 'Glissez pour changer l\u2019ordre. Touchez une section pour la modifier.',
+      hidden: 'masquée', template: 'Modèle', colors: 'Couleurs', main: 'Couleur principale', accent: 'Couleur d\u2019accent', font: 'Police', reset: 'Par défaut',
+      link: 'Lien du site', whatsapp: 'WhatsApp', blocks: 'Afficher', pixels: 'Publicité (Pixel)', title: 'Titre', subtitle: 'Sous-titre', announce: 'Bandeau d\u2019annonce',
+      button: 'Texte du bouton', body: 'Texte', about: 'Présentation de la boutique', image: 'Image', upload: 'Choisir une image', remove: 'Retirer',
+      product: 'Produit', label: 'Petit titre', ends: 'Date de fin', video: 'Lien YouTube', align: 'Alignement', left: 'À gauche', center: 'Centré',
+      q: 'Question', a: 'Réponse', addQ: 'Ajouter une question', linkBtn: 'Lien du bouton (https://… ou /b/…)',
+      show_search: 'Recherche', show_categories: 'Catégories', show_reviews: 'Note et avis', show_socials: 'Réseaux sociaux', show_whatsapp: 'Bouton WhatsApp',
+      show_trust: 'Garanties LENA', show_collections: 'Collections',
+      published: 'Publié ! Votre site est à jour.', restore: 'Remettre cette version', noVersions: 'Pas encore de version publiée.',
+      login: 'Connectez-vous d\u2019abord à LENA dans ce navigateur, puis revenez sur cette page.', loginBtn: 'Se connecter à LENA',
+      noShop: 'Réservé aux commerçants LENA.', needSlug: 'Choisissez le nom de votre site', slugHint: 'Lettres sans accents, chiffres et tirets. Exemple : boutique-amel',
+      create: 'Créer mon site', heroNote: 'Ces textes s\u2019affichent en haut du site.', trustNote: 'Paiement à la livraison, vendeur vérifié, retour et achat protégé : ces garanties rassurent vos clients.',
+      phone: 'Mobile', tablet: 'Tablette', desktop: 'Ordinateur', demo: 'Exemple : rien n\u2019est enregistré', del: 'Supprimer', dup: 'Dupliquer', hide: 'Masquer', showS: 'Afficher',
+      edit: 'Modifier', preview: 'Aperçu', landingNote: 'Ce modèle « page unique » n\u2019utilise pas les sections : choisissez un autre modèle pour les voir.',
+    },
+    ar: {
+      add: 'زيد', page: 'الصفحة', style: 'الشكل', settings: 'الإعدادات', back: 'رجوع',
+      undo: 'رجّع', redo: 'عاود', publish: 'انشر', versions: 'النسخ', view: 'شوف السيت', app: 'ارجع لـ LENA',
+      saved: 'المسودّة تسجّلت', saving: 'قاعد يسجّل…', unsaved: 'تبديلات…', online: 'محدّث في الإنترنت', error: 'غلطة في التسجيل',
+      addHint: 'اسحب قسم للمعاينة، ولا انزل عليه باش تزيدو.', pageHint: 'اسحب باش تبدّل الترتيب. انزل على قسم باش تبدّلو.',
+      hidden: 'مخبّي', template: 'القالب', colors: 'الألوان', main: 'اللون الأساسي', accent: 'لون ثاني', font: 'الخطّ', reset: 'كيف ما كان',
+      link: 'رابط السيت', whatsapp: 'واتساب', blocks: 'ورّي', pixels: 'إشهار (Pixel)', title: 'العنوان', subtitle: 'عنوان صغير', announce: 'شريط الإعلان',
+      button: 'كتيبة الزرّ', body: 'النص', about: 'تقديم الحانوت', image: 'تصويرة', upload: 'اختار تصويرة', remove: 'نحّي',
+      product: 'المنتوج', label: 'عنوان صغير', ends: 'تاريخ النهاية', video: 'رابط يوتيوب', align: 'المكان', left: 'على جنب', center: 'في الوسط',
+      q: 'السؤال', a: 'الجواب', addQ: 'زيد سؤال', linkBtn: 'رابط الزرّ (https://… ولا /b/…)',
+      show_search: 'البحث', show_categories: 'الأصناف', show_reviews: 'التقييم', show_socials: 'الريزو', show_whatsapp: 'زرّ واتساب',
+      show_trust: 'ضمانات LENA', show_collections: 'المجموعات',
+      published: 'تنشر! السيت متاعك تحدّث.', restore: 'رجّع النسخة هذي', noVersions: 'مازال ما فماش نسخة منشورة.',
+      login: 'ادخل لـ LENA في المتصفّح هذا قبل، ومبعد ارجع للصفحة هذي.', loginBtn: 'ادخل لـ LENA',
+      noShop: 'هذا للتجّار في LENA برك.', needSlug: 'اختار اسم السيت متاعك', slugHint: 'حروف لاتينية، أرقام وتيريه. مثلا: boutique-amel',
+      create: 'اعمل السيت', heroNote: 'النصوص هذي تبان الفوق في السيت.', trustNote: 'الخلاص عند الاستلام، بايع متثبّت منو، ترجيع وشراء محمي: يطمّنو الحرفاء.',
+      phone: 'تليفون', tablet: 'تابلات', desktop: 'كمبيوتر', demo: 'مثال: حتى شي ما يتسجّل', del: 'فسّخ', dup: 'اعمل نسخة', hide: 'خبّي', showS: 'ورّي',
+      edit: 'بدّل', preview: 'معاينة', landingNote: 'القالب «صفحة وحدة» ما يستعملش الأقسام: اختار قالب آخر باش تشوفهم.',
+    },
+  };
+  function t(k) { return (TX[L] || TX.fr)[k] || TX.fr[k] || k; }
+
+  var TYPES = [
+    ['hero', '🏠', 'Bannière d\u2019accueil', 'البانيار الأولى', 'Titre, image et bouton', 'العنوان والتصويرة والزرّ'],
+    ['banner', '🖼️', 'Bannière image', 'بانيار بتصويرة', 'Promo, livraison…', 'برومو، توصيل…'],
+    ['products', '🛍️', 'Produits', 'المنتوجات', 'Tous vos produits', 'المنتوجات الكل'],
+    ['featured', '⭐', 'Produit vedette', 'منتوج مميّز', 'Un produit en grand', 'منتوج واحد كبير'],
+    ['collections', '🗂️', 'Collections', 'المجموعات', 'Vos collections', 'المجموعات متاعك'],
+    ['countdown', '⏱️', 'Compte à rebours', 'عدّ تنازلي', 'Offre limitée', 'عرض محدود'],
+    ['text', '📝', 'Texte', 'نص', 'Votre histoire', 'الحكاية متاعك'],
+    ['faq', '❓', 'Questions', 'أسئلة', 'Réponses aux clients', 'أجوبة للحرفاء'],
+    ['video', '▶️', 'Vidéo', 'فيديو', 'YouTube', 'يوتيوب'],
+    ['trust', '🛡️', 'Garanties', 'الضمانات', 'Achat protégé LENA', 'شراء محمي'],
+    ['about', '🏪', 'À propos', 'علينا', 'Présentation et avis', 'التقديم والتقييم'],
+  ];
+  function ty(k) { return TYPES.filter(function (x) { return x[0] === k; })[0] || [k, '▫️', k, k, '', '']; }
+  function tname(k) { var x = ty(k); return L === 'ar' ? x[3] : x[2]; }
+  function tdesc(k) { var x = ty(k); return L === 'ar' ? x[5] : x[4]; }
+  var DEFAULT = ['hero', 'trust', 'collections', 'products', 'about'];
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function token() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (/^sb-.*-auth-token$/.test(k)) { var v = JSON.parse(localStorage.getItem(k)); if (v && v.access_token) return v.access_token; }
+      }
+    } catch (e) { /* rien */ }
+    return null;
+  }
+  function uid() { try { return JSON.parse(atob(token().split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; } catch (e) { return null; } }
+  function rpc(fn, body) {
+    return fetch(SB.url + '/rest/v1/rpc/' + fn, {
+      method: 'POST', headers: { apikey: SB.key, 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token() || SB.key) },
+      body: JSON.stringify(body || {}),
+    }).then(function (r) {
+      return r.text().then(function (x) {
+        var j = null; try { j = x ? JSON.parse(x) : null; } catch (e) { /* rien */ }
+        if (!r.ok) throw new Error((j && (j.message || j.error)) || ('HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  // ------------------------------------------------------------ État
+  var S = { site: {}, slug: '', pub: null, hasDraft: false, products: [], collections: [] };
+  var sel = -1, tab = 'add', device = innerWidth < 900 ? 'phone' : 'desktop', mobileView = 'edit';
+  var past = [], future = [], status = 'online', saveTimer = null, frame = null, frameReady = false, typingSnap = null;
+
+  function secs() { if (!Array.isArray(S.site.sections) || !S.site.sections.length) S.site.sections = DEFAULT.map(function (k) { return { type: k, on: true, data: {} }; }); return S.site.sections; }
+  function snapshot() { past.push(JSON.stringify(S.site)); if (past.length > 60) past.shift(); future = []; }
+  function changed(rerender) {
+    sendSite(); setStatus('unsaved'); scheduleSave();
+    if (rerender !== false) drawer();
+    topbar();
+  }
+  function change(fn, rerender) { snapshot(); fn(); changed(rerender); }
+  function undo() { if (!past.length) return; future.push(JSON.stringify(S.site)); S.site = JSON.parse(past.pop()); sel = Math.min(sel, secs().length - 1); changed(); }
+  function redo() { if (!future.length) return; past.push(JSON.stringify(S.site)); S.site = JSON.parse(future.pop()); changed(); }
+
+  function sendSite() { if (frame && frameReady) frame.contentWindow.postMessage({ type: 'lena-site', site: clone(S.site) }, location.origin); }
+  function sendSel() { if (frame && frameReady) frame.contentWindow.postMessage({ type: 'lena-sel', i: sel }, location.origin); }
+
+  function setStatus(s) { status = s; var el = document.getElementById('st-status'); if (el) { el.textContent = t(s); el.className = 'status s-' + s; } }
+  function scheduleSave() { if (DEMO) return; clearTimeout(saveTimer); saveTimer = setTimeout(saveDraft, 1200); }
+  function saveDraft() {
+    clearTimeout(saveTimer);
+    if (DEMO) return Promise.resolve(true);
+    setStatus('saving');
+    return rpc('mk_merchant_site_draft', { p_slug: S.slug, p_site: S.site })
+      .then(function () { S.hasDraft = true; setStatus('saved'); return true; })
+      .catch(function (e) { setStatus('error'); toast(e.message, true); return false; });
+  }
+  function publish() {
+    if (DEMO) { toast(t('demo')); return; }
+    saveDraft().then(function (ok) {
+      if (!ok) return;
+      return rpc('mk_merchant_site_publish').then(function (r) { S.hasDraft = false; S.pub = r.slug; setStatus('online'); toast(t('published')); topbar(); });
+    }).catch(function (e) { toast(e.message, true); });
+  }
+  window.addEventListener('beforeunload', function (e) { if (status === 'unsaved' || status === 'saving') { saveDraft(); e.preventDefault(); e.returnValue = ''; } });
+
+  function toast(m, err) {
+    var d = document.createElement('div'); d.className = 'toast' + (err ? ' err' : ''); d.textContent = m; document.body.appendChild(d);
+    setTimeout(function () { d.classList.add('out'); }, 2600); setTimeout(function () { d.remove(); }, 3100);
+  }
+
+  // ------------------------------------------------------------ Actions sur les sections
+  function addAt(kind, at) {
+    change(function () {
+      var l = secs(); at = at == null ? (sel >= 0 ? sel + 1 : l.length) : Math.max(0, Math.min(at, l.length));
+      var d = {};
+      if (kind === 'faq') d.items = [{ q: '', a: '' }];
+      if (kind === 'countdown') d.ends_at = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+      if (kind === 'featured' && S.products[0]) d.product = String(S.products[0].id);
+      l.splice(at, 0, { type: kind, on: true, data: d }); sel = at;
+    });
+    tab = 'props'; drawer(); sendSel(); if (innerWidth < 900) setMobile('edit');
+  }
+  function act(a, i) {
+    var l = secs(); if (!l[i]) return;
+    change(function () {
+      if (a === 'up' && i > 0) { l.splice(i - 1, 0, l.splice(i, 1)[0]); sel = i - 1; }
+      if (a === 'down' && i < l.length - 1) { l.splice(i + 1, 0, l.splice(i, 1)[0]); sel = i + 1; }
+      if (a === 'dup') { l.splice(i + 1, 0, clone(l[i])); sel = i + 1; }
+      if (a === 'hide') l[i].on = l[i].on === false;
+      if (a === 'del') { l.splice(i, 1); sel = -1; if (tab === 'props') tab = 'page'; }
+    });
+    sendSel();
+  }
+  function move(from, to) {
+    var l = secs(); if (from === to || from + 1 === to) return;
+    change(function () { var x = l.splice(from, 1)[0]; if (to > from) to--; l.splice(to, 0, x); sel = to; });
+    sendSel();
+  }
+  function select(i) { sel = i; tab = 'props'; drawer(); sendSel(); if (innerWidth < 900) setMobile('edit'); }
+
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data) return;
+    var m = e.data;
+    if (m.type === 'lena-ready') { frameReady = true; sendSite(); sendSel(); }
+    else if (m.type === 'lena-select') select(m.i);
+    else if (m.type === 'lena-act') act(m.act, m.i);
+    else if (m.type === 'lena-move') move(m.from, m.to);
+    else if (m.type === 'lena-add') addAt(m.kind, m.at);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
+    if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+  });
+
+  // ------------------------------------------------------------ Mise en page
+  function shell() {
+    root.innerHTML =
+      '<header id="top"></header>' +
+      '<div id="main"><aside id="drawer"></aside><section id="stage"><div id="devices"></div><div id="canvas"><iframe id="frame" title="Aperçu"></iframe></div></section></div>' +
+      '<nav id="mnav"><button data-v="edit">✏️ ' + t('edit') + '</button><button data-v="preview">👁️ ' + t('preview') + '</button></nav>';
+    frame = document.getElementById('frame');
+    frame.src = '/b/' + encodeURIComponent(DEMO ? 'exemple' : S.slug) + '?embed&nobadge' + (DEMO ? '&demo' : '&draft') + (L === 'ar' ? '&lang=ar' : '');
+    frame.addEventListener('load', fit);
+    Array.prototype.forEach.call(document.querySelectorAll('#mnav button'), function (b) { b.onclick = function () { setMobile(b.getAttribute('data-v')); }; });
+    window.addEventListener('resize', fit);
+    topbar(); devices(); drawer(); setMobile(mobileView); fit();
+    document.documentElement.lang = L; document.documentElement.dir = L === 'ar' ? 'rtl' : 'ltr';
+  }
+  function setMobile(v) { mobileView = v; root.classList.toggle('m-preview', v === 'preview'); Array.prototype.forEach.call(document.querySelectorAll('#mnav button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); }); fit(); }
+
+  function topbar() {
+    var el = document.getElementById('top'); if (!el) return;
+    el.innerHTML =
+      '<a class="brand" href="/" title="' + t('app') + '"><span class="logo">L</span><b>LENA</b> Studio</a>' +
+      '<span id="st-status" class="status s-' + status + '">' + t(status) + '</span>' +
+      (DEMO ? '<span class="demo">' + t('demo') + '</span>' : '') +
+      '<span class="sp"></span>' +
+      '<button class="ic" id="b-undo" title="' + t('undo') + '"' + (past.length ? '' : ' disabled') + '>↶</button>' +
+      '<button class="ic" id="b-redo" title="' + t('redo') + '"' + (future.length ? '' : ' disabled') + '>↷</button>' +
+      '<button class="ic" id="b-lang" title="عربي / Français">' + (L === 'ar' ? 'FR' : 'ع') + '</button>' +
+      '<button class="ghost" id="b-versions">' + t('versions') + '</button>' +
+      (S.pub ? '<a class="ghost" target="_blank" rel="noopener" href="/b/' + encodeURIComponent(S.pub) + '">' + t('view') + ' ↗</a>' : '') +
+      '<button class="primary" id="b-publish">' + t('publish') + '</button>';
+    document.getElementById('b-undo').onclick = undo;
+    document.getElementById('b-redo').onclick = redo;
+    document.getElementById('b-publish').onclick = publish;
+    document.getElementById('b-versions').onclick = versions;
+    document.getElementById('b-lang').onclick = function () { L = L === 'ar' ? 'fr' : 'ar'; try { localStorage.setItem('lena_studio_lang', L); } catch (e) { /* rien */ } shell(); };
+  }
+
+  function devices() {
+    var el = document.getElementById('devices');
+    el.innerHTML = [['phone', '📱'], ['tablet', '📲'], ['desktop', '🖥️']].map(function (d) {
+      return '<button data-d="' + d[0] + '" class="' + (device === d[0] ? 'on' : '') + '">' + d[1] + ' ' + t(d[0]) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(el.querySelectorAll('button'), function (b) { b.onclick = function () { device = b.getAttribute('data-d'); devices(); fit(); }; });
+  }
+  function fit() {
+    var c = document.getElementById('canvas'); if (!c || !frame) return;
+    var w = { phone: 390, tablet: 820, desktop: 1280 }[device];
+    var aw = c.clientWidth - 24, ah = c.clientHeight - 24, k = Math.min(1, aw / w);
+    frame.style.width = w + 'px'; frame.style.height = Math.max(400, ah / k) + 'px';
+    frame.style.transform = 'scale(' + k + ')';
+    frame.style.marginInlineStart = Math.max(0, (aw - w * k) / 2) + 'px';
+    c.classList.toggle('framed', device !== 'desktop');
+  }
+
+  // ------------------------------------------------------------ Panneau latéral
+  function drawer() {
+    var el = document.getElementById('drawer'); if (!el) return;
+    if (tab === 'props' && !secs()[sel]) tab = 'page';
+    var tabs = tab === 'props' ? '' : '<div class="tabs">' + ['add', 'page', 'style', 'settings'].map(function (k) {
+      return '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + { add: '➕', page: '☰', style: '🎨', settings: '⚙️' }[k] + '<span>' + t(k) + '</span></button>';
+    }).join('') + '</div>';
+    el.innerHTML = tabs + '<div class="pane">' + ({ add: paneAdd, page: panePage, style: paneStyle, settings: paneSettings, props: paneProps }[tab])() + '</div>';
+    Array.prototype.forEach.call(el.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { tab = b.getAttribute('data-t'); if (tab !== 'props') { sel = -1; sendSel(); } drawer(); }; });
+    ({ add: bindAdd, page: bindPage, style: bindStyle, settings: bindSettings, props: bindProps }[tab])(el);
+  }
+  var tplNow = function () { return TPL.filter(function (x) { return x.id === S.site.template; })[0] || TPL[0] || {}; };
+  function landingNote() { return tplNow().layout === 'landing' ? '<p class="warn">' + t('landingNote') + '</p>' : ''; }
+
+  function paneAdd() {
+    return '<p class="hint">' + t('addHint') + '</p>' + landingNote() + '<div class="palette">' + TYPES.map(function (x) {
+      return '<div class="pal" draggable="true" data-k="' + x[0] + '"><span class="em">' + x[1] + '</span><b>' + esc(tname(x[0])) + '</b><small>' + esc(tdesc(x[0])) + '</small></div>';
+    }).join('') + '</div>';
+  }
+  function bindAdd(el) {
+    Array.prototype.forEach.call(el.querySelectorAll('.pal'), function (p) {
+      p.onclick = function () { addAt(p.getAttribute('data-k')); };
+      p.addEventListener('dragstart', function (e) { e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', 'lena-add:' + p.getAttribute('data-k')); });
+    });
+  }
+
+  function panePage() {
+    return '<p class="hint">' + t('pageHint') + '</p>' + landingNote() + '<ol class="list">' + secs().map(function (s, i) {
+      return '<li draggable="true" data-i="' + i + '" class="' + (s.on === false ? 'off ' : '') + (i === sel ? 'sel' : '') + '">' +
+        '<span class="grip">⋮⋮</span><span class="em">' + ty(s.type)[1] + '</span><span class="nm">' + esc(tname(s.type)) +
+        (s.on === false ? ' <i>(' + t('hidden') + ')</i>' : '') + '<small>' + esc(summary(s)) + '</small></span>' +
+        '<button data-a="hide" title="' + t(s.on === false ? 'showS' : 'hide') + '">' + (s.on === false ? '🙈' : '👁️') + '</button></li>';
+    }).join('') + '</ol>';
+  }
+  function summary(s) {
+    var d = s.data || {};
+    if (s.type === 'hero') return S.site.title || '';
+    if (s.type === 'featured') { var p = S.products.filter(function (x) { return String(x.id) === String(d.product); })[0]; return p ? p.name : ''; }
+    if (s.type === 'faq') return (d.items || []).length + ' ' + t('q').toLowerCase();
+    return d.title || d.body || d.url || '';
+  }
+  function bindPage(el) {
+    var from = null;
+    Array.prototype.forEach.call(el.querySelectorAll('.list li'), function (li) {
+      var i = Number(li.getAttribute('data-i'));
+      li.onclick = function (e) { if (e.target.closest('button')) { act('hide', i); return; } select(i); };
+      li.addEventListener('dragstart', function (e) { from = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'lena-move:' + i); li.classList.add('drag'); });
+      li.addEventListener('dragend', function () { li.classList.remove('drag'); });
+      li.addEventListener('dragover', function (e) {
+        e.preventDefault(); var r = li.getBoundingClientRect(), bottom = e.clientY > r.top + r.height / 2;
+        li.classList.toggle('ov-b', bottom); li.classList.toggle('ov-t', !bottom);
+      });
+      li.addEventListener('dragleave', function () { li.classList.remove('ov-b', 'ov-t'); });
+      li.addEventListener('drop', function (e) {
+        e.preventDefault(); var bottom = li.classList.contains('ov-b'); li.classList.remove('ov-b', 'ov-t');
+        var data = e.dataTransfer.getData('text/plain') || '';
+        if (data.indexOf('lena-add:') === 0) addAt(data.slice(9), i + (bottom ? 1 : 0));
+        else if (from !== null) move(from, i + (bottom ? 1 : 0));
+        from = null;
+      });
+    });
+  }
+
+  function paneStyle() {
+    var cur = tplNow();
+    return '<h4>' + t('template') + '</h4><div class="tpls">' + TPL.map(function (x) {
+      return '<button class="tpl' + (x.id === cur.id ? ' on' : '') + '" data-id="' + x.id + '"><span class="th" style="background:' + x.bg + ' url(/b/thumbs/' + x.id + (L === 'ar' ? '-ar' : '') + '.jpg) center top/cover">' +
+        '<i style="background:' + x.color + '"></i><i style="background:' + x.accent + '"></i></span><b>' + esc(L === 'ar' ? x.ar : x.fr) + '</b></button>';
+    }).join('') + '</div>' +
+      '<h4>' + t('colors') + '</h4>' +
+      '<label class="row">' + t('main') + '<input type="color" id="c-color" value="' + (S.site.color || cur.color || '#1565D8') + '"></label>' +
+      '<label class="row">' + t('accent') + '<input type="color" id="c-accent" value="' + (S.site.accent || cur.accent || '#F26B21') + '"></label>' +
+      '<button class="link" id="c-reset">' + t('reset') + '</button>' +
+      '<h4>' + t('font') + '</h4><div class="fonts">' + FONTS.map(function (f) {
+        return '<button class="font' + ((S.site.font || cur.font) === f ? ' on' : '') + '" data-f="' + esc(f) + '" style="font-family:\'' + esc(f) + '\',system-ui">' + esc(f) + '<small>Aa أب</small></button>';
+      }).join('') + '</div>';
+  }
+  function bindStyle(el) {
+    Array.prototype.forEach.call(el.querySelectorAll('.tpl'), function (b) { b.onclick = function () { change(function () { S.site.template = b.getAttribute('data-id'); delete S.site.color; delete S.site.accent; delete S.site.font; }); }; });
+    ['color', 'accent'].forEach(function (k) {
+      var i = el.querySelector('#c-' + k);
+      i.addEventListener('focus', function () { typingSnap = JSON.stringify(S.site); });
+      i.addEventListener('input', function () { S.site[k] = i.value; sendSite(); setStatus('unsaved'); scheduleSave(); });
+      i.addEventListener('change', function () { if (typingSnap) { past.push(typingSnap); future = []; typingSnap = null; topbar(); } });
+    });
+    el.querySelector('#c-reset').onclick = function () { change(function () { delete S.site.color; delete S.site.accent; }); };
+    Array.prototype.forEach.call(el.querySelectorAll('.font'), function (b) { b.onclick = function () { change(function () { S.site.font = b.getAttribute('data-f'); }); }; });
+  }
+
+  // Champs texte : modification en direct sans redessiner le panneau (le curseur reste en place)
+  function field(path, label, opt) {
+    opt = opt || {};
+    var v = get(path);
+    var input = opt.area ? '<textarea data-p="' + path + '" rows="' + (opt.rows || 4) + '" maxlength="' + (opt.max || 1500) + '">' + esc(v) + '</textarea>'
+      : '<input data-p="' + path + '" type="' + (opt.type || 'text') + '" value="' + esc(v) + '" maxlength="' + (opt.max || 200) + '"' + (opt.ph ? ' placeholder="' + esc(opt.ph) + '"' : '') + '>';
+    return '<label class="f"><span>' + label + '</span>' + input + '</label>';
+  }
+  function toggle(key, label) {
+    return '<label class="sw"><input type="checkbox" data-k="' + key + '"' + (S.site[key] === false ? '' : ' checked') + '><span></span>' + label + '</label>';
+  }
+  function get(path) {
+    var p = path.split('.'), o = p[0] === 's' ? S.site : (secs()[sel] || {}).data || {};
+    for (var i = 1; i < p.length; i++) { if (o == null) return ''; o = o[p[i]]; }
+    return o == null ? '' : o;
+  }
+  function set(path, v) {
+    var p = path.split('.'), o = p[0] === 's' ? S.site : secs()[sel].data;
+    for (var i = 1; i < p.length - 1; i++) { if (o[p[i]] == null) o[p[i]] = /^\d+$/.test(p[i + 1]) ? [] : {}; o = o[p[i]]; }
+    var k = p[p.length - 1];
+    if (v === '' || v == null) delete o[k]; else o[k] = v;
+  }
+  function bindFields(el) {
+    Array.prototype.forEach.call(el.querySelectorAll('[data-p]'), function (i) {
+      i.addEventListener('focus', function () { typingSnap = JSON.stringify(S.site); });
+      i.addEventListener('input', function () { set(i.getAttribute('data-p'), i.value.trim() === '' ? '' : i.value); sendSite(); setStatus('unsaved'); scheduleSave(); });
+      i.addEventListener('blur', function () { if (typingSnap && typingSnap !== JSON.stringify(S.site)) { past.push(typingSnap); future = []; topbar(); } typingSnap = null; });
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-k]'), function (i) {
+      if (i.tagName !== 'INPUT' || i.type !== 'checkbox') return;
+      i.onchange = function () { change(function () { S.site[i.getAttribute('data-k')] = i.checked; }, false); };
+    });
+  }
+
+  function paneSettings() {
+    return '<h4>' + t('link') + '</h4>' + field('s._slug', '', { ph: 'boutique-amel' }).replace('data-p="s._slug" type="text" value=""', 'data-slug="1" type="text" value="' + esc(S.slug) + '"') +
+      '<p class="hint small">lena.tn/b/<b>' + esc(S.slug) + '</b></p>' +
+      field('s.title', t('title')) + field('s.subtitle', t('subtitle')) + field('s.announce', t('announce')) + field('s.button', t('button'), { max: 40 }) +
+      field('s.whatsapp', t('whatsapp'), { type: 'tel', ph: '2X XXX XXX', max: 20 }) +
+      field('s.about', t('about'), { area: true, max: 800 }) +
+      '<h4>' + t('blocks') + '</h4>' + ['show_search', 'show_categories', 'show_reviews', 'show_socials', 'show_whatsapp'].map(function (k) { return toggle(k, t(k)); }).join('') +
+      '<h4>' + t('pixels') + '</h4>' + field('s.pixel_meta', 'Meta Pixel ID', { ph: '1234567890', max: 20 }) + field('s.pixel_tiktok', 'TikTok Pixel ID', { ph: 'C1ABCDEF23', max: 30 });
+  }
+  function bindSettings(el) {
+    bindFields(el);
+    var sl = el.querySelector('[data-slug]');
+    if (sl) sl.addEventListener('change', function () {
+      var v = sl.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+      if (!v || v === S.slug) { sl.value = S.slug; return; }
+      var old = S.slug; S.slug = v;
+      saveDraft().then(function (ok) { if (!ok) { S.slug = old; sl.value = old; } else drawer(); });
+    });
+  }
+
+  function paneProps() {
+    var s = secs()[sel], d = s.data || (s.data = {}), h = '';
+    h += '<div class="ph"><button class="back" id="p-back">' + (L === 'ar' ? '→' : '←') + ' ' + t('back') + '</button><b>' + ty(s.type)[1] + ' ' + esc(tname(s.type)) + '</b></div>';
+    h += '<div class="pact"><button data-a="up">↑</button><button data-a="down">↓</button><button data-a="dup">⧉ ' + t('dup') + '</button><button data-a="hide">' + (s.on === false ? t('showS') : t('hide')) + '</button><button data-a="del" class="danger">✕ ' + t('del') + '</button></div>';
+    switch (s.type) {
+      case 'hero': h += '<p class="hint">' + t('heroNote') + '</p>' + field('s.title', t('title')) + field('s.subtitle', t('subtitle')) + field('s.announce', t('announce')) + field('s.button', t('button'), { max: 40 }); break;
+      case 'trust': h += '<p class="hint">' + t('trustNote') + '</p>'; break;
+      case 'about': h += field('s.about', t('about'), { area: true, max: 800 }) + toggle('show_reviews', t('show_reviews')) + toggle('show_socials', t('show_socials')); break;
+      case 'products': h += field('d.title', t('title')) + toggle('show_search', t('show_search')) + toggle('show_categories', t('show_categories')); break;
+      case 'collections': h += field('d.title', t('title')); break;
+      case 'featured':
+        h += '<label class="f"><span>' + t('product') + '</span><select data-sel="product"><option value="">—</option>' + S.products.map(function (p) {
+          return '<option value="' + esc(p.id) + '"' + (String(p.id) === String(d.product) ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+        }).join('') + '</select></label>' + field('d.title', t('label')) + field('d.body', t('body'), { area: true, rows: 3 });
+        break;
+      case 'banner':
+        h += imageField(d) + field('d.title', t('title')) + field('d.body', t('body'), { area: true, rows: 2 }) + field('d.button', t('button'), { max: 40 }) + field('d.link', t('linkBtn'), { type: 'url' });
+        break;
+      case 'countdown': h += field('d.title', t('title')) + field('d.body', t('body'), { area: true, rows: 2 }) + field('d.ends_at', t('ends'), { type: 'date' }); break;
+      case 'text':
+        h += field('d.title', t('title')) + field('d.body', t('body'), { area: true, rows: 7 }) +
+          '<div class="seg"><span>' + t('align') + '</span><button data-al="left" class="' + (d.align !== 'center' ? 'on' : '') + '">' + t('left') + '</button><button data-al="center" class="' + (d.align === 'center' ? 'on' : '') + '">' + t('center') + '</button></div>';
+        break;
+      case 'video': h += field('d.title', t('title')) + field('d.url', t('video'), { type: 'url', ph: 'https://youtu.be/…' }); break;
+      case 'faq':
+        h += field('d.title', t('title')) + (d.items || []).map(function (it, i) {
+          return '<div class="qa">' + field('d.items.' + i + '.q', t('q')) + field('d.items.' + i + '.a', t('a'), { area: true, rows: 2, max: 800 }) + '<button class="link danger" data-rq="' + i + '">✕ ' + t('remove') + '</button></div>';
+        }).join('') + ((d.items || []).length < 12 ? '<button class="ghost wide" id="addq">＋ ' + t('addQ') + '</button>' : '');
+        break;
+    }
+    return h;
+  }
+  function imageField(d) {
+    var url = d.image ? SB.url + '/storage/v1/object/public/mk-public/' + d.image.split('/').map(encodeURIComponent).join('/') : '';
+    return '<div class="img">' + (url ? '<img src="' + esc(url) + '" alt="">' : '<div class="noimg">🖼️</div>') +
+      '<div><label class="ghost"><input type="file" accept="image/*" id="up" hidden>' + t('upload') + '</label>' +
+      (d.image ? ' <button class="link danger" id="rmimg">' + t('remove') + '</button>' : '') + '</div></div>';
+  }
+  function bindProps(el) {
+    bindFields(el);
+    el.querySelector('#p-back').onclick = function () { sel = -1; tab = 'page'; drawer(); sendSel(); };
+    Array.prototype.forEach.call(el.querySelectorAll('.pact button'), function (b) { b.onclick = function () { act(b.getAttribute('data-a'), sel); }; });
+    var s = secs()[sel];
+    var ps = el.querySelector('[data-sel=product]'); if (ps) ps.onchange = function () { change(function () { if (ps.value) s.data.product = ps.value; else delete s.data.product; }, false); };
+    Array.prototype.forEach.call(el.querySelectorAll('[data-al]'), function (b) { b.onclick = function () { change(function () { s.data.align = b.getAttribute('data-al'); }); }; });
+    var aq = el.querySelector('#addq'); if (aq) aq.onclick = function () { change(function () { (s.data.items = s.data.items || []).push({ q: '', a: '' }); }); };
+    Array.prototype.forEach.call(el.querySelectorAll('[data-rq]'), function (b) { b.onclick = function () { change(function () { s.data.items.splice(Number(b.getAttribute('data-rq')), 1); }); }; });
+    var rm = el.querySelector('#rmimg'); if (rm) rm.onclick = function () { change(function () { delete s.data.image; }); };
+    var up = el.querySelector('#up'); if (up) up.onchange = function () { if (up.files[0]) upload(up.files[0]).then(function (p) { if (p) change(function () { s.data.image = p; }); }); };
+  }
+  function upload(file) {
+    if (DEMO) { toast(t('demo')); return Promise.resolve(null); }
+    if (file.size > 5 * 1024 * 1024) { toast('Image > 5 Mo', true); return Promise.resolve(null); }
+    var ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
+    var path = uid() + '/studio-' + Date.now() + '.' + ext;
+    setStatus('saving');
+    return fetch(SB.url + '/storage/v1/object/mk-public/' + path, {
+      method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + token(), 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'false' }, body: file,
+    }).then(function (r) { if (!r.ok) throw new Error('Upload ' + r.status); setStatus('unsaved'); return path; })
+      .catch(function (e) { setStatus('error'); toast(e.message, true); return null; });
+  }
+
+  // ------------------------------------------------------------ Versions
+  function versions() {
+    if (DEMO) { toast(t('demo')); return; }
+    rpc('mk_merchant_site_versions').then(function (vs) {
+      var m = document.createElement('div'); m.className = 'modal';
+      m.innerHTML = '<div class="box"><h3>' + t('versions') + '</h3>' + (vs && vs.length ? vs.map(function (v, i) {
+        return '<div class="ver"><div><b>#' + (vs.length - i) + '</b> · ' + new Date(v.created_at).toLocaleString(L === 'ar' ? 'ar-TN' : 'fr-TN') +
+          '<small>' + esc(v.template || '') + ' · ' + (v.sections || 0) + ' sections</small></div><button class="ghost" data-v="' + v.id + '">' + t('restore') + '</button></div>';
+      }).join('') : '<p>' + t('noVersions') + '</p>') + '<button class="primary wide" id="mclose">OK</button></div>';
+      document.body.appendChild(m);
+      m.onclick = function (e) { if (e.target === m || e.target.id === 'mclose') m.remove(); };
+      Array.prototype.forEach.call(m.querySelectorAll('[data-v]'), function (b) {
+        b.onclick = function () {
+          rpc('mk_merchant_site_restore', { p_version: Number(b.getAttribute('data-v')) }).then(function (site) {
+            snapshot(); S.site = site || {}; S.hasDraft = true; m.remove(); sel = -1; tab = 'page'; changed(); setStatus('saved');
+          }).catch(function (e) { toast(e.message, true); });
+        };
+      });
+    }).catch(function (e) { toast(e.message, true); });
+  }
+
+  // ------------------------------------------------------------ Démarrage
+  function screen(html) { root.innerHTML = '<div class="screen"><div class="card"><div class="logo big">L</div>' + html + '</div></div>'; }
+  function askSlug(suggest) {
+    screen('<h2>' + t('needSlug') + '</h2><p class="hint">' + t('slugHint') + '</p><div class="slugrow"><span>/b/</span><input id="slug" value="' + esc(suggest || '') + '"></div><button class="primary wide" id="go">' + t('create') + '</button>');
+    document.getElementById('go').onclick = function () {
+      S.slug = document.getElementById('slug').value.trim().toLowerCase();
+      saveDraft().then(function (ok) { if (ok) shell(); else askSlug(S.slug); });
+    };
+  }
+  function start() {
+    if (DEMO) {
+      S = { site: { template: 'classique', title: 'Boutique Amel', subtitle: 'Montres et parfums', sections: null }, slug: 'exemple', pub: null, hasDraft: false,
+        products: [{ id: 'd1', name: 'Montre classique' }], collections: [] };
+      secs(); S.site.sections.splice(1, 0, { type: 'countdown', on: true, data: { title: 'Soldes : -20 %', ends_at: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) } });
+      sel = 1; tab = 'props';
+      if (Q.get('tab')) { tab = Q.get('tab'); sel = -1; }
+      shell(); return;
+    }
+    if (!SB.url || !token()) { screen('<p>' + t('login') + '</p><a class="primary wide" href="/">' + t('loginBtn') + '</a>'); return; }
+    rpc('mk_merchant_site').then(function (d) {
+      S.site = d.site || {}; S.slug = d.slug || ''; S.pub = d.published_slug || null; S.hasDraft = !!d.has_draft;
+      S.products = d.products || []; S.collections = d.collections || [];
+      status = S.hasDraft ? 'saved' : 'online';
+      if (!d.saved) askSlug(S.slug); else shell();
+    }).catch(function (e) { screen('<p>' + esc(/commer/i.test(e.message) ? t('noShop') : e.message) + '</p><a class="primary wide" href="/">' + t('app') + '</a>'); });
+  }
+  start();
+})();

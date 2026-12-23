@@ -1,7 +1,9 @@
 // LENA Studio : le commerçant compose la page d'accueil de son site avec des sections
 // (ordre, affichage, contenu), enregistre un brouillon, le regarde sur 3 écrans, puis publie.
 // Les anciennes versions publiées restent disponibles (30 dernières).
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'core.dart';
 import 'i18n.dart';
 import 'site_editor.dart' show siteBase;
@@ -384,4 +386,27 @@ class _SectionEditorState extends State<_SectionEditor> {
       ]),
     );
   }
+}
+
+
+/// Ouvre l'éditeur visuel (panneau latéral + aperçu en direct, glisser-déposer) : /b/studio/.
+/// Sur le web, il partage la connexion de l'application. Dans l'APK, il s'ouvre dans le navigateur.
+Future<void> openVisualStudio(BuildContext context) async {
+  final url = Uri.parse('$siteBase/b/studio/');
+  if (kIsWeb) {
+    await launchUrl(url, webOnlyWindowName: '_blank');
+    return;
+  }
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('LENA Studio'),
+      content: Text(t('vs_apk_hint')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t('vs_open'))),
+      ],
+    ),
+  );
+  if (go == true) await launchUrl(url, mode: LaunchMode.externalApplication);
 }

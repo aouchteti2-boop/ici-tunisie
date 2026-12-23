@@ -5,7 +5,7 @@ import 'core.dart';
 import 'i18n.dart';
 import 'more.dart' show kSiteUrl;
 import 'collections.dart' show MerchantCollectionsScreen;
-import 'studio.dart' show MerchantStudioScreen;
+import 'studio.dart' show openVisualStudio;
 
 /// Les 14 modèles (mêmes identifiants que site/templates.js) avec leurs couleurs par défaut.
 const siteTemplates = <(String, String, String, Color, Color)>[
@@ -237,8 +237,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
                       subtitle: Text(t('stu_hint'), maxLines: 2, overflow: TextOverflow.ellipsis),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () async {
-                        if (!_saved) { toast(context, t('stu_need_site'), error: true); return; }
-                        await Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantStudioScreen()));
+                        await openVisualStudio(context);
                         if (mounted) _load();
                       },
                     ),

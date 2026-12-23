@@ -22,7 +22,7 @@ import 'sellers.dart';
 import 'site_editor.dart' show MerchantSiteEditor, siteBase;
 import 'merchant_insights.dart';
 import 'collections.dart' show MerchantCollectionsScreen;
-import 'studio.dart' show MerchantStudioScreen;
+import 'studio.dart' show MerchantStudioScreen, openVisualStudio;
 import 'team.dart' show MerchantTeamScreen, MemberHomeCard;
 import 'automations.dart' show MerchantAutomationsScreen;
 import 'developer.dart' show MerchantDeveloperScreen;
@@ -252,7 +252,7 @@ class _Dashboard extends StatelessWidget {
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantProductStatsScreen())))),
             const SizedBox(width: 8),
             Expanded(child: _MiniTile(icon: Icons.dashboard_customize_rounded, color: cOrange, label: 'Studio',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantStudioScreen())))),
+                onTap: () => openVisualStudio(context))),
           ])
         else
           _MiniTile(icon: Icons.apps_rounded, color: cNavy, label: t('md_more_tools'),
@@ -990,7 +990,7 @@ class _SiteCard extends StatelessWidget {
     final slug = '${m['slug'] ?? ''}';
     final has = slug.isNotEmpty;
     Future<void> edit() async {
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantSiteEditor()));
+      await openVisualStudio(context);
       onReload();
     }
     return Container(

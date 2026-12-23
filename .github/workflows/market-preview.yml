@@ -89,7 +89,7 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           mkdir -p build/web/b && cp -r site/* build/web/b/
-          sed -i "s#__SB_URL__#${SUPABASE_URL}#; s#__SB_KEY__#${SUPABASE_ANON_KEY}#; s#__BUILD__#${GITHUB_SHA}#g" build/web/b/index.html
+          sed -i "s#__SB_URL__#${SUPABASE_URL}#; s#__SB_KEY__#${SUPABASE_ANON_KEY}#; s#__BUILD__#${GITHUB_SHA}#g" build/web/b/index.html build/web/b/studio/index.html
           python3 tool/site_pages.py build/web || true
       - name: Pages de partage (aperçus WhatsApp / Facebook)
         env:

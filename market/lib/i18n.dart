@@ -525,6 +525,8 @@ const Map<String, List<String>> _t = {
   'dv_verify': ['Vérifier la signature', 'ثبّت في التوقيع', 'Verify the signature'],
   'dv_verify_text': ['Chaque envoi porte X-Lena-Timestamp et X-Lena-Signature, calculée avec votre secret :', 'كل بعثة فيها X-Lena-Timestamp و X-Lena-Signature محسوبة بالسرّ متاعك:', 'Each delivery carries X-Lena-Timestamp and X-Lena-Signature, computed with your secret:'],
   // LENA Studio
+  'vs_apk_hint': ['L’éditeur visuel s’ouvre dans votre navigateur (idéal sur ordinateur ou tablette). Si on vous le demande, connectez-vous à LENA dans le navigateur, puis rouvrez l’éditeur.', 'المحرّر يتحلّ في المتصفّح (خير على كمبيوتر ولا تابلات). إذا طلب منك، ادخل لـ LENA في المتصفّح، ومبعد عاود حلّ المحرّر.', 'The visual editor opens in your browser (best on a computer or tablet). If asked, sign in to LENA in the browser, then open the editor again.'],
+  'vs_open': ['Ouvrir l’éditeur', 'حلّ المحرّر', 'Open the editor'],
   'stu_add': ['Ajouter une section', 'زيد قسم', 'Add a section'],
   'stu_bad_video': ['Collez un lien YouTube (https://youtu.be/…).', 'حطّ رابط يوتيوب (https://youtu.be/…).', 'Paste a YouTube link (https://youtu.be/…).'],
   'stu_center': ['Centré', 'في الوسط', 'Centered'],

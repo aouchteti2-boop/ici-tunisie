@@ -182,3 +182,18 @@ table.specs td:first-child{color:var(--muted);width:40%}
 .dv{margin:0}.dv .sc{overflow:hidden;border-radius:14px;background:#fff;box-shadow:0 10px 40px #0007}.dv iframe{border:0;transform-origin:0 0;display:block}
 [dir=rtl] .dv iframe{transform-origin:100% 0}.dv figcaption{font-family:system-ui,sans-serif;color:#cfd6e4;text-align:center;font-size:13px;margin-top:8px}
 @media(max-width:900px){.devices{grid-template-columns:1fr}}
+
+/* LENA Studio visuel (mode éditeur dans l'aperçu) */
+.ed .preview{display:none}
+.ed-sec{position:relative;outline:2px dashed transparent;outline-offset:-2px;transition:outline-color .15s;cursor:pointer;min-height:24px}
+.ed-sec:hover{outline-color:#F26B2199}.ed-sec.ed-sel{outline:2px solid #F26B21}
+.ed-sec.ed-off>*:not(.ed-bar){opacity:.45}
+.ed-sec.ed-dragging{opacity:.35}
+.ed-sec.ed-over-top{box-shadow:inset 0 4px 0 #1565D8}.ed-sec.ed-over-bottom{box-shadow:inset 0 -4px 0 #1565D8}
+.ed-bar{position:absolute;z-index:30;top:6px;inset-inline-start:6px;display:none;gap:2px;align-items:center;background:#F26B21;color:#fff;border-radius:8px;padding:3px 4px;font:600 12px system-ui,sans-serif;box-shadow:0 4px 14px #0003;direction:ltr}
+.ed-sec:hover>.ed-bar,.ed-sec.ed-sel>.ed-bar{display:flex}
+.ed-bar b{padding:0 6px;cursor:grab}.ed-bar button{all:unset;cursor:pointer;width:22px;height:22px;display:grid;place-items:center;border-radius:5px}
+.ed-bar button:hover{background:#ffffff33}
+.ed-empty{border:2px dashed var(--line);border-radius:var(--r);padding:22px;text-align:center;color:var(--muted);margin:14px 0;font-weight:700}
+.ed-drop-end{margin:16px auto 40px;max-width:1100px;border:2px dashed #1565D877;border-radius:14px;padding:18px;text-align:center;color:#1565D8;font:700 14px system-ui,sans-serif}
+.ed-drop-end.ed-over-top,.ed-drop-end.ed-over-bottom{background:#1565D814}
