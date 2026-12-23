@@ -23,12 +23,18 @@ const siteTemplates = <(String, String, String, Color, Color)>[
   ('enfants', 'Enfants', 'صغار', Color(0xFFFF7A59), Color(0xFFF0FAFF)),
   ('maison', 'Maison & déco', 'دار وديكور', Color(0xFF7A8B5C), Color(0xFFF6F1EA)),
   ('epicerie', 'Épicerie', 'عطّار', Color(0xFF2E9E4F), Color(0xFFF3FAF3)),
+  ('aurora', 'Aurora', 'أورورا', Color(0xFF6D3BD8), Color(0xFFF6F4FF)),
+  ('noir', 'Noir éditorial', 'أسود أنيق', Color(0xFFD4B483), Color(0xFF0A0A0A)),
+  ('souk', 'Souk', 'سوق', Color(0xFFB5482F), Color(0xFFFBF4EA)),
+  ('sport', 'Sport', 'رياضة', Color(0xFFFF4D00), Color(0xFFF2F2F2)),
+  ('parfum', 'Parfum', 'عطور', Color(0xFF2B2A33), Color(0xFFF7F2EE)),
+  ('electro', 'Électro', 'إلكترو', Color(0xFF0057FF), Color(0xFFF2F5FA)),
 ];
 const _swatches = [
   '#1565D8', '#0B1F3A', '#F26B21', '#E53935', '#E27396', '#8C2F39', '#7C3AED', '#0EA5E9',
   '#18A058', '#2E9E4F', '#7A8B5C', '#C9A45C', '#B08D57', '#111111', '#FF7A59', '#F2A900',
 ];
-const _fonts = ['Cairo', 'Tajawal', 'Poppins', 'Playfair Display', 'Lora', 'El Messiri', 'Baloo Bhaijaan 2', 'Amiri'];
+const _fonts = ['Cairo', 'Tajawal', 'Almarai', 'Reem Kufi', 'El Messiri', 'Amiri', 'Baloo Bhaijaan 2', 'Poppins', 'Montserrat', 'Inter', 'Playfair Display', 'DM Serif Display', 'Marcellus', 'Lora'];
 
 String get siteBase => _siteBase;
 
@@ -60,6 +66,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
   };
   List<Map<String, dynamic>> _products = [];
   List<dynamic>? _sections; // gardées telles quelles : elles se modifient dans LENA Studio
+  Map<String, dynamic>? _theme; // réglages avancés du modèle (LENA Studio)
   Map<String, dynamic> _stats = {};
 
   @override
@@ -89,6 +96,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
         }
         _products = asList(d['products']);
         _sections = s['sections'] is List ? s['sections'] as List : null;
+        _theme = s['theme'] is Map ? Map<String, dynamic>.from(s['theme'] as Map) : null;
         _loading = false;
       });
     } catch (e) {
@@ -106,6 +114,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
           if (e.value.text.trim().isNotEmpty) e.key: e.key == 'pixel_tiktok' ? e.value.text.trim().toUpperCase() : e.value.text.trim(),
         ..._flags,
         if (_sections != null) 'sections': _sections,
+        if (_theme != null) 'theme': _theme,
       };
 
   String get _link => '$_siteBase/b/${_slug.text.trim().toLowerCase()}';

@@ -27,6 +27,11 @@
       noShop: 'Réservé aux commerçants LENA.', needSlug: 'Choisissez le nom de votre site', slugHint: 'Lettres sans accents, chiffres et tirets. Exemple : boutique-amel',
       create: 'Créer mon site', heroNote: 'Ces textes s\u2019affichent en haut du site.', trustNote: 'Paiement à la livraison, vendeur vérifié, retour et achat protégé : ces garanties rassurent vos clients.',
       ai: '✨ Proposer mes textes avec LENA IA', aiWait: 'LENA IA écrit…', aiApply: 'Appliquer', aiReject: 'Refuser', aiNote: 'Proposition gratuite : relisez avant d\u2019appliquer.',
+      g_colors: 'Couleurs', g_type: 'Polices et texte', g_layout: 'Produits', g_hero: 'Bannière d\u2019accueil', g_header: 'En-tête', g_btn: 'Boutons et coins', g_mood: 'Ambiance',
+      bgc: 'Fond', surfc: 'Cartes', textc: 'Texte', auto: 'Auto', mode: 'Mode', light: 'Clair', dark: 'Sombre', hfont: 'Police des titres', bfont: 'Police du texte', size: 'Taille du texte',
+      layout: 'Disposition', cols: 'Colonnes (ordinateur)', mcols: 'Colonnes (mobile)', ratio: 'Format des photos', card: 'Style des cartes', price: 'Prix', quick: 'Bouton « Commander » sur chaque produit',
+      heroStyle: 'Style', heroH: 'Hauteur', heroAlign: 'Alignement', header: 'Style de l\u2019en-tête', marquee: 'Bandeau d\u2019annonce qui défile', btnShape: 'Forme des boutons', radius: 'Arrondi des coins',
+      space: 'Espacement', shadow: 'Ombres', bgfx: 'Fond de page', titles: 'Titres de section', anim: 'Animations (apparition, zoom)', resetTheme: 'Revenir aux réglages du modèle',
       phone: 'Mobile', tablet: 'Tablette', desktop: 'Ordinateur', demo: 'Exemple : rien n\u2019est enregistré', del: 'Supprimer', dup: 'Dupliquer', hide: 'Masquer', showS: 'Afficher',
       edit: 'Modifier', preview: 'Aperçu', landingNote: 'Ce modèle « page unique » n\u2019utilise pas les sections : choisissez un autre modèle pour les voir.',
     },
@@ -47,6 +52,11 @@
       noShop: 'هذا للتجّار في LENA برك.', needSlug: 'اختار اسم السيت متاعك', slugHint: 'حروف لاتينية، أرقام وتيريه. مثلا: boutique-amel',
       create: 'اعمل السيت', heroNote: 'النصوص هذي تبان الفوق في السيت.', trustNote: 'الخلاص عند الاستلام، بايع متثبّت منو، ترجيع وشراء محمي: يطمّنو الحرفاء.',
       ai: '✨ اقترح النصوص مع LENA IA', aiWait: 'LENA IA تكتب…', aiApply: 'طبّق', aiReject: 'ارفض', aiNote: 'اقتراح بلاش: اقرا قبل ما تطبّق.',
+      g_colors: 'الألوان', g_type: 'الخطوط والنص', g_layout: 'المنتوجات', g_hero: 'البانيار الأولى', g_header: 'الراس', g_btn: 'الأزرار والكوانات', g_mood: 'الجوّ',
+      bgc: 'الخلفية', surfc: 'الكارطات', textc: 'النص', auto: 'أوتو', mode: 'الوضع', light: 'فاتح', dark: 'غامق', hfont: 'خطّ العناوين', bfont: 'خطّ النص', size: 'حجم النص',
+      layout: 'الترتيب', cols: 'الأعمدة (كمبيوتر)', mcols: 'الأعمدة (تليفون)', ratio: 'شكل التصاور', card: 'شكل الكارطات', price: 'السوم', quick: 'زرّ «اطلب» على كل منتوج',
+      heroStyle: 'الشكل', heroH: 'الطول', heroAlign: 'المكان', header: 'شكل الراس', marquee: 'شريط إعلان يتحرّك', btnShape: 'شكل الأزرار', radius: 'دوران الكوانات',
+      space: 'المسافات', shadow: 'الظلّ', bgfx: 'خلفية الصفحة', titles: 'عناوين الأقسام', anim: 'حركات (ظهور، زوم)', resetTheme: 'ارجع لإعدادات القالب',
       phone: 'تليفون', tablet: 'تابلات', desktop: 'كمبيوتر', demo: 'مثال: حتى شي ما يتسجّل', del: 'فسّخ', dup: 'اعمل نسخة', hide: 'خبّي', showS: 'ورّي',
       edit: 'بدّل', preview: 'معاينة', landingNote: 'القالب «صفحة وحدة» ما يستعملش الأقسام: اختار قالب آخر باش تشوفهم.',
     },
@@ -300,30 +310,117 @@
     });
   }
 
+  // ---- Style : modèle + réglages avancés (tout se voit en direct dans l'aperçu)
+  var OPT = {
+    layout: [['grid2', '▦', 'Grille', 'شبكة'], ['grid3', '▩', 'Grille serrée', 'شبكة صغيرة'], ['masonry', '▤', 'Mosaïque', 'فسيفساء'], ['list', '☰', 'Liste', 'قائمة'],
+      ['compact', '▭', 'Compact', 'مضغوط'], ['magazine', '▥', 'Magazine', 'مجلّة'], ['catalog', '≣', 'Catalogue', 'كاتالوغ'], ['carousel', '⇆', 'Carrousel', 'دوّار'], ['alternate', '⇅', 'Alterné', 'متناوب']],
+    hero: [['slider', 'Diaporama', 'صور تتبدّل'], ['cover', 'Photo plein écran', 'تصويرة كبيرة'], ['gradient', 'Dégradé animé', 'ألوان تتحرّك'], ['split', 'Texte + photo', 'نص وتصويرة'],
+      ['centered', 'Logo centré', 'لوغو في الوسط'], ['banner', 'Bandeau coloré', 'شريط ملوّن'], ['minimal', 'Minimal', 'بسيط'], ['none', 'Aucune', 'بلاش']],
+    hero_h: [['sm', 'S'], ['md', 'M'], ['lg', 'L'], ['xl', 'XL']],
+    hero_align: [['start', '⇤', '⇥'], ['center', '↔', '↔']],
+    header: [['classic', 'Classique', 'كلاسيك'], ['center', 'Centré', 'في الوسط'], ['minimal', 'Minimal', 'بسيط'], ['color', 'Couleur', 'ملوّن'], ['dark', 'Noir', 'أسود']],
+    card: [['classic', 'Classique', 'كلاسيك'], ['minimal', 'Épuré', 'بلا إطار'], ['shadow', 'Ombre', 'بظلّ'], ['outline', 'Contour', 'بإطار'], ['overlay', 'Texte sur photo', 'نص على التصويرة'], ['glass', 'Verre', 'زجاج']],
+    ratio: [['square', '◻', 'Carré', 'مربّع'], ['portrait', '▯', 'Portrait', 'طولي'], ['landscape', '▭', 'Paysage', 'عرضي']],
+    price: [['plain', 'Simple', 'عادي'], ['tag', 'Étiquette', 'إتيكات']],
+    btn: [['rounded', 'Arrondi', 'مدوّر'], ['pill', 'Pilule', 'كبسولة'], ['square', 'Carré', 'مربّع'], ['outline', 'Contour', 'بإطار']],
+    space: [['compact', 'Serré', 'قريب'], ['normal', 'Normal', 'عادي'], ['airy', 'Aéré', 'واسع']],
+    shadow: [['none', 'Aucune', 'بلاش'], ['soft', 'Douce', 'خفيف'], ['strong', 'Forte', 'قوي']],
+    bgfx: [['none', 'Uni', 'لون واحد'], ['gradient', 'Dégradé', 'تدرّج'], ['waves', 'Halo', 'هالة'], ['dots', 'Points', 'نقاط'], ['grid', 'Quadrillage', 'مربّعات']],
+    titles: [['plain', 'Simple', 'عادي'], ['line', 'Avec trait', 'بخطّ'], ['center', 'Centré', 'في الوسط'], ['badge', 'Étiquette', 'إتيكات'], ['caps', 'Majuscules', 'كبار']],
+    mode: [['light', '☀', ''], ['dark', '☾', '']],
+    mcols: [['1', '1'], ['2', '2']],
+  };
+  var DEF = { layout: 'grid2', hero: 'cover', hero_h: 'md', hero_align: 'start', header: 'classic', card: 'classic', ratio: 'square', price: 'plain', btn: 'rounded',
+    space: 'normal', shadow: 'none', bgfx: 'none', titles: 'plain', cols: 4, mcols: 2, scale: 100, anim: true, marquee: false, quick_add: false };
+  function th(k) {
+    var mine = S.site.theme || {}, base = tplNow().theme || {}, tp = tplNow();
+    if (mine[k] != null) return mine[k];
+    if (base[k] != null) return base[k];
+    if (k === 'hero') return tp.hero || DEF.hero;
+    if (k === 'layout') return tp.layout === 'landing' ? 'grid2' : (tp.layout || DEF.layout);
+    if (k === 'radius') return tp.radius;
+    if (k === 'mode') return tp.dark ? 'dark' : 'light';
+    if (k === 'hfont') return tp.hfont || S.site.font || tp.font;
+    return DEF[k];
+  }
+  function lbl(o) { return o.length >= 4 ? (L === 'ar' ? o[3] : o[2]) : (L === 'ar' ? (o[2] || o[1]) : o[1]); }
+  function seg(key, cls) {
+    var cur = String(th(key));
+    return '<div class="segs ' + (cls || '') + '">' + OPT[key].map(function (o) {
+      return '<button data-th="' + key + '" data-v="' + o[0] + '" class="' + (String(o[0]) === cur ? 'on' : '') + '">' + (o.length >= 4 ? '<i>' + o[1] + '</i>' : '') + esc(lbl(o)) + '</button>';
+    }).join('') + '</div>';
+  }
+  function row(label, inner) { return '<div class="ctl"><span>' + label + '</span>' + inner + '</div>'; }
+  function range(key, min, max, step, suffix) {
+    var v = Number(th(key)); return '<div class="rng"><input type="range" data-thr="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '"><b>' + v + (suffix || '') + '</b></div>';
+  }
+  function color(key, label, fallback) {
+    var mine = (S.site.theme || {})[key];
+    return '<label class="row">' + label + '<span class="cpick"><input type="color" data-thc="' + key + '" value="' + (mine || fallback) + '">' +
+      (mine ? '<button class="link" data-thx="' + key + '">' + t('auto') + '</button>' : '<small>' + t('auto') + '</small>') + '</span></label>';
+  }
+  function sw(key, label) { return '<label class="sw"><input type="checkbox" data-thb="' + key + '"' + (th(key) ? ' checked' : '') + '><span></span>' + label + '</label>'; }
+  function fontSel(attr, cur) {
+    return '<select class="fsel" ' + attr + '>' + FONTS.map(function (f) { return '<option' + (f === cur ? ' selected' : '') + ' style="font-family:\'' + esc(f) + '\'">' + esc(f) + '</option>'; }).join('') + '</select>';
+  }
+  function group(id, title, body, open) { return '<details class="grp" data-g="' + id + '"' + (open || openGroups[id] ? ' open' : '') + '><summary>' + title + '</summary><div class="gb">' + body + '</div></details>'; }
+  var openGroups = { tpl: true };
+
   function paneStyle() {
     var cur = tplNow();
-    return '<h4>' + t('template') + '</h4><div class="tpls">' + TPL.map(function (x) {
+    var tpls = '<div class="tpls">' + TPL.map(function (x) {
       return '<button class="tpl' + (x.id === cur.id ? ' on' : '') + '" data-id="' + x.id + '"><span class="th" style="background:' + x.bg + ' url(/b/thumbs/' + x.id + (L === 'ar' ? '-ar' : '') + '.jpg) center top/cover">' +
         '<i style="background:' + x.color + '"></i><i style="background:' + x.accent + '"></i></span><b>' + esc(L === 'ar' ? x.ar : x.fr) + '</b></button>';
-    }).join('') + '</div>' +
-      '<h4>' + t('colors') + '</h4>' +
-      '<label class="row">' + t('main') + '<input type="color" id="c-color" value="' + (S.site.color || cur.color || '#1565D8') + '"></label>' +
-      '<label class="row">' + t('accent') + '<input type="color" id="c-accent" value="' + (S.site.accent || cur.accent || '#F26B21') + '"></label>' +
-      '<button class="link" id="c-reset">' + t('reset') + '</button>' +
-      '<h4>' + t('font') + '</h4><div class="fonts">' + FONTS.map(function (f) {
-        return '<button class="font' + ((S.site.font || cur.font) === f ? ' on' : '') + '" data-f="' + esc(f) + '" style="font-family:\'' + esc(f) + '\',system-ui">' + esc(f) + '<small>Aa أب</small></button>';
-      }).join('') + '</div>';
+    }).join('') + '</div>';
+    var landing = cur.layout === 'landing';
+    return group('tpl', t('template') + ' · ' + esc(L === 'ar' ? cur.ar : cur.fr), tpls) +
+      group('colors', t('g_colors'),
+        '<label class="row">' + t('main') + '<input type="color" id="c-color" value="' + (S.site.color || cur.color) + '"></label>' +
+        '<label class="row">' + t('accent') + '<input type="color" id="c-accent" value="' + (S.site.accent || cur.accent) + '"></label>' +
+        row(t('mode'), seg('mode', 'icons')) +
+        color('bg', t('bgc'), cur.bg) + color('surface', t('surfc'), cur.surface) + color('text', t('textc'), cur.text) +
+        '<button class="link" id="c-reset">' + t('reset') + '</button>') +
+      group('type', t('g_type'), row(t('hfont'), fontSel('data-hf', th('hfont'))) + row(t('bfont'), fontSel('data-bf', S.site.font || cur.font)) + row(t('size'), range('scale', 85, 125, 5, '%'))) +
+      (landing ? '' : group('layout', t('g_layout'),
+        '<div class="lays">' + OPT.layout.map(function (o) { return '<button data-th="layout" data-v="' + o[0] + '" class="' + (th('layout') === o[0] ? 'on' : '') + '"><i>' + o[1] + '</i>' + esc(lbl(o)) + '</button>'; }).join('') + '</div>' +
+        row(t('cols'), range('cols', 2, 6, 1, '')) + row(t('mcols'), seg('mcols')) + row(t('ratio'), seg('ratio')) + row(t('card'), seg('card', 'wrap2')) + row(t('price'), seg('price')) + sw('quick_add', t('quick')))) +
+      (landing ? '' : group('hero', t('g_hero'), row(t('heroStyle'), seg('hero', 'wrap2')) + row(t('heroH'), seg('hero_h')) + row(t('heroAlign'), seg('hero_align', 'icons')))) +
+      group('header', t('g_header'), row(t('header'), seg('header', 'wrap2')) + sw('marquee', t('marquee'))) +
+      group('btn', t('g_btn'), row(t('btnShape'), seg('btn', 'wrap2')) + row(t('radius'), range('radius', 0, 40, 2, 'px'))) +
+      group('mood', t('g_mood'), row(t('space'), seg('space')) + row(t('shadow'), seg('shadow')) + row(t('bgfx'), seg('bgfx', 'wrap2')) + row(t('titles'), seg('titles', 'wrap2')) + sw('anim', t('anim'))) +
+      '<button class="ghost wide" id="th-reset">↺ ' + t('resetTheme') + '</button>';
   }
+  function setTh(k, v) { change(function () { S.site.theme = S.site.theme || {}; S.site.theme[k] = v; }); }
   function bindStyle(el) {
-    Array.prototype.forEach.call(el.querySelectorAll('.tpl'), function (b) { b.onclick = function () { change(function () { S.site.template = b.getAttribute('data-id'); delete S.site.color; delete S.site.accent; delete S.site.font; }); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('details.grp'), function (d) { d.addEventListener('toggle', function () { openGroups[d.getAttribute('data-g')] = d.open; }); });
+    Array.prototype.forEach.call(el.querySelectorAll('.tpl'), function (b) { b.onclick = function () { change(function () { S.site.template = b.getAttribute('data-id'); delete S.site.color; delete S.site.accent; delete S.site.font; delete S.site.theme; }); }; });
     ['color', 'accent'].forEach(function (k) {
       var i = el.querySelector('#c-' + k);
       i.addEventListener('focus', function () { typingSnap = JSON.stringify(S.site); });
       i.addEventListener('input', function () { S.site[k] = i.value; sendSite(); setStatus('unsaved'); scheduleSave(); });
       i.addEventListener('change', function () { if (typingSnap) { past.push(typingSnap); future = []; typingSnap = null; topbar(); } });
     });
-    el.querySelector('#c-reset').onclick = function () { change(function () { delete S.site.color; delete S.site.accent; }); };
-    Array.prototype.forEach.call(el.querySelectorAll('.font'), function (b) { b.onclick = function () { change(function () { S.site.font = b.getAttribute('data-f'); }); }; });
+    el.querySelector('#c-reset').onclick = function () { change(function () { delete S.site.color; delete S.site.accent; if (S.site.theme) { delete S.site.theme.bg; delete S.site.theme.surface; delete S.site.theme.text; } }); };
+    Array.prototype.forEach.call(el.querySelectorAll('[data-th]'), function (b) {
+      b.onclick = function () { var k = b.getAttribute('data-th'), v = b.getAttribute('data-v'); setTh(k, k === 'mcols' ? Number(v) : v); };
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-thr]'), function (i) {
+      var k = i.getAttribute('data-thr');
+      i.addEventListener('pointerdown', function () { typingSnap = JSON.stringify(S.site); });
+      i.addEventListener('input', function () { S.site.theme = S.site.theme || {}; S.site.theme[k] = Number(i.value); i.nextElementSibling.textContent = i.value + (k === 'scale' ? '%' : k === 'radius' ? 'px' : ''); sendSite(); setStatus('unsaved'); scheduleSave(); });
+      i.addEventListener('change', function () { if (typingSnap) { past.push(typingSnap); future = []; typingSnap = null; topbar(); } });
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-thc]'), function (i) {
+      var k = i.getAttribute('data-thc');
+      i.addEventListener('focus', function () { typingSnap = JSON.stringify(S.site); });
+      i.addEventListener('input', function () { S.site.theme = S.site.theme || {}; S.site.theme[k] = i.value; sendSite(); setStatus('unsaved'); scheduleSave(); });
+      i.addEventListener('change', function () { if (typingSnap) { past.push(typingSnap); future = []; typingSnap = null; } drawer(); topbar(); });
+    });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-thx]'), function (b) { b.onclick = function (e) { e.preventDefault(); change(function () { delete S.site.theme[b.getAttribute('data-thx')]; }); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-thb]'), function (i) { i.onchange = function () { setTh(i.getAttribute('data-thb'), i.checked); }; });
+    var hf = el.querySelector('[data-hf]'); if (hf) hf.onchange = function () { setTh('hfont', hf.value); };
+    var bf = el.querySelector('[data-bf]'); if (bf) bf.onchange = function () { change(function () { S.site.font = bf.value; }); };
+    el.querySelector('#th-reset').onclick = function () { change(function () { delete S.site.theme; }); };
   }
 
   // Champs texte : modification en direct sans redessiner le panneau (le curseur reste en place)

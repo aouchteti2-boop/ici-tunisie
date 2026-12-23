@@ -98,7 +98,7 @@
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
 
-  var S = null, tpl = null, st = {}, cat = null, query = '', previewing = false, draftMode = false;
+  var TH = {}, S = null, tpl = null, st = {}, cat = null, query = '', previewing = false, draftMode = false;
 
   function setup(d) {
     S = d; st = Object.assign({}, d.site || {});
@@ -106,17 +106,40 @@
     if (hex(Q.get('c'))) { st.color = Q.get('c'); previewing = true; }
     if (hex(Q.get('a'))) { st.accent = Q.get('a'); previewing = true; }
     if (Q.get('f')) { st.font = Q.get('f'); previewing = true; }
-    tpl = TPL.filter(function (x) { return x.id === st.template; })[0] || TPL[0];
-    var color = hex(st.color) || tpl.color, accent = hex(st.accent) || tpl.accent;
-    var font = (window.LENA_FONTS || []).indexOf(st.font) >= 0 ? st.font : tpl.font;
-    var r = document.documentElement.style;
-    r.setProperty('--bg', tpl.bg); r.setProperty('--surface', tpl.surface); r.setProperty('--text', tpl.text); r.setProperty('--muted', tpl.muted);
+    var base = TPL.filter(function (x) { return x.id === st.template; })[0] || TPL[0];
+    // Réglages avancés du modèle : valeurs du modèle, puis celles du commerçant (st.theme)
+    var th = Object.assign({}, base.theme || {}, st.theme && typeof st.theme === 'object' ? st.theme : {});
+    if (Q.get('th')) { try { Object.assign(th, JSON.parse(Q.get('th'))); previewing = true; } catch (e) { /* rien */ } }
+    TH = th;
+    tpl = Object.assign({}, base, {
+      hero: th.hero || base.hero,
+      layout: base.layout === 'landing' && !th.layout ? 'landing' : (th.layout || base.layout),
+    });
+    var dark = th.mode ? th.mode === 'dark' : !!base.dark;
+    var pal = dark === !!base.dark ? { bg: base.bg, surface: base.surface, text: base.text, muted: base.muted }
+      : dark ? { bg: '#0E1116', surface: '#171C24', text: '#EEF2F7', muted: '#9AA6B8' } : { bg: '#F5F6F8', surface: '#FFFFFF', text: '#111827', muted: '#6B7280' };
+    var color = hex(st.color) || base.color, accent = hex(st.accent) || base.accent;
+    var FONTS = window.LENA_FONTS || [];
+    var font = FONTS.indexOf(st.font) >= 0 ? st.font : base.font;
+    var hfont = FONTS.indexOf(th.hfont) >= 0 ? th.hfont : (base.hfont || font);
+    var r = document.documentElement.style, de = document.documentElement;
+    r.setProperty('--bg', hex(th.bg) || pal.bg); r.setProperty('--surface', hex(th.surface) || pal.surface);
+    r.setProperty('--text', hex(th.text) || pal.text); r.setProperty('--muted', pal.muted);
     r.setProperty('--color', color); r.setProperty('--accent', accent); r.setProperty('--on', onColor(color)); r.setProperty('--on2', onColor(accent));
-    r.setProperty('--r', tpl.radius + 'px'); r.setProperty('--font', "'" + font + "'");
-    r.setProperty('--line', tpl.dark ? '#ffffff1f' : '#0000001a');
-    var fams = [font, lang === 'ar' && font !== 'Cairo' && font !== 'Tajawal' && font !== 'El Messiri' && font !== 'Amiri' ? 'Cairo' : null].filter(Boolean);
+    var rad = th.radius != null && !isNaN(Number(th.radius)) ? Math.max(0, Math.min(40, Number(th.radius))) : base.radius;
+    r.setProperty('--r', rad + 'px'); r.setProperty('--font', "'" + font + "'"); r.setProperty('--hfont', "'" + hfont + "'");
+    r.setProperty('--line', dark ? '#ffffff1f' : '#0000001a');
+    r.setProperty('--cols', String(Math.max(2, Math.min(6, Number(th.cols) || 4))));
+    r.setProperty('--mcols', String(Number(th.mcols) === 1 ? 1 : 2));
+    r.setProperty('--scale', String(Math.max(.85, Math.min(1.25, (Number(th.scale) || 100) / 100))));
+    ['header', 'card', 'ratio', 'btn', 'space', 'shadow', 'bgfx', 'titles', 'hero_h', 'hero_align', 'price'].forEach(function (k) {
+      if (th[k]) de.setAttribute('data-' + k.replace('_', '-'), String(th[k]).replace(/[^a-z0-9-]/g, '')); else de.removeAttribute('data-' + k.replace('_', '-'));
+    });
+    de.setAttribute('data-anim', th.anim === false ? 'off' : 'on');
+    de.classList.toggle('dark', dark);
+    var fams = [font, hfont !== font ? hfont : null, lang === 'ar' && ['Cairo', 'Tajawal', 'El Messiri', 'Amiri', 'Reem Kufi', 'Noto Kufi Arabic', 'Almarai'].indexOf(font) < 0 ? 'Cairo' : null].filter(Boolean);
     if (Q.get('demo') === null || Q.get('fonts') !== null) {
-      var l = document.createElement('link'); l.rel = 'stylesheet';
+      var l = document.getElementById('lena-fonts') || document.createElement('link'); l.id = 'lena-fonts'; l.rel = 'stylesheet';
       l.href = 'https://fonts.googleapis.com/css2?' + fams.map(function (f) { return 'family=' + f.replace(/ /g, '+') + ':wght@400;600;700;800;900'; }).join('&') + '&display=swap';
       document.head.appendChild(l);
     }
@@ -134,7 +157,7 @@
     var o = off(p), out = p.stock != null && Number(p.stock) <= 0;
     var h = tpl.layout === 'masonry' ? ' style="--h:' + (180 + (p.name.length * 7) % 120) + 'px;' + bg((p.images || [])[0]) + '"' : ' style="' + bg((p.images || [])[0]) + '"';
     var desc = (tpl.layout === 'list' || tpl.layout === 'alternate') ? '<div class="desc">' + esc(p.description) + '</div>' : '';
-    var btn = tpl.layout === 'compact' ? '<button class="add">' + t('order') + '</button>' : tpl.layout === 'alternate' ? '<span class="btn">' + t('details') + '</span>' : '';
+    var btn = tpl.layout === 'compact' || (TH.quick_add && tpl.layout !== 'alternate') ? '<button class="add">' + t('order') + '</button>' : tpl.layout === 'alternate' ? '<span class="btn">' + t('details') + '</span>' : '';
     var go = tpl.layout === 'catalog' ? '<button class="go" aria-label="' + t('order') + '">+</button>' : '';
     return '<div class="card' + (out ? ' out' : '') + (extra || '') + '" data-id="' + esc(p.id) + '">' + (o ? '<span class="off">-' + o + '%</span>' : '') +
       '<div class="ph"' + h + '></div><div class="b"><div class="nm">' + esc(p.name) + '</div>' + desc + priceHtml(p) +
@@ -181,7 +204,8 @@
 
   function header() {
     var logo = S.logo ? '<img class="logo" src="' + esc(img(S.logo)) + '" alt="">' : '<div class="logo">' + esc((S.name || 'L').trim().charAt(0).toUpperCase()) + '</div>';
-    return (st.announce ? '<div class="ann">' + esc(st.announce) + '</div>' : '') +
+    var ann = st.announce ? (TH.marquee ? '<div class="ann mq"><div><span>' + esc(st.announce) + '</span><span>' + esc(st.announce) + '</span><span>' + esc(st.announce) + '</span></div></div>' : '<div class="ann">' + esc(st.announce) + '</div>') : '';
+    return ann +
       '<header class="top"><div class="wrap">' + logo + '<div class="brand">' + esc(S.name) +
       (S.verified ? '<small><span class="vbadge">✓ ' + t('verified') + '</span></small>' : '') +
       '</div><button class="lang" id="lang">' + t('switchTo') + '</button></div></header>';
@@ -198,6 +222,15 @@
           '<h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</section>';
       case 'split': return '<section class="hero split"><div class="wrap"><div><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</div><div class="pic" style="' + bg((first && (first.images || [])[0]) || cover) + '"></div></div></section>';
       case 'banner': return '<div class="wrap"><section class="hero banner"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</section></div>';
+      case 'slider':
+        var ims = (S.products || []).map(function (p) { return (p.images || [])[0]; }).filter(Boolean).slice(0, 5);
+        if (S.cover) ims.push(S.cover);
+        if (!ims.length) ims = [''];
+        return '<section class="hero slider">' + ims.map(function (u, i) { return '<div class="sl' + (i ? '' : ' on') + '" style="' + bg(u) + '"></div>'; }).join('') +
+          '<div class="in"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</div>' +
+          (ims.length > 1 ? '<div class="dots">' + ims.map(function (u, i) { return '<i class="' + (i ? '' : 'on') + '"></i>'; }).join('') + '</div>' : '') + '</section>';
+      case 'gradient':
+        return '<section class="hero gradient"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap in"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</div></section>';
       case 'minimal': return '<div class="wrap"><section class="hero minimal"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</section></div>';
       default: return '';
     }
@@ -394,6 +427,7 @@
       '<footer><div class="wrap">' + t('powered') + ' <b>LENA</b> · ' + t('protNote') + '</div></footer>' +
       (wa ? '<a class="wa" href="https://wa.me/' + wa + '" target="_blank" rel="noopener" aria-label="WhatsApp">✆</a>' : '');
     bind();
+    fx();
     if (R.kind === 'shop') document.title = S.name + ' · LENA';
     pixels();
     var key = R.kind + ':' + R.id;
@@ -407,7 +441,23 @@
     }
   }
 
-  function rerenderList() { var l = document.getElementById('list'); if (l) { l.innerHTML = productsHtml(); bindCards(l); bindMore(); } }
+  // Effets : diaporama de la bannière, apparition au défilement
+  var slideTimer = null, io = null;
+  function fx() {
+    clearInterval(slideTimer);
+    var sl = document.querySelectorAll('.hero.slider .sl'), dots = document.querySelectorAll('.hero.slider .dots i'), k = 0;
+    if (sl.length > 1) slideTimer = setInterval(function () {
+      sl[k].classList.remove('on'); if (dots[k]) dots[k].classList.remove('on');
+      k = (k + 1) % sl.length; sl[k].classList.add('on'); if (dots[k]) dots[k].classList.add('on');
+    }, 4200);
+    if (io) io.disconnect();
+    var els = document.querySelectorAll('.card,h2.sec,.trust>div,.about,.bnr,.feat,.cd,.faq,.txt');
+    if (TH.anim === false || !('IntersectionObserver' in window)) { Array.prototype.forEach.call(els, function (e) { e.classList.add('vis'); }); return; }
+    io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -6% 0px' });
+    Array.prototype.forEach.call(els, function (e, i) { e.style.setProperty('--d', (i % 8) * 45 + 'ms'); io.observe(e); });
+  }
+
+  function rerenderList() { var l = document.getElementById('list'); if (l) { l.innerHTML = productsHtml(); bindCards(l); bindMore(); fx(); } }
 
   function bindMore() {
     var b = document.getElementById('more');
