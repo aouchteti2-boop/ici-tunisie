@@ -108,7 +108,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
           }
           final simple = m['mode'] == 'simple';
           final pages = [
-            _Dashboard(d: d, onReload: _reload),
+            _Dashboard(d: d, onReload: _reload, onTab: (i) => setState(() => _tab = i)),
             const _Products(),
             const _MerchantOrders(),
             _StoreSettings(m: m, onSaved: _reload),
@@ -223,10 +223,13 @@ class _MerchantRegisterState extends State<MerchantRegister> {
 }
 
 // ------------------------------------------------------------------ Tableau de bord
+// Simple et clair : 1) mon site, 2) ce qui attend, 3) aujourd'hui, 4) outils rangés par thème,
+// puis les chiffres détaillés et les réglages repliés (toutes les fonctions restent là).
 class _Dashboard extends StatelessWidget {
   final Map<String, dynamic> d;
   final VoidCallback onReload;
-  const _Dashboard({required this.d, required this.onReload});
+  final ValueChanged<int>? onTab;
+  const _Dashboard({required this.d, required this.onReload, this.onTab});
 
   @override
   Widget build(BuildContext context) {
@@ -238,164 +241,283 @@ class _Dashboard extends StatelessWidget {
       _ => (const Color(0xFFC2410C), const Color(0xFFFFF3EC)),
     };
     final docs = asList(d['documents']);
+    void push(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    final statusBox = Box(color: bg, children: [
+      Row(children: [
+        Icon(status == 'approved' ? Icons.check_circle_rounded : Icons.hourglass_top_rounded, color: fg),
+        const SizedBox(width: 8),
+        Expanded(child: Text(t('m_status_$status'), style: TextStyle(fontWeight: FontWeight.w900, color: fg))),
+      ]),
+      if ('${m['review_note'] ?? ''}'.isNotEmpty) ...[const SizedBox(height: 6), Text('${m['review_note']}')],
+      const SizedBox(height: 8),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        Pill('${t('a_badge')} : ${t('st_${m['verification']}')}', fg: m['verification'] == 'approved' ? cGreen : cNavy),
+        if (m['subscribed_until'] != null) Pill('${t('a_k_subscribed')} → ${m['subscribed_until']}'),
+      ]),
+    ]);
+    final pending = (c['pending'] as num?) ?? 0;
     return RefreshIndicator(
       onRefresh: () async => onReload(),
-      child: ListView(padding: const EdgeInsets.all(16), children: [
+      child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
         _SiteCard(m: m, onReload: onReload),
         const SizedBox(height: 12),
-        _ModeSwitch(mode: '${m['mode'] ?? 'pro'}', onChanged: onReload),
-        const SizedBox(height: 12),
-        if (m['mode'] != 'simple')
-          Row(children: [
-            Expanded(child: _MiniTile(icon: Icons.people_alt_rounded, color: cBlue, label: t('cu_short'),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantCustomersScreen())))),
-            const SizedBox(width: 8),
-            Expanded(child: _MiniTile(icon: Icons.query_stats_rounded, color: cGreen, label: t('ps_short'),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantProductStatsScreen())))),
-            const SizedBox(width: 8),
-            Expanded(child: _MiniTile(icon: Icons.dashboard_customize_rounded, color: cOrange, label: 'Studio',
-                onTap: () => openVisualStudio(context))),
-          ])
-        else
-          _MiniTile(icon: Icons.apps_rounded, color: cNavy, label: t('md_more_tools'),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(t('more'))), body: const MerchantMore())))),
-        const SizedBox(height: 12),
-        // Actions rapides : ce que le commerçant fait le plus, en un geste
-        Row(children: [
-          for (final (icon, label, color, go) in [
-            (Icons.add_box_rounded, t('qa_add_product'), cOrange, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProductEditor()))),
-            (Icons.ios_share_rounded, t('qa_share_shop'), cBlue, () => shareLink(context, 's', '${m['id']}', '${m['name']} – LENA')),
-            (Icons.visibility_rounded, t('qa_see_shop'), cNavy, () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(id: '${m['id']}')))),
-          ])
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8),
-                child: Material(
-                  color: Theme.of(context).colorScheme.surface.withValues(alpha: .9),
-                  borderRadius: BorderRadius.circular(20),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: go,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-                      child: Column(children: [
-                        Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
-                            child: Icon(icon, color: color)),
-                        const SizedBox(height: 6),
-                        Text(label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ]),
-        const SizedBox(height: 12),
+        // Ce qui demande une action (ne s'affiche que si besoin)
         const MerchantTermsBanner(),
         const MerchantCharges(),
         const InvitedRequests(),
-        const MerchantTrustLink(),
-        const UpgradeCard(),
-        Box(color: bg, children: [
-          Row(children: [
-            Icon(status == 'approved' ? Icons.check_circle_rounded : Icons.hourglass_top_rounded, color: fg),
-            const SizedBox(width: 8),
-            Expanded(child: Text(t('m_status_$status'), style: TextStyle(fontWeight: FontWeight.w900, color: fg))),
-          ]),
-          if ('${m['review_note'] ?? ''}'.isNotEmpty) ...[const SizedBox(height: 6), Text('${m['review_note']}')],
-          const SizedBox(height: 8),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            Pill('${t('a_badge')} : ${t('st_${m['verification']}')}', fg: m['verification'] == 'approved' ? cGreen : cNavy),
-            if (m['subscribed_until'] != null) Pill('${t('a_k_subscribed')} → ${m['subscribed_until']}'),
-          ]),
+        if (status != 'approved') statusBox,
+        // Aujourd'hui : 4 chiffres, touchables
+        _DashTitle(t('db_today')),
+        Row(children: [
+          _Stat(value: '$pending', label: t('db_to_accept'), color: pending > 0 ? cOrange : cMuted, icon: Icons.notifications_active_rounded, onTap: () => onTab?.call(2)),
+          _Stat(value: '${c['delivered'] ?? 0}', label: t('m_k_delivered'), color: cGreen, icon: Icons.check_circle_rounded, onTap: () => onTab?.call(2)),
+          _Stat(value: money(c['sales_30d']), label: t('db_sales30'), color: cBlue, icon: Icons.payments_rounded, small: true),
+          _Stat(value: '${d['products'] ?? 0}', label: t('m_products'), color: cNavy, icon: Icons.inventory_2_rounded, onTap: () => onTab?.call(1)),
         ]),
-        KpiGrid([
-          Kpi('${c['pending'] ?? 0}', t('m_k_pending'), color: cOrange),
-          Kpi('${c['total'] ?? 0}', t('m_k_total')),
-          Kpi('${c['delivered'] ?? 0}', t('m_k_delivered'), color: cGreen),
-          Kpi('${c['returned'] ?? 0}', t('m_k_returned'), color: const Color(0xFF7C3AED)),
-          Kpi('${c['rejected'] ?? 0}', t('m_k_rejected'), color: cRed),
-          Kpi('${d['products'] ?? 0}', t('m_products')),
-          Kpi(money(c['sales']), t('m_k_sales'), color: cBlue),
-          Kpi(money(c['sales_30d']), t('m_k_sales30'), color: cBlue),
+        _DashTitle(t('db_sell')),
+        _Grid([
+          _Tool(Icons.add_box_rounded, cOrange, t('qa_add_product'), t('db_add_product_d'), () => push(const ProductEditor())),
+          _Tool(Icons.inventory_2_rounded, cNavy, t('db_my_products'), t('db_my_products_d'), () => onTab?.call(1)),
+          _Tool(Icons.receipt_long_rounded, cBlue, t('m_orders'), pending > 0 ? t('db_orders_wait').replaceAll('{n}', '$pending') : t('db_orders_d'), () => onTab?.call(2)),
+          _Tool(Icons.download_rounded, const Color(0xFF7C3AED), t('db_import'), t('db_import_d'), () => push(const ImportPostsScreen())),
         ]),
-        const SizedBox(height: 12),
-        Fetch(
-          id: 'mk_merchant_stats',
-          load: () => sb.rpc('mk_merchant_stats').then(asMap),          builder: (_, st) {
-            final x = st.data ?? {};
-            if (x.isEmpty) return const Skeleton(height: 170);
-            final low = asList(x['low_stock']), top = asList(x['top']);
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              SalesBars(asList(x['days'])),
-              if (x['acceptance'] != null)
-                Box(children: [
-                  Row(children: [
-                    Text(t('acceptance'), style: const TextStyle(fontWeight: FontWeight.w900)),
-                    const Spacer(),
-                    Text('${x['acceptance']}%', style: TextStyle(fontWeight: FontWeight.w900, color: (x['acceptance'] as num) >= 80 ? cGreen : cOrange)),
+        _DashTitle(t('db_site')),
+        _Grid([
+          _Tool(Icons.dashboard_customize_rounded, cOrange, 'LENA Studio', t('db_studio_d'), () => openVisualStudio(context)),
+          _Tool(Icons.collections_bookmark_rounded, cBlue, t('co_title'), t('db_collections_d'), () => push(const MerchantCollectionsScreen())),
+          _Tool(Icons.ios_share_rounded, cGreen, t('qa_share_shop'), t('db_share_d'), () => shareLink(context, 's', '${m['id']}', '${m['name']} – LENA')),
+          _Tool(Icons.visibility_rounded, cNavy, t('qa_see_shop'), t('db_see_d'), () => push(StoreScreen(id: '${m['id']}'))),
+        ]),
+        _DashTitle(t('db_clients')),
+        _Grid([
+          _Tool(Icons.people_alt_rounded, cBlue, t('cu_short'), t('db_customers_d'), () => push(const MerchantCustomersScreen())),
+          _Tool(Icons.query_stats_rounded, cGreen, t('ps_short'), t('db_pstats_d'), () => push(const MerchantProductStatsScreen())),
+          _Tool(Icons.local_offer_rounded, cOrange, t('db_promos'), t('db_promos_d'), () => push(Scaffold(appBar: AppBar(title: Text(t('more'))), body: const MerchantMore()))),
+          _Tool(Icons.sms_rounded, const Color(0xFF0E7490), t('db_sms'), t('db_sms_d'), () => push(const SmsInboxSettings())),
+        ]),
+        _DashTitle(t('db_tools')),
+        _Grid([
+          _Tool(Icons.auto_awesome_rounded, const Color(0xFF6D3BD8), 'LENA IA', t('ai_entry_sub'), () => push(const MerchantAiScreen())),
+          _Tool(Icons.auto_mode_rounded, cOrange, t('au_title'), t('db_auto_d'), () => push(const MerchantAutomationsScreen())),
+          _Tool(Icons.groups_rounded, cBlue, t('tm_title'), t('db_team_d'), () => push(const MerchantTeamScreen())),
+          _Tool(Icons.history_rounded, cNavy, t('al_title'), t('db_journal_d'), () => push(const MerchantActionsScreen())),
+          _Tool(Icons.code_rounded, cMuted, t('dv_title'), t('db_api_d'), () => push(const MerchantDeveloperScreen())),
+          _Tool(Icons.apps_rounded, cMuted, t('db_all_tools'), t('db_all_tools_d'), () => push(Scaffold(appBar: AppBar(title: Text(t('more'))), body: const MerchantMore()))),
+        ]),
+        const SizedBox(height: 8),
+        // Chiffres détaillés (repliés)
+        _Fold(icon: Icons.bar_chart_rounded, title: t('db_numbers'), subtitle: t('db_numbers_d'), children: [
+          KpiGrid([
+            Kpi('${c['pending'] ?? 0}', t('m_k_pending'), color: cOrange),
+            Kpi('${c['total'] ?? 0}', t('m_k_total')),
+            Kpi('${c['delivered'] ?? 0}', t('m_k_delivered'), color: cGreen),
+            Kpi('${c['returned'] ?? 0}', t('m_k_returned'), color: const Color(0xFF7C3AED)),
+            Kpi('${c['rejected'] ?? 0}', t('m_k_rejected'), color: cRed),
+            Kpi('${d['products'] ?? 0}', t('m_products')),
+            Kpi(money(c['sales']), t('m_k_sales'), color: cBlue),
+            Kpi(money(c['sales_30d']), t('m_k_sales30'), color: cBlue),
+          ]),
+          const SizedBox(height: 12),
+          Fetch(
+            id: 'mk_merchant_stats',
+            load: () => sb.rpc('mk_merchant_stats').then(asMap),          builder: (_, st) {
+              final x = st.data ?? {};
+              if (x.isEmpty) return const Skeleton(height: 170);
+              final low = asList(x['low_stock']), top = asList(x['top']);
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                SalesBars(asList(x['days'])),
+                if (x['acceptance'] != null)
+                  Box(children: [
+                    Row(children: [
+                      Text(t('acceptance'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                      const Spacer(),
+                      Text('${x['acceptance']}%', style: TextStyle(fontWeight: FontWeight.w900, color: (x['acceptance'] as num) >= 80 ? cGreen : cOrange)),
+                    ]),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(value: (x['acceptance'] as num) / 100, minHeight: 8, borderRadius: BorderRadius.circular(9),
+                        color: (x['acceptance'] as num) >= 80 ? cGreen : cOrange, backgroundColor: cLine),
                   ]),
-                  const SizedBox(height: 8),
-                  LinearProgressIndicator(value: (x['acceptance'] as num) / 100, minHeight: 8, borderRadius: BorderRadius.circular(9),
-                      color: (x['acceptance'] as num) >= 80 ? cGreen : cOrange, backgroundColor: cLine),
-                ]),
-              if (low.isNotEmpty)
-                Box(color: const Color(0xFFFFF3EC), children: [
-                  Row(children: [
-                    const Icon(Icons.warning_amber_rounded, color: cOrange),
-                    const SizedBox(width: 6),
-                    Text(t('low_stock'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                if (low.isNotEmpty)
+                  Box(color: const Color(0xFFFFF3EC), children: [
+                    Row(children: [
+                      const Icon(Icons.warning_amber_rounded, color: cOrange),
+                      const SizedBox(width: 6),
+                      Text(t('low_stock'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                    ]),
+                    for (final p in low)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: NetImage(p['image'] as String?, width: 36, height: 36, radius: 8),
+                        title: Text('${p['name']}'),
+                        trailing: Pill('${p['stock']}', fg: (p['stock'] as num) <= 0 ? cRed : cOrange, bg: Colors.white),
+                      ),
                   ]),
-                  for (final p in low)
-                    ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      leading: NetImage(p['image'] as String?, width: 36, height: 36, radius: 8),
-                      title: Text('${p['name']}'),
-                      trailing: Pill('${p['stock']}', fg: (p['stock'] as num) <= 0 ? cRed : cOrange, bg: Colors.white),
-                    ),
-                ]),
-              if (top.isNotEmpty)
-                Box(children: [
-                  Text(t('top_products'), style: const TextStyle(fontWeight: FontWeight.w900)),
-                  for (var i = 0; i < top.length; i++)
-                    ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(radius: 14, backgroundColor: i == 0 ? cOrange : cSoft,
-                          child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : cBlue, fontWeight: FontWeight.w900, fontSize: 12))),
-                      title: Text('${top[i]['name']}'),
-                      trailing: Text('${top[i]['sold']}', style: const TextStyle(fontWeight: FontWeight.w900)),
-                    ),
-                ]),
-            ]);
-          },
-        ),
-        const MerchantStatsCard(),
-        const MerchantBenefitsCard(),
-        const ShopClosedBox(),
-        const MerchantCompanyPref(),
-        const MerchantWeekly(),
-        const ExportButton(),
-        Box(children: [
-          Text(t('m_docs'), style: const TextStyle(fontWeight: FontWeight.w900)),
-          const SizedBox(height: 6),
-          for (final x in docs) ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.description_outlined), title: Text('${x['kind']}'), subtitle: Text(when(x['at']))),
-          OutlinedButton.icon(
-            onPressed: () async {
-              final kind = await askText(context, t('m_add_doc'), label: 'RNE, CIN, patente…');
-              if (kind == null || !context.mounted) return;
-              final path = await pickAndUpload(context, bucket: 'mk-private', anyFile: true);
-              if (path == null || !context.mounted) return;
-              if (await run(context, () => sb.rpc('mk_merchant_add_document', params: {'p_kind': kind, 'p_path': path}), done: t('saved'))) onReload();
+                if (top.isNotEmpty)
+                  Box(children: [
+                    Text(t('top_products'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                    for (var i = 0; i < top.length; i++)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(radius: 14, backgroundColor: i == 0 ? cOrange : cSoft,
+                            child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : cBlue, fontWeight: FontWeight.w900, fontSize: 12))),
+                        title: Text('${top[i]['name']}'),
+                        trailing: Text('${top[i]['sold']}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                      ),
+                  ]),
+              ]);
             },
-            icon: const Icon(Icons.upload_file_rounded),
-            label: Text(t('m_add_doc')),
           ),
+          const MerchantStatsCard(),
+          const MerchantBenefitsCard(),
+          const MerchantWeekly(),
+          const ExportButton(),
+        ]),
+        // Réglages de la boutique (repliés)
+        _Fold(icon: Icons.tune_rounded, title: t('db_settings'), subtitle: t('db_settings_d'), children: [
+          _ModeSwitch(mode: '${m['mode'] ?? 'pro'}', onChanged: onReload),
+          const SizedBox(height: 8),
+          const ShopClosedBox(),
+          const MerchantCompanyPref(),
+          const MerchantTrustLink(),
+          const UpgradeCard(),
+          if (status == 'approved') statusBox,
+          Box(children: [
+            Text(t('m_docs'), style: const TextStyle(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 6),
+            for (final x in docs) ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.description_outlined), title: Text('${x['kind']}'), subtitle: Text(when(x['at']))),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final kind = await askText(context, t('m_add_doc'), label: 'RNE, CIN, patente…');
+                if (kind == null || !context.mounted) return;
+                final path = await pickAndUpload(context, bucket: 'mk-private', anyFile: true);
+                if (path == null || !context.mounted) return;
+                if (await run(context, () => sb.rpc('mk_merchant_add_document', params: {'p_kind': kind, 'p_path': path}), done: t('saved'))) onReload();
+              },
+              icon: const Icon(Icons.upload_file_rounded),
+              label: Text(t('m_add_doc')),
+            ),
+          ]),
         ]),
       ]),
     );
   }
+}
+
+class _DashTitle extends StatelessWidget {
+  final String text;
+  const _DashTitle(this.text);
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+        child: Text(text, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+      );
+}
+
+class _Stat extends StatelessWidget {
+  final String value, label;
+  final Color color;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final bool small;
+  const _Stat({required this.value, required this.label, required this.color, required this.icon, this.onTap, this.small = false});
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6),
+          child: Material(
+            color: Theme.of(context).colorScheme.surface.withValues(alpha: .95),
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                child: Column(children: [
+                  Icon(icon, color: color, size: 20),
+                  const SizedBox(height: 4),
+                  FittedBox(child: Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: small ? 15 : 20, color: color))),
+                  const SizedBox(height: 2),
+                  Text(label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: cMuted, height: 1.1)),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _Tool {
+  final IconData icon;
+  final Color color;
+  final String title, sub;
+  final VoidCallback onTap;
+  const _Tool(this.icon, this.color, this.title, this.sub, this.onTap);
+}
+
+/// Grille de 2 colonnes : icône, titre clair et une ligne d'explication.
+class _Grid extends StatelessWidget {
+  final List<_Tool> tools;
+  const _Grid(this.tools);
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final cols = box.maxWidth > 640 ? 3 : 2;
+        final w = (box.maxWidth - (cols - 1) * 8) / cols;
+        return Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final x in tools)
+            SizedBox(
+              width: w,
+              child: Material(
+                color: Theme.of(context).colorScheme.surface.withValues(alpha: .95),
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: x.onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Container(width: 38, height: 38, decoration: BoxDecoration(color: x.color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
+                          child: Icon(x.icon, color: x.color, size: 21)),
+                      const SizedBox(width: 10),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(x.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, height: 1.15)),
+                        const SizedBox(height: 3),
+                        Text(x.sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: cMuted, height: 1.2)),
+                      ])),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+        ]);
+      });
+}
+
+class _Fold extends StatelessWidget {
+  final IconData icon;
+  final String title, subtitle;
+  final List<Widget> children;
+  const _Fold({required this.icon, required this.title, required this.subtitle, required this.children});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Material(
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: .95),
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: ExpansionTile(
+            leading: Icon(icon, color: cNavy),
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+            subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+      );
 }
 
 // ------------------------------------------------------------------ Produits
@@ -1057,28 +1179,3 @@ class _ModeSwitch extends StatelessWidget {
       ]);
 }
 
-class _MiniTile extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String label;
-  final VoidCallback onTap;
-  const _MiniTile({required this.icon, required this.color, required this.label, required this.onTap});
-  @override
-  Widget build(BuildContext context) => Material(
-        color: Theme.of(context).colorScheme.surface.withValues(alpha: .9),
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, color: color, size: 26),
-              const SizedBox(height: 6),
-              Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, height: 1.15)),
-            ]),
-          ),
-        ),
-      );
-}
