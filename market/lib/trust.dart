@@ -21,6 +21,7 @@ import 'site_editor.dart' show MerchantSiteCard;
 import 'actions_log.dart' show MerchantActionsScreen;
 import 'team.dart' show MerchantTeamScreen;
 import 'automations.dart' show MerchantAutomationsScreen;
+import 'developer.dart' show MerchantDeveloperScreen;
 part 'trust_links.dart';
 part 'trust_admin.dart';
 
@@ -684,6 +685,13 @@ class _MerchantMoreState extends State<MerchantMore> {
                   subtitle: Text(t('au_entry_sub')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantAutomationsScreen())),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.code_rounded, color: cBlue),
+                  title: Text(t('dv_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text(t('dv_entry_sub')),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantDeveloperScreen())),
                 ),
               ]),
               const SizedBox(height: 12),
