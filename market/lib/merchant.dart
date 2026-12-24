@@ -28,6 +28,7 @@ import 'automations.dart' show MerchantAutomationsScreen;
 import 'developer.dart' show MerchantDeveloperScreen;
 import 'lena_ai.dart' show MerchantAiScreen;
 import 'actions_log.dart' show MerchantActionsScreen;
+import 'questions.dart' show MerchantQuestionsScreen;
 
 class MerchantHome extends StatefulWidget {
   const MerchantHome({super.key});
@@ -40,7 +41,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
   void onEvent(Map<String, dynamic> n) => _reload();
 
   // ?ptab=N : onglet de départ (captures automatiques)
-  int _tab = (int.tryParse(Uri.base.queryParameters['ptab'] ?? '') ?? 0).clamp(0, 4);
+  int _tab = (int.tryParse(Uri.base.queryParameters['ptab'] ?? '') ?? 0).clamp(0, 1);
 
   @override
   void initState() {
@@ -106,21 +107,27 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
               )),
             );
           }
-          final simple = m['mode'] == 'simple';
+          // Commerçant : deux choses seulement, sa page et ses produits. Les commandes à confirmer sont en haut
+          // (pastille), et tous les autres outils restent rangés dans « Tous les outils ».
+          final pending = (asMap(d['counts'])['pending'] as num? ?? 0).toInt();
+          void openOrders() => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(t('m_orders'))), body: const _MerchantOrders())))
+              .then((_) => _reload());
+          void openTools() => Navigator.push(context, MaterialPageRoute(builder: (_) => _AllTools(d: d, m: m, onReload: _reload))).then((_) => _reload());
           final pages = [
-            _Dashboard(d: d, onReload: _reload, onTab: (i) => setState(() => _tab = i)),
+            _MyPage(m: m, pending: pending, onReload: _reload, onOrders: openOrders, onTools: openTools),
             const _Products(),
-            const _MerchantOrders(),
-            _StoreSettings(m: m, onSaved: _reload),
-            if (!simple) const MerchantMore(),
           ];
           final tab = _tab.clamp(0, pages.length - 1);
           return Scaffold(
             appBar: AppBar(title: Text('${m['name']}'), actions: [
+              IconButton(
+                tooltip: t('m_orders'),
+                onPressed: openOrders,
+                icon: Badge(isLabelVisible: pending > 0, label: Text('$pending'), backgroundColor: cOrange, child: const Icon(Icons.receipt_long_outlined)),
+              ),
+              IconButton(tooltip: t('mp_tools'), onPressed: openTools, icon: const Icon(Icons.apps_rounded)),
               const RoleSwitcher(light: true),
-              const HelpButton(role: 'merchant'),
               const AccountButton(light: true),
-              if (m['verification'] == 'approved') const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: VerifiedBadge(small: true)),
             ]),
             body: pages[tab],
             bottomNavigationBar: floatingNav(context, NavigationBar(
@@ -130,24 +137,102 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
               elevation: 0,
               height: 68,
               indicatorColor: cSoft,
-              labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
               destinations: [
-                NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: t('m_dashboard')),
+                NavigationDestination(icon: const Icon(Icons.web_rounded), label: t('mp_page')),
                 NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), label: t('m_products')),
-                NavigationDestination(
-                    icon: Badge(
-                        isLabelVisible: (asMap(d['counts'])['pending'] as num? ?? 0) > 0,
-                        label: Text('${asMap(d['counts'])['pending']}'),
-                        backgroundColor: cOrange,
-                        child: const Icon(Icons.receipt_long_outlined)),
-                    label: t('m_orders')),
-                NavigationDestination(icon: const Icon(Icons.storefront_outlined), label: t('m_settings')),
-                if (!simple) NavigationDestination(icon: const Icon(Icons.bolt_outlined), label: t('more')),
               ],
             )),
           );
         },
       );
+}
+
+/// Onglet « Ma page » : modifier et partager son site, les commandes à confirmer, les questions des clients.
+class _MyPage extends StatelessWidget {
+  final Map<String, dynamic> m;
+  final int pending;
+  final VoidCallback onReload, onOrders, onTools;
+  const _MyPage({required this.m, required this.pending, required this.onReload, required this.onOrders, required this.onTools});
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+        onRefresh: () async => onReload(),
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
+          _SiteCard(m: m, onReload: onReload),
+          const SizedBox(height: 12),
+          if (pending > 0)
+            Material(
+              color: const Color(0xFFFFF1E8),
+              borderRadius: BorderRadius.circular(18),
+              child: ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                leading: const CircleAvatar(backgroundColor: cOrange, child: Icon(Icons.receipt_long_rounded, color: Colors.white)),
+                title: Text(tf('mp_orders_wait', {'n': pending}), style: const TextStyle(fontWeight: FontWeight.w900)),
+                subtitle: Text(t('mp_orders_sub')),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: onOrders,
+              ),
+            ),
+          if (pending > 0) const SizedBox(height: 12),
+          Box(padding: const EdgeInsets.symmetric(horizontal: 4), children: [
+            ListTile(
+              leading: const Icon(Icons.forum_rounded, color: cOrange),
+              title: Text(t('sq_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(t('sq_entry_sub')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantQuestionsScreen())),
+            ),
+            ListTile(
+              leading: const Icon(Icons.apps_rounded, color: cNavy),
+              title: Text(t('mp_tools'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(t('mp_tools_sub')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: onTools,
+            ),
+          ]),
+        ]),
+      );
+}
+
+/// « Tous les outils » : l'ancien espace complet (tableau de bord, commandes, réglages, plus), rien n'est supprimé.
+class _AllTools extends StatefulWidget {
+  final Map<String, dynamic> d, m;
+  final VoidCallback onReload;
+  const _AllTools({required this.d, required this.m, required this.onReload});
+  @override
+  State<_AllTools> createState() => _AllToolsState();
+}
+
+class _AllToolsState extends State<_AllTools> {
+  int _tab = 0;
+  @override
+  Widget build(BuildContext context) {
+    final simple = widget.m['mode'] == 'simple';
+    final pages = [
+      _Dashboard(d: widget.d, onReload: widget.onReload, onTab: (i) => setState(() => _tab = i)),
+      const _Products(),
+      const _MerchantOrders(),
+      _StoreSettings(m: widget.m, onSaved: widget.onReload),
+      if (!simple) const MerchantMore(),
+    ];
+    final tab = _tab.clamp(0, pages.length - 1);
+    return Scaffold(
+      appBar: AppBar(title: Text(t('mp_tools')), actions: const [HelpButton(role: 'merchant')]),
+      body: pages[tab],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: t('m_dashboard')),
+          NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), label: t('m_products')),
+          NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), label: t('m_orders')),
+          NavigationDestination(icon: const Icon(Icons.storefront_outlined), label: t('m_settings')),
+          if (!simple) NavigationDestination(icon: const Icon(Icons.bolt_outlined), label: t('more')),
+        ],
+      ),
+    );
+  }
 }
 
 // ------------------------------------------------------------------ Inscription
