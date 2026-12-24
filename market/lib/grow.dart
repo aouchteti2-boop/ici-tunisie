@@ -563,7 +563,7 @@ class _MultiCheckoutScreenState extends State<MultiCheckoutScreen> {
 
   Future<void> _place() async {
     final st = AppState.i;
-    if (!st.phoneVerified) {
+    if (!st.phoneOk) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const PhoneVerifyScreen()));
       return;
     }

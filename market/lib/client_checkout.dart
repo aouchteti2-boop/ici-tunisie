@@ -107,7 +107,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         if (mounted) Navigator.pop(context);
         return;
       }
-      if (mounted && !AppState.i.phoneVerified) {
+      if (mounted && !AppState.i.phoneOk) {
         Navigator.push(context, MaterialPageRoute(builder: (_) => const PhoneVerifyScreen()));
       }
     });
@@ -115,7 +115,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _place() async {
     final st = AppState.i;
-    if (!st.phoneVerified) return toast(context, t('need_phone'), error: true);
+    if (!st.phoneOk) return toast(context, t('need_phone'), error: true);
     final addrs = asList(st.me['addresses']);
     final addr = _address ?? addrs.where((a) => a['is_default'] == true).firstOrNull?['id'] ?? addrs.firstOrNull?['id'];
     if (addr == null) return toast(context, t('need_address'), error: true);
@@ -167,10 +167,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       const SizedBox(height: 8),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(st.phoneVerified ? Icons.verified_user_rounded : Icons.phone_android_rounded, color: st.phoneVerified ? cGreen : cOrange),
+                        leading: Icon(st.phoneOk ? Icons.verified_user_rounded : Icons.phone_android_rounded, color: st.phoneOk ? cGreen : cOrange),
                         title: Text('${st.account['full_name'] ?? '—'}'),
-                        subtitle: Text(st.phoneVerified ? '${st.account['phone']} · ${t('phone_verified')}' : t('phone_not_verified')),
-                        trailing: st.phoneVerified
+                        subtitle: Text(st.phoneVerified ? '${st.account['phone']} · ${t('phone_verified')}' : st.phoneOk ? '${st.account['phone']}' : t('phone_not_verified')),
+                        trailing: st.phoneOk
                             ? null
                             : FilledButton(
                                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PhoneVerifyScreen())),

@@ -219,6 +219,10 @@ class AppState extends ChangeNotifier {
   bool get signedIn => sb.auth.currentSession != null && sb.auth.currentUser?.isAnonymous != true;
   Map<String, dynamic> get account => asMap(me['account']);
   bool get phoneVerified => account['phone_verified_at'] != null;
+  /// Vérification du numéro par code SMS exigée pour commander (réglage LENA « platform.require_phone_verification »)
+  bool get needPhoneCode => asMap(settings['platform'])['require_phone_verification'] != false;
+  /// Le client peut commander : numéro vérifié, ou simplement indiqué quand la vérification est coupée
+  bool get phoneOk => phoneVerified || (!needPhoneCode && '${account['phone'] ?? ''}'.trim().isNotEmpty);
   List<String> get governorates => [for (final g in (settings['governorates'] as List? ?? const [])) '$g'];
   int get cartCount => cart.fold(0, (a, l) => a + l.qty);
 

@@ -347,6 +347,12 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
     setState(() => _busy = true);
     try {
       await sb.rpc('mk_save_profile', params: {'p_name': _name.text.trim(), 'p_phone': '+216${_phone.text.replaceAll(RegExp(r'\D'), '').substring(_phone.text.replaceAll(RegExp(r'\D'), '').length - 8)}', 'p_language': I18n.lang});
+      // Vérification par code coupée pour le moment : le numéro est enregistré, sans SMS
+      if (!AppState.i.needPhoneCode) {
+        await AppState.i.refresh();
+        if (mounted) Navigator.pop(context, true);
+        return;
+      }
       final r = await sb.functions.invoke('mk-send-code', body: {'phone': _phone.text, 'lang': I18n.lang});
       final d = asMap(r.data);
       if (d['ok'] == true) {
@@ -396,7 +402,7 @@ class _PhoneVerifyScreenState extends State<PhoneVerifyScreen> {
             ),
             const SizedBox(height: 16),
             if (!_sent) ...[
-              MainButton(t('send_code'), busy: _busy, onPressed: _send, icon: Icons.sms_rounded),
+              MainButton(AppState.i.needPhoneCode ? t('send_code') : t('save'), busy: _busy, onPressed: _send, icon: AppState.i.needPhoneCode ? Icons.sms_rounded : Icons.check_rounded),
               const SizedBox(height: 8),
               Text(t('lp_accept_login'), textAlign: TextAlign.center, style: const TextStyle(color: cMuted, fontSize: 11.5)),
               const LegalLinks(),

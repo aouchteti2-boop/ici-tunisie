@@ -17,7 +17,7 @@
       option: 'Option', qty: 'Quantité', remove: 'Retirer', next: 'Continuer', back: 'Retour',
       authT: 'Connectez-vous à LENA', authS: 'Un seul compte LENA pour toutes les boutiques : suivi du colis, achat protégé.', login: 'Se connecter', signup: 'Créer un compte',
       email: 'E-mail ou téléphone', emailOnly: 'E-mail', pass: 'Mot de passe', name: 'Nom et prénom', checkEmail: 'Compte créé. Ouvrez l\u2019e-mail reçu pour l\u2019activer, puis connectez-vous.',
-      phoneT: 'Vérifiez votre numéro', phoneS: 'Le livreur vous appellera sur ce numéro. Un code vous est envoyé par SMS.', phone: 'Téléphone', send: 'Recevoir le code', code: 'Code reçu par SMS', verify: 'Vérifier', sentTo: 'Code envoyé au',
+      phoneT: 'Vérifiez votre numéro', phoneS: 'Le livreur vous appellera sur ce numéro. Un code vous est envoyé par SMS.', phoneS2: 'Le livreur vous appellera sur ce numéro.', phone: 'Téléphone', send: 'Recevoir le code', code: 'Code reçu par SMS', verify: 'Vérifier', sentTo: 'Code envoyé au',
       addrT: 'Adresse de livraison', newAddr: 'Nouvelle adresse', address: 'Adresse (rue, n°, repère)', city: 'Ville', gov: 'Gouvernorat', instr: 'Instructions pour le livreur (facultatif)', save: 'Enregistrer l\u2019adresse',
       reviewT: 'Vérifiez votre commande', accept: 'J\u2019accepte l\u2019accord d\u2019achat LENA (paiement à la livraison, retour selon les conditions de la boutique, protection LENA).',
       confirm: 'Confirmer la commande', needAccept: 'Cochez l\u2019accord d\u2019achat pour continuer.', doneT: 'Commande envoyée !', doneS: 'La boutique va confirmer votre commande. Vous recevrez les nouvelles dans LENA.',
@@ -31,7 +31,7 @@
       option: 'الاختيار', qty: 'الكمية', remove: 'نحّي', next: 'كمّل', back: 'ارجع',
       authT: 'ادخل لحسابك في LENA', authS: 'حساب LENA واحد لكل الحوانيت: تتبّع الكولي وشراء محمي.', login: 'ادخل', signup: 'اعمل حساب',
       email: 'الإيمايل ولا التليفون', emailOnly: 'الإيمايل', pass: 'كلمة السرّ', name: 'الاسم واللقب', checkEmail: 'الحساب تعمل. حلّ الإيمايل اللي جاك باش تفعّلو، وبعد ادخل.',
-      phoneT: 'ثبّت النومرو متاعك', phoneS: 'الليفرور باش يعيّطلك على النومرو هذا. باش يجيك كود بالـSMS.', phone: 'التليفون', send: 'ابعثلي الكود', code: 'الكود اللي جاك', verify: 'ثبّت', sentTo: 'الكود تبعث لـ',
+      phoneT: 'ثبّت النومرو متاعك', phoneS: 'الليفرور باش يعيّطلك على النومرو هذا. باش يجيك كود بالـSMS.', phoneS2: 'الليفرور باش يعيّطلك على النومرو هذا.', phone: 'التليفون', send: 'ابعثلي الكود', code: 'الكود اللي جاك', verify: 'ثبّت', sentTo: 'الكود تبعث لـ',
       addrT: 'عنوان التوصيل', newAddr: 'عنوان جديد', address: 'العنوان (النهج، النومرو، علامة)', city: 'المدينة', gov: 'الولاية', instr: 'ملاحظة للّيفرور (اختياري)', save: 'سجّل العنوان',
       reviewT: 'ثبّت في الكوموند متاعك', accept: 'نقبل عقد الشراء متاع LENA (الخلاص عند الاستلام، الترجيع حسب شروط الحانوت، حماية LENA).',
       confirm: 'أكّد الكوموند', needAccept: 'اختار عقد الشراء باش تكمّل.', doneT: 'الكوموند تبعثت!', doneS: 'الحانوت باش يأكّد الكوموند متاعك. باش توصلك الأخبار في LENA.',
@@ -161,11 +161,11 @@
   }
   function vPhone() {
     var a = (C.me && C.me.account) || {};
-    return head(t('phoneT'), 'cart') + steps(1) + '<form class="co-b" id="co-phone" novalidate><p class="co-s">' + t('phoneS') + '</p>' +
+    return head(C.noCode ? t('phone') : t('phoneT'), 'cart') + steps(1) + '<form class="co-b" id="co-phone" novalidate><p class="co-s">' + (C.noCode ? t('phoneS2') : t('phoneS')) + '</p>' +
       (C.sent ? '<p class="co-ok">' + t('sentTo') + ' ' + esc(C.sent) + '</p><label class="co-f1"><span>' + t('code') + '</span><input name="code" inputmode="numeric" autocomplete="one-time-code" required minlength="4" maxlength="8"></label>'
         : '<label class="co-f1"><span>' + t('name') + '</span><input name="name" required minlength="2" value="' + esc(a.full_name || '') + '"></label>' +
           '<label class="co-f1"><span>' + t('phone') + '</span><div class="co-pre"><em>+216</em><input name="phone" type="tel" inputmode="tel" required value="' + esc(String(a.phone || '').replace('+216', '')) + '" placeholder="2X XXX XXX"></div></label>') +
-      errBox() + '<button class="co-btn" ' + (C.busy ? 'disabled' : '') + '>' + (C.busy ? '…' : C.sent ? t('verify') : t('send')) + '</button></form>';
+      errBox() + '<button class="co-btn" ' + (C.busy ? 'disabled' : '') + '>' + (C.busy ? '…' : C.sent ? t('verify') : C.noCode ? t('next') : t('send')) + '</button></form>';
   }
   function vAddr() {
     var ad = (C.me && C.me.addresses) || [];
@@ -254,7 +254,9 @@
     C.busy = true;
     return rpc('mk_me').then(function (me) {
       C.me = me || {}; C.busy = false;
-      if (!C.me.account || !C.me.account.phone_verified_at) return go('phone');
+      var ac = C.me.account || {};
+      // Sans vérification par code (réglage LENA), un numéro indiqué suffit
+      if (!ac.phone_verified_at && !(C.noCode && ac.phone)) return go('phone');
       return go('addr');
     }).catch(function (e) { if (/JWT|token/i.test(e.message)) { try { localStorage.removeItem(SKEY); } catch (x) { /* rien */ } return go('auth'); } fail(e); });
   }
@@ -280,8 +282,9 @@
     var d = (f.phone.value || '').replace(/\D/g, '').slice(-8);
     if (f.name.value.trim().length < 2) return fail(new Error(t('name') + ' ?'));
     if (!/^[2-9]\d{7}$/.test(d)) return fail(new Error(t('phone') + ' ?'));
-    rpc('mk_save_profile', { p_name: f.name.value.trim(), p_phone: '+216' + d, p_language: C.lang })
-      .then(function () { return fn('mk-send-code', { phone: d, lang: C.lang }); })
+    var saved = rpc('mk_save_profile', { p_name: f.name.value.trim(), p_phone: '+216' + d, p_language: C.lang });
+    if (C.noCode) return saved.then(function () { C.busy = false; return afterAuth(); }).catch(fail);
+    saved.then(function () { return fn('mk-send-code', { phone: d, lang: C.lang }); })
       .then(function (r) { C.busy = false; C.sent = r.to || ('+216 ' + d); draw(); }).catch(fail);
   }
   function doAddr(f) {
@@ -317,7 +320,7 @@
     init: function (o) {
       C.merchant = o.merchant; C.products = (o.products || []).slice(); C.lang = o.lang || 'fr'; C.demo = !!o.demo; C.onOrder = o.onOrder;
       fab();
-      if (!C.govs && !C.demo) rpc('mk_settings').then(function (s) { if (s && Array.isArray(s.governorates) && s.governorates.length) C.govs = s.governorates; }).catch(function () { /* liste par défaut */ });
+      if (!C.govs && !C.demo) rpc('mk_settings').then(function (s) { if (s && Array.isArray(s.governorates) && s.governorates.length) C.govs = s.governorates; C.noCode = !!(s && s.platform && s.platform.require_phone_verification === false); }).catch(function () { /* liste par défaut */ });
     },
     setLang: function (l) { C.lang = l; fab(); if (root && root.classList.contains('on')) { root.dir = l === 'ar' ? 'rtl' : 'ltr'; draw(); } },
     add: add, open: function () { C.step = 'cart'; open(); }, count: count,
