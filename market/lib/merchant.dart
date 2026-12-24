@@ -109,26 +109,13 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
           }
           // Commerçant : deux choses seulement, sa page et ses produits. Les commandes à confirmer sont en haut
           // (pastille), et tous les autres outils restent rangés dans « Tous les outils ».
-          final pending = (asMap(d['counts'])['pending'] as num? ?? 0).toInt();
-          void openOrders() => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(t('m_orders'))), body: const _MerchantOrders())))
-              .then((_) => _reload());
-          void openTools() => Navigator.push(context, MaterialPageRoute(builder: (_) => _AllTools(d: d, m: m, onReload: _reload))).then((_) => _reload());
           final pages = [
-            _MyPage(m: m, pending: pending, onReload: _reload, onOrders: openOrders, onTools: openTools),
+            _Dashboard(d: d, onReload: _reload, compact: true),
             const _Products(),
           ];
           final tab = _tab.clamp(0, pages.length - 1);
           return Scaffold(
-            appBar: AppBar(title: Text('${m['name']}'), actions: [
-              IconButton(
-                tooltip: t('m_orders'),
-                onPressed: openOrders,
-                icon: Badge(isLabelVisible: pending > 0, label: Text('$pending'), backgroundColor: cOrange, child: const Icon(Icons.receipt_long_outlined)),
-              ),
-              IconButton(tooltip: t('mp_tools'), onPressed: openTools, icon: const Icon(Icons.apps_rounded)),
-              const RoleSwitcher(light: true),
-              const AccountButton(light: true),
-            ]),
+            appBar: AppBar(title: Text('${m['name']}'), actions: const [RoleSwitcher(light: true), AccountButton(light: true)]),
             body: pages[tab],
             bottomNavigationBar: floatingNav(context, NavigationBar(
               selectedIndex: tab,
@@ -145,94 +132,6 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
           );
         },
       );
-}
-
-/// Onglet « Ma page » : modifier et partager son site, les commandes à confirmer, les questions des clients.
-class _MyPage extends StatelessWidget {
-  final Map<String, dynamic> m;
-  final int pending;
-  final VoidCallback onReload, onOrders, onTools;
-  const _MyPage({required this.m, required this.pending, required this.onReload, required this.onOrders, required this.onTools});
-
-  @override
-  Widget build(BuildContext context) => RefreshIndicator(
-        onRefresh: () async => onReload(),
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
-          _SiteCard(m: m, onReload: onReload),
-          const SizedBox(height: 12),
-          if (pending > 0)
-            Material(
-              color: const Color(0xFFFFF1E8),
-              borderRadius: BorderRadius.circular(18),
-              child: ListTile(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                leading: const CircleAvatar(backgroundColor: cOrange, child: Icon(Icons.receipt_long_rounded, color: Colors.white)),
-                title: Text(tf('mp_orders_wait', {'n': pending}), style: const TextStyle(fontWeight: FontWeight.w900)),
-                subtitle: Text(t('mp_orders_sub')),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: onOrders,
-              ),
-            ),
-          if (pending > 0) const SizedBox(height: 12),
-          Box(padding: const EdgeInsets.symmetric(horizontal: 4), children: [
-            ListTile(
-              leading: const Icon(Icons.forum_rounded, color: cOrange),
-              title: Text(t('sq_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(t('sq_entry_sub')),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantQuestionsScreen())),
-            ),
-            ListTile(
-              leading: const Icon(Icons.apps_rounded, color: cNavy),
-              title: Text(t('mp_tools'), style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(t('mp_tools_sub')),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: onTools,
-            ),
-          ]),
-        ]),
-      );
-}
-
-/// « Tous les outils » : l'ancien espace complet (tableau de bord, commandes, réglages, plus), rien n'est supprimé.
-class _AllTools extends StatefulWidget {
-  final Map<String, dynamic> d, m;
-  final VoidCallback onReload;
-  const _AllTools({required this.d, required this.m, required this.onReload});
-  @override
-  State<_AllTools> createState() => _AllToolsState();
-}
-
-class _AllToolsState extends State<_AllTools> {
-  int _tab = 0;
-  @override
-  Widget build(BuildContext context) {
-    final simple = widget.m['mode'] == 'simple';
-    final pages = [
-      _Dashboard(d: widget.d, onReload: widget.onReload, onTab: (i) => setState(() => _tab = i)),
-      const _Products(),
-      const _MerchantOrders(),
-      _StoreSettings(m: widget.m, onSaved: widget.onReload),
-      if (!simple) const MerchantMore(),
-    ];
-    final tab = _tab.clamp(0, pages.length - 1);
-    return Scaffold(
-      appBar: AppBar(title: Text(t('mp_tools')), actions: const [HelpButton(role: 'merchant')]),
-      body: pages[tab],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: t('m_dashboard')),
-          NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), label: t('m_products')),
-          NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), label: t('m_orders')),
-          NavigationDestination(icon: const Icon(Icons.storefront_outlined), label: t('m_settings')),
-          if (!simple) NavigationDestination(icon: const Icon(Icons.bolt_outlined), label: t('more')),
-        ],
-      ),
-    );
-  }
 }
 
 // ------------------------------------------------------------------ Inscription
@@ -314,7 +213,9 @@ class _Dashboard extends StatelessWidget {
   final Map<String, dynamic> d;
   final VoidCallback onReload;
   final ValueChanged<int>? onTab;
-  const _Dashboard({required this.d, required this.onReload, this.onTab});
+  /// true = onglet « Ma page » (site, alertes, 3 entrées) ; false = « Tous les outils »
+  final bool compact;
+  const _Dashboard({required this.d, required this.onReload, this.onTab, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
@@ -341,34 +242,68 @@ class _Dashboard extends StatelessWidget {
       ]),
     ]);
     final pending = (c['pending'] as num?) ?? 0;
+    Future<void> orders() async {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(t('m_orders'))), body: const _MerchantOrders())));
+      onReload();
+    }
+    if (compact) {
+      Widget row(IconData ic, Color col, String title, String sub, VoidCallback go, {int badge = 0}) => ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            leading: CircleAvatar(backgroundColor: col.withValues(alpha: .12), child: Icon(ic, color: col)),
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text(sub),
+            trailing: badge > 0
+                ? Badge(label: Text('$badge'), backgroundColor: cOrange, largeSize: 22, textStyle: const TextStyle(fontWeight: FontWeight.w900))
+                : const Icon(Icons.chevron_right_rounded),
+            onTap: go,
+          );
+      return RefreshIndicator(
+        onRefresh: () async => onReload(),
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
+          _SiteCard(m: m, onReload: onReload),
+          const SizedBox(height: 12),
+          // Ce qui demande une action (ne s'affiche que si besoin)
+          const MerchantTermsBanner(),
+          const MerchantCharges(),
+          const InvitedRequests(),
+          if (status != 'approved') statusBox,
+          Box(padding: const EdgeInsets.symmetric(vertical: 4), children: [
+            row(Icons.receipt_long_rounded, cOrange, t('m_orders'),
+                pending > 0 ? tf('mp_orders_wait', {'n': pending}) : t('db_orders_d'), orders, badge: pending.toInt()),
+            const Divider(height: 1, indent: 70),
+            row(Icons.forum_rounded, cBlue, t('sq_title'), t('sq_entry_sub'), () => push(const MerchantQuestionsScreen())),
+            const Divider(height: 1, indent: 70),
+            row(Icons.apps_rounded, cNavy, t('mp_tools'), t('mp_tools_sub'),
+                () => push(Scaffold(appBar: AppBar(title: Text(t('mp_tools')), actions: const [HelpButton(role: 'merchant')]),
+                    body: _Dashboard(d: d, onReload: onReload)))),
+          ]),
+        ]),
+      );
+    }
+    void tab(int i) {
+      if (onTab != null) return onTab!(i);
+      if (i == 1) push(Scaffold(appBar: AppBar(title: Text(t('m_products'))), body: const _Products()));
+      if (i == 2) orders();
+    }
     return RefreshIndicator(
       onRefresh: () async => onReload(),
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
-        _SiteCard(m: m, onReload: onReload),
-        const SizedBox(height: 12),
-        // Ce qui demande une action (ne s'affiche que si besoin)
-        const MerchantTermsBanner(),
-        const MerchantCharges(),
-        const InvitedRequests(),
-        if (status != 'approved') statusBox,
         // Aujourd'hui : 4 chiffres, touchables
         _DashTitle(t('db_today')),
         Row(children: [
-          _Stat(value: '$pending', label: t('db_to_accept'), color: pending > 0 ? cOrange : cMuted, icon: Icons.notifications_active_rounded, onTap: () => onTab?.call(2)),
-          _Stat(value: '${c['delivered'] ?? 0}', label: t('m_k_delivered'), color: cGreen, icon: Icons.check_circle_rounded, onTap: () => onTab?.call(2)),
+          _Stat(value: '$pending', label: t('db_to_accept'), color: pending > 0 ? cOrange : cMuted, icon: Icons.notifications_active_rounded, onTap: () => tab(2)),
+          _Stat(value: '${c['delivered'] ?? 0}', label: t('m_k_delivered'), color: cGreen, icon: Icons.check_circle_rounded, onTap: () => tab(2)),
           _Stat(value: money(c['sales_30d']), label: t('db_sales30'), color: cBlue, icon: Icons.payments_rounded, small: true),
-          _Stat(value: '${d['products'] ?? 0}', label: t('m_products'), color: cNavy, icon: Icons.inventory_2_rounded, onTap: () => onTab?.call(1)),
+          _Stat(value: '${d['products'] ?? 0}', label: t('m_products'), color: cNavy, icon: Icons.inventory_2_rounded, onTap: () => tab(1)),
         ]),
         _DashTitle(t('db_sell')),
         _Grid([
-          _Tool(Icons.add_box_rounded, cOrange, t('qa_add_product'), t('db_add_product_d'), () => push(const ProductEditor())),
-          _Tool(Icons.inventory_2_rounded, cNavy, t('db_my_products'), t('db_my_products_d'), () => onTab?.call(1)),
-          _Tool(Icons.receipt_long_rounded, cBlue, t('m_orders'), pending > 0 ? t('db_orders_wait').replaceAll('{n}', '$pending') : t('db_orders_d'), () => onTab?.call(2)),
           _Tool(Icons.download_rounded, const Color(0xFF7C3AED), t('db_import'), t('db_import_d'), () => push(const ImportPostsScreen())),
+          _Tool(Icons.storefront_rounded, cNavy, t('m_settings'), t('mp_settings_d'),
+              () => push(Scaffold(appBar: AppBar(title: Text(t('m_settings'))), body: _StoreSettings(m: m, onSaved: onReload)))),
         ]),
         _DashTitle(t('db_site')),
         _Grid([
-          _Tool(Icons.dashboard_customize_rounded, cOrange, 'LENA Studio', t('db_studio_d'), () => openVisualStudio(context)),
           _Tool(Icons.collections_bookmark_rounded, cBlue, t('co_title'), t('db_collections_d'), () => push(const MerchantCollectionsScreen())),
           _Tool(Icons.ios_share_rounded, cGreen, t('qa_share_shop'), t('db_share_d'), () => shareLink(context, 's', '${m['id']}', '${m['name']} – LENA')),
           _Tool(Icons.visibility_rounded, cNavy, t('qa_see_shop'), t('db_see_d'), () => push(StoreScreen(id: '${m['id']}'))),
@@ -625,48 +560,41 @@ class _ProductsState extends State<_Products> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-          FloatingActionButton.small(
-            heroTag: 'csv',
-            tooltip: t('csv_import'),
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            onPressed: () => showDialog(
-              context: context,
-              builder: (b) => AlertDialog(
-                title: Text(t('csv_import')),
-                content: Text(t('csv_help')),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(b), child: Text(t('cancel'))),
-                  FilledButton(onPressed: () {
-                    Navigator.pop(b);
-                    importCsv(context, _reload);
-                  }, child: Text(t('choose_file'))),
-                ],
-              ),
-            ),
-            child: const Icon(Icons.upload_file_rounded, color: cBlue),
-          ),
-          const SizedBox(height: 10),
-          FloatingActionButton.small(
-            heroTag: 'posts',
-            tooltip: t('ip_title'),
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            onPressed: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (_) => const ImportPostsScreen()));
-              _reload();
-            },
-            child: const Icon(Icons.dynamic_feed_rounded, color: cOrange),
-          ),
-          const SizedBox(height: 10),
-          FloatingActionButton.extended(heroTag: 'new', onPressed: _edit, icon: const Icon(Icons.add), label: Text(t('m_new_product'))),
-        ]),
+        floatingActionButton: FloatingActionButton.extended(heroTag: 'new', onPressed: _edit, icon: const Icon(Icons.add), label: Text(t('m_new_product'))),
         body: FutureBuilder(
           future: _f,
           builder: (_, s) {
             if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             final l = s.data ?? [];
-            if (l.isEmpty) return EmptyState(t('empty'), icon: Icons.inventory_2_outlined);
-            return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
+            final imports = Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: PopupMenuButton<String>(
+                tooltip: t('db_import'),
+                onSelected: (v) async {
+                  if (v == 'posts') {
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => const ImportPostsScreen()));
+                    _reload();
+                  } else {
+                    importCsv(context, _reload);
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'posts', child: Text(t('ip_title'))),
+                  PopupMenuItem(value: 'csv', child: Text(t('csv_import'))),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.download_rounded, size: 18, color: cMuted),
+                    const SizedBox(width: 4),
+                    Text(t('db_import'), style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              ),
+            );
+            if (l.isEmpty) return ListView(padding: const EdgeInsets.all(16), children: [imports, EmptyState(t('empty'), icon: Icons.inventory_2_outlined)]);
+            return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 90), children: [
+              imports,
               for (final p in l)
                 Box(padding: const EdgeInsets.all(8), children: [
                   ListTile(
@@ -675,26 +603,22 @@ class _ProductsState extends State<_Products> {
                     title: Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text('${money(p['price'])} · ${t('m_stock')} ${p['stock']}${p['active'] == true ? '' : ' · ⏸'}'),
                     onTap: () => _edit(p),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    IconButton(
-                      tooltip: t('quick_edit'),
-                      icon: const Icon(Icons.price_change_outlined, color: cOrange),
-                      onPressed: () async { if (await quickEditProduct(context, p)) _reload(); },
-                    ),
-                    PopupMenuButton<String>(
+                    trailing: PopupMenuButton<String>(
                       onSelected: (v) async {
-                        if (v == 'view') {
+                        if (v == 'quick') {
+                          if (await quickEditProduct(context, p)) _reload();
+                        } else if (v == 'view') {
                           Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: '${p['id']}')));
                         } else if (v == 'del') {
                           if (await run(context, () => sb.rpc('mk_product_delete', params: {'p_id': p['id']}), done: t('saved'))) _reload();
                         }
                       },
                       itemBuilder: (_) => [
+                        PopupMenuItem(value: 'quick', child: Text(t('quick_edit'))),
                         PopupMenuItem(value: 'view', child: Text(t('see_all'))),
                         PopupMenuItem(value: 'del', child: Text(t('delete'), style: const TextStyle(color: cRed))),
                       ],
                     ),
-                    ]),
                   ),
                 ]),
             ]);
@@ -1222,17 +1146,18 @@ class _SiteCard extends StatelessWidget {
           Expanded(
             child: FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: cOrange, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
-              onPressed: has ? () => openUrl('$siteBase/b/$slug') : edit,
-              icon: Icon(has ? Icons.open_in_new_rounded : Icons.add_rounded),
-              label: Text(has ? t('md_see_site') : t('md_create_site'), style: const TextStyle(fontWeight: FontWeight.w900)),
+              onPressed: edit,
+              icon: Icon(has ? Icons.edit_rounded : Icons.add_rounded),
+              label: Text(has ? t('md_edit_site') : t('md_create_site'), style: const TextStyle(fontWeight: FontWeight.w900)),
             ),
           ),
           if (has) ...[
             const SizedBox(width: 8),
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14)),
-              onPressed: edit,
-              child: Text(t('md_edit_site')),
+            IconButton.outlined(
+              tooltip: t('md_see_site'),
+              style: IconButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), padding: const EdgeInsets.all(14)),
+              onPressed: () => openUrl('$siteBase/b/$slug'),
+              icon: const Icon(Icons.open_in_new_rounded),
             ),
           ],
         ]),

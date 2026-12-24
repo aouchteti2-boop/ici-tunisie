@@ -1,5 +1,4 @@
 // Étape 2 : fiabilité et recours, retours, ventes flash, litiges, avis, contrat PDF, abonnements, comparaison par lien.
-import 'questions.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -18,7 +17,6 @@ import 'orders.dart';
 import 'batch.dart';
 import 'justice.dart';
 import 'bridge.dart' show shareInvite;
-import 'site_editor.dart' show MerchantSiteCard;
 import 'actions_log.dart' show MerchantActionsScreen;
 import 'team.dart' show MerchantTeamScreen;
 import 'automations.dart' show MerchantAutomationsScreen;
@@ -665,15 +663,7 @@ class _MerchantMoreState extends State<MerchantMore> {
           return RefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView(padding: const EdgeInsets.all(16), children: [
-              const MerchantSiteCard(),
               Box(padding: const EdgeInsets.symmetric(horizontal: 4), children: [
-                ListTile(
-                  leading: const Icon(Icons.forum_rounded, color: cOrange),
-                  title: Text(t('sq_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text(t('sq_entry_sub')),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantQuestionsScreen())),
-                ),
                 ListTile(
                   leading: const Icon(Icons.history_rounded, color: cNavy),
                   title: Text(t('al_title'), style: const TextStyle(fontWeight: FontWeight.w800)),
