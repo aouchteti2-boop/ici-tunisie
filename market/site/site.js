@@ -869,6 +869,17 @@
       window.LENA_CART.init({ merchant: { id: S.id, name: S.name, slug: slug }, products: S.products || [], lang: lang, demo: demo,
         onOrder: function () { pix('Purchase', null); } });
     }
+    // Lien de commande (lena.tn/p/<id> → ?buy) : le produit s'ouvre et part directement dans le panier
+    if (window.LENA_CART && !EMBED && !previewing && R.kind === 'product' && Q.has('buy')) {
+      try { history.replaceState({}, '', location.pathname); } catch (e) { /* rien */ }
+      var tries = 0, pid = R.id;
+      (function buy() {
+        var p = (S.products || []).filter(function (x) { return String(x.id) === pid; })[0] || pcache[pid];
+        if (!p || p.missing) { if (++tries < 15) setTimeout(buy, 200); return; }
+        var vs = (Array.isArray(p.variants) ? p.variants : []).filter(function (v) { return v && (v.label || v.name); });
+        if (Number(p.stock) > 0 && vs.length <= 1) { track('order'); window.LENA_CART.add(p); }
+      })();
+    }
     // Questions des clients : le commerçant répond depuis l'app, ou LENA IA s'il l'a activée
     if (window.LENA_CHAT && !EMBED && !previewing) window.LENA_CHAT.init({ slug: slug, name: S.name, lang: lang, demo: demo });
   });

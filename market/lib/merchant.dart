@@ -41,7 +41,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
   void onEvent(Map<String, dynamic> n) => _reload();
 
   // ?ptab=N : onglet de départ (captures automatiques)
-  int _tab = (int.tryParse(Uri.base.queryParameters['ptab'] ?? '') ?? 0).clamp(0, 1);
+  int _tab = (int.tryParse(Uri.base.queryParameters['ptab'] ?? '') ?? 0).clamp(0, 2);
 
   @override
   void initState() {
@@ -112,6 +112,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
           final pages = [
             _Dashboard(d: d, onReload: _reload, compact: true),
             const _Products(),
+            _Dashboard(d: d, onReload: _reload, numbersOnly: true),
           ];
           final tab = _tab.clamp(0, pages.length - 1);
           return Scaffold(
@@ -127,6 +128,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
               destinations: [
                 NavigationDestination(icon: const Icon(Icons.web_rounded), label: t('mp_page')),
                 NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), label: t('m_products')),
+                NavigationDestination(icon: const Icon(Icons.bar_chart_rounded), label: t('m_dashboard')),
               ],
             )),
           );
@@ -215,7 +217,9 @@ class _Dashboard extends StatelessWidget {
   final ValueChanged<int>? onTab;
   /// true = onglet « Ma page » (site, alertes, 3 entrées) ; false = « Tous les outils »
   final bool compact;
-  const _Dashboard({required this.d, required this.onReload, this.onTab, this.compact = false});
+  /// true = onglet « Tableau de bord » : seulement les chiffres (ventes, commandes, stock), sans boutons d'outils
+  final bool numbersOnly;
+  const _Dashboard({required this.d, required this.onReload, this.onTab, this.compact = false, this.numbersOnly = false});
 
   @override
   Widget build(BuildContext context) {
@@ -245,6 +249,90 @@ class _Dashboard extends StatelessWidget {
     Future<void> orders() async {
       await Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(t('m_orders'))), body: const _MerchantOrders())));
       onReload();
+    }
+    final numbers = <Widget>[
+      KpiGrid([
+        Kpi('${c['pending'] ?? 0}', t('m_k_pending'), color: cOrange),
+        Kpi('${c['total'] ?? 0}', t('m_k_total')),
+        Kpi('${c['delivered'] ?? 0}', t('m_k_delivered'), color: cGreen),
+        Kpi('${c['returned'] ?? 0}', t('m_k_returned'), color: const Color(0xFF7C3AED)),
+        Kpi('${c['rejected'] ?? 0}', t('m_k_rejected'), color: cRed),
+        Kpi('${d['products'] ?? 0}', t('m_products')),
+        Kpi(money(c['sales']), t('m_k_sales'), color: cBlue),
+        Kpi(money(c['sales_30d']), t('m_k_sales30'), color: cBlue),
+      ]),
+      const SizedBox(height: 12),
+      Fetch(
+        id: 'mk_merchant_stats',
+        load: () => sb.rpc('mk_merchant_stats').then(asMap),          builder: (_, st) {
+          final x = st.data ?? {};
+          if (x.isEmpty) return const Skeleton(height: 170);
+          final low = asList(x['low_stock']), top = asList(x['top']);
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SalesBars(asList(x['days'])),
+            if (x['acceptance'] != null)
+              Box(children: [
+                Row(children: [
+                  Text(t('acceptance'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                  const Spacer(),
+                  Text('${x['acceptance']}%', style: TextStyle(fontWeight: FontWeight.w900, color: (x['acceptance'] as num) >= 80 ? cGreen : cOrange)),
+                ]),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(value: (x['acceptance'] as num) / 100, minHeight: 8, borderRadius: BorderRadius.circular(9),
+                    color: (x['acceptance'] as num) >= 80 ? cGreen : cOrange, backgroundColor: cLine),
+              ]),
+            if (low.isNotEmpty)
+              Box(color: const Color(0xFFFFF3EC), children: [
+                Row(children: [
+                  const Icon(Icons.warning_amber_rounded, color: cOrange),
+                  const SizedBox(width: 6),
+                  Text(t('low_stock'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                ]),
+                for (final p in low)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: NetImage(p['image'] as String?, width: 36, height: 36, radius: 8),
+                    title: Text('${p['name']}'),
+                    trailing: Pill('${p['stock']}', fg: (p['stock'] as num) <= 0 ? cRed : cOrange, bg: Colors.white),
+                  ),
+              ]),
+            if (top.isNotEmpty)
+              Box(children: [
+                Text(t('top_products'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                for (var i = 0; i < top.length; i++)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: CircleAvatar(radius: 14, backgroundColor: i == 0 ? cOrange : cSoft,
+                        child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : cBlue, fontWeight: FontWeight.w900, fontSize: 12))),
+                    title: Text('${top[i]['name']}'),
+                    trailing: Text('${top[i]['sold']}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+              ]),
+          ]);
+        },
+      ),
+      const MerchantStatsCard(),
+      const MerchantBenefitsCard(),
+      const MerchantWeekly(),
+      const ExportButton(),
+    ];
+    if (numbersOnly) {
+      return RefreshIndicator(
+        onRefresh: () async => onReload(),
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
+          _DashTitle(t('db_today')),
+          Row(children: [
+            _Stat(value: '$pending', label: t('db_to_accept'), color: pending > 0 ? cOrange : cMuted, icon: Icons.notifications_active_rounded, onTap: orders),
+            _Stat(value: '${c['delivered'] ?? 0}', label: t('m_k_delivered'), color: cGreen, icon: Icons.check_circle_rounded, onTap: orders),
+            _Stat(value: money(c['sales_30d']), label: t('db_sales30'), color: cBlue, icon: Icons.payments_rounded, small: true),
+            _Stat(value: '${d['products'] ?? 0}', label: t('m_products'), color: cNavy, icon: Icons.inventory_2_rounded),
+          ]),
+          const SizedBox(height: 8),
+          ...numbers,
+        ]),
+      );
     }
     if (compact) {
       Widget row(IconData ic, Color col, String title, String sub, VoidCallback go, {int badge = 0}) => ListTile(
@@ -323,74 +411,7 @@ class _Dashboard extends StatelessWidget {
         ]),
         const SizedBox(height: 8),
         // Chiffres détaillés (repliés)
-        _Fold(icon: Icons.bar_chart_rounded, title: t('db_numbers'), subtitle: t('db_numbers_d'), children: [
-          KpiGrid([
-            Kpi('${c['pending'] ?? 0}', t('m_k_pending'), color: cOrange),
-            Kpi('${c['total'] ?? 0}', t('m_k_total')),
-            Kpi('${c['delivered'] ?? 0}', t('m_k_delivered'), color: cGreen),
-            Kpi('${c['returned'] ?? 0}', t('m_k_returned'), color: const Color(0xFF7C3AED)),
-            Kpi('${c['rejected'] ?? 0}', t('m_k_rejected'), color: cRed),
-            Kpi('${d['products'] ?? 0}', t('m_products')),
-            Kpi(money(c['sales']), t('m_k_sales'), color: cBlue),
-            Kpi(money(c['sales_30d']), t('m_k_sales30'), color: cBlue),
-          ]),
-          const SizedBox(height: 12),
-          Fetch(
-            id: 'mk_merchant_stats',
-            load: () => sb.rpc('mk_merchant_stats').then(asMap),          builder: (_, st) {
-              final x = st.data ?? {};
-              if (x.isEmpty) return const Skeleton(height: 170);
-              final low = asList(x['low_stock']), top = asList(x['top']);
-              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SalesBars(asList(x['days'])),
-                if (x['acceptance'] != null)
-                  Box(children: [
-                    Row(children: [
-                      Text(t('acceptance'), style: const TextStyle(fontWeight: FontWeight.w900)),
-                      const Spacer(),
-                      Text('${x['acceptance']}%', style: TextStyle(fontWeight: FontWeight.w900, color: (x['acceptance'] as num) >= 80 ? cGreen : cOrange)),
-                    ]),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(value: (x['acceptance'] as num) / 100, minHeight: 8, borderRadius: BorderRadius.circular(9),
-                        color: (x['acceptance'] as num) >= 80 ? cGreen : cOrange, backgroundColor: cLine),
-                  ]),
-                if (low.isNotEmpty)
-                  Box(color: const Color(0xFFFFF3EC), children: [
-                    Row(children: [
-                      const Icon(Icons.warning_amber_rounded, color: cOrange),
-                      const SizedBox(width: 6),
-                      Text(t('low_stock'), style: const TextStyle(fontWeight: FontWeight.w900)),
-                    ]),
-                    for (final p in low)
-                      ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: NetImage(p['image'] as String?, width: 36, height: 36, radius: 8),
-                        title: Text('${p['name']}'),
-                        trailing: Pill('${p['stock']}', fg: (p['stock'] as num) <= 0 ? cRed : cOrange, bg: Colors.white),
-                      ),
-                  ]),
-                if (top.isNotEmpty)
-                  Box(children: [
-                    Text(t('top_products'), style: const TextStyle(fontWeight: FontWeight.w900)),
-                    for (var i = 0; i < top.length; i++)
-                      ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: CircleAvatar(radius: 14, backgroundColor: i == 0 ? cOrange : cSoft,
-                            child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : cBlue, fontWeight: FontWeight.w900, fontSize: 12))),
-                        title: Text('${top[i]['name']}'),
-                        trailing: Text('${top[i]['sold']}', style: const TextStyle(fontWeight: FontWeight.w900)),
-                      ),
-                  ]),
-              ]);
-            },
-          ),
-          const MerchantStatsCard(),
-          const MerchantBenefitsCard(),
-          const MerchantWeekly(),
-          const ExportButton(),
-        ]),
+        _Fold(icon: Icons.bar_chart_rounded, title: t('db_numbers'), subtitle: t('db_numbers_d'), children: numbers),
         // Réglages de la boutique (repliés)
         _Fold(icon: Icons.tune_rounded, title: t('db_settings'), subtitle: t('db_settings_d'), children: [
           _ModeSwitch(mode: '${m['mode'] ?? 'pro'}', onChanged: onReload),
@@ -574,7 +595,12 @@ class _ProductsState extends State<_Products> {
                     title: Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text('${money(p['price'])} · ${t('m_stock')} ${p['stock']}${p['active'] == true ? '' : ' · ⏸'}'),
                     onTap: _studio,
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    // Lien de commande à coller dans un post Facebook, une story ou TikTok
+                    trailing: IconButton(
+                      tooltip: t('mp_order_link'),
+                      icon: const Icon(Icons.share_rounded, color: cOrange),
+                      onPressed: () => shareLink(context, 'p', '${p['id']}', '${p['name']} · ${money(p['price'])}'),
+                    ),
                   ),
                 ]),
             ]);

@@ -19,11 +19,13 @@ def img(path):
 
 SITE = os.environ.get('SITE_URL', 'https://houmti-d71f3--market-dwb4h8g2.web.app').rstrip('/')
 
-def page(kind, id_, title, desc, image, price=None, cta='Commander sur LENA'):
+def page(kind, id_, title, desc, image, price=None, cta='Commander sur LENA', slug=None):
     """Aperçu riche pour WhatsApp / Facebook / Instagram : grande photo, prix, bouton, puis ouverture de l'app."""
     image = image or f'{SITE}/icons/Icon-512.png'
     t, d, i = html.escape(title), html.escape(desc), html.escape(image)
-    target = f'/?{kind}={id_}'
+    # Avec un site : le produit s'ouvre directement sur le site de la boutique, prêt à commander (?buy)
+    from urllib.parse import quote
+    target = (f'/b/{quote(slug)}/p/{id_}?buy' if kind == 'p' else f'/b/{quote(slug)}') if slug else f'/?{kind}={id_}'
     own = f'{SITE}/{kind}/{id_}/'
     price_meta = (f'<meta property="product:price:amount" content="{price}"><meta property="product:price:currency" content="TND">'
                   f'<meta property="og:price:amount" content="{price}"><meta property="og:price:currency" content="TND">') if price is not None else ''
@@ -49,9 +51,23 @@ for p in data.get('products', []):
     desc = (f"{'✓ ' if p.get('verified') else ''}{p['store']} · Paiement à la livraison · Contrat d'achat LENA"
             + (f" — {p['description'][:120]}" if p.get('description') else ''))
     d = os.path.join(out, 'p', p['id']); os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, 'index.html'), 'w').write(page('p', p['id'], f"{p['name']} · {p['price']} DT", desc, img(p.get('image')), p.get('price'))); n += 1
+    open(os.path.join(d, 'index.html'), 'w').write(page('p', p['id'], f"{p['name']} · {p['price']} DT", desc, img(p.get('image')), p.get('price'), slug=p.get('slug'))); n += 1
 for s in data.get('stores', []):
     desc = ('✓ LENA VERIFIED · ' if s.get('verified') else '') + (s.get('description') or 'Boutique sur LENA') + ' · Paiement à la livraison'
     d = os.path.join(out, 's', s['id']); os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, 'index.html'), 'w').write(page('s', s['id'], s['name'], desc, img(s.get('image')), None, 'Voir la boutique sur LENA')); n += 1
+    open(os.path.join(d, 'index.html'), 'w').write(page('s', s['id'], s['name'], desc, img(s.get('image')), None, 'Voir la boutique sur LENA', slug=s.get('slug'))); n += 1
 print(f'{n} pages de partage')
+
+# Produits ajoutés après cette publication : /p/<id> passe par cette page, qui cherche la boutique et ouvre le produit
+fallback = f'''<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LENA</title><meta name="theme-color" content="#0B1F3A"><link rel="icon" href="/favicon.png">
+<style>body{{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#F1F4F9;color:#0B1F3A}}</style></head>
+<body><p>LENA…</p><script>
+(function(){{var id=(location.pathname.split('/p/')[1]||'').split('/')[0];
+if(!/^[0-9a-f-]{{36}}$/i.test(id)){{location.replace('/');return;}}
+fetch({json.dumps(url)}+'/rest/v1/rpc/mk_product_link',{{method:'POST',headers:{{apikey:{json.dumps(key)},Authorization:'Bearer '+{json.dumps(key)},'Content-Type':'application/json'}},body:JSON.stringify({{p_id:id}})}})
+.then(function(r){{return r.json();}}).then(function(d){{location.replace(d&&d.slug?'/b/'+encodeURIComponent(d.slug)+'/p/'+id+'?buy':'/?p='+id);}})
+.catch(function(){{location.replace('/?p='+id);}});}})();
+</script></body></html>'''
+os.makedirs(os.path.join(out, 'p'), exist_ok=True)
+open(os.path.join(out, 'p', 'index.html'), 'w').write(fallback)

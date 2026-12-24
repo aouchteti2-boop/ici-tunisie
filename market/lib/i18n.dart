@@ -1947,6 +1947,7 @@ const Map<String, List<String>> _t = {
   'mp_orders_sub': ['Confirmez vite : le client attend.', 'أكّد بالزربة: الحريف يستنّى.', 'Confirm quickly: the customer is waiting.'],
   'mp_settings_d': ['Nom, logo, horaires, livraison, conditions', 'الإسم، اللوغو، الأوقات، التوصيل، الشروط', 'Name, logo, hours, delivery, terms'],
   'mp_edit_products': ['Ajouter ou modifier dans LENA Studio', 'زيد ولا بدّل في LENA Studio', 'Add or edit in LENA Studio'],
+  'mp_order_link': ['Copier le lien de commande', 'كوبي رابط الكوموند', 'Copy the order link'],
   'mp_tools': ['Tous les outils', 'الأدوات الكل', 'All tools'],
   'mp_tools_sub': ['Tableau de bord, commandes, réglages, équipe, statistiques…', 'لوحة القيادة، الكوموندات، الإعدادات، الفريق، الإحصائيات…', 'Dashboard, orders, settings, team, stats…'],
   'sq_title': ['Questions des clients', 'أسئلة الحرفاء', 'Customer questions'],

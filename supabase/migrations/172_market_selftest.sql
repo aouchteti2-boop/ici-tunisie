@@ -10,7 +10,7 @@ declare
   Bu uuid := gen_random_uuid(); B uuid; bp uuid; bo uuid; bslug text := 'selftest-' || left(replace(gen_random_uuid()::text, '-', ''), 10);
   x jsonb; v text; f record; o mk.orders; due0 numeric; due1 numeric; share numeric := mk.setting_num('lena_share', 'per_parcel', 3);
   anon_ok constant text[] := array['mk_banners', 'mk_cart_check', 'mk_delivery_covered', 'mk_delivery_fee', 'mk_fees', 'mk_flash_live', 'mk_home',
-    'mk_invite_info', 'mk_log_error', 'mk_popular_in', 'mk_product', 'mk_product_view', 'mk_promo_check', 'mk_related', 'mk_search', 'mk_settings',
+    'mk_invite_info', 'mk_log_error', 'mk_popular_in', 'mk_product', 'mk_product_link', 'mk_product_view', 'mk_promo_check', 'mk_related', 'mk_search', 'mk_settings',
     'mk_share_index', 'mk_site', 'mk_site_product', 'mk_site_products', 'mk_site_track', 'mk_sites_index', 'mk_delivery_quote', 'mk_shop_ask', 'mk_shop_thread', 'mk_store', 'mk_store_products', 'mk_store_reviews', 'mk_store_social', 'mk_stores', 'mk_terms'];
   empty_ok constant text[] := array['mk_company_dashboard', 'mk_company_driver_active', 'mk_driver_tasks', 'mk_company_balances',
     'mk_company_parcels', 'mk_driver_location_stop', 'mk_driver_cash_today', 'mk_company_register'];
