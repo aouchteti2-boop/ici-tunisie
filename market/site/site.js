@@ -615,6 +615,7 @@
       (wa ? '<a class="wa" href="https://wa.me/' + wa + '" target="_blank" rel="noopener" aria-label="WhatsApp">✆</a>' : '');
     bind();
     fx();
+    motion();
     if (R.kind === 'shop') document.title = S.name + ' · LENA';
     pixels();
     var key = R.kind + ':' + R.id;
@@ -692,12 +693,34 @@
       k = (k + 1) % sl.length; sl[k].classList.add('on'); if (dots[k]) dots[k].classList.add('on');
     }, 4200);
     if (io) io.disconnect();
-    var els = document.querySelectorAll('.card,h2.sec,.trust>div,.about,.bnr,.feat,.cd,.faq,.txt');
+    var els = document.querySelectorAll('.card,h2.sec,.trust>div,.about,.bnr,.feat,.cd,.faq,.txt,.phero .pg,.phero .pi,.bens>div,.rv,.feats>div,.bento>*,.news,.deal,.hours,.specs2>div,.col,.gal8>*');
     if (TH.anim === false || !('IntersectionObserver' in window)) { Array.prototype.forEach.call(els, function (e) { e.classList.add('vis'); }); return; }
     io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -6% 0px' });
     Array.prototype.forEach.call(els, function (e, i) { e.style.setProperty('--d', (i % 8) * 45 + 'ms'); io.observe(e); });
   }
 
+  // Petits effets de mouvement : barre de lecture, en-tête au défilement, parallaxe de la bannière, transition de page
+  var motionOn = false;
+  function motion() {
+    if (EMBED || TH.anim === false) return;
+    app.classList.remove('pg-in'); void app.offsetWidth; app.classList.add('pg-in');
+    if (motionOn) { onScroll(); return; }
+    motionOn = true;
+    var bar = document.createElement('div'); bar.id = 'lena-prog'; document.body.appendChild(bar);
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  }
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var y = window.scrollY, h = document.documentElement.scrollHeight - window.innerHeight;
+      var bar = document.getElementById('lena-prog'); if (bar) bar.style.setProperty('--p', h > 0 ? Math.min(1, y / h) : 0);
+      var top = document.querySelector('.top'); if (top) top.classList.toggle('scrolled', y > 10);
+      var hero = document.querySelector('.hero .in, .hero.cover > .wrap, .hero.slider .in');
+      if (hero && y < 700 && !matchMedia('(prefers-reduced-motion: reduce)').matches) hero.style.transform = 'translateY(' + (y * 0.18) + 'px)';
+    });
+  }
   function rerenderList() { var l = document.getElementById('list'); if (l) { l.innerHTML = productsHtml(); bindCards(l); bindMore(); fx(); } }
 
   function bindMore() {

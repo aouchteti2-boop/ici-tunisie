@@ -565,3 +565,55 @@ body:has(.sticky) #lena-cart-fab,body:has(#sbuy.on) #lena-cart-fab{bottom:88px}
 @keyframes coPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .co-toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:70;background:#0B1F3A;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;transition:opacity .4s}
 .co-toast.out{opacity:0}
+
+/* ===================================================================== Animations des modèles (interrupteur « Animations » du Studio) */
+/* Barre de progression de lecture */
+#lena-prog{position:fixed;top:0;inset-inline-start:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(var(--p,0));background:linear-gradient(90deg,var(--color),var(--accent));z-index:50;pointer-events:none}
+[dir=rtl] #lena-prog{transform-origin:100% 50%}
+html[data-anim=off] #lena-prog{display:none}
+/* Changement de page en douceur */
+html[data-anim=on] #app.pg-in>*{animation:pgIn .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}}
+/* En-tête qui se resserre au défilement */
+.top{transition:box-shadow .3s,background-color .3s,padding .3s}
+html[data-anim=on] .top.scrolled{box-shadow:0 8px 28px color-mix(in srgb,var(--text) 12%,transparent)}
+/* Bannière : zoom lent sur la photo (effet « Ken Burns ») et léger parallaxe */
+html[data-anim=on] .hero.slider .sl.on{animation:kb 14s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
+/* Apparitions plus riches */
+html[data-anim=on] .phero .pg,html[data-anim=on] .phero .pi,html[data-anim=on] .bens>div,html[data-anim=on] .rv,html[data-anim=on] .feats>div,html[data-anim=on] .bento>*,html[data-anim=on] .news,html[data-anim=on] .deal,html[data-anim=on] .hours,html[data-anim=on] .specs2>div,html[data-anim=on] .col,html[data-anim=on] .gal8>*{opacity:0;transform:translateY(22px) scale(.98);transition:opacity .7s ease var(--d,0ms),transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}
+html[data-anim=on] .gal8>*{transform:scale(.92);clip-path:inset(8% 8% 8% 8% round 14px);transition:opacity .7s ease var(--d,0ms),transform .8s cubic-bezier(.2,.7,.2,1) var(--d,0ms),clip-path .9s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}
+html[data-anim=on] .gal8>.vis{clip-path:inset(0 0 0 0 round 0)}
+html[data-anim=on] .phero .pi{transform:translateX(26px)}
+[dir=rtl][data-anim=on] .phero .pi{transform:translateX(-26px)}
+/* Titres de section : le trait se dessine */
+html[data-anim=on] h2.sec::after{transition:width .9s cubic-bezier(.2,.7,.2,1) .15s}
+html[data-anim=on] h2.sec:not(.vis)::after{width:0 !important}
+/* Cartes produit : survol vivant */
+@media (hover:hover){
+  html[data-anim=on] .card{transition:opacity .6s ease var(--d,0ms),transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
+  html[data-anim=on] .card.vis:hover{transform:translateY(-6px) !important;box-shadow:0 18px 40px color-mix(in srgb,var(--text) 16%,transparent)}
+  html[data-anim=on] .card .ph{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+}
+/* Boutons : reflet qui passe + appui */
+html[data-anim=on] .btn{position:relative;overflow:hidden;transition:transform .15s,filter .2s,box-shadow .25s}
+html[data-anim=on] .btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#ffffff55,transparent);transform:skewX(-18deg);transition:left .7s ease;pointer-events:none}
+@media (hover:hover){html[data-anim=on] .btn:hover::after{left:130%}html[data-anim=on] .btn:hover{box-shadow:0 10px 24px color-mix(in srgb,var(--color) 35%,transparent)}}
+html[data-anim=on] .btn:active{transform:scale(.97)}
+/* Badge promo qui « respire » */
+html[data-anim=on] .off{animation:offPop 2.4s ease-in-out 1s infinite}
+@keyframes offPop{0%,80%,100%{transform:scale(1)}88%{transform:scale(1.12)}}
+/* Compte à rebours : les secondes battent */
+html[data-anim=on] .clock.big4 span:last-child b{animation:tick 1s ease-in-out infinite}
+@keyframes tick{0%{transform:scale(1)}12%{transform:scale(1.12)}30%{transform:scale(1)}}
+/* Panier : rebond quand on ajoute */
+#lena-cart-fab.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+/* Avis clients : les étoiles s'allument une par une */
+html[data-anim=on] .rv.vis .st i,html[data-anim=on] .rv.vis .stars i{animation:starOn .4s both}
+@keyframes starOn{from{opacity:0;transform:scale(.4) rotate(-30deg)}}
+@media (prefers-reduced-motion:reduce){
+  html[data-anim=on] .hero.slider .sl.on,html[data-anim=on] .off,html[data-anim=on] .clock.big4 span:last-child b{animation:none}
+  html[data-anim=on] .phero .pg,html[data-anim=on] .phero .pi,html[data-anim=on] .bens>div,html[data-anim=on] .rv,html[data-anim=on] .feats>div,html[data-anim=on] .bento>*,html[data-anim=on] .news,html[data-anim=on] .deal,html[data-anim=on] .hours,html[data-anim=on] .specs2>div,html[data-anim=on] .col,html[data-anim=on] .gal8>*{opacity:1;transform:none;clip-path:none;transition:none}
+  html[data-anim=on] #app.pg-in>*{animation:none}
+}

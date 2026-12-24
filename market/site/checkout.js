@@ -103,6 +103,7 @@
     setLines(l);
     if (!prod(p.id)) C.products.push(p);
     C.step = 'cart'; C.err = ''; open();
+    var fb = document.getElementById('lena-cart-fab'); if (fb) { fb.classList.remove('bump'); void fb.offsetWidth; fb.classList.add('bump'); }
   }
 
   // ------------------------------------------------------------------ Interface
