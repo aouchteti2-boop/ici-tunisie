@@ -7,7 +7,7 @@
   var TPL = window.LENA_TEMPLATES || [];
   var lang = Q.get('lang') || safeGet('lena_site_lang') || ((navigator.language || '').indexOf('ar') === 0 ? 'ar' : 'fr');
   var T = {
-    fr: { menuT: 'Notre carte', hoursT: 'Horaires et adresse', callUs: 'Appeler', orderNow: 'Commander maintenant', left: 'Plus que {n} en stock', specsT: 'Caractéristiques',
+    fr: { hoursT: 'Horaires et adresse', callUs: 'Appeler', orderNow: 'Commander maintenant', left: 'Plus que {n} en stock', specsT: 'Caractéristiques',
       descT: 'Description', whyT: 'Pourquoi le choisir ?', b1: 'Qualité vérifiée', b1s: 'Produit contrôlé avant l’envoi', b2: 'Livraison rapide', b2s: '24 à 72 h partout en Tunisie', b3: 'Paiement à la livraison', b3s: 'Vous payez en recevant', b4: 'Satisfait ou échange', b4s: 'Selon les conditions de la boutique',
       shopNow: 'Acheter', from: 'À partir de', discover: 'Découvrir', items: 'articles', newA: 'Nouveautés', best: 'Meilleures ventes', promosT: 'Promotions',
       dealT: 'Offre de la semaine', reviewsT: 'Ce que disent nos clients', galleryT: 'Notre univers', followUs: 'Suivez-nous', newsT: 'Restez informé',
@@ -20,7 +20,7 @@
       about: 'À propos', reviews: 'avis', none: 'Aucun produit pour le moment.', notFound: "Cette boutique n'existe pas ou n'est pas encore en ligne.",
       powered: 'Boutique propulsée par', soldOut: 'Épuisé', sold: 'vendus', protNote: 'Commande enregistrée dans LENA : accord de vente écrit, paiement à la réception, aide en cas de problème.',
       details: 'Voir le produit', more: 'Voir plus de produits', collections: 'Nos collections', related: 'Vous aimerez aussi', specs: 'Caractéristiques', options: 'Choix disponibles', allProducts: 'Tous les produits', inStock: 'En stock', notFoundP: "Ce produit n'est plus disponible.", preview: 'Aperçu du modèle', why: 'Pourquoi acheter ici', back: 'Retour', share: 'Partager', switchTo: 'عربي', draft: 'Brouillon (pas encore publié)', ends: 'Se termine dans', d: 'j', faq: 'Questions fréquentes', phone: 'Mobile', tablet: 'Tablette', desktop: 'Ordinateur' },
-    ar: { menuT: 'المنيو متاعنا', hoursT: 'الأوقات والعنوان', callUs: 'عيّط', orderNow: 'اطلب توّا', left: 'باقي كان {n} في الستوك', specsT: 'المميّزات',
+    ar: { hoursT: 'الأوقات والعنوان', callUs: 'عيّط', orderNow: 'اطلب توّا', left: 'باقي كان {n} في الستوك', specsT: 'المميّزات',
       descT: 'الوصف', whyT: 'علاش تختارو؟', b1: 'جودة متثبّت منها', b1s: 'المنتوج يتثبّت قبل ما يتبعث', b2: 'توصيل سريع', b2s: 'من 24 حتى 72 ساعة لكل تونس', b3: 'الخلاص عند الاستلام', b3s: 'تخلّص كي يوصلك', b4: 'تبديل ممكن', b4s: 'حسب شروط الحانوت',
       shopNow: 'اشري', from: 'ابتداءً من', discover: 'اكتشف', items: 'منتوج', newA: 'الجديد', best: 'الأكثر بيعًا', promosT: 'البروموات',
       dealT: 'عرض الجمعة', reviewsT: 'شنوّة يقولو الحرفاء', galleryT: 'عالمنا', followUs: 'تابعنا', newsT: 'ابقى على اطلاع',
@@ -270,17 +270,6 @@
         return '<div class="wrap"><h2 class="sec">' + esc(d.title || t('galleryT')) + '</h2><section class="gal8">' + ims.map(function (x) {
           return '<a href="#" data-go="/p/' + esc(x.id) + '" style="' + bg(x.u) + '"></a>'; }).join('') + '</section>' +
           (ig && /^https?:/.test(ig) ? '<div style="text-align:center;margin-top:12px"><a class="btn ghost" href="' + esc(ig) + '" target="_blank" rel="noopener">' + t('followUs') + ' · Instagram</a></div>' : '') + '</div>';
-      case 'menu':
-        var groups = {}, order = [];
-        P.forEach(function (p) { var k = (lang === 'ar' && p.category_ar) || p.category || t('products'); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(p); });
-        if (!order.length) return '';
-        return '<div class="wrap" id="produits"><h2 class="sec">' + esc(d.title || t('menuT')) + '</h2>' + (order.length > 1 ? '<div class="mnav">' + order.map(function (k, i) {
-          return '<a href="#mg' + i + '">' + esc(k) + '</a>'; }).join('') + '</div>' : '') + order.map(function (k, i) {
-          return '<section class="mgrp" id="mg' + i + '"><h3>' + esc(k) + '</h3><div class="mlist">' + groups[k].map(function (p) {
-            return '<div class="card mi" data-id="' + esc(p.id) + '"><div class="ph" style="' + bg((p.images || [])[0]) + '"></div><div class="mt"><div class="mh"><b>' + esc(p.name) + '</b><i></i><span>' + money(p.price) + '</span></div>' +
-              (p.description ? '<p>' + esc(p.description) + '</p>' : '') + '</div><button class="madd" aria-label="' + t('order') + '">+</button></div>';
-          }).join('') + '</div></section>';
-        }).join('') + '</div>';
       case 'hours':
         var w2 = waLink();
         return '<div class="wrap"><section class="hours"><div><h2>' + esc(d.title || t('hoursT')) + '</h2>' + (d.body ? '<p>' + esc(d.body).replace(/\n/g, '<br>') + '</p>' : '') +
@@ -533,7 +522,7 @@
       case 'about': return aboutBlock();
       case 'products': return productsSection(d.title);
       case 'slides': case 'features': case 'cats': case 'tabs': case 'deal': case 'reviews': case 'gallery': case 'newsletter':
-      case 'menu': case 'hours': case 'product_hero': case 'benefits': case 'specs': return proSection(s);
+      case 'hours': case 'product_hero': case 'benefits': case 'specs': return proSection(s);
       case 'text':
         return '<div class="wrap"><section class="txt' + (d.align === 'center' ? ' c' : '') + '">' + (d.title ? '<h2 class="sec">' + esc(d.title) + '</h2>' : '') +
           (d.body ? '<p>' + esc(d.body).replace(/\n/g, '<br>') + '</p>' : '') + '</section></div>';
@@ -575,7 +564,7 @@
   var EMBED = Q.get('embed') !== null;
   var SEC_FR = { hero: 'Bannière d\u2019accueil', trust: 'Garanties', collections: 'Collections', products: 'Produits', featured: 'Produit vedette',
     banner: 'Bannière image', countdown: 'Compte à rebours', text: 'Texte', faq: 'Questions', video: 'Vidéo', about: 'À propos',
-    menu: 'Carte (menu)', hours: 'Horaires et adresse', product_hero: 'Produit en vedette', benefits: 'Avantages', specs: 'Description et caractéristiques', slides: 'Diaporama Pro', features: 'Atouts', cats: 'Catégories', tabs: 'Onglets produits', deal: 'Offre de la semaine', reviews: 'Avis clients', gallery: 'Galerie', newsletter: 'Bandeau WhatsApp' };
+    hours: 'Horaires et adresse', product_hero: 'Produit en vedette', benefits: 'Avantages', specs: 'Description et caractéristiques', slides: 'Diaporama Pro', features: 'Atouts', cats: 'Catégories', tabs: 'Onglets produits', deal: 'Offre de la semaine', reviews: 'Avis clients', gallery: 'Galerie', newsletter: 'Bandeau WhatsApp' };
   function edWrap(i, s, html) {
     var hidden = s.on === false;
     if (!html) html = '<div class="wrap"><div class="ed-empty">' + esc(SEC_FR[s.type] || s.type) + ' · ' + (hidden ? 'masquée' : 'à compléter') + '</div></div>';
@@ -591,7 +580,7 @@
     if (!secs) return hero() + trust() + collectionsBlock() + productsSection() + aboutBlock();
     var done = false, html = secs.filter(function (s) { return s && s.on !== false; }).map(function (s) {
       if (s.type === 'products') { if (done) return ''; done = true; }
-      if (s.type === 'menu' || s.type === 'product_hero') done = true;
+      if (s.type === 'product_hero') done = true;
       return section(s);
     }).join('');
     return html + (done ? '' : productsSection(tpl.pro ? t('products') : undefined));

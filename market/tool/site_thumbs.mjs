@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 const [, , base, out] = process.argv;
 mkdirSync(out, { recursive: true });
-const ids = ['classique', 'minimal', 'luxe', 'mode', 'tech', 'beaute', 'promo', 'produit', 'magazine', 'catalogue', 'bijoux', 'enfants', 'maison', 'epicerie', 'aurora', 'noir', 'souk', 'sport', 'parfum', 'electro', 'florale', 'elegance', 'mega', 'urban', 'resto', 'cafe', 'unique', 'lancement'];
+const ids = ['classique', 'minimal', 'luxe', 'mode', 'tech', 'beaute', 'promo', 'produit', 'magazine', 'catalogue', 'bijoux', 'enfants', 'maison', 'epicerie', 'aurora', 'noir', 'souk', 'sport', 'parfum', 'electro', 'florale', 'elegance', 'mega', 'urban', 'unique', 'lancement'];
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 1 });
 for (const id of ids) {

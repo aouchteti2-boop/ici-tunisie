@@ -1,4 +1,4 @@
-// Site web du commerçant : lien /b/<nom>, choix parmi 14 modèles, couleurs, police, textes et blocs affichés.
+// Site web du commerçant : lien /b/<nom>, choix parmi les modèles, couleurs, police, textes et blocs affichés.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core.dart';
@@ -7,8 +7,14 @@ import 'more.dart' show kSiteUrl;
 import 'collections.dart' show MerchantCollectionsScreen;
 import 'studio.dart' show openVisualStudio;
 
-/// Les 14 modèles (mêmes identifiants que site/templates.js) avec leurs couleurs par défaut.
+/// Les modèles (mêmes identifiants que site/templates.js) avec leurs couleurs par défaut. Les modèles Pro d'abord.
 const siteTemplates = <(String, String, String, Color, Color)>[
+  ('florale', 'Florale Pro', 'فلورال برو', Color(0xFFD9668F), Color(0xFFFFF8F6)),
+  ('elegance', 'Élégance Pro', 'أناقة برو', Color(0xFF1E1B18), Color(0xFFF6F3EE)),
+  ('mega', 'Méga Pro', 'ميغا برو', Color(0xFF1652F0), Color(0xFFF3F5F9)),
+  ('urban', 'Urban Pro', 'أوربان برو', Color(0xFFE11D48), Color(0xFF0E0F12)),
+  ('unique', 'Produit Pro', 'منتوج واحد برو', Color(0xFF2353E8), Color(0xFFF6F7FB)),
+  ('lancement', 'Lancement Pro', 'إطلاق برو', Color(0xFF7C5CFF), Color(0xFF0B0D14)),
   ('classique', 'Classique', 'كلاسيك', Color(0xFF1565D8), Color(0xFFF4F6FA)),
   ('minimal', 'Minimal', 'بسيط', Color(0xFF111111), Color(0xFFFFFFFF)),
   ('luxe', 'Luxe', 'فخم', Color(0xFFC9A45C), Color(0xFF0E0E0E)),
@@ -30,6 +36,8 @@ const siteTemplates = <(String, String, String, Color, Color)>[
   ('parfum', 'Parfum', 'عطور', Color(0xFF2B2A33), Color(0xFFF7F2EE)),
   ('electro', 'Électro', 'إلكترو', Color(0xFF0057FF), Color(0xFFF2F5FA)),
 ];
+/// Modèles Pro : plusieurs sections prêtes (diaporama, onglets, offre, avis…).
+const proTemplates = {'florale', 'elegance', 'mega', 'urban', 'unique', 'lancement'};
 const _swatches = [
   '#1565D8', '#0B1F3A', '#F26B21', '#E53935', '#E27396', '#8C2F39', '#7C3AED', '#0EA5E9',
   '#18A058', '#2E9E4F', '#7A8B5C', '#C9A45C', '#B08D57', '#111111', '#FF7A59', '#F2A900',
@@ -268,7 +276,11 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
                       final (id, fr, arName, color, bgc) = siteTemplates[i];
                       final on = id == _tpl;
                       return InkWell(
-                        onTap: () => setState(() => _tpl = id),
+                        onTap: () => setState(() {
+                          // Comme dans LENA Studio : un nouveau modèle reprend ses propres réglages avancés.
+                          if (id != _tpl) _theme = null;
+                          _tpl = id;
+                        }),
                         onLongPress: () => _preview(id),
                         borderRadius: BorderRadius.circular(16),
                         child: Container(
@@ -281,12 +293,24 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
                             Expanded(
                               child: Container(
                                 color: bgc,
-                                child: Image.network(
-                                  '$_siteBase/b/thumbs/$id${ar ? '-ar' : ''}.jpg',
-                                  fit: BoxFit.cover,
-                                  alignment: Alignment.topCenter,
-                                  errorBuilder: (_, __, ___) => Center(child: Icon(Icons.web_rounded, color: color, size: 42)),
-                                ),
+                                child: Stack(fit: StackFit.expand, children: [
+                                  Image.network(
+                                    '$_siteBase/b/thumbs/$id${ar ? '-ar' : ''}.jpg',
+                                    fit: BoxFit.cover,
+                                    alignment: Alignment.topCenter,
+                                    errorBuilder: (_, __, ___) => Center(child: Icon(Icons.web_rounded, color: color, size: 42)),
+                                  ),
+                                  if (proTemplates.contains(id))
+                                    PositionedDirectional(
+                                      top: 6,
+                                      end: 6,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                        decoration: BoxDecoration(color: cOrange, borderRadius: BorderRadius.circular(6)),
+                                        child: const Text('PRO', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+                                      ),
+                                    ),
+                                ]),
                               ),
                             ),
                             Container(
