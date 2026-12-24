@@ -272,11 +272,18 @@ class _Dashboard extends StatelessWidget {
                 pending > 0 ? tf('mp_orders_wait', {'n': pending}) : t('db_orders_d'), orders, badge: pending.toInt()),
             const Divider(height: 1, indent: 70),
             row(Icons.forum_rounded, cBlue, t('sq_title'), t('sq_entry_sub'), () => push(const MerchantQuestionsScreen())),
-            const Divider(height: 1, indent: 70),
-            row(Icons.apps_rounded, cNavy, t('mp_tools'), t('mp_tools_sub'),
-                () => push(Scaffold(appBar: AppBar(title: Text(t('mp_tools')), actions: const [HelpButton(role: 'merchant')]),
-                    body: _Dashboard(d: d, onReload: onReload)))),
           ]),
+          const SizedBox(height: 18),
+          // Les outils avancés restent disponibles, discrètement, pour qui en a besoin
+          Center(
+            child: TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: cMuted),
+              onPressed: () => push(Scaffold(appBar: AppBar(title: Text(t('mp_tools')), actions: const [HelpButton(role: 'merchant')]),
+                  body: _Dashboard(d: d, onReload: onReload))),
+              icon: const Icon(Icons.tune_rounded, size: 18),
+              label: Text(t('mp_tools')),
+            ),
+          ),
         ]),
       );
     }
@@ -299,6 +306,7 @@ class _Dashboard extends StatelessWidget {
         _DashTitle(t('db_sell')),
         _Grid([
           _Tool(Icons.download_rounded, const Color(0xFF7C3AED), t('db_import'), t('db_import_d'), () => push(const ImportPostsScreen())),
+          _Tool(Icons.upload_file_rounded, cBlue, t('csv_import'), t('csv_help'), () => importCsv(context, onReload)),
           _Tool(Icons.storefront_rounded, cNavy, t('m_settings'), t('mp_settings_d'),
               () => push(Scaffold(appBar: AppBar(title: Text(t('m_settings'))), body: _StoreSettings(m: m, onSaved: onReload)))),
         ]),
@@ -566,35 +574,8 @@ class _ProductsState extends State<_Products> {
           builder: (_, s) {
             if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             final l = s.data ?? [];
-            final imports = Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: PopupMenuButton<String>(
-                tooltip: t('db_import'),
-                onSelected: (v) async {
-                  if (v == 'posts') {
-                    await Navigator.push(context, MaterialPageRoute(builder: (_) => const ImportPostsScreen()));
-                    _reload();
-                  } else {
-                    importCsv(context, _reload);
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'posts', child: Text(t('ip_title'))),
-                  PopupMenuItem(value: 'csv', child: Text(t('csv_import'))),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.download_rounded, size: 18, color: cMuted),
-                    const SizedBox(width: 4),
-                    Text(t('db_import'), style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-              ),
-            );
-            if (l.isEmpty) return ListView(padding: const EdgeInsets.all(16), children: [imports, EmptyState(t('empty'), icon: Icons.inventory_2_outlined)]);
-            return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 90), children: [
-              imports,
+            if (l.isEmpty) return EmptyState(t('empty'), icon: Icons.inventory_2_outlined);
+            return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), children: [
               for (final p in l)
                 Box(padding: const EdgeInsets.all(8), children: [
                   ListTile(
