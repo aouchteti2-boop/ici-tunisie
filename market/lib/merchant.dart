@@ -117,6 +117,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
           final tab = _tab.clamp(0, pages.length - 1);
           return Scaffold(
             appBar: AppBar(title: Text('${m['name']}'), actions: const [RoleSwitcher(light: true), AccountButton(light: true)]),
+            drawer: _MerchantDrawer(m: m, onReload: _reload),
             body: pages[tab],
             bottomNavigationBar: floatingNav(context, NavigationBar(
               selectedIndex: tab,
@@ -134,6 +135,71 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
           );
         },
       );
+}
+
+/// Menu latéral (☰) : tous les outils du commerçant, rangés par thème, chacun une seule fois.
+class _MerchantDrawer extends StatelessWidget {
+  final Map<String, dynamic> m;
+  final VoidCallback onReload;
+  const _MerchantDrawer({required this.m, required this.onReload});
+
+  @override
+  Widget build(BuildContext context) {
+    void open(Widget w) {
+      Navigator.pop(context);
+      Navigator.push(context, MaterialPageRoute(builder: (_) => w)).then((_) => onReload());
+    }
+    Widget head(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+          child: Text(text.toUpperCase(), style: const TextStyle(color: cMuted, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: .6)),
+        );
+    Widget item(IconData ic, Color col, String title, VoidCallback go) => ListTile(
+          dense: true,
+          visualDensity: const VisualDensity(vertical: -1),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          leading: Icon(ic, color: col, size: 22),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+          onTap: go,
+        );
+    return Drawer(
+      child: SafeArea(
+        child: ListView(padding: EdgeInsets.zero, children: [
+          Container(
+            margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: cNavy, borderRadius: BorderRadius.circular(18)),
+            child: Row(children: [
+              const Icon(Icons.storefront_rounded, color: Colors.white),
+              const SizedBox(width: 10),
+              Expanded(child: Text('${m['name']}', maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16))),
+            ]),
+          ),
+          head(t('db_sell')),
+          item(Icons.local_offer_rounded, cOrange, t('db_promos'), () => open(Scaffold(appBar: AppBar(title: Text(t('db_promos'))), body: const MerchantMore()))),
+          item(Icons.collections_bookmark_rounded, cBlue, t('co_title'), () => open(const MerchantCollectionsScreen())),
+          item(Icons.download_rounded, const Color(0xFF7C3AED), t('db_import'), () => open(const ImportPostsScreen())),
+          item(Icons.upload_file_rounded, cBlue, t('csv_import'), () { Navigator.pop(context); importCsv(context, onReload); }),
+          head(t('db_clients')),
+          item(Icons.people_alt_rounded, cBlue, t('cu_short'), () => open(const MerchantCustomersScreen())),
+          item(Icons.query_stats_rounded, cGreen, t('ps_short'), () => open(const MerchantProductStatsScreen())),
+          item(Icons.sms_rounded, const Color(0xFF0E7490), t('db_sms'), () => open(const SmsInboxSettings())),
+          item(Icons.ios_share_rounded, cGreen, t('qa_share_shop'), () { Navigator.pop(context); shareLink(context, 's', '${m['id']}', '${m['name']} – LENA'); }),
+          head(t('db_tools')),
+          item(Icons.auto_awesome_rounded, const Color(0xFF6D3BD8), 'LENA IA', () => open(const MerchantAiScreen())),
+          item(Icons.auto_mode_rounded, cOrange, t('au_title'), () => open(const MerchantAutomationsScreen())),
+          item(Icons.groups_rounded, cBlue, t('tm_title'), () => open(const MerchantTeamScreen())),
+          item(Icons.history_rounded, cNavy, t('al_title'), () => open(const MerchantActionsScreen())),
+          item(Icons.code_rounded, cMuted, t('dv_title'), () => open(const MerchantDeveloperScreen())),
+          head(t('m_settings')),
+          item(Icons.storefront_rounded, cNavy, t('m_settings'),
+              () => open(Scaffold(appBar: AppBar(title: Text(t('m_settings'))), body: _StoreSettings(m: m, onSaved: onReload)))),
+          item(Icons.support_agent_rounded, cMuted, t('sp_title'), () => open(const SupportChatScreen(role: 'merchant'))),
+          const SizedBox(height: 16),
+        ]),
+      ),
+    );
+  }
 }
 
 // ------------------------------------------------------------------ Inscription
@@ -365,31 +431,7 @@ class _Dashboard extends StatelessWidget {
         // 2. Ventes et chiffres (graphiques, stock, meilleurs produits)
         _DashTitle(t('db_numbers')),
         ...numbers,
-        // 3. Outils, rangés par thème (chaque outil une seule fois)
-        _DashTitle(t('db_sell')),
-        _Grid([
-          _Tool(Icons.local_offer_rounded, cOrange, t('db_promos'), t('db_promos_d'), () => push(Scaffold(appBar: AppBar(title: Text(t('db_promos'))), body: const MerchantMore()))),
-          _Tool(Icons.collections_bookmark_rounded, cBlue, t('co_title'), t('db_collections_d'), () => push(const MerchantCollectionsScreen())),
-          _Tool(Icons.download_rounded, const Color(0xFF7C3AED), t('db_import'), t('db_import_d'), () => push(const ImportPostsScreen())),
-          _Tool(Icons.upload_file_rounded, cBlue, t('csv_import'), t('csv_help'), () => importCsv(context, onReload)),
-        ]),
-        _DashTitle(t('db_clients')),
-        _Grid([
-          _Tool(Icons.people_alt_rounded, cBlue, t('cu_short'), t('db_customers_d'), () => push(const MerchantCustomersScreen())),
-          _Tool(Icons.query_stats_rounded, cGreen, t('ps_short'), t('db_pstats_d'), () => push(const MerchantProductStatsScreen())),
-          _Tool(Icons.sms_rounded, const Color(0xFF0E7490), t('db_sms'), t('db_sms_d'), () => push(const SmsInboxSettings())),
-          _Tool(Icons.ios_share_rounded, cGreen, t('qa_share_shop'), t('db_share_d'), () => shareLink(context, 's', '${m['id']}', '${m['name']} – LENA')),
-        ]),
-        _DashTitle(t('db_tools')),
-        _Grid([
-          _Tool(Icons.auto_awesome_rounded, const Color(0xFF6D3BD8), 'LENA IA', t('ai_entry_sub'), () => push(const MerchantAiScreen())),
-          _Tool(Icons.auto_mode_rounded, cOrange, t('au_title'), t('db_auto_d'), () => push(const MerchantAutomationsScreen())),
-          _Tool(Icons.groups_rounded, cBlue, t('tm_title'), t('db_team_d'), () => push(const MerchantTeamScreen())),
-          _Tool(Icons.history_rounded, cNavy, t('al_title'), t('db_journal_d'), () => push(const MerchantActionsScreen())),
-          _Tool(Icons.code_rounded, cMuted, t('dv_title'), t('db_api_d'), () => push(const MerchantDeveloperScreen())),
-          _Tool(Icons.storefront_rounded, cNavy, t('m_settings'), t('mp_settings_d'),
-              () => push(Scaffold(appBar: AppBar(title: Text(t('m_settings'))), body: _StoreSettings(m: m, onSaved: onReload)))),
-        ]),
+        // Les outils sont dans le menu (☰ en haut à gauche)
         const SizedBox(height: 8),
         // Réglages de la boutique (repliés)
         _Fold(icon: Icons.tune_rounded, title: t('db_settings'), subtitle: t('db_settings_d'), children: [
