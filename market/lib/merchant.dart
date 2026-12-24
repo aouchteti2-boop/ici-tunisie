@@ -273,17 +273,6 @@ class _Dashboard extends StatelessWidget {
             const Divider(height: 1, indent: 70),
             row(Icons.forum_rounded, cBlue, t('sq_title'), t('sq_entry_sub'), () => push(const MerchantQuestionsScreen())),
           ]),
-          const SizedBox(height: 18),
-          // Les outils avancés restent disponibles, discrètement, pour qui en a besoin
-          Center(
-            child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: cMuted),
-              onPressed: () => push(Scaffold(appBar: AppBar(title: Text(t('mp_tools')), actions: const [HelpButton(role: 'merchant')]),
-                  body: _Dashboard(d: d, onReload: onReload))),
-              icon: const Icon(Icons.tune_rounded, size: 18),
-              label: Text(t('mp_tools')),
-            ),
-          ),
         ]),
       );
     }
@@ -560,15 +549,16 @@ class _ProductsState extends State<_Products> {
   Future<List<Map<String, dynamic>>> _load() => sb.rpc('mk_merchant_products').then(asList);
   void _reload() => setState(() => _f = _load());
 
-  Future<void> _edit([Map<String, dynamic>? p]) async {
-    final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ProductEditor(product: p)));
-    if (ok == true) _reload();
+  Future<void> _studio() async {
+    await openVisualStudio(context, tab: 'products');
+    _reload();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        floatingActionButton: FloatingActionButton.extended(heroTag: 'new', onPressed: _edit, icon: const Icon(Icons.add), label: Text(t('m_new_product'))),
+        // Les produits se modifient seulement dans LENA Studio (un seul endroit pour tout changer)
+        floatingActionButton: FloatingActionButton.extended(heroTag: 'new', onPressed: _studio, icon: const Icon(Icons.edit_rounded), label: Text(t('mp_edit_products'))),
         body: FutureBuilder(
           future: _f,
           builder: (_, s) {
@@ -583,23 +573,8 @@ class _ProductsState extends State<_Products> {
                     leading: NetImage((p['images'] as List?)?.firstOrNull as String?, width: 56, height: 56),
                     title: Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text('${money(p['price'])} · ${t('m_stock')} ${p['stock']}${p['active'] == true ? '' : ' · ⏸'}'),
-                    onTap: () => _edit(p),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (v) async {
-                        if (v == 'quick') {
-                          if (await quickEditProduct(context, p)) _reload();
-                        } else if (v == 'view') {
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: '${p['id']}')));
-                        } else if (v == 'del') {
-                          if (await run(context, () => sb.rpc('mk_product_delete', params: {'p_id': p['id']}), done: t('saved'))) _reload();
-                        }
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem(value: 'quick', child: Text(t('quick_edit'))),
-                        PopupMenuItem(value: 'view', child: Text(t('see_all'))),
-                        PopupMenuItem(value: 'del', child: Text(t('delete'), style: const TextStyle(color: cRed))),
-                      ],
-                    ),
+                    onTap: _studio,
+                    trailing: const Icon(Icons.chevron_right_rounded),
                   ),
                 ]),
             ]);

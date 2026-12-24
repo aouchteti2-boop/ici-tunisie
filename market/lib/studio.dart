@@ -391,8 +391,8 @@ class _SectionEditorState extends State<_SectionEditor> {
 
 /// Ouvre l'éditeur visuel (panneau latéral + aperçu en direct, glisser-déposer) : /b/studio/.
 /// Sur le web, il partage la connexion de l'application. Dans l'APK, il s'ouvre dans le navigateur.
-Future<void> openVisualStudio(BuildContext context) async {
-  final url = Uri.parse('$siteBase/b/studio/');
+Future<void> openVisualStudio(BuildContext context, {String? tab}) async {
+  final url = Uri.parse('$siteBase/b/studio/${tab != null ? '?tab=$tab' : ''}');
   if (kIsWeb) {
     await launchUrl(url, webOnlyWindowName: '_blank');
     return;
