@@ -136,7 +136,30 @@ h2{font-size:clamp(28px,3.6vw,44px);line-height:1.12;margin:10px 0 14px;letter-s
 .tc .ti b{font-size:17px}.tc .ti span{color:var(--muted);font-size:14px;line-height:1.5}
 .tc .ti em{font-style:normal;color:var(--orange);font-weight:700;font-size:14px;margin-top:6px}
 .tc .dots{display:flex;gap:5px;margin-top:2px}.tc .dots u{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
-#tmore{margin-top:28px}
+#tmore{margin-top:18px}
+.tgrid{margin-top:34px}
+/* Carrousel 3D des modèles */
+.ring3d{position:relative;height:480px;perspective:1800px;perspective-origin:50% 40%;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;margin-top:6px}
+.ring3d.drag{cursor:grabbing}
+.ringglow{position:absolute;left:50%;top:52%;width:820px;height:300px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,#F26B2133,#1565D81f 55%,transparent);filter:blur(30px);animation:glow 7s ease-in-out infinite alternate}
+@keyframes glow{from{transform:translate(-50%,-50%) scale(.9)}to{transform:translate(-50%,-50%) scale(1.15)}}
+.ringstage{position:absolute;left:50%;top:40px;width:420px;height:400px;margin-left:-210px;transform-style:preserve-3d;will-change:transform}
+.rc{position:absolute;inset:0;display:block;text-decoration:none;color:inherit;transform-style:preserve-3d;backface-visibility:hidden;transition:filter .4s,opacity .4s}
+.rc .rf{position:relative;height:290px;border-radius:18px;background:#fff;box-shadow:0 30px 60px #0B1F3A33;overflow:visible;transition:transform .5s cubic-bezier(.2,.9,.3,1.2),box-shadow .5s;-webkit-box-reflect:below 10px linear-gradient(transparent 70%,#ffffff40)}
+.rc .rf i{display:flex;gap:5px;padding:8px 12px;border-bottom:1px solid var(--line)}.rc .rf i b{width:9px;height:9px;border-radius:50%;background:#D7DEE8}
+.rc .rf div{height:calc(100% - 26px);border-radius:0 0 18px 18px;background:center top/cover no-repeat}
+.rc .rf span{position:absolute;right:-18px;bottom:-26px;width:96px;height:190px;border-radius:18px;border:4px solid #0B1F3A;background:center top/cover no-repeat #fff;box-shadow:0 16px 30px #0B1F3A44;transform:translateZ(40px)}
+.rc .rf em{position:absolute;top:-12px;left:16px;background:var(--orange);color:#fff;font-style:normal;font-weight:800;font-size:12px;padding:4px 10px;border-radius:8px;transform:translateZ(30px)}
+.rc:not(.front){filter:saturate(.75) brightness(.92)}
+.rc.front .rf{transform:translateY(-14px) scale(1.06);box-shadow:0 40px 80px #0B1F3A44}
+.ringbtn{position:absolute;top:200px;width:52px;height:52px;border-radius:50%;border:0;background:#fff;color:var(--navy);display:grid;place-items:center;box-shadow:0 10px 26px #0B1F3A26;cursor:pointer;z-index:5;transition:transform .2s}
+.ringbtn:hover{transform:scale(1.08)}.ringbtn.prev{left:max(16px,calc(50% - 560px))}.ringbtn.next{right:max(16px,calc(50% - 560px))}
+.ringinfo{text-align:center;min-height:92px;animation:fadeup .5s ease}
+.ringinfo b{display:block;font-size:24px;margin-bottom:4px}.ringinfo span{color:var(--muted)}
+.ringinfo a{display:inline-flex;margin-top:12px}
+@keyframes fadeup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (max-width:700px){.ring3d{height:420px}.ringstage{width:270px;height:300px;margin-left:-135px;top:30px}.rc .rf{height:200px}.rc .rf span{width:64px;height:128px;right:-10px;bottom:-18px;border-width:3px;border-radius:12px}.ringbtn{top:150px;width:44px;height:44px}.ringinfo b{font-size:20px}}
+@media (prefers-reduced-motion:reduce){.ringglow{animation:none}.rc .rf{transition:none}}
 @media (max-width:980px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){.tgrid{grid-template-columns:1fr}.tc .tv{height:220px}}
 .tp{width:230px;flex:none;text-decoration:none;color:inherit}
@@ -277,8 +300,17 @@ footer.ft{background:var(--navy);color:#C9D6EA;font-size:14px;margin-top:20px}
 </div>
 <div class="wrap">
   <div class="tcats" id="tcats" role="tablist"></div>
-  <div class="tgrid" id="tpls"></div>
+</div>
+<div class="ring3d" id="ring" tabindex="0" aria-roledescription="carrousel" aria-label="Modèles de site">
+  <div class="ringglow" aria-hidden="true"></div>
+  <div class="ringstage" id="ringstage"></div>
+  <button class="ringbtn prev" id="ringprev" type="button" aria-label="Modèle précédent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+  <button class="ringbtn next" id="ringnext" type="button" aria-label="Modèle suivant"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+</div>
+<div class="wrap">
+  <div class="ringinfo" id="ringinfo" aria-live="polite"></div>
   <div class="center"><button class="btn g" id="tmore" type="button"></button></div>
+  <div class="tgrid" id="tpls" hidden></div>
 </div>
 </section>
 
@@ -407,18 +439,32 @@ footer.ft{background:var(--navy);color:#C9D6EA;font-size:14px;margin-top:20px}
     tpls(); demo();
   }
   document.getElementById('lang').onclick = function () { lang = lang === 'ar' ? 'fr' : 'ar'; try { localStorage.setItem('lena_site_lang', lang); } catch (e) { /* rien */ } apply(); };
-  // Modèles (même liste que le Studio)
-  // Modèles (même liste que le Studio) : filtres par catégorie, aperçu ordinateur + téléphone
-  var tcat = 'all', tall = false;
+  // Modèles (même liste que le Studio) : carrousel 3D qui tourne tout seul (glisser, flèches, clavier), filtres, grille complète
+  var tcat = 'all', tall = false, ringList = [], ringAngle = 0, ringTarget = 0, ringFront = -1, ringDrag = null, ringHover = false, ringRaf = 0;
+  var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tplList() {
+    var INFO = window.LENA_TPL_INFO || {};
+    return (window.LENA_TEMPLATES || []).slice().sort(function (a, b) { return (b.pro ? 1 : 0) - (a.pro ? 1 : 0); })
+      .filter(function (x) { return tcat === 'all' || (tcat === 'pro' ? x.pro : (INFO[x.id] || {}).cat === tcat); });
+  }
   function tpls() {
-    var CATS = window.LENA_TPL_CATS || [{ id: 'all', fr: 'Tous', ar: 'الكل' }], INFO = window.LENA_TPL_INFO || {};
-    var T = (window.LENA_TEMPLATES || []).slice().sort(function (a, b) { return (b.pro ? 1 : 0) - (a.pro ? 1 : 0); });
+    var CATS = window.LENA_TPL_CATS || [{ id: 'all', fr: 'Tous', ar: 'الكل' }], INFO = window.LENA_TPL_INFO || {}, T = window.LENA_TEMPLATES || [];
     var ar = lang === 'ar', sfx = ar ? '-ar' : '';
     document.getElementById('tcats').innerHTML = CATS.filter(function (c) { return c.id === 'all' || c.id === 'pro' || T.some(function (x) { return (INFO[x.id] || {}).cat === c.id; }); })
       .map(function (c) { return '<button type="button" role="tab" aria-selected="' + (c.id === tcat) + '" class="' + (c.id === tcat ? 'on' : '') + '" data-cat="' + c.id + '">' + (ar ? c.ar : c.fr) + '</button>'; }).join('');
-    var L = T.filter(function (x) { return tcat === 'all' || (tcat === 'pro' ? x.pro : (INFO[x.id] || {}).cat === tcat); });
-    var shown = tall || tcat !== 'all' ? L : L.slice(0, 9);
-    document.getElementById('tpls').innerHTML = shown.map(function (x) {
+    var L = tplList();
+    // Carrousel : au moins 8 cartes pour faire un vrai cercle (on répète si la catégorie en a peu)
+    ringList = L.slice(0, 14); while (ringList.length && ringList.length < 8) ringList = ringList.concat(L).slice(0, 8);
+    var n = ringList.length, mobile = innerWidth < 700, w = mobile ? 270 : 420, R = Math.round((w + (mobile ? 30 : 60)) / (2 * Math.tan(Math.PI / Math.max(n, 3))));
+    document.getElementById('ringstage').innerHTML = ringList.map(function (x, i) {
+      return '<a class="rc" data-i="' + i + '" href="/b/exemple?demo&t=' + encodeURIComponent(x.id) + '" target="_blank" rel="noopener" style="transform:rotateY(' + (360 / n * i) + 'deg) translateZ(' + R + 'px)" aria-label="' + (ar ? x.ar : x.fr) + '">' +
+        '<div class="rf">' + (x.pro ? '<em>PRO</em>' : '') + '<i><b></b><b></b><b></b></i><div style="background-image:url(/b/thumbs/' + x.id + '-pc' + sfx + '.jpg),url(/b/thumbs/' + x.id + sfx + '.jpg);background-color:' + x.bg + '"></div>' +
+        '<span style="background-image:url(/b/thumbs/' + x.id + sfx + '.jpg)"></span></div></a>';
+    }).join('');
+    ringR = R; ringAngle = ringTarget = 0; ringFront = -1; ringStep();
+    // Grille complète (bouton)
+    document.getElementById('tpls').hidden = !tall;
+    document.getElementById('tpls').innerHTML = !tall ? '' : L.map(function (x) {
       var inf = INFO[x.id] || {};
       return '<a class="tc" href="/b/exemple?demo&t=' + encodeURIComponent(x.id) + '" target="_blank" rel="noopener">' +
         '<div class="tv">' + (x.pro ? '<em class="pro">PRO</em>' : '') +
@@ -429,11 +475,55 @@ footer.ft{background:var(--navy);color:#C9D6EA;font-size:14px;margin-top:20px}
         '<em>' + (ar ? 'شوفو في الحقيقة ←' : 'Voir en vrai →') + '</em></div></a>';
     }).join('');
     var more = document.getElementById('tmore');
-    more.style.display = tcat === 'all' && L.length > 9 ? '' : 'none';
-    more.textContent = tall ? (ar ? 'ورّي أقل' : 'Voir moins') : (ar ? 'شوف الـ ' + L.length + ' موديل' : 'Voir les ' + L.length + ' modèles');
+    more.textContent = tall ? (ar ? 'سكّر القائمة' : 'Masquer la liste') : (ar ? 'شوف الـ ' + L.length + ' موديل الكل' : 'Voir les ' + L.length + ' modèles en liste');
   }
+  var ringR = 600;
+  function ringFrontInfo(i) {
+    var x = ringList[i]; if (!x) return;
+    var INFO = window.LENA_TPL_INFO || {}, inf = INFO[x.id] || {}, ar = lang === 'ar';
+    var box = document.getElementById('ringinfo');
+    box.innerHTML = '<b>' + (ar ? x.ar : x.fr) + '</b><span>' + (ar ? inf.ar || '' : inf.fr || '') + '</span><br>' +
+      '<a class="btn o" href="/b/exemple?demo&t=' + encodeURIComponent(x.id) + '" target="_blank" rel="noopener">' + (ar ? 'شوفو في الحقيقة' : 'Voir ce modèle en vrai') + '</a>';
+    box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
+  }
+  function ringStep() {
+    var n = ringList.length; if (!n) return;
+    var stage = document.getElementById('ringstage'); if (!stage) return;
+    if (!ringDrag) {
+      ringAngle += (ringTarget - ringAngle) * (RM ? 1 : 0.08);
+    }
+    stage.style.transform = 'translateZ(' + (-ringR) + 'px) rotateY(' + ringAngle + 'deg)';
+    var step = 360 / n, f = ((Math.round(-ringAngle / step) % n) + n) % n;
+    if (f !== ringFront) {
+      ringFront = f;
+      Array.prototype.forEach.call(stage.children, function (c, i) { c.classList.toggle('front', i === f); c.tabIndex = i === f ? 0 : -1; });
+      ringFrontInfo(f);
+    }
+    cancelAnimationFrame(ringRaf); ringRaf = requestAnimationFrame(ringStep);
+  }
+  function ringGo(d) { var step = 360 / ringList.length; ringTarget = Math.round(ringTarget / step) * step - d * step; }
+  (function () {
+    var ring = document.getElementById('ring');
+    document.getElementById('ringprev').onclick = function () { ringGo(-1); };
+    document.getElementById('ringnext').onclick = function () { ringGo(1); };
+    ring.addEventListener('mouseenter', function () { ringHover = true; });
+    ring.addEventListener('mouseleave', function () { ringHover = false; });
+    ring.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') { ringGo(lang === 'ar' ? 1 : -1); e.preventDefault(); } if (e.key === 'ArrowRight') { ringGo(lang === 'ar' ? -1 : 1); e.preventDefault(); } });
+    ring.addEventListener('pointerdown', function (e) { if (e.target.closest('.ringbtn')) return; ringDrag = { x: e.clientX, a: ringAngle, moved: false }; ring.classList.add('drag'); });
+    window.addEventListener('pointermove', function (e) { if (!ringDrag) return; var dx = e.clientX - ringDrag.x; if (Math.abs(dx) > 6) ringDrag.moved = true; ringAngle = ringTarget = ringDrag.a + dx * 0.25; });
+    window.addEventListener('pointerup', function () { if (!ringDrag) return; var moved = ringDrag.moved; ringDrag = null; ring.classList.remove('drag'); var step = 360 / ringList.length; ringTarget = Math.round(ringTarget / step) * step; ring._moved = moved; });
+    // Un glisser n'ouvre pas le modèle ; une carte de côté vient devant au lieu de s'ouvrir
+    ring.addEventListener('click', function (e) {
+      var c = e.target.closest('.rc'); if (!c) return;
+      if (ring._moved) { e.preventDefault(); ring._moved = false; return; }
+      var i = Number(c.getAttribute('data-i')); if (i !== ringFront) { e.preventDefault(); var n = ringList.length, d = ((i - ringFront) % n + n) % n; ringGo(d > n / 2 ? d - n : d); }
+    }, true);
+    // Tourne tout seul : un modèle toutes les 3 secondes (arrêt au survol, au glisser, onglet caché ou « réduire les animations »)
+    setInterval(function () { if (!RM && !ringHover && !ringDrag && !document.hidden) ringGo(1); }, 3000);
+    var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(tpls, 200); });
+  })();
   document.getElementById('tcats').addEventListener('click', function (e) { var b = e.target.closest('[data-cat]'); if (!b) return; tcat = b.getAttribute('data-cat'); tpls(); });
-  document.getElementById('tmore').addEventListener('click', function () { tall = !tall; tpls(); if (!tall) document.getElementById('modeles').scrollIntoView({ behavior: 'smooth' }); });
+  document.getElementById('tmore').addEventListener('click', function () { tall = !tall; tpls(); if (tall) document.getElementById('tpls').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // Démo en direct (chargée seulement quand on arrive à la section)
   var demoOn = false;
   function demo() {
