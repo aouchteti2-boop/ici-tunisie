@@ -17,12 +17,14 @@ for (const bad of ['http://localhost/', 'http://169.254.169.254/latest/', 'http:
   console.log(`IMPORT-TEST refus ${bad}: http=${st} items=${(j.items || []).length} error=${j.error ?? ''}`);
 }
 let pick = null;
-for (const site of (process.env.SITES || 'https://www.allbirds.com,https://shop.polymer-project.org,https://woocommerce.com').split(',')) {
+for (const site of (process.env.SITES || 'https://www.allbirds.com,https://www.gymshark.com,https://woocommerce.com,https://www.mytek.tn').split(',')) {
   const t0 = Date.now();
   const [st, j] = await call({ action: 'scan', url: site });
   const it = (j.items || [])[0];
   console.log(`IMPORT-TEST scan ${site}: http=${st} source=${j.source ?? '?'} items=${(j.items || []).length} ${Date.now() - t0}ms error=${j.error ?? ''}`);
   if (it) console.log(`IMPORT-TEST   ex: "${it.name.slice(0, 60)}" prix=${it.price} ancien=${it.old_price} photos=${it.images.length} options=${it.variants.length}`);
+  const d = j.design;
+  if (d) console.log(`IMPORT-TEST   design: titre="${d.title}" couleur=${d.color} accent=${d.accent} sombre=${d.dark} police=${d.hfont}/${d.font} arrondi=${d.radius} modele=${d.template} logo=${d.logo ? 'oui' : 'non'} banniere=${d.cover ? 'oui' : 'non'} polices_vues=${(d.fonts_seen || []).join('|')}`);
   if (!pick && it && it.price) pick = it;
 }
 if (pick) {

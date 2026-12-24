@@ -219,7 +219,93 @@ async function generic(start: string): Promise<Item[]> {
   return found;
 }
 
-async function scan(raw: string): Promise<{ items: Item[]; source: string }> {
+// ------------------------------------------------------------------ Design de l'ancien site → site LENA Pro dans le même style
+type Design = { title: string; tagline: string; logo: string | null; cover: string | null; color: string | null; accent: string | null; dark: boolean;
+  font: string; hfont: string; radius: number; template: string; whatsapp: string | null; fonts_seen: string[] };
+const FONTS = ['Cairo', 'Tajawal', 'Almarai', 'Reem Kufi', 'El Messiri', 'Amiri', 'Baloo Bhaijaan 2', 'Poppins', 'Montserrat', 'Inter', 'Playfair Display', 'DM Serif Display', 'Marcellus', 'Lora'];
+function hex6(c: string): string | null {
+  c = c.trim().toLowerCase();
+  let m = c.match(/^#([0-9a-f]{3})$/); if (m) return '#' + m[1].split('').map((x) => x + x).join('');
+  m = c.match(/^#([0-9a-f]{6})([0-9a-f]{2})?$/); if (m) return '#' + m[1];
+  m = c.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/); if (m) return '#' + [m[1], m[2], m[3]].map((x) => Math.min(255, +x).toString(16).padStart(2, '0')).join('');
+  m = c.match(/^(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})$/); if (m) return '#' + [m[1], m[2], m[3]].map((x) => Math.min(255, +x).toString(16).padStart(2, '0')).join('');
+  return null;
+}
+function hsl(h: string) {
+  const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let hh = 0; if (d) hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: (hh * 60 + 360) % 360, s, l };
+}
+const vivid = (h: string) => { const x = hsl(h); return x.s > 0.28 && x.l > 0.12 && x.l < 0.82; };
+function mapFont(names: string[], heading: boolean): string {
+  for (const n of names) { const f = FONTS.find((x) => x.toLowerCase() === n.toLowerCase()); if (f) return f; }
+  const all = names.join(' ').toLowerCase();
+  if (/playfair|bodoni|didot|cormorant|garamond|baskerville|libre caslon|prata|cinzel|abril/.test(all)) return heading ? 'Playfair Display' : 'Lora';
+  if (/serif|merriweather|lora|crimson|georgia|times|noto serif|eb garamond/.test(all) && !/sans/.test(all)) return heading ? 'DM Serif Display' : 'Lora';
+  if (/montserrat|raleway|oswald|bebas|anton|archivo|league/.test(all)) return 'Montserrat';
+  if (/poppins|nunito|quicksand|rubik|outfit|urbanist|baloo|comfortaa|dm sans|jost|lexend/.test(all)) return 'Poppins';
+  if (/cairo|tajawal|almarai|kufi|arabic|amiri|messiri|harmattan/.test(all)) return 'Cairo';
+  return 'Inter';
+}
+async function design(page: { url: string; body: Uint8Array }, count: number): Promise<Design> {
+  const html = text(page.body), base = page.url;
+  const meta = (p: string) => (html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${p}["'][^>]*content=["']([^"']*)["']`, 'i')) ||
+    html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${p}["']`, 'i')) || [])[1] || '';
+  // Feuilles de style du site (3 au plus) + styles dans la page
+  let css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n') + '\n' +
+    [...html.matchAll(/style=["']([^"']+)["']/gi)].map((m) => m[1]).join(';');
+  const sheets = [...html.matchAll(/<link[^>]+rel=["'][^"']*stylesheet[^"']*["'][^>]*>/gi)].map((m) => (m[0].match(/href=["']([^"']+)["']/i) || [])[1]).filter(Boolean) as string[];
+  const fontLinks = sheets.filter((h) => /fonts\.googleapis\.com/.test(h)).concat([...html.matchAll(/fonts\.googleapis\.com\/css2?\?[^"'\s)]+/gi)].map((m) => m[0]));
+  for (const h of sheets.filter((h) => !/fonts\.googleapis/.test(h)).slice(0, 3)) {
+    const r = await get(new URL(h.replace(/&amp;/g, '&'), base).toString(), 'text/css,*/*', 800_000);
+    if (r) css += '\n' + text(r.body);
+  }
+  // Polices
+  const gf = fontLinks.flatMap((h) => [...decodeURIComponent(h).matchAll(/family=([^&:;]+)/g)].map((m) => m[1].replace(/\+/g, ' ').trim()));
+  const ff = [...css.matchAll(/font-family\s*:\s*([^;}]+)/gi)].map((m) => m[1].split(',')[0].replace(/["']/g, '').trim()).filter((x) => x && !/^(var\(|inherit|initial|sans-serif|serif|system-ui|-apple|monospace|icons?|font ?awesome)/i.test(x));
+  const hf = [...css.matchAll(/h[1-3][^{]{0,60}\{[^}]*font-family\s*:\s*([^;}]+)/gi)].map((m) => m[1].split(',')[0].replace(/["']/g, '').trim());
+  const seen = [...new Set([...gf, ...ff])].slice(0, 8);
+  const font = mapFont([...gf, ...ff], false), hfont = mapFont([...hf, ...gf, ...ff], true);
+  // Couleurs : couleur du thème, variables « primary/accent/brand/button », puis couleurs vives les plus utilisées
+  const named: string[] = [];
+  const tc = hex6(meta('theme-color')); if (tc && vivid(tc)) named.push(tc);
+  for (const m of css.matchAll(/--[\w-]*(primary|brand|accent|main|button|btn|theme|secondary|highlight)[\w-]*\s*:\s*([^;}]+)/gi)) {
+    const c = hex6(m[2]); if (c && vivid(c)) named.push(c);
+  }
+  const freq: Record<string, number> = {};
+  for (const m of css.matchAll(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]+\)/g)) { const c = hex6(m[0]); if (c && vivid(c)) freq[c] = (freq[c] || 0) + 1; }
+  const ranked = [...new Set([...named, ...Object.entries(freq).sort((a, b) => b[1] - a[1]).map((x) => x[0])])];
+  const color = ranked[0] || null;
+  const accent = ranked.find((c) => color && Math.min(Math.abs(hsl(c).h - hsl(color).h), 360 - Math.abs(hsl(c).h - hsl(color).h)) > 35) || null;
+  // Fond sombre ?
+  const bodyBg = (css.match(/(?:^|[}\s])(?:body|html)\s*\{[^}]*background(?:-color)?\s*:\s*([^;}]+)/i) || [])[1];
+  const bg = bodyBg ? hex6(bodyBg.trim().split(/\s+/)[0]) : null;
+  const dark = !!bg && hsl(bg).l < 0.2;
+  // Arrondis des boutons
+  const rads = [...css.matchAll(/(?:btn|button)[^{]{0,80}\{[^}]*border-radius\s*:\s*(\d+)px/gi)].map((m) => +m[1]).filter((n) => n <= 60).sort((a, b) => a - b);
+  const radius = rads.length ? Math.min(40, rads[Math.floor(rads.length / 2)]) : 12;
+  // Logo, grande image, nom, slogan
+  const imgs = [...html.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]);
+  const logoTag = imgs.find((t) => /logo/i.test(t)) || '';
+  const srcOf = (t: string) => (t.match(/\b(?:data-src|src)=["']([^"']+)["']/i) || [])[1];
+  const icon = [...html.matchAll(/<link[^>]+rel=["'](?:apple-touch-icon|icon)[^"']*["'][^>]*>/gi)].map((m) => (m[0].match(/href=["']([^"']+)["']/i) || [])[1]).filter(Boolean).pop();
+  const logo = absImg(srcOf(logoTag) || icon || '', base);
+  const heroTag = imgs.find((t) => /hero|banner|slide|slider|cover/i.test(t) && !/logo/i.test(t)) || '';
+  const bgHero = (css.match(/(?:hero|banner|slide)[^{]{0,80}\{[^}]*background(?:-image)?\s*:[^;}]*url\(["']?([^"')]+)/i) || [])[1];
+  const cover = absImg(meta('og:image') || srcOf(heroTag) || bgHero || '', base);
+  const rawTitle = meta('og:site_name') || (html.match(/<title[^>]*>([^<]+)/i) || [])[1] || new URL(base).hostname.replace(/^www\./, '');
+  const title = strip(rawTitle).split(/\s[|–—-]\s/)[0].slice(0, 60);
+  const tagline = strip(meta('description') || meta('og:description')).slice(0, 140);
+  const wa = (html.match(/(?:wa\.me\/|api\.whatsapp\.com\/send\?phone=)(\+?\d{8,15})/i) || [])[1] || null;
+  // Modèle LENA Pro le plus proche, en plus beau
+  const serif = /Playfair|DM Serif|Lora|Marcellus/.test(hfont);
+  const template = dark ? (serif ? 'noir' : 'urban') : serif ? 'elegance' : count >= 40 ? 'mega' : count <= 2 ? 'unique' : 'florale';
+  return { title, tagline, logo, cover, color, accent, dark, font, hfont, radius, template, whatsapp: wa ? wa.replace(/\D/g, '') : null, fonts_seen: seen };
+}
+
+async function scan(raw: string): Promise<{ items: Item[]; source: string; design: Design | null }> {
   const u = publicUrl(raw);
   if (!u) throw new Error('Adresse invalide. Exemple : www.ma-boutique.tn');
   const origin = u.origin;
@@ -229,7 +315,9 @@ async function scan(raw: string): Promise<{ items: Item[]; source: string }> {
   // doublons (même nom)
   const seen = new Set<string>();
   items = items.filter((i) => { const k = i.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, MAX_ITEMS);
-  return { items, source };
+  let d: Design | null = null;
+  try { const home = await get(u.toString()); if (home) d = await design(home, items.length); } catch (e) { console.error('design', String(e).slice(0, 120)); }
+  return { items, source, design: d };
 }
 
 // ------------------------------------------------------------------ Import (photos copiées dans LENA, produits hors ligne)
@@ -260,6 +348,33 @@ Deno.serve(async (req) => {
     if (body.action === 'scan') {
       const r = await scan(String(body.url || ''));
       return json(r);
+    }
+    if (body.action === 'apply_design') {
+      const d = body.design || {};
+      const { data: cur, error: e1 } = await db.rpc('mk_merchant_site');
+      if (e1) return json({ error: e1.message }, 403);
+      const brand: Record<string, string> = {};
+      const lg = typeof d.logo === 'string' ? await copyImage(db, u.user.id, d.logo, 0) : null;
+      const cv = typeof d.cover === 'string' ? await copyImage(db, u.user.id, d.cover, 1) : null;
+      if (lg) brand.p_logo = lg;
+      if (cv) brand.p_cover = cv;
+      if (lg || cv) await db.rpc('mk_merchant_branding', brand);
+      const okHex = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined;
+      const site = {
+        ...(cur?.site || {}),
+        template: String(d.template || 'florale'),
+        color: okHex(d.color), accent: okHex(d.accent),
+        font: FONTS.includes(d.font) ? d.font : 'Inter',
+        title: typeof d.title === 'string' && d.title.trim() ? d.title.trim().slice(0, 60) : cur?.site?.title,
+        subtitle: typeof d.tagline === 'string' && d.tagline.trim() ? d.tagline.trim().slice(0, 140) : cur?.site?.subtitle,
+        whatsapp: typeof d.whatsapp === 'string' && /^\d{8,15}$/.test(d.whatsapp) ? d.whatsapp : cur?.site?.whatsapp,
+        theme: { ...(cur?.site?.theme || {}), mode: d.dark ? 'dark' : 'light', hfont: FONTS.includes(d.hfont) ? d.hfont : undefined,
+          radius: Number.isFinite(+d.radius) ? Math.max(0, Math.min(40, Math.round(+d.radius))) : undefined, anim: true },
+        sections: undefined, // les sections du modèle Pro choisi
+      };
+      const { error: e2 } = await db.rpc('mk_merchant_site_draft', { p_slug: cur.slug, p_site: JSON.parse(JSON.stringify(site)) });
+      if (e2) return json({ error: e2.message }, 400);
+      return json({ ok: true, logo: !!lg, cover: !!cv, template: site.template });
     }
     if (body.action === 'import') {
       const items: Item[] = (Array.isArray(body.items) ? body.items : []).slice(0, 10);

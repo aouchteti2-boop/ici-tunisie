@@ -300,4 +300,20 @@ h4.fam:first-of-type{margin-top:4px}
 .im-go{position:sticky;bottom:0;padding:10px 0 4px;background:linear-gradient(#ffffff00,#fff 30%)}
 .im-go .primary{margin:0;height:46px}
 .im-done{text-align:center;padding:20px 6px}
-.im-done svg.ic{width:44px;height:44px;color:#1E9E5A}
+.im-done>svg.ic{width:44px;height:44px;color:#1E9E5A}
+.im-done button{display:flex;align-items:center;justify-content:center;gap:6px}
+.im-ds{border:1.5px solid #DDE4EE;border-radius:16px;padding:10px;margin:4px 0 12px;background:#fff}
+.im-ds.on{border-color:#F26B21;background:#FFF8F3}
+.im-dsh{display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:8px}
+.im-dsh input{width:18px;height:18px;accent-color:#F26B21}
+.im-dsp{border-radius:14px;overflow:hidden;border:1px solid #0000000f;background:#fff}
+.im-cv{height:92px;background:var(--c) center/cover;position:relative}
+.im-lg{position:absolute;left:12px;bottom:-18px;width:44px;height:44px;border-radius:12px;background:#fff center/contain no-repeat;box-shadow:0 4px 12px #0002;display:grid;place-items:center;font-weight:900;color:var(--c)}
+[dir=rtl] .im-lg{left:auto;right:12px}
+.im-dsb{padding:24px 12px 12px;display:flex;flex-direction:column;gap:3px}
+.im-dsb b{font-size:17px;color:#0B1F3A}
+.im-dsb small{color:#5B6B82;font-size:12px}
+.im-sw{display:flex;align-items:center;gap:6px;margin:6px 0}
+.im-sw i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+.im-sw em{font-style:normal;font-size:11.5px;color:#5B6B82}
+.im-btn{align-self:flex-start;background:var(--c);color:#fff;font-weight:800;font-size:12.5px;padding:7px 14px;border-radius:var(--r)}
