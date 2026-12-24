@@ -35,3 +35,44 @@ if (new URLSearchParams(location.search).get('studio') !== null) {
     { type: 'about' },
   ];
 }
+// Autres boutiques d'exemple selon le modèle : restaurant / café et produit unique.
+(function () {
+  var t = new URLSearchParams(location.search).get('t') || '';
+  var D = window.LENA_DEMO;
+  if (t === 'resto' || t === 'cafe') {
+    var cafe = t === 'cafe';
+    D.name = cafe ? 'Café Sidi Bou' : 'Dar Zitouna';
+    D.description = cafe ? 'Café de spécialité, jus frais et pâtisseries maison. Sur place ou livré.' : 'Cuisine tunisienne et méditerranéenne, faite maison chaque jour. Livraison rapide.';
+    D.governorate = 'La Marsa, Tunis';
+    D.cover = '/b/demo/food-' + (cafe ? 'cafe' : 'couscous') + '.jpg';
+    var f = function (id, n, pr, img, cat, ar, desc, old) { return { id: id, name: n, price: pr, old_price: old, images: ['/b/demo/food-' + img + '.jpg'], category: cat, category_ar: ar, stock: 50, description: desc }; };
+    D.products = cafe ? [
+      f('f1', 'Espresso', 3.5, 'cafe', 'Boissons chaudes', 'مشروبات سخونة', 'Arabica torréfié à Tunis, crème dense.'),
+      f('f2', 'Cappuccino', 5.5, 'cafe', 'Boissons chaudes', 'مشروبات سخونة', 'Espresso, lait mousseux, cacao.'),
+      f('f3', 'Citronnade maison', 6, 'jus', 'Boissons fraîches', 'مشروبات باردة', 'Citron frais, menthe, peu sucrée.'),
+      f('f4', 'Jus d’orange pressé', 7, 'jus', 'Boissons fraîches', 'مشروبات باردة', 'Oranges maltaises du Cap Bon.'),
+      f('f5', 'Croissant pur beurre', 2.8, 'croissant', 'Pâtisseries', 'حلويات', 'Cuit chaque matin.'),
+      f('f6', 'Fondant chocolat', 9, 'gateau', 'Pâtisseries', 'حلويات', 'Cœur coulant, servi tiède.', 11),
+    ] : [
+      f('f1', 'Couscous à l’agneau', 24, 'couscous', 'Plats tunisiens', 'أكلات تونسية', 'Semoule fine, agneau, légumes de saison et piment.'),
+      f('f2', 'Salade méchouia', 9, 'salade', 'Entrées', 'مقبلات', 'Poivrons et tomates grillés, thon, œuf, olives.'),
+      f('f3', 'Salade fraîcheur', 11, 'salade', 'Entrées', 'مقبلات', 'Crudités, feta, vinaigrette au citron.'),
+      f('f4', 'Pizza tunisienne', 17, 'pizza', 'Pizzas et burgers', 'بيتزا وبرقر', 'Sauce tomate maison, mozzarella, thon, olives, harissa.', 20),
+      f('f5', 'Burger Zitouna', 19, 'burger', 'Pizzas et burgers', 'بيتزا وبرقر', 'Bœuf haché 150 g, cheddar, oignons caramélisés, frites.'),
+      f('f6', 'Citronnade', 5, 'jus', 'Boissons', 'مشروبات', 'Citron frais et menthe.'),
+      f('f7', 'Fondant chocolat', 9, 'gateau', 'Desserts', 'حلويات', 'Servi tiède avec une boule de glace.'),
+    ];
+    D.collections = [];
+  } else if (t === 'unique' || t === 'lancement') {
+    D.name = 'Sono Plus';
+    D.description = 'Un seul produit, choisi avec soin : le casque Sono Plus.';
+    var p = D.products[4];
+    p.name = 'Casque sans fil Sono Plus';
+    p.images = ['/b/demo/casque.jpg', '/b/demo/casque-2.jpg', '/b/demo/casque-3.jpg'];
+    p.description = 'Un son clair et puissant toute la journée. Réduction de bruit active, 30 heures d’autonomie et une recharge rapide : 10 minutes pour 3 heures d’écoute. Coussinets à mémoire de forme, pliable, livré avec son étui.';
+    p.specs = [{ label: 'Autonomie', value: '30 h' }, { label: 'Bluetooth', value: '5.3' }, { label: 'Réduction de bruit', value: 'Active (ANC)' }, { label: 'Recharge', value: 'USB-C, rapide' }, { label: 'Poids', value: '250 g' }, { label: 'Garantie', value: '1 an' }];
+    p.variants = [{ label: 'Noir' }, { label: 'Blanc' }, { label: 'Bleu nuit' }];
+    D.collections = [];
+    D.products = [p].concat(D.products.filter(function (x) { return x !== p; }).slice(0, 3));
+  }
+})();

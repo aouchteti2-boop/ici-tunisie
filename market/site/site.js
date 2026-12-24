@@ -7,7 +7,9 @@
   var TPL = window.LENA_TEMPLATES || [];
   var lang = Q.get('lang') || safeGet('lena_site_lang') || ((navigator.language || '').indexOf('ar') === 0 ? 'ar' : 'fr');
   var T = {
-    fr: { shopNow: 'Acheter', from: 'À partir de', discover: 'Découvrir', items: 'articles', newA: 'Nouveautés', best: 'Meilleures ventes', promosT: 'Promotions',
+    fr: { menuT: 'Notre carte', hoursT: 'Horaires et adresse', callUs: 'Appeler', orderNow: 'Commander maintenant', left: 'Plus que {n} en stock', specsT: 'Caractéristiques',
+      descT: 'Description', whyT: 'Pourquoi le choisir ?', b1: 'Qualité vérifiée', b1s: 'Produit contrôlé avant l’envoi', b2: 'Livraison rapide', b2s: '24 à 72 h partout en Tunisie', b3: 'Paiement à la livraison', b3s: 'Vous payez en recevant', b4: 'Satisfait ou échange', b4s: 'Selon les conditions de la boutique',
+      shopNow: 'Acheter', from: 'À partir de', discover: 'Découvrir', items: 'articles', newA: 'Nouveautés', best: 'Meilleures ventes', promosT: 'Promotions',
       dealT: 'Offre de la semaine', reviewsT: 'Ce que disent nos clients', galleryT: 'Notre univers', followUs: 'Suivez-nous', newsT: 'Restez informé',
       newsB: 'Recevez nos nouveautés et nos promotions directement sur WhatsApp.', join: 'Rejoindre sur WhatsApp', f1: 'Livraison partout', f1s: 'Dans les 24 gouvernorats',
       f2: 'Paiement à la livraison', f2s: 'Vous payez en recevant', f3: 'Retour possible', f3s: 'Selon les conditions', f4: 'Achat protégé', f4s: 'Par LENA',
@@ -18,7 +20,9 @@
       about: 'À propos', reviews: 'avis', none: 'Aucun produit pour le moment.', notFound: "Cette boutique n'existe pas ou n'est pas encore en ligne.",
       powered: 'Boutique propulsée par', soldOut: 'Épuisé', sold: 'vendus', protNote: 'Commande enregistrée dans LENA : accord de vente écrit, paiement à la réception, aide en cas de problème.',
       details: 'Voir le produit', more: 'Voir plus de produits', collections: 'Nos collections', related: 'Vous aimerez aussi', specs: 'Caractéristiques', options: 'Choix disponibles', allProducts: 'Tous les produits', inStock: 'En stock', notFoundP: "Ce produit n'est plus disponible.", preview: 'Aperçu du modèle', why: 'Pourquoi acheter ici', back: 'Retour', share: 'Partager', switchTo: 'عربي', draft: 'Brouillon (pas encore publié)', ends: 'Se termine dans', d: 'j', faq: 'Questions fréquentes', phone: 'Mobile', tablet: 'Tablette', desktop: 'Ordinateur' },
-    ar: { shopNow: 'اشري', from: 'ابتداءً من', discover: 'اكتشف', items: 'منتوج', newA: 'الجديد', best: 'الأكثر بيعًا', promosT: 'البروموات',
+    ar: { menuT: 'المنيو متاعنا', hoursT: 'الأوقات والعنوان', callUs: 'عيّط', orderNow: 'اطلب توّا', left: 'باقي كان {n} في الستوك', specsT: 'المميّزات',
+      descT: 'الوصف', whyT: 'علاش تختارو؟', b1: 'جودة متثبّت منها', b1s: 'المنتوج يتثبّت قبل ما يتبعث', b2: 'توصيل سريع', b2s: 'من 24 حتى 72 ساعة لكل تونس', b3: 'الخلاص عند الاستلام', b3s: 'تخلّص كي يوصلك', b4: 'تبديل ممكن', b4s: 'حسب شروط الحانوت',
+      shopNow: 'اشري', from: 'ابتداءً من', discover: 'اكتشف', items: 'منتوج', newA: 'الجديد', best: 'الأكثر بيعًا', promosT: 'البروموات',
       dealT: 'عرض الجمعة', reviewsT: 'شنوّة يقولو الحرفاء', galleryT: 'عالمنا', followUs: 'تابعنا', newsT: 'ابقى على اطلاع',
       newsB: 'وصلتك الجديد والبروموات طول على واتساب.', join: 'ادخل معانا على واتساب', f1: 'توصيل لكل بلاصة', f1s: 'في الـ24 ولاية',
       f2: 'الخلاص عند الاستلام', f2s: 'تخلّص كي توصلك', f3: 'ترجيع ممكن', f3s: 'حسب الشروط', f4: 'شراء محمي', f4s: 'مع LENA',
@@ -266,6 +270,49 @@
         return '<div class="wrap"><h2 class="sec">' + esc(d.title || t('galleryT')) + '</h2><section class="gal8">' + ims.map(function (x) {
           return '<a href="#" data-go="/p/' + esc(x.id) + '" style="' + bg(x.u) + '"></a>'; }).join('') + '</section>' +
           (ig && /^https?:/.test(ig) ? '<div style="text-align:center;margin-top:12px"><a class="btn ghost" href="' + esc(ig) + '" target="_blank" rel="noopener">' + t('followUs') + ' · Instagram</a></div>' : '') + '</div>';
+      case 'menu':
+        var groups = {}, order = [];
+        P.forEach(function (p) { var k = (lang === 'ar' && p.category_ar) || p.category || t('products'); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(p); });
+        if (!order.length) return '';
+        return '<div class="wrap" id="produits"><h2 class="sec">' + esc(d.title || t('menuT')) + '</h2>' + (order.length > 1 ? '<div class="mnav">' + order.map(function (k, i) {
+          return '<a href="#mg' + i + '">' + esc(k) + '</a>'; }).join('') + '</div>' : '') + order.map(function (k, i) {
+          return '<section class="mgrp" id="mg' + i + '"><h3>' + esc(k) + '</h3><div class="mlist">' + groups[k].map(function (p) {
+            return '<div class="card mi" data-id="' + esc(p.id) + '"><div class="ph" style="' + bg((p.images || [])[0]) + '"></div><div class="mt"><div class="mh"><b>' + esc(p.name) + '</b><i></i><span>' + money(p.price) + '</span></div>' +
+              (p.description ? '<p>' + esc(p.description) + '</p>' : '') + '</div><button class="madd" aria-label="' + t('order') + '">+</button></div>';
+          }).join('') + '</div></section>';
+        }).join('') + '</div>';
+      case 'hours':
+        var w2 = waLink();
+        return '<div class="wrap"><section class="hours"><div><h2>' + esc(d.title || t('hoursT')) + '</h2>' + (d.body ? '<p>' + esc(d.body).replace(/\n/g, '<br>') + '</p>' : '') +
+          (S.governorate ? '<p class="addr">📍 ' + esc(S.governorate) + '</p>' : '') + '</div><div class="hbtn">' +
+          (S.phone ? '<a class="btn" href="tel:' + esc(S.phone) + '">☎ ' + t('callUs') + '</a>' : '') + (w2 ? '<a class="btn ghost" href="' + esc(w2) + '" target="_blank" rel="noopener">✆ WhatsApp</a>' : '') + '</div></section></div>';
+      case 'product_hero':
+        var hp = P.filter(function (x) { return String(x.id) === String(d.product); })[0] || P[0];
+        if (!hp) return '';
+        var him = (hp.images || []).length ? hp.images : [''];
+        var vars = (hp.variants || []).map(function (v) { return '<span>' + esc(v.label || v.name || '') + '</span>'; }).join('');
+        var st2 = hp.stock != null && Number(hp.stock) > 0 && Number(hp.stock) <= 10 ? '<div class="low">🔥 ' + t('left').replace('{n}', hp.stock) + '</div>' : '';
+        return '<div class="wrap"><section class="phero" data-pid="' + esc(hp.id) + '"><div class="pg"><div class="ph main" style="' + bg(him[0]) + '">' + (off(hp) ? '<span class="off">-' + off(hp) + '%</span>' : '') + '</div>' +
+          (him.length > 1 ? '<div class="thumbs">' + him.slice(0, 5).map(function (u, i) { return '<div class="ph' + (i ? '' : ' on') + '" data-img="' + esc(u) + '" style="' + bg(u) + '"></div>'; }).join('') + '</div>' : '') + '</div>' +
+          '<div class="pi">' + (d.title ? '<small class="kick">' + esc(d.title) + '</small>' : '') + '<h1>' + esc(hp.name) + '</h1>' +
+          (S.ratings_count ? '<div class="pstars">★★★★★ <small>' + Number(S.rating || 5).toFixed(1) + ' · ' + S.ratings_count + ' ' + t('reviews') + '</small></div>' : '') +
+          '<div class="big">' + money(hp.price) + (off(hp) ? ' <s>' + money(hp.old_price) + '</s>' : '') + '</div>' +
+          (d.body || hp.description ? '<p class="lead">' + esc(d.body || hp.description) + '</p>' : '') + (vars ? '<div class="vars">' + vars + '</div>' : '') + st2 +
+          '<a class="btn xl"' + orderAttrs(hp) + '>' + esc(d.button || t('orderNow')) + ' · ' + money(hp.price) + '</a>' +
+          '<ul class="ok"><li>💵 ' + t('cod') + '</li><li>🚚 ' + t('b2s') + '</li><li>🛡️ ' + t('prot') + '</li></ul></div></section></div>';
+      case 'benefits':
+        var lines = String(d.body || '').split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 6);
+        var items = lines.length ? lines.map(function (x) { var m = x.match(/^(\S+)\s+(.+?)(?:\s+[—:-]\s+(.+))?$/); return m ? [m[1], m[2], m[3] || ''] : ['✔', x, '']; })
+          : [['🏅', t('b1'), t('b1s')], ['🚚', t('b2'), t('b2s')], ['💵', t('b3'), t('b3s')], ['🔁', t('b4'), t('b4s')]];
+        return '<div class="wrap"><h2 class="sec">' + esc(d.title || t('whyT')) + '</h2><section class="bens n' + items.length + '">' + items.map(function (x) {
+          return '<div><i>' + esc(x[0]) + '</i><b>' + esc(x[1]) + '</b>' + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + '</div>'; }).join('') + '</section></div>';
+      case 'specs':
+        var sp = P.filter(function (x) { return String(x.id) === String(d.product); })[0] || P[0];
+        if (!sp) return '';
+        var rows = (Array.isArray(sp.specs) ? sp.specs : []).map(function (x) {
+          return x && typeof x === 'object' ? [x.label || x.key || x.name || '', x.value || x.v || ''] : ['', String(x)]; }).filter(function (r) { return r[0] || r[1]; });
+        return '<div class="wrap"><section class="specs2"><div><h2 class="sec">' + esc(d.title || t('descT')) + '</h2><p>' + esc(sp.description || '').replace(/\n/g, '<br>') + '</p></div>' +
+          (rows.length ? '<div><h2 class="sec">' + t('specsT') + '</h2><table>' + rows.map(function (r) { return '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table></div>' : '') + '</section></div>';
       case 'newsletter':
         var w = waLink();
         return '<div class="wrap"><section class="news"><div><h2>' + esc(d.title || t('newsT')) + '</h2><p>' + esc(d.body || t('newsB')) + '</p></div>' +
@@ -485,7 +532,8 @@
       case 'collections': return collectionsBlock(d.title);
       case 'about': return aboutBlock();
       case 'products': return productsSection(d.title);
-      case 'slides': case 'features': case 'cats': case 'tabs': case 'deal': case 'reviews': case 'gallery': case 'newsletter': return proSection(s);
+      case 'slides': case 'features': case 'cats': case 'tabs': case 'deal': case 'reviews': case 'gallery': case 'newsletter':
+      case 'menu': case 'hours': case 'product_hero': case 'benefits': case 'specs': return proSection(s);
       case 'text':
         return '<div class="wrap"><section class="txt' + (d.align === 'center' ? ' c' : '') + '">' + (d.title ? '<h2 class="sec">' + esc(d.title) + '</h2>' : '') +
           (d.body ? '<p>' + esc(d.body).replace(/\n/g, '<br>') + '</p>' : '') + '</section></div>';
@@ -527,7 +575,7 @@
   var EMBED = Q.get('embed') !== null;
   var SEC_FR = { hero: 'Bannière d\u2019accueil', trust: 'Garanties', collections: 'Collections', products: 'Produits', featured: 'Produit vedette',
     banner: 'Bannière image', countdown: 'Compte à rebours', text: 'Texte', faq: 'Questions', video: 'Vidéo', about: 'À propos',
-    slides: 'Diaporama Pro', features: 'Atouts', cats: 'Catégories', tabs: 'Onglets produits', deal: 'Offre de la semaine', reviews: 'Avis clients', gallery: 'Galerie', newsletter: 'Bandeau WhatsApp' };
+    menu: 'Carte (menu)', hours: 'Horaires et adresse', product_hero: 'Produit en vedette', benefits: 'Avantages', specs: 'Description et caractéristiques', slides: 'Diaporama Pro', features: 'Atouts', cats: 'Catégories', tabs: 'Onglets produits', deal: 'Offre de la semaine', reviews: 'Avis clients', gallery: 'Galerie', newsletter: 'Bandeau WhatsApp' };
   function edWrap(i, s, html) {
     var hidden = s.on === false;
     if (!html) html = '<div class="wrap"><div class="ed-empty">' + esc(SEC_FR[s.type] || s.type) + ' · ' + (hidden ? 'masquée' : 'à compléter') + '</div></div>';
@@ -543,6 +591,7 @@
     if (!secs) return hero() + trust() + collectionsBlock() + productsSection() + aboutBlock();
     var done = false, html = secs.filter(function (s) { return s && s.on !== false; }).map(function (s) {
       if (s.type === 'products') { if (done) return ''; done = true; }
+      if (s.type === 'menu' || s.type === 'product_hero') done = true;
       return section(s);
     }).join('');
     return html + (done ? '' : productsSection(tpl.pro ? t('products') : undefined));
@@ -611,6 +660,22 @@
     var fd = document.getElementById('find');
     if (fd) fd.onclick = function () { var q = document.getElementById('q'), el = document.getElementById('produits'); if (el) el.scrollIntoView({ behavior: 'smooth' }); if (q) setTimeout(function () { q.focus(); }, 400); };
     loadRevs();
+    Array.prototype.forEach.call(document.querySelectorAll('.phero .thumbs .ph'), function (tn) {
+      tn.onclick = function (e) { e.stopPropagation(); var box = tn.closest('.phero'); box.querySelector('.ph.main').style.backgroundImage = tn.style.backgroundImage;
+        box.querySelectorAll('.thumbs .ph').forEach(function (x) { x.classList.toggle('on', x === tn); }); };
+    });
+    var sb = document.getElementById('sbuy'); if (sb) sb.remove();
+    var ph = document.querySelector('.phero');
+    if (TH.sticky_buy && ph && R.kind === 'shop' && !EMBED) {
+      var pp = (S.products || []).filter(function (x) { return String(x.id) === ph.getAttribute('data-pid'); })[0];
+      if (pp) {
+        var bar = document.createElement('div'); bar.id = 'sbuy';
+        bar.innerHTML = '<div><b>' + esc(pp.name) + '</b><span>' + money(pp.price) + '</span></div><a class="btn"' + orderAttrs(pp) + '>' + t('orderNow') + '</a>';
+        document.body.appendChild(bar);
+        var hb = ph.querySelector('.btn.xl');
+        var o2 = new IntersectionObserver(function (es) { bar.classList.toggle('on', !es[0].isIntersecting); }); if (hb) o2.observe(hb);
+      }
+    }
     var sl = document.querySelectorAll('.hero.slider .sl'), dots = document.querySelectorAll('.hero.slider .dots i'), k = 0;
     if (sl.length > 1) slideTimer = setInterval(function () {
       sl[k].classList.remove('on'); if (dots[k]) dots[k].classList.remove('on');
