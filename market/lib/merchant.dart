@@ -1,7 +1,7 @@
 // Espace commerçant : inscription + documents, tableau de bord, produits, commandes, boutique et conditions.
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'client.dart' show catName, lbl, ProductScreen, StoreScreen;
+import 'client.dart' show catName, lbl, ProductScreen;
 import 'auth.dart';
 import 'legal.dart' show MerchantLegalForm;
 import 'core.dart';
@@ -112,7 +112,7 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
           final pages = [
             _Dashboard(d: d, onReload: _reload, compact: true),
             const _Products(),
-            _Dashboard(d: d, onReload: _reload, numbersOnly: true),
+            _Dashboard(d: d, onReload: _reload, onTab: (i) => setState(() => _tab = i)),
           ];
           final tab = _tab.clamp(0, pages.length - 1);
           return Scaffold(
@@ -215,11 +215,9 @@ class _Dashboard extends StatelessWidget {
   final Map<String, dynamic> d;
   final VoidCallback onReload;
   final ValueChanged<int>? onTab;
-  /// true = onglet « Ma page » (site, alertes, 3 entrées) ; false = « Tous les outils »
+  /// true = onglet « Ma page » (site, alertes, commandes, questions) ; false = onglet « Tableau de bord » complet
   final bool compact;
-  /// true = onglet « Tableau de bord » : seulement les chiffres (ventes, commandes, stock), sans boutons d'outils
-  final bool numbersOnly;
-  const _Dashboard({required this.d, required this.onReload, this.onTab, this.compact = false, this.numbersOnly = false});
+  const _Dashboard({required this.d, required this.onReload, this.onTab, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
@@ -318,22 +316,6 @@ class _Dashboard extends StatelessWidget {
       const MerchantWeekly(),
       const ExportButton(),
     ];
-    if (numbersOnly) {
-      return RefreshIndicator(
-        onRefresh: () async => onReload(),
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
-          _DashTitle(t('db_today')),
-          Row(children: [
-            _Stat(value: '$pending', label: t('db_to_accept'), color: pending > 0 ? cOrange : cMuted, icon: Icons.notifications_active_rounded, onTap: orders),
-            _Stat(value: '${c['delivered'] ?? 0}', label: t('m_k_delivered'), color: cGreen, icon: Icons.check_circle_rounded, onTap: orders),
-            _Stat(value: money(c['sales_30d']), label: t('db_sales30'), color: cBlue, icon: Icons.payments_rounded, small: true),
-            _Stat(value: '${d['products'] ?? 0}', label: t('m_products'), color: cNavy, icon: Icons.inventory_2_rounded),
-          ]),
-          const SizedBox(height: 8),
-          ...numbers,
-        ]),
-      );
-    }
     if (compact) {
       Widget row(IconData ic, Color col, String title, String sub, VoidCallback go, {int badge = 0}) => ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -372,33 +354,31 @@ class _Dashboard extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () async => onReload(),
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
-        // Aujourd'hui : 4 chiffres, touchables
+        // 1. Aujourd'hui : 4 chiffres, touchables
         _DashTitle(t('db_today')),
         Row(children: [
-          _Stat(value: '$pending', label: t('db_to_accept'), color: pending > 0 ? cOrange : cMuted, icon: Icons.notifications_active_rounded, onTap: () => tab(2)),
-          _Stat(value: '${c['delivered'] ?? 0}', label: t('m_k_delivered'), color: cGreen, icon: Icons.check_circle_rounded, onTap: () => tab(2)),
+          _Stat(value: '$pending', label: t('db_to_accept'), color: pending > 0 ? cOrange : cMuted, icon: Icons.notifications_active_rounded, onTap: orders),
+          _Stat(value: '${c['delivered'] ?? 0}', label: t('m_k_delivered'), color: cGreen, icon: Icons.check_circle_rounded, onTap: orders),
           _Stat(value: money(c['sales_30d']), label: t('db_sales30'), color: cBlue, icon: Icons.payments_rounded, small: true),
           _Stat(value: '${d['products'] ?? 0}', label: t('m_products'), color: cNavy, icon: Icons.inventory_2_rounded, onTap: () => tab(1)),
         ]),
+        // 2. Ventes et chiffres (graphiques, stock, meilleurs produits)
+        _DashTitle(t('db_numbers')),
+        ...numbers,
+        // 3. Outils, rangés par thème (chaque outil une seule fois)
         _DashTitle(t('db_sell')),
         _Grid([
+          _Tool(Icons.local_offer_rounded, cOrange, t('db_promos'), t('db_promos_d'), () => push(Scaffold(appBar: AppBar(title: Text(t('db_promos'))), body: const MerchantMore()))),
+          _Tool(Icons.collections_bookmark_rounded, cBlue, t('co_title'), t('db_collections_d'), () => push(const MerchantCollectionsScreen())),
           _Tool(Icons.download_rounded, const Color(0xFF7C3AED), t('db_import'), t('db_import_d'), () => push(const ImportPostsScreen())),
           _Tool(Icons.upload_file_rounded, cBlue, t('csv_import'), t('csv_help'), () => importCsv(context, onReload)),
-          _Tool(Icons.storefront_rounded, cNavy, t('m_settings'), t('mp_settings_d'),
-              () => push(Scaffold(appBar: AppBar(title: Text(t('m_settings'))), body: _StoreSettings(m: m, onSaved: onReload)))),
-        ]),
-        _DashTitle(t('db_site')),
-        _Grid([
-          _Tool(Icons.collections_bookmark_rounded, cBlue, t('co_title'), t('db_collections_d'), () => push(const MerchantCollectionsScreen())),
-          _Tool(Icons.ios_share_rounded, cGreen, t('qa_share_shop'), t('db_share_d'), () => shareLink(context, 's', '${m['id']}', '${m['name']} – LENA')),
-          _Tool(Icons.visibility_rounded, cNavy, t('qa_see_shop'), t('db_see_d'), () => push(StoreScreen(id: '${m['id']}'))),
         ]),
         _DashTitle(t('db_clients')),
         _Grid([
           _Tool(Icons.people_alt_rounded, cBlue, t('cu_short'), t('db_customers_d'), () => push(const MerchantCustomersScreen())),
           _Tool(Icons.query_stats_rounded, cGreen, t('ps_short'), t('db_pstats_d'), () => push(const MerchantProductStatsScreen())),
-          _Tool(Icons.local_offer_rounded, cOrange, t('db_promos'), t('db_promos_d'), () => push(Scaffold(appBar: AppBar(title: Text(t('more'))), body: const MerchantMore()))),
           _Tool(Icons.sms_rounded, const Color(0xFF0E7490), t('db_sms'), t('db_sms_d'), () => push(const SmsInboxSettings())),
+          _Tool(Icons.ios_share_rounded, cGreen, t('qa_share_shop'), t('db_share_d'), () => shareLink(context, 's', '${m['id']}', '${m['name']} – LENA')),
         ]),
         _DashTitle(t('db_tools')),
         _Grid([
@@ -407,11 +387,10 @@ class _Dashboard extends StatelessWidget {
           _Tool(Icons.groups_rounded, cBlue, t('tm_title'), t('db_team_d'), () => push(const MerchantTeamScreen())),
           _Tool(Icons.history_rounded, cNavy, t('al_title'), t('db_journal_d'), () => push(const MerchantActionsScreen())),
           _Tool(Icons.code_rounded, cMuted, t('dv_title'), t('db_api_d'), () => push(const MerchantDeveloperScreen())),
-          _Tool(Icons.apps_rounded, cMuted, t('db_all_tools'), t('db_all_tools_d'), () => push(Scaffold(appBar: AppBar(title: Text(t('more'))), body: const MerchantMore()))),
+          _Tool(Icons.storefront_rounded, cNavy, t('m_settings'), t('mp_settings_d'),
+              () => push(Scaffold(appBar: AppBar(title: Text(t('m_settings'))), body: _StoreSettings(m: m, onSaved: onReload)))),
         ]),
         const SizedBox(height: 8),
-        // Chiffres détaillés (repliés)
-        _Fold(icon: Icons.bar_chart_rounded, title: t('db_numbers'), subtitle: t('db_numbers_d'), children: numbers),
         // Réglages de la boutique (repliés)
         _Fold(icon: Icons.tune_rounded, title: t('db_settings'), subtitle: t('db_settings_d'), children: [
           _ModeSwitch(mode: '${m['mode'] ?? 'pro'}', onChanged: onReload),
