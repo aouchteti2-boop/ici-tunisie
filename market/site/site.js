@@ -18,7 +18,7 @@
       orderLena: 'Commander sur LENA', cod: 'Paiement à la livraison', codS: 'Vous payez en recevant le colis', ver: 'Vendeur vérifié',
       verS: 'Identité contrôlée par LENA', ret: 'Retour possible', retS: 'Selon la loi et la boutique', prot: 'Achat protégé', protS: 'LENA règle les litiges',
       about: 'À propos', reviews: 'avis', none: 'Aucun produit pour le moment.', notFound: "Cette boutique n'existe pas ou n'est pas encore en ligne.",
-      powered: 'Boutique propulsée par', soldOut: 'Épuisé', sold: 'vendus', protNote: 'Commande enregistrée dans LENA : accord de vente écrit, paiement à la réception, aide en cas de problème.',
+      powered: 'Boutique propulsée par', pwCta: 'Créez votre boutique gratuite', soldOut: 'Épuisé', sold: 'vendus', protNote: 'Commande enregistrée dans LENA : accord de vente écrit, paiement à la réception, aide en cas de problème.',
       details: 'Voir le produit', more: 'Voir plus de produits', collections: 'Nos collections', related: 'Vous aimerez aussi', specs: 'Caractéristiques', options: 'Choix disponibles', allProducts: 'Tous les produits', inStock: 'En stock', notFoundP: "Ce produit n'est plus disponible.", preview: 'Aperçu du modèle', why: 'Pourquoi acheter ici', back: 'Retour', share: 'Partager', switchTo: 'عربي', draft: 'Brouillon (pas encore publié)', ends: 'Se termine dans', d: 'j', faq: 'Questions fréquentes', phone: 'Mobile', tablet: 'Tablette', desktop: 'Ordinateur' },
     ar: { hoursT: 'الأوقات والعنوان', callUs: 'عيّط', orderNow: 'اطلب توّا', left: 'باقي كان {n} في الستوك', specsT: 'المميّزات',
       descT: 'الوصف', whyT: 'علاش تختارو؟', b1: 'جودة متثبّت منها', b1s: 'المنتوج يتثبّت قبل ما يتبعث', b2: 'توصيل سريع', b2s: 'من 24 حتى 72 ساعة لكل تونس', b3: 'الخلاص عند الاستلام', b3s: 'تخلّص كي يوصلك', b4: 'تبديل ممكن', b4s: 'حسب شروط الحانوت',
@@ -31,7 +31,7 @@
       orderLena: 'اطلب على LENA', cod: 'الخلاص عند الاستلام', codS: 'تخلّص كي تستلم الكولي', ver: 'بايع متثبّت منو',
       verS: 'LENA ثبّتت في هويتو', ret: 'ترجيع ممكن', retS: 'حسب القانون والحانوت', prot: 'شراء محمي', protS: 'LENA تحلّ المشاكل',
       about: 'علينا', reviews: 'تقييم', none: 'ما فماش منتوجات توّا.', notFound: 'الحانوت هذا موش موجود ولا مازال ما تحلّش.',
-      powered: 'حانوت على', soldOut: 'وفى', sold: 'تباعو', protNote: 'الطلبية تتسجّل في LENA: اتفاق بيع مكتوب، الخلاص عند الاستلام، ومعاونة كي يصير مشكل.',
+      powered: 'حانوت على', pwCta: 'اعمل حانوتك بلاش', soldOut: 'وفى', sold: 'تباعو', protNote: 'الطلبية تتسجّل في LENA: اتفاق بيع مكتوب، الخلاص عند الاستلام، ومعاونة كي يصير مشكل.',
       details: 'شوف المنتوج', more: 'زيد شوف منتوجات', collections: 'المجموعات متاعنا', related: 'تنجم يعجبك زادة', specs: 'الخصائص', options: 'الاختيارات', allProducts: 'المنتوجات الكل', inStock: 'متوفّر', notFoundP: 'المنتوج هذا ما عادش متوفّر.', preview: 'معاينة القالب', why: 'علاش تشري من هنا', back: 'رجوع', share: 'بارتاجي', switchTo: 'Français', draft: 'مسودّة (مازالت ما تنشرتش)', ends: 'يوفى بعد', d: 'ي', faq: 'أسئلة متكرّرة', phone: 'تليفون', tablet: 'تابلات', desktop: 'كمبيوتر' },
   };
   var t = function (k) { return (T[lang] || T.fr)[k] || k; };
@@ -197,8 +197,14 @@
       (out ? '<small>' + t('soldOut') + '</small>' : '') + '</div></div>';
   }
 
+  // « Powered by LENA » en bas de chaque boutique : lien vers la page d'accueil de LENA (créer sa boutique)
+  function poweredBy() {
+    var home = SUB ? 'https://lena.tn/' : location.origin + '/decouvrir/';
+    return '<a class="lena-pw" href="' + esc(home) + '?ref=' + encodeURIComponent(slug) + '" target="_blank" rel="noopener" aria-label="Powered by LENA">' +
+      '<i aria-hidden="true">L</i><span>Powered by <b>LENA</b></span><em>' + esc(t('pwCta')) + '</em></a>';
+  }
   function footer() {
-    if (TH.footer !== 'big') return '<footer><div class="wrap">' + t('powered') + ' <b>LENA</b> · ' + t('protNote') + '</div></footer>';
+    if (TH.footer !== 'big') return '<footer><div class="wrap">' + esc(t('protNote')) + '</div>' + poweredBy() + '</footer>';
     var soc = Object.keys(S.socials || {}).filter(function (k) { return /^https?:/.test(String(S.socials[k] || '')); })
       .map(function (k) { return '<a href="' + esc(S.socials[k]) + '" target="_blank" rel="noopener">' + esc(k) + '</a>'; }).join('');
     var cols = (S.collections || []).slice(0, 5).map(function (c) { return '<a href="' + base() + '/c/' + encodeURIComponent(c.id) + '" data-go="/c/' + esc(c.id) + '">' + esc(c.name) + '</a>'; }).join('');
@@ -207,7 +213,7 @@
       '<div><b>' + t('shopM') + '</b><a href="#produits">' + t('products') + '</a>' + cols + '</div>' +
       '<div><b>' + t('help') + '</b><span>💵 ' + t('cod') + '</span><span>↩️ ' + t('ret') + '</span><span>🛡️ ' + t('prot') + '</span></div>' +
       '<div><b>' + t('contact') + '</b>' + (S.phone ? '<a href="tel:' + esc(S.phone) + '">☎ ' + esc(S.phone) + '</a>' : '') + (S.governorate ? '<span>📍 ' + esc(S.governorate) + '</span>' : '') + '</div>' +
-      '</div><div class="fbot"><div class="wrap">© ' + new Date().getFullYear() + ' ' + esc(S.name) + ' · ' + t('rights') + ' · ' + t('powered') + ' <b>LENA</b></div></div></footer>';
+      '</div><div class="fbot"><div class="wrap">© ' + new Date().getFullYear() + ' ' + esc(S.name) + ' · ' + t('rights') + '</div>' + poweredBy() + '</div></footer>';
   }
 
   // ---- Sections « Pro »
