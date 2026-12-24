@@ -94,6 +94,8 @@ const Map<String, List<String>> _t = {
   'left_n': ['Plus que {n}', 'باقي {n}', 'Only {n} left'],
   'add_cart': ['Ajouter au panier', 'زيد للسلة', 'Add to cart'],
   'order_now': ['Commander', 'اطلب', 'Order now'],
+  'order_on_site': ['Commander sur le site de la boutique', 'اطلب من السيت متاع الحانوت', 'Order on the shop\'s website'],
+  'out_of_stock': ['Épuisé', 'وفى', 'Out of stock'],
   'added': ['Ajouté au panier', 'تزاد للسلة', 'Added to cart'],
   'pick_variant': ['Choisissez une option', 'اختار', 'Choose an option'],
   'delivery_info': ['Livraison partout en Tunisie, paiement à la livraison. Frais estimés : {fee}.', 'توصيل لتونس الكل، الخلاص عند التوصيل. المعلوم تقريبا: {fee}.', 'Delivery across Tunisia, pay on delivery. Estimated fee: {fee}.'],

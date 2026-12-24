@@ -174,20 +174,6 @@ class _ProductScreenState extends State<ProductScreen> {
     return fl != null && fl < base ? fl.toDouble() : base;
   }
 
-  bool _add(Map<String, dynamic> p) {
-    final vs = asList(p['variants']);
-    if (vs.isNotEmpty && _variant == null) {
-      toast(context, t('pick_variant'), error: true);
-      return false;
-    }
-    final m = asMap(p['merchant']);
-    AppState.i.addToCart(CartLine(
-      productId: '${p['id']}', merchantId: '${m['id']}', merchant: '${m['name']}', name: '${p['name']}',
-      price: _price(p), variant: _variant, image: (p['images'] as List?)?.firstOrNull as String?, qty: _qty,
-    ));
-    return true;
-  }
-
   @override
   Widget build(BuildContext context) => FutureBuilder(
         future: _f,
@@ -229,32 +215,13 @@ class _ProductScreenState extends State<ProductScreen> {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
                 color: Theme.of(context).colorScheme.surface,
-                child: Row(children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                      onPressed: stock <= 0 ? null : () => _add(p) ? toast(context, t('added')) : null,
-                      icon: const Icon(Icons.add_shopping_cart_rounded),
-                      label: Text(t('add_cart'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: cOrange, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                      onPressed: stock <= 0
-                          ? null
-                          : () async {
-                              if (asList(p['variants']).isNotEmpty && _variant == null) return toast(context, t('pick_variant'), error: true);
-                              // connexion / inscription d'abord, puis la commande continue
-                              if (!await ensureSignedIn(context, reason: t('login_to_finish')) || !context.mounted) return;
-                              if (!_add(p)) return;
-                              Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(merchantId: '${m['id']}')));
-                            },
-                      child: Text(t('order_now'), style: const TextStyle(fontWeight: FontWeight.w900)),
-                    ),
-                  ),
-                ]),
+                // Pas de vente dans l'app : on commande sur le site de la boutique (commande enregistrée dans LENA)
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: cOrange, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  onPressed: stock <= 0 ? null : () => openStore(context, '${m['id']}', product: '${p['id']}'),
+                  icon: const Icon(Icons.storefront_rounded),
+                  label: Text(stock <= 0 ? t('out_of_stock') : t('order_on_site'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                ),
               ),
             ),
             body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -364,7 +331,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 ]),
               ]),
               InkWell(
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(id: '${m['id']}'))),
+                onTap: () => openStore(context, '${m['id']}'),
                 child: Box(children: [
                   Row(children: [
                     NetImage(m['logo'] as String?, width: 44, height: 44, radius: 22),

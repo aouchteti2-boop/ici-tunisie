@@ -631,7 +631,20 @@
   // Effets : diaporama de la bannière, apparition au défilement
   var slideTimer = null, io = null;
   var sdTimer = null;
+  // Photos chargées seulement quand elles approchent de l'écran (plus rapide, moins de data mobile)
+  var lzObs = null;
+  function lazyBg(rootEl) {
+    if (!('IntersectionObserver' in window)) return;
+    if (!lzObs) lzObs = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { var el = e.target; el.style.backgroundImage = el.getAttribute('data-lz'); el.removeAttribute('data-lz'); lzObs.unobserve(el); } });
+    }, { rootMargin: '700px 0px' });
+    Array.prototype.forEach.call((rootEl || document).querySelectorAll('.card .ph, .card.mi .ph, .gal8 .ph, .co-im, .col .ph, .bento .ph'), function (el) {
+      var b = el.style.backgroundImage; if (!b || b === 'none' || el.hasAttribute('data-lz')) return;
+      el.setAttribute('data-lz', b); el.style.backgroundImage = 'none'; lzObs.observe(el);
+    });
+  }
   function fx() {
+    lazyBg(app);
     clearInterval(slideTimer); clearInterval(sdTimer);
     Array.prototype.forEach.call(document.querySelectorAll('.slides'), function (box) {
       var sl = box.querySelectorAll('.sd'), dots = box.querySelectorAll('.sdots i'), k = 0;
@@ -670,6 +683,7 @@
         document.body.appendChild(bar);
         var hb = ph.querySelector('.btn.xl');
         var o2 = new IntersectionObserver(function (es) { bar.classList.toggle('on', !es[0].isIntersecting); }); if (hb) o2.observe(hb);
+        bar.querySelector('a').addEventListener('click', function (e) { if (window.LENA_CART) { e.preventDefault(); track('order'); window.LENA_CART.add(pp); } });
       }
     }
     var sl = document.querySelectorAll('.hero.slider .sl'), dots = document.querySelectorAll('.hero.slider .dots i'), k = 0;
@@ -701,12 +715,17 @@
 
   function bindCards(root) {
     Array.prototype.forEach.call(root.querySelectorAll('.card'), function (c) {
-      c.addEventListener('click', function () { go(base() + '/p/' + encodeURIComponent(c.getAttribute('data-id'))); });
+      c.addEventListener('click', function (e) {
+        var q = e.target.closest && e.target.closest('.add, .qa .go2');
+        var p = (S.products || []).filter(function (x) { return String(x.id) === c.getAttribute('data-id'); })[0];
+        if (q && window.LENA_CART && p && !EMBED) { e.preventDefault(); e.stopPropagation(); track('order'); window.LENA_CART.add(p); return; }
+        go(base() + '/p/' + encodeURIComponent(c.getAttribute('data-id')));
+      });
     });
   }
 
   function bind() {
-    document.getElementById('lang').onclick = function () { lang = lang === 'ar' ? 'fr' : 'ar'; safeSet('lena_site_lang', lang); setup(S); render(); };
+    document.getElementById('lang').onclick = function () { lang = lang === 'ar' ? 'fr' : 'ar'; safeSet('lena_site_lang', lang); setup(S); render(); if (window.LENA_CART) window.LENA_CART.setLang(lang); };
     var q = document.getElementById('q');
     if (q) q.oninput = function () { query = q.value.trim().toLowerCase(); rerenderList(); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-cat]'), function (b) {
@@ -724,10 +743,11 @@
       a.onclick = function (e) { e.preventDefault(); go(base() + a.getAttribute('data-go')); };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-order]'), function (a) {
-      a.addEventListener('click', function () {
+      a.addEventListener('click', function (e) {
         var id = a.getAttribute('data-order');
         var p = (S.products || []).filter(function (x) { return String(x.id) === id; })[0] || pcache[id];
         track('order'); pix('InitiateCheckout', p);
+        if (window.LENA_CART && p && !EMBED) { e.preventDefault(); e.stopPropagation(); window.LENA_CART.add(p); }
       });
     });
   }
@@ -817,5 +837,10 @@
       return;
     }
     setup(d); render(); track('visit');
+    // Panier et commande sur le site : toute commande est enregistrée dans LENA
+    if (window.LENA_CART && !EMBED && !previewing) {
+      window.LENA_CART.init({ merchant: { id: S.id, name: S.name, slug: slug }, products: S.products || [], lang: lang, demo: demo,
+        onOrder: function () { pix('Purchase', null); } });
+    }
   });
 })();

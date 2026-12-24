@@ -12,7 +12,7 @@
 
   var TX = {
     fr: {
-      add: 'Ajouter', page: 'Page', style: 'Style', settings: 'Réglages', back: 'Retour',
+      add: 'Ajouter', page: 'Page', style: 'Style', settings: 'Réglages', products: 'Produits', back: 'Retour',
       undo: 'Annuler', redo: 'Rétablir', publish: 'Publier', versions: 'Versions', view: 'Voir mon site', app: 'Retour à LENA',
       saved: 'Brouillon enregistré', saving: 'Enregistrement…', unsaved: 'Modifications…', online: 'À jour en ligne', error: 'Erreur d\u2019enregistrement',
       brandT: 'Logo et photo de couverture', logo: 'Logo', cover: 'Photo de couverture', change: 'Changer', brandNote: 'Depuis votre téléphone ou votre ordinateur. Le logo et la couverture changent tout de suite sur votre site.', logoHint: 'Carré, fond clair de préférence', coverHint: 'Grande photo en largeur (bannière d\u2019accueil)', imgSaved: 'Image enregistrée', imgBig: 'Image trop lourde', imgBad: 'Ce fichier n\u2019est pas une image',
@@ -39,7 +39,7 @@
       edit: 'Modifier', preview: 'Aperçu', landingNote: 'Ce modèle « page unique » n\u2019utilise pas les sections : choisissez un autre modèle pour les voir.',
     },
     ar: {
-      add: 'زيد', page: 'الصفحة', style: 'الشكل', settings: 'الإعدادات', back: 'رجوع',
+      add: 'زيد', page: 'الصفحة', style: 'الشكل', settings: 'الإعدادات', products: 'المنتوجات', back: 'رجوع',
       undo: 'رجّع', redo: 'عاود', publish: 'انشر', versions: 'النسخ', view: 'شوف السيت', app: 'ارجع لـ LENA',
       saved: 'المسودّة تسجّلت', saving: 'قاعد يسجّل…', unsaved: 'تبديلات…', online: 'محدّث في الإنترنت', error: 'غلطة في التسجيل',
       brandT: 'اللوغو وتصويرة الغلاف', logo: 'اللوغو', cover: 'تصويرة الغلاف', change: 'بدّل', brandNote: 'من التليفون ولا من الكمبيوتر. اللوغو والغلاف يتبدّلو طول في السيت متاعك.', logoHint: 'مربّعة، خلفية فاتحة خير', coverHint: 'تصويرة كبيرة بالعرض (البانيار الأولى)', imgSaved: 'التصويرة تسجّلت', imgBig: 'التصويرة ثقيلة برشا', imgBad: 'الفيشي هذا موش تصويرة',
@@ -284,12 +284,13 @@
   function drawer() {
     var el = document.getElementById('drawer'); if (!el) return;
     if (tab === 'props' && !secs()[sel]) tab = 'page';
-    var tabs = tab === 'props' ? '' : '<div class="tabs">' + ['add', 'page', 'style', 'settings'].map(function (k) {
-      return '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + I({ add: 'plusBox', page: 'layers', style: 'brush', settings: 'sliders' }[k]) + '<span>' + t(k) + '</span></button>';
+    if (tab === 'products' && !PR) tab = 'page';
+    var tabs = tab === 'props' ? '' : '<div class="tabs' + (PR ? ' t5' : '') + '">' + ['add', 'page', 'style', 'products', 'settings'].filter(function (k) { return k !== 'products' || PR; }).map(function (k) {
+      return '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + I({ add: 'plusBox', page: 'layers', style: 'brush', products: 'bag', settings: 'sliders' }[k]) + '<span>' + t(k) + '</span></button>';
     }).join('') + '</div>';
-    el.innerHTML = tabs + '<div class="pane">' + ({ add: paneAdd, page: panePage, style: paneStyle, settings: paneSettings, props: paneProps }[tab])() + '</div>';
+    el.innerHTML = tabs + '<div class="pane">' + ({ add: paneAdd, page: panePage, style: paneStyle, settings: paneSettings, props: paneProps, products: function () { return PR.pane(); } }[tab])() + '</div>';
     Array.prototype.forEach.call(el.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { tab = b.getAttribute('data-t'); if (tab !== 'props') { sel = -1; sendSel(); } drawer(); }; });
-    ({ add: bindAdd, page: bindPage, style: bindStyle, settings: bindSettings, props: bindProps }[tab])(el);
+    ({ add: bindAdd, page: bindPage, style: bindStyle, settings: bindSettings, props: bindProps, products: function (e) { PR.bind(e); } }[tab])(el);
     bindBrand(el);
   }
   var tplNow = function () { return TPL.filter(function (x) { return x.id === S.site.template; })[0] || TPL[0] || {}; };
@@ -722,6 +723,18 @@
       saveDraft().then(function (ok) { if (ok) shell(); else askSlug(S.slug); });
     };
   }
+  // Onglet « Produits » (products.js)
+  var PR = window.LENA_STUDIO_PRODUCTS ? window.LENA_STUDIO_PRODUCTS({
+    rpc: rpc, upload: upload, shrink: shrink, t: t, I: I, esc: esc, toast: toast, pub: pubUrl, demo: DEMO,
+    lang: function () { return L; },
+    redraw: function () { var p = document.querySelector('#drawer .pane'), y = p ? p.scrollTop : 0; drawer(); var n = document.querySelector('#drawer .pane'); if (n) n.scrollTop = y; },
+    go: function () { tab = 'products'; drawer(); var n = document.querySelector('#drawer .pane'); if (n) n.scrollTop = 0; },
+    reload: function () { try { if (frame) { frameReady = false; frame.contentWindow.location.reload(); } } catch (e) { /* rien */ } },
+    ai: function (task, ref) {
+      return fetch(SB.url + '/functions/v1/mk-ai', { method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task: task, ref: ref, lang: L }) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return ((j.suggestion || {}).payload || {}).description || ''; }); });
+    },
+  }) : null;
   function start() {
     if (DEMO) {
       S = { site: { template: 'classique', title: 'Maison Yasmine', subtitle: 'Montres, parfums et accessoires', sections: null }, slug: 'exemple', pub: null, hasDraft: false, cover: '/b/demo/cover.jpg', logo: null,

@@ -23,6 +23,8 @@ import 'sellers.dart';
 import 'batch.dart';
 import 'feat4.dart';
 import 'site_editor.dart' show siteBase;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:url_launcher/url_launcher.dart' show launchUrl, LaunchMode;
 part 'client_shop.dart';
 part 'client_checkout.dart';
 part 'client_profile.dart';
@@ -326,7 +328,7 @@ class _HomeTabState extends State<HomeTab> {
                         case 'product':
                           go(ProductScreen(id: v));
                         case 'store':
-                          go(StoreScreen(id: v));
+                          openStore(context, v);
                         case 'category':
                           go(ProductListScreen(title: '${b['title']}', category: int.tryParse(v)));
                         case 'search':
@@ -640,7 +642,7 @@ class StoreChip extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsetsDirectional.only(end: 10),
         child: InkWell(
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(id: '${m['id']}'))),
+          onTap: () => openStore(context, '${m['id']}'),
           borderRadius: BorderRadius.circular(18),
           child: Container(
             width: 120,
@@ -676,7 +678,7 @@ class StoreTile extends StatelessWidget {
           ]),
           subtitle: Text('${m['governorate'] ?? ''} · ${tProducts((m['products'] as num? ?? 0).toInt())}'),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(id: '${m['id']}'))),
+          onTap: () => openStore(context, '${m['id']}'),
         ),
       ]);
 }
@@ -894,3 +896,33 @@ class StoresScreen extends StatelessWidget {
       );
 }
 
+
+
+// ------------------------------------------------------------------ Boutique → son site LENA
+// Dans l'app, une boutique s'ouvre directement sur son site LENA (/b/<nom>) : on y voit les produits et on commande
+// (la commande est toujours enregistrée dans LENA). Si la boutique n'a pas encore d'adresse, on garde sa page dans l'app.
+final _siteSlugs = <String, String>{};
+Future<void> openShopSite(String slug, {String? product}) async {
+  final u = Uri.parse('$siteBase/b/${Uri.encodeComponent(slug)}${product != null ? '/p/${Uri.encodeComponent(product)}' : ''}');
+  if (kIsWeb) {
+    await launchUrl(u, webOnlyWindowName: '_self');
+  } else {
+    await launchUrl(u, mode: LaunchMode.inAppBrowserView);
+  }
+}
+
+Future<void> openStore(BuildContext context, String id, {String? product}) async {
+  var slug = _siteSlugs[id];
+  if (slug == null) {
+    showDialog(context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator()));
+    try {
+      slug = '${asMap(await sb.rpc('mk_store', params: {'p_id': id}))['site_slug'] ?? ''}';
+      _siteSlugs[id] = slug;
+    } catch (_) {
+      slug = '';
+    }
+    if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+  }
+  if (slug.isNotEmpty) return openShopSite(slug, product: product);
+  if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => StoreScreen(id: id)));
+}
