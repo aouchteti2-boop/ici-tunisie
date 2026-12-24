@@ -22,6 +22,7 @@ import 'bridge.dart';
 import 'sellers.dart';
 import 'batch.dart';
 import 'feat4.dart';
+import 'site_editor.dart' show siteBase;
 part 'client_shop.dart';
 part 'client_checkout.dart';
 part 'client_profile.dart';

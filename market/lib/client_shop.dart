@@ -71,6 +71,37 @@ class StoreScreen extends StatelessWidget {
                       ]),
                     ],
                   ]),
+                  // Le site que la boutique a créé avec LENA Studio (/b/<nom>), s'il est publié.
+                  if ('${m['site_slug'] ?? ''}'.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Material(
+                        color: const Color(0xFFFFF3EC),
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => openUrl('$siteBase/b/${Uri.encodeComponent('${m['site_slug']}')}'),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(children: [
+                              Container(
+                                width: 44, height: 44,
+                                decoration: BoxDecoration(color: cOrange, borderRadius: BorderRadius.circular(12)),
+                                child: const Icon(Icons.language_rounded, color: Colors.white),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(t('st_site_visit'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                                  Text(t('st_site_sub'), style: const TextStyle(color: cMuted, fontSize: 12.5)),
+                                ]),
+                              ),
+                              const Icon(Icons.open_in_new_rounded, color: cOrange),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
                   TermsBox(asMap(m['terms'])),
                   SellerLegalBox(asMap(m['legal']), name: '${m['name']}'),
                   StoreReviews(merchantId: id, rating: m['rating'] as num?, count: (m['ratings_count'] as num?)?.toInt() ?? 0),

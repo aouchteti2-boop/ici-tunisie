@@ -1664,6 +1664,8 @@ const Map<String, List<String>> _t = {
   'iv_copy': ['Copier le message', 'انسخ الميساج', 'Copy the message'],
   'iv_hint': ['Cette boutique n\'est pas encore sur LENA. Invitez-la : la vente sera garantie pour vous et pour elle.', 'الحانوت هذا مازال موش في LENA. استدعيه: البيعة تولّي مضمونة ليك وليه.', 'This shop is not on LENA yet. Invite it: the sale will be guaranteed for you both.'],
   'iv_btn': ['Inviter la boutique sur LENA', 'استدعي الحانوت لـ LENA', 'Invite the shop to LENA'],
+  'st_site_visit': ['Voir le site de la boutique', 'شوف السيت متاع الحانوت', 'Visit the shop\'s website'],
+  'st_site_sub': ['Le site créé par la boutique avec LENA', 'السيت اللي عملو الحانوت مع LENA', 'The website this shop built with LENA'],
   'iv_msg': ['Bonjour 👋 je veux acheter « {title} » chez vous, mais avec LENA pour que la vente soit sûre pour vous et pour moi (paiement à la livraison, livreur partenaire, protection). L\'inscription est gratuite : {link}', 'عسلامة 👋 نحب نشري « {title} » من عندكم، أما مع LENA باش البيعة تكون مضمونة ليكم وليّا (الخلاص كي توصل، ليفرور متعاقد، حماية). التسجيل بلاش: {link}', 'Hello 👋 I want to buy "{title}" from you, through LENA so the sale is safe for both of us (pay on delivery, partner courier, protection). Sign-up is free: {link}'],
   'iv_title': ['Un client vous attend sur LENA', 'حريف يستنّاك في LENA', 'A client is waiting for you on LENA'],
   'iv_head': ['Un client veut acheter chez {shop} avec LENA', 'حريف يحب يشري من {shop} مع LENA', 'A client wants to buy from {shop} with LENA'],
