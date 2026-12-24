@@ -286,6 +286,7 @@ Deno.serve(async (req) => {
     return json({ error: 'action inconnue' }, 400);
   } catch (e) {
     console.error('mk-import-site', String((e as Error)?.message ?? e).slice(0, 200));
-    return json({ error: (e as Error)?.message || 'Erreur' }, 500);
+    const msg = (e as Error)?.message || 'Erreur';
+    return json({ error: msg }, /^Adresse invalide/.test(msg) ? 400 : 500);
   }
 });
