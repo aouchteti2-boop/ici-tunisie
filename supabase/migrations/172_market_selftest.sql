@@ -1,6 +1,6 @@
 -- Autotest serveur : isolation entre commerçants, droits, cycle complet d'une commande.
 -- Tout se passe dans une sous-transaction annulée à la fin ; seul le résultat est gardé dans mk.selftest_runs.
--- PAS ENCORE APPLIQUÉE : en attente d'accord (crée un compte fictif dans auth.users, annulé à la fin).
+-- Appliquée le 24 décembre 2026 avec l'accord du propriétaire (crée un compte fictif dans auth.users, annulé à la fin).
 
 -- Fonctions qui, appelées par un inconnu, renvoient seulement une liste vide (aucune donnée d'autrui)
 create or replace function mk.selftest_body() returns jsonb language plpgsql security definer set search_path = mk, public as $$
@@ -11,7 +11,7 @@ declare
   x jsonb; v text; f record; o mk.orders; due0 numeric; due1 numeric; share numeric := mk.setting_num('lena_share', 'per_parcel', 3);
   anon_ok constant text[] := array['mk_banners', 'mk_cart_check', 'mk_delivery_covered', 'mk_delivery_fee', 'mk_fees', 'mk_flash_live', 'mk_home',
     'mk_invite_info', 'mk_log_error', 'mk_popular_in', 'mk_product', 'mk_product_view', 'mk_promo_check', 'mk_related', 'mk_search', 'mk_settings',
-    'mk_share_index', 'mk_site', 'mk_site_products', 'mk_store', 'mk_store_products', 'mk_store_reviews', 'mk_store_social', 'mk_stores', 'mk_terms'];
+    'mk_share_index', 'mk_site', 'mk_site_product', 'mk_site_products', 'mk_site_track', 'mk_sites_index', 'mk_delivery_quote', 'mk_store', 'mk_store_products', 'mk_store_reviews', 'mk_store_social', 'mk_stores', 'mk_terms'];
   empty_ok constant text[] := array['mk_company_dashboard', 'mk_company_driver_active', 'mk_driver_tasks', 'mk_company_balances',
     'mk_company_parcels', 'mk_driver_location_stop', 'mk_driver_cash_today', 'mk_company_register'];
 begin
@@ -19,10 +19,10 @@ begin
   select id, owner_id into A, A_owner from mk.merchants where is_demo and status = 'approved' order by created_at limit 1;
   select id, owner_id into co, co_owner from mk.companies where is_demo and status = 'approved' order by created_at limit 1;
   select user_id into drv from mk.company_members where company_id = co and role = 'driver' and active order by user_id limit 1;
-  select a.user_id, a.id into cl, addr from mk.addresses a
-   where a.user_id not in (coalesce(A_owner, gen_random_uuid()), coalesce(co_owner, gen_random_uuid()), coalesce(drv, gen_random_uuid()))
-     and exists (select 1 from mk.orders o where o.client_id = a.user_id and o.merchant_id = A)
-   order by a.created_at limit 1;
+  select ad.user_id, ad.id into cl, addr from mk.addresses ad
+   where ad.user_id not in (coalesce(A_owner, gen_random_uuid()), coalesce(co_owner, gen_random_uuid()), coalesce(drv, gen_random_uuid()))
+     and exists (select 1 from mk.orders oo where oo.client_id = ad.user_id and oo.merchant_id = A)
+   order by mk.is_test_user(ad.user_id) desc, ad.created_at limit 1;
   select id into ap from mk.products where merchant_id = A and active and coalesce(stock, 0) > 0 and not coalesce(admin_hidden, false) order by created_at limit 1;
   r := r || jsonb_build_object('t', 'Comptes de test présents (commerçant, société, livreur, client, produit)',
     'ok', A is not null and co is not null and drv is not null and cl is not null and ap is not null);
