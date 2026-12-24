@@ -7,13 +7,23 @@
   var TPL = window.LENA_TEMPLATES || [];
   var lang = Q.get('lang') || safeGet('lena_site_lang') || ((navigator.language || '').indexOf('ar') === 0 ? 'ar' : 'fr');
   var T = {
-    fr: { verified: 'Vérifiée par LENA', search: 'Rechercher un produit', all: 'Tout', products: 'Nos produits', order: 'Commander',
+    fr: { shopNow: 'Acheter', from: 'À partir de', discover: 'Découvrir', items: 'articles', newA: 'Nouveautés', best: 'Meilleures ventes', promosT: 'Promotions',
+      dealT: 'Offre de la semaine', reviewsT: 'Ce que disent nos clients', galleryT: 'Notre univers', followUs: 'Suivez-nous', newsT: 'Restez informé',
+      newsB: 'Recevez nos nouveautés et nos promotions directement sur WhatsApp.', join: 'Rejoindre sur WhatsApp', f1: 'Livraison partout', f1s: 'Dans les 24 gouvernorats',
+      f2: 'Paiement à la livraison', f2s: 'Vous payez en recevant', f3: 'Retour possible', f3s: 'Selon les conditions', f4: 'Achat protégé', f4s: 'Par LENA',
+      home: 'Accueil', shopM: 'Boutique', contact: 'Contact', help: 'Aide', how: 'Comment commander', rights: 'Tous droits réservés', newB: 'Nouveau', see: 'Voir', menu: 'Menu', avisM: 'Avis',
+      topStrip: 'Livraison partout en Tunisie · Paiement à la livraison', verified: 'Vérifiée par LENA', search: 'Rechercher un produit', all: 'Tout', products: 'Nos produits', order: 'Commander',
       orderLena: 'Commander sur LENA', cod: 'Paiement à la livraison', codS: 'Vous payez en recevant le colis', ver: 'Vendeur vérifié',
       verS: 'Identité contrôlée par LENA', ret: 'Retour possible', retS: 'Selon la loi et la boutique', prot: 'Achat protégé', protS: 'LENA règle les litiges',
       about: 'À propos', reviews: 'avis', none: 'Aucun produit pour le moment.', notFound: "Cette boutique n'existe pas ou n'est pas encore en ligne.",
       powered: 'Boutique propulsée par', soldOut: 'Épuisé', sold: 'vendus', protNote: 'Commande enregistrée dans LENA : accord de vente écrit, paiement à la réception, aide en cas de problème.',
       details: 'Voir le produit', more: 'Voir plus de produits', collections: 'Nos collections', related: 'Vous aimerez aussi', specs: 'Caractéristiques', options: 'Choix disponibles', allProducts: 'Tous les produits', inStock: 'En stock', notFoundP: "Ce produit n'est plus disponible.", preview: 'Aperçu du modèle', why: 'Pourquoi acheter ici', back: 'Retour', share: 'Partager', switchTo: 'عربي', draft: 'Brouillon (pas encore publié)', ends: 'Se termine dans', d: 'j', faq: 'Questions fréquentes', phone: 'Mobile', tablet: 'Tablette', desktop: 'Ordinateur' },
-    ar: { verified: 'متثبّت منها LENA', search: 'لوّج على منتوج', all: 'الكل', products: 'منتوجاتنا', order: 'اطلب',
+    ar: { shopNow: 'اشري', from: 'ابتداءً من', discover: 'اكتشف', items: 'منتوج', newA: 'الجديد', best: 'الأكثر بيعًا', promosT: 'البروموات',
+      dealT: 'عرض الجمعة', reviewsT: 'شنوّة يقولو الحرفاء', galleryT: 'عالمنا', followUs: 'تابعنا', newsT: 'ابقى على اطلاع',
+      newsB: 'وصلتك الجديد والبروموات طول على واتساب.', join: 'ادخل معانا على واتساب', f1: 'توصيل لكل بلاصة', f1s: 'في الـ24 ولاية',
+      f2: 'الخلاص عند الاستلام', f2s: 'تخلّص كي توصلك', f3: 'ترجيع ممكن', f3s: 'حسب الشروط', f4: 'شراء محمي', f4s: 'مع LENA',
+      home: 'الرئيسية', shopM: 'الحانوت', contact: 'اتصل بينا', help: 'مساعدة', how: 'كيفاش تطلب', rights: 'الحقوق محفوظة', newB: 'جديد', see: 'شوف', menu: 'القائمة', avisM: 'التقييمات',
+      topStrip: 'توصيل لكل تونس · الخلاص عند الاستلام', verified: 'متثبّت منها LENA', search: 'لوّج على منتوج', all: 'الكل', products: 'منتوجاتنا', order: 'اطلب',
       orderLena: 'اطلب على LENA', cod: 'الخلاص عند الاستلام', codS: 'تخلّص كي تستلم الكولي', ver: 'بايع متثبّت منو',
       verS: 'LENA ثبّتت في هويتو', ret: 'ترجيع ممكن', retS: 'حسب القانون والحانوت', prot: 'شراء محمي', protS: 'LENA تحلّ المشاكل',
       about: 'علينا', reviews: 'تقييم', none: 'ما فماش منتوجات توّا.', notFound: 'الحانوت هذا موش موجود ولا مازال ما تحلّش.',
@@ -154,6 +164,7 @@
   function priceHtml(p) { return '<div class="pr">' + money(p.price) + (off(p) ? ' <s>' + money(p.old_price) + '</s>' : '') + '</div>'; }
 
   function card(p, extra) {
+    if (TH.card === 'pro' && ['grid2', 'grid3', 'masonry', 'carousel', 'magazine'].indexOf(tpl.layout) >= 0 || extra === ' pro') return cardPro(p);
     var o = off(p), out = p.stock != null && Number(p.stock) <= 0;
     var h = tpl.layout === 'masonry' ? ' style="--h:' + (180 + (p.name.length * 7) % 120) + 'px;' + bg((p.images || [])[0]) + '"' : ' style="' + bg((p.images || [])[0]) + '"';
     var desc = (tpl.layout === 'list' || tpl.layout === 'alternate') ? '<div class="desc">' + esc(p.description) + '</div>' : '';
@@ -162,6 +173,127 @@
     return '<div class="card' + (out ? ' out' : '') + (extra || '') + '" data-id="' + esc(p.id) + '">' + (o ? '<span class="off">-' + o + '%</span>' : '') +
       '<div class="ph"' + h + '></div><div class="b"><div class="nm">' + esc(p.name) + '</div>' + desc + priceHtml(p) +
       (out ? '<small>' + t('soldOut') + '</small>' : '') + btn + '</div>' + go + '</div>';
+  }
+
+  // Carte produit « Pro » : 2e photo au survol, badges, catégorie, actions rapides
+  function cardPro(p) {
+    var o = off(p), out = p.stock != null && Number(p.stock) <= 0, ims = p.images || [];
+    var catN = (lang === 'ar' && p.category_ar) || p.category || '';
+    var isNew = (S.products || []).slice(0, 3).some(function (x) { return x.id === p.id; });
+    return '<div class="card pro' + (out ? ' out' : '') + '" data-id="' + esc(p.id) + '"><div class="pw"><div class="ph" style="' + bg(ims[0]) + '"></div>' +
+      (ims[1] ? '<div class="ph ph2" style="' + bg(ims[1]) + '"></div>' : '') +
+      '<div class="badges">' + (o ? '<span class="off">-' + o + '%</span>' : '') + (isNew && !o ? '<span class="nw">' + t('newB') + '</span>' : '') + '</div>' +
+      '<div class="qa"><span>' + t('see') + '</span><span class="go2">' + t('order') + '</span></div></div>' +
+      '<div class="b">' + (catN ? '<small class="ct">' + esc(catN) + '</small>' : '') + '<div class="nm">' + esc(p.name) + '</div>' + priceHtml(p) +
+      (out ? '<small>' + t('soldOut') + '</small>' : '') + '</div></div>';
+  }
+
+  function footer() {
+    if (TH.footer !== 'big') return '<footer><div class="wrap">' + t('powered') + ' <b>LENA</b> · ' + t('protNote') + '</div></footer>';
+    var soc = Object.keys(S.socials || {}).filter(function (k) { return /^https?:/.test(String(S.socials[k] || '')); })
+      .map(function (k) { return '<a href="' + esc(S.socials[k]) + '" target="_blank" rel="noopener">' + esc(k) + '</a>'; }).join('');
+    var cols = (S.collections || []).slice(0, 5).map(function (c) { return '<a href="' + base() + '/c/' + encodeURIComponent(c.id) + '" data-go="/c/' + esc(c.id) + '">' + esc(c.name) + '</a>'; }).join('');
+    return '<footer class="big" id="contact"><div class="wrap fcols">' +
+      '<div><div class="fbrand">' + esc(S.name) + '</div><p>' + esc((st.about || S.description || '').slice(0, 180)) + '</p>' + (soc ? '<div class="fsoc">' + soc + '</div>' : '') + '</div>' +
+      '<div><b>' + t('shopM') + '</b><a href="#produits">' + t('products') + '</a>' + cols + '</div>' +
+      '<div><b>' + t('help') + '</b><span>💵 ' + t('cod') + '</span><span>↩️ ' + t('ret') + '</span><span>🛡️ ' + t('prot') + '</span></div>' +
+      '<div><b>' + t('contact') + '</b>' + (S.phone ? '<a href="tel:' + esc(S.phone) + '">☎ ' + esc(S.phone) + '</a>' : '') + (S.governorate ? '<span>📍 ' + esc(S.governorate) + '</span>' : '') + '</div>' +
+      '</div><div class="fbot"><div class="wrap">© ' + new Date().getFullYear() + ' ' + esc(S.name) + ' · ' + t('rights') + ' · ' + t('powered') + ' <b>LENA</b></div></div></footer>';
+  }
+
+  // ---- Sections « Pro »
+  function waLink() { var w = String(st.whatsapp || S.phone || '').replace(/\D/g, ''); if (w.length === 8) w = '216' + w; return w ? 'https://wa.me/' + w : null; }
+  function bestOf(kind, n) {
+    var l = (S.products || []).slice();
+    if (kind === 'best') l.sort(function (a, b) { return (Number(b.sold) || 0) - (Number(a.sold) || 0); });
+    if (kind === 'promo') l = l.filter(function (p) { return off(p); });
+    return l.slice(0, n);
+  }
+  function proSection(s) {
+    var d = s.data || {}, P = S.products || [];
+    switch (s.type) {
+      case 'slides':
+        var col = (S.collections || []).filter(function (c) { return String(c.id) === String(d.collection); })[0];
+        var list = (col ? P.filter(function (p) { return (col.products || []).map(String).indexOf(String(p.id)) >= 0; }) : P.slice()).filter(function (p) { return (p.images || [])[0]; }).slice(0, 4);
+        if (!list.length) return hero();
+        return '<section class="slides" data-n="' + list.length + '">' + list.map(function (p, i) {
+          return '<div class="sd' + (i ? '' : ' on') + '"><div class="wrap sdw"><div class="tx"><small>' + esc(i === 0 && d.title ? d.title : ((lang === 'ar' && p.category_ar) || p.category || S.name)) + '</small>' +
+            '<h1>' + esc(i === 0 && st.title ? st.title : p.name) + '</h1><p>' + t('from') + ' <b>' + money(p.price) + '</b>' + (off(p) ? ' <s>' + money(p.old_price) + '</s>' : '') + '</p>' +
+            '<a class="btn" data-go="/p/' + esc(p.id) + '" href="#">' + esc(d.button || t('shopNow')) + ' →</a></div><div class="im" style="' + bg(p.images[0]) + '"></div></div></div>';
+        }).join('') + (list.length > 1 ? '<button class="arr prev" aria-label="prev">‹</button><button class="arr next" aria-label="next">›</button><div class="sdots">' +
+          list.map(function (p, i) { return '<i class="' + (i ? '' : 'on') + '"></i>'; }).join('') + '</div>' : '') + '</section>';
+      case 'features':
+        return '<div class="wrap"><section class="feats">' + [['🚚', 'f1'], ['💵', 'f2'], ['↩️', 'f3'], ['🛡️', 'f4']].map(function (x) {
+          return '<div><i>' + x[0] + '</i><b>' + t(x[1]) + '</b><small>' + t(x[1] + 's') + '</small></div>'; }).join('') + '</section></div>';
+      case 'cats':
+        var tiles = (S.collections || []).map(function (c) {
+          var p = P.filter(function (x) { return (c.products || []).map(String).indexOf(String(x.id)) >= 0 && (x.images || [])[0]; })[0];
+          return { href: '/c/' + c.id, name: c.name, n: (c.products || []).length, img: c.image || (p && p.images[0]) };
+        });
+        if (tiles.length < 2) {
+          var seen = {}; tiles = [];
+          P.forEach(function (p) { if (p.category_id != null && !seen[p.category_id]) { seen[p.category_id] = { href: null, cat: String(p.category_id), name: (lang === 'ar' && p.category_ar) || p.category, n: 0, img: (p.images || [])[0] }; tiles.push(seen[p.category_id]); } if (seen[p.category_id]) seen[p.category_id].n++; });
+        }
+        tiles = tiles.slice(0, 5);
+        if (!tiles.length) return '';
+        return '<div class="wrap">' + (d.title ? '<h2 class="sec">' + esc(d.title) + '</h2>' : '') + '<section class="bento n' + tiles.length + '" id="cols">' + tiles.map(function (x) {
+          return '<a class="tile" href="#"' + (x.href ? ' data-go="' + esc(x.href) + '"' : ' data-cat="' + esc(x.cat) + '"') + ' style="' + bg(x.img) + '"><span><b>' + esc(x.name || '') + '</b><small>' + x.n + ' ' + t('items') + '</small><em>' + t('discover') + ' →</em></span></a>';
+        }).join('') + '</section></div>';
+      case 'tabs':
+        var n = Math.max(4, Math.min(12, Number(d.limit) || 8));
+        var tabs = [['new', t('newA'), P.slice(0, n)], ['best', t('best'), bestOf('best', n)], ['promo', t('promosT'), bestOf('promo', n)]].filter(function (x) { return x[2].length; });
+        if (!tabs.length) return '';
+        return '<div class="wrap"><section class="ptabs">' + (d.title ? '<h2 class="sec">' + esc(d.title) + '</h2>' : '') + '<div class="tbar">' + tabs.map(function (x, i) {
+          return '<button data-tab="' + x[0] + '" class="' + (i ? '' : 'on') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+          tabs.map(function (x, i) { return '<div class="tpane grid2' + (i ? '' : ' on') + '" data-pane="' + x[0] + '">' + x[2].map(function (p) { return cardPro(p); }).join('') + '</div>'; }).join('') + '</section></div>';
+      case 'deal':
+        var p = P.filter(function (x) { return String(x.id) === String(d.product); })[0] || bestOf('promo', 1)[0] || P[0];
+        if (!p) return '';
+        var end = d.ends_at ? Date.parse(d.ends_at.length <= 10 ? d.ends_at + 'T23:59:59' : d.ends_at) : Date.now() + 3 * 864e5;
+        return '<div class="wrap"><section class="deal"><div class="dim" style="' + bg((p.images || [])[0]) + '">' + (off(p) ? '<span class="off">-' + off(p) + '%</span>' : '') + '</div><div class="dtx">' +
+          '<small>' + esc(d.title || t('dealT')) + '</small><h2>' + esc(p.name) + '</h2>' + (d.body ? '<p>' + esc(d.body) + '</p>' : '') +
+          '<div class="dpr">' + money(p.price) + (off(p) ? ' <s>' + money(p.old_price) + '</s>' : '') + '</div>' +
+          (end > Date.now() ? '<div class="clock big4" data-end="' + end + '">' + clockBoxes(end) + '</div>' : '') +
+          '<a class="btn"' + orderAttrs(p) + '>' + t('shopNow') + ' →</a></div></section></div>';
+      case 'reviews':
+        return '<div class="wrap" id="avis"><h2 class="sec">' + esc(d.title || t('reviewsT')) + '</h2>' +
+          (S.ratings_count ? '<div class="rsum">★ ' + Number(S.rating || 0).toFixed(1) + ' <small>· ' + S.ratings_count + ' ' + t('reviews') + '</small></div>' : '') +
+          '<section class="revs" data-revs="1">' + revsHtml() + '</section></div>';
+      case 'gallery':
+        var ims = []; P.forEach(function (p) { (p.images || []).forEach(function (u) { if (ims.length < 8) ims.push({ u: u, id: p.id }); }); });
+        if (!ims.length) return '';
+        var ig = (S.socials || {}).instagram;
+        return '<div class="wrap"><h2 class="sec">' + esc(d.title || t('galleryT')) + '</h2><section class="gal8">' + ims.map(function (x) {
+          return '<a href="#" data-go="/p/' + esc(x.id) + '" style="' + bg(x.u) + '"></a>'; }).join('') + '</section>' +
+          (ig && /^https?:/.test(ig) ? '<div style="text-align:center;margin-top:12px"><a class="btn ghost" href="' + esc(ig) + '" target="_blank" rel="noopener">' + t('followUs') + ' · Instagram</a></div>' : '') + '</div>';
+      case 'newsletter':
+        var w = waLink();
+        return '<div class="wrap"><section class="news"><div><h2>' + esc(d.title || t('newsT')) + '</h2><p>' + esc(d.body || t('newsB')) + '</p></div>' +
+          (w ? '<a class="btn" href="' + esc(w) + '" target="_blank" rel="noopener">✆ ' + esc(d.button || t('join')) + '</a>' : '') + '</section></div>';
+    }
+    return '';
+  }
+  var REVS = null;
+  function revsHtml() {
+    if (REVS === null) return '<div class="rv sk"></div><div class="rv sk"></div><div class="rv sk"></div>';
+    var l = REVS.filter(function (r) { return r.comment; }).slice(0, 9);
+    if (!l.length) return '<div class="rv"><p>' + t('reviewsT') + ' : ★ ' + Number(S.rating || 5).toFixed(1) + '</p></div>';
+    return l.map(function (r) {
+      return '<div class="rv"><div class="st">' + '★★★★★'.slice(0, Math.round(r.rating || 5)) + '<span>' + '★★★★★'.slice(Math.round(r.rating || 5)) + '</span></div><p>« ' + esc(r.comment) + ' »</p><b>' + esc(r.name || '') + ' <small>✓</small></b></div>';
+    }).join('');
+  }
+  function loadRevs() {
+    if (REVS !== null || !document.querySelector('[data-revs]')) return;
+    if (demo) { REVS = [{ rating: 5, comment: 'Livraison rapide et produit conforme, je recommande !', name: 'Amira' }, { rating: 5, comment: 'Très belle qualité, emballage soigné.', name: 'Karim' }, { rating: 4, comment: 'Bon rapport qualité prix, le livreur était très gentil.', name: 'Sana' }]; paintRevs(); return; }
+    REVS = [];
+    fetch(SB.url + '/rest/v1/rpc/mk_store_reviews', { method: 'POST', headers: { apikey: SB.key, 'Content-Type': 'application/json', Authorization: 'Bearer ' + SB.key }, body: JSON.stringify({ p_merchant: S.id }) })
+      .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { REVS = Array.isArray(l) ? l : []; paintRevs(); }).catch(function () { paintRevs(); });
+  }
+  function paintRevs() { Array.prototype.forEach.call(document.querySelectorAll('[data-revs]'), function (e) { e.innerHTML = revsHtml(); }); }
+  function clockBoxes(end) {
+    var s = Math.max(0, Math.floor((end - Date.now()) / 1000)), v = [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60];
+    var lb = lang === 'ar' ? ['يوم', 'ساعة', 'دقيقة', 'ثانية'] : ['jours', 'heures', 'min', 'sec'];
+    return v.map(function (x, i) { return '<span><b>' + (x < 10 ? '0' : '') + x + '</b><small>' + lb[i] + '</small></span>'; }).join('');
   }
 
   function curCollection() { return R.kind === 'collection' ? (S.collections || []).filter(function (c) { return String(c.id) === R.id; })[0] : null; }
@@ -205,6 +337,14 @@
   function header() {
     var logo = S.logo ? '<img class="logo" src="' + esc(img(S.logo)) + '" alt="">' : '<div class="logo">' + esc((S.name || 'L').trim().charAt(0).toUpperCase()) + '</div>';
     var ann = st.announce ? (TH.marquee ? '<div class="ann mq"><div><span>' + esc(st.announce) + '</span><span>' + esc(st.announce) + '</span><span>' + esc(st.announce) + '</span></div></div>' : '<div class="ann">' + esc(st.announce) + '</div>') : '';
+    if (TH.header === 'store') {
+      var nav = '<a href="#top-site">' + t('home') + '</a><a href="#produits">' + t('shopM') + '</a>' + ((S.collections || []).length ? '<a href="#cols">' + t('collections') + '</a>' : '') +
+        '<a href="#avis">' + t('avisM') + '</a><a href="#contact">' + t('contact') + '</a>';
+      return ann + '<div class="strip"><div class="wrap"><span>🚚 ' + t('topStrip') + '</span>' + (S.phone ? '<a href="tel:' + esc(S.phone) + '">☎ ' + esc(S.phone) + '</a>' : '') + '</div></div>' +
+        '<header class="top store" id="top-site"><div class="wrap"><button class="burger" id="burger" aria-label="' + t('menu') + '">☰</button>' + logo + '<div class="brand">' + esc(S.name) +
+        (S.verified ? '<small><span class="vbadge">✓ ' + t('verified') + '</span></small>' : '') + '</div><nav id="nav">' + nav + '</nav>' +
+        '<button class="ico" id="find" aria-label="' + t('search') + '">⌕</button><button class="lang" id="lang">' + t('switchTo') + '</button></div></header>';
+    }
     return ann +
       '<header class="top"><div class="wrap">' + logo + '<div class="brand">' + esc(S.name) +
       (S.verified ? '<small><span class="vbadge">✓ ' + t('verified') + '</span></small>' : '') +
@@ -345,6 +485,7 @@
       case 'collections': return collectionsBlock(d.title);
       case 'about': return aboutBlock();
       case 'products': return productsSection(d.title);
+      case 'slides': case 'features': case 'cats': case 'tabs': case 'deal': case 'reviews': case 'gallery': case 'newsletter': return proSection(s);
       case 'text':
         return '<div class="wrap"><section class="txt' + (d.align === 'center' ? ' c' : '') + '">' + (d.title ? '<h2 class="sec">' + esc(d.title) + '</h2>' : '') +
           (d.body ? '<p>' + esc(d.body).replace(/\n/g, '<br>') + '</p>' : '') + '</section></div>';
@@ -379,13 +520,14 @@
     var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
     return (dd ? dd + t('d') + ' ' : '') + p2(h) + ':' + p2(m) + ':' + p2(x);
   }
-  setInterval(function () { Array.prototype.forEach.call(document.querySelectorAll('.clock[data-end]'), function (c) { c.querySelector('b').textContent = clockText(Number(c.getAttribute('data-end'))); }); }, 1000);
+  setInterval(function () { Array.prototype.forEach.call(document.querySelectorAll('.clock[data-end]'), function (c) { var e = Number(c.getAttribute('data-end')); if (c.classList.contains('big4')) c.innerHTML = clockBoxes(e); else c.querySelector('b').textContent = clockText(e); }); }, 1000);
   function trustInner() { var k = st.show_trust; st.show_trust = true; var h = trust(); st.show_trust = k; return h; }
 
   // Mode éditeur (LENA Studio visuel) : chaque section est entourée d'un cadre sélectionnable et déplaçable
   var EMBED = Q.get('embed') !== null;
   var SEC_FR = { hero: 'Bannière d\u2019accueil', trust: 'Garanties', collections: 'Collections', products: 'Produits', featured: 'Produit vedette',
-    banner: 'Bannière image', countdown: 'Compte à rebours', text: 'Texte', faq: 'Questions', video: 'Vidéo', about: 'À propos' };
+    banner: 'Bannière image', countdown: 'Compte à rebours', text: 'Texte', faq: 'Questions', video: 'Vidéo', about: 'À propos',
+    slides: 'Diaporama Pro', features: 'Atouts', cats: 'Catégories', tabs: 'Onglets produits', deal: 'Offre de la semaine', reviews: 'Avis clients', gallery: 'Galerie', newsletter: 'Bandeau WhatsApp' };
   function edWrap(i, s, html) {
     var hidden = s.on === false;
     if (!html) html = '<div class="wrap"><div class="ed-empty">' + esc(SEC_FR[s.type] || s.type) + ' · ' + (hidden ? 'masquée' : 'à compléter') + '</div></div>';
@@ -394,7 +536,7 @@
       '<button data-a="hide" title="Masquer">' + (hidden ? '◌' : '◉') + '</button><button data-a="del" title="Supprimer">✕</button></div>' + html + '</div>';
   }
   function shopBody() {
-    var secs = Array.isArray(st.sections) && st.sections.length ? st.sections : null;
+    var secs = Array.isArray(st.sections) && st.sections.length ? st.sections : (tpl.sections ? tpl.sections.map(function (k) { return { type: k, on: true, data: {} }; }) : null);
     if (EMBED && secs) {
       return secs.map(function (s, i) { return s ? edWrap(i, s, s.on === false ? '' : section(s)) : ''; }).join('') + '<div class="ed-drop-end" data-i="' + secs.length + '">＋ Déposez une section ici</div>';
     }
@@ -403,7 +545,7 @@
       if (s.type === 'products') { if (done) return ''; done = true; }
       return section(s);
     }).join('');
-    return html + (done ? '' : productsSection());
+    return html + (done ? '' : productsSection(tpl.pro ? t('products') : undefined));
   }
 
   function shop() { return shopBody(); }
@@ -424,7 +566,7 @@
     if (wa && wa.length === 8) wa = '216' + wa;
     app.innerHTML = (draftMode ? '<div class="preview">' + t('draft') + '</div>' : previewing && Q.get('nobadge') === null ? '<div class="preview">' + t('preview') + ' · ' + esc(lang === 'ar' ? tpl.ar : tpl.fr) + '</div>' : '') +
       header() + (R.kind === 'product' ? productPage() : R.kind === 'collection' ? collectionPage() : tpl.layout === 'landing' ? landing() : shop()) +
-      '<footer><div class="wrap">' + t('powered') + ' <b>LENA</b> · ' + t('protNote') + '</div></footer>' +
+      footer() +
       (wa ? '<a class="wa" href="https://wa.me/' + wa + '" target="_blank" rel="noopener" aria-label="WhatsApp">✆</a>' : '');
     bind();
     fx();
@@ -443,8 +585,32 @@
 
   // Effets : diaporama de la bannière, apparition au défilement
   var slideTimer = null, io = null;
+  var sdTimer = null;
   function fx() {
-    clearInterval(slideTimer);
+    clearInterval(slideTimer); clearInterval(sdTimer);
+    Array.prototype.forEach.call(document.querySelectorAll('.slides'), function (box) {
+      var sl = box.querySelectorAll('.sd'), dots = box.querySelectorAll('.sdots i'), k = 0;
+      function show(n) { sl[k].classList.remove('on'); if (dots[k]) dots[k].classList.remove('on'); k = (n + sl.length) % sl.length; sl[k].classList.add('on'); if (dots[k]) dots[k].classList.add('on'); }
+      var nx = box.querySelector('.next'), pv = box.querySelector('.prev');
+      if (nx) nx.onclick = function (e) { e.preventDefault(); show(k + 1); };
+      if (pv) pv.onclick = function (e) { e.preventDefault(); show(k - 1); };
+      Array.prototype.forEach.call(dots, function (d, i) { d.onclick = function () { show(i); }; });
+      if (sl.length > 1) sdTimer = setInterval(function () { show(k + 1); }, 5200);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.ptabs'), function (box) {
+      Array.prototype.forEach.call(box.querySelectorAll('[data-tab]'), function (b) {
+        b.onclick = function (e) {
+          e.preventDefault(); var k2 = b.getAttribute('data-tab');
+          Array.prototype.forEach.call(box.querySelectorAll('[data-tab]'), function (x) { x.classList.toggle('on', x === b); });
+          Array.prototype.forEach.call(box.querySelectorAll('[data-pane]'), function (x) { x.classList.toggle('on', x.getAttribute('data-pane') === k2); x.querySelectorAll('.card').forEach(function (c) { c.classList.add('vis'); }); });
+        };
+      });
+    });
+    var bu = document.getElementById('burger'), nav = document.getElementById('nav');
+    if (bu && nav) { bu.onclick = function () { nav.classList.toggle('open'); }; nav.onclick = function () { nav.classList.remove('open'); }; }
+    var fd = document.getElementById('find');
+    if (fd) fd.onclick = function () { var q = document.getElementById('q'), el = document.getElementById('produits'); if (el) el.scrollIntoView({ behavior: 'smooth' }); if (q) setTimeout(function () { q.focus(); }, 400); };
+    loadRevs();
     var sl = document.querySelectorAll('.hero.slider .sl'), dots = document.querySelectorAll('.hero.slider .dots i'), k = 0;
     if (sl.length > 1) slideTimer = setInterval(function () {
       sl[k].classList.remove('on'); if (dots[k]) dots[k].classList.remove('on');

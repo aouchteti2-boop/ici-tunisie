@@ -149,3 +149,4 @@ h4{margin:18px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.04e
 .cpick{display:flex;align-items:center;gap:8px}.cpick small{color:#8A98AD;font-weight:700}
 .fsel{width:100%;border:1px solid #CBD5E3;border-radius:10px;padding:8px 10px;background:#fff;font-size:15px}
 .tpls{max-height:430px;overflow:auto;padding:2px}
+.tpl .th em.pro{position:absolute;top:5px;inset-inline-end:5px;font-style:normal;font-size:9.5px;font-weight:900;background:#F26B21;color:#fff;border-radius:6px;padding:2px 5px;letter-spacing:.05em}

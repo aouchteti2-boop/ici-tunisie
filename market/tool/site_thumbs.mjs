@@ -1,10 +1,10 @@
-// Vignettes des 20 modèles de site (/b/thumbs/<id>.jpg), prises sur la boutique d'exemple avec les vraies polices.
+// Vignettes des 24 modèles de site (/b/thumbs/<id>.jpg), prises sur la boutique d'exemple avec les vraies polices.
 // Usage : node site_thumbs.mjs <url du build servi> <dossier de sortie>
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 const [, , base, out] = process.argv;
 mkdirSync(out, { recursive: true });
-const ids = ['classique', 'minimal', 'luxe', 'mode', 'tech', 'beaute', 'promo', 'produit', 'magazine', 'catalogue', 'bijoux', 'enfants', 'maison', 'epicerie', 'aurora', 'noir', 'souk', 'sport', 'parfum', 'electro'];
+const ids = ['classique', 'minimal', 'luxe', 'mode', 'tech', 'beaute', 'promo', 'produit', 'magazine', 'catalogue', 'bijoux', 'enfants', 'maison', 'epicerie', 'aurora', 'noir', 'souk', 'sport', 'parfum', 'electro', 'florale', 'elegance', 'mega', 'urban'];
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 1 });
 for (const id of ids) {

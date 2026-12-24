@@ -1,4 +1,4 @@
-// Les 20 modèles de site LENA : mise en page, bannière, palette, polices et réglages avancés (theme).
+// Les 24 modèles de site LENA : mise en page, bannière, palette, polices et réglages avancés (theme).
 // Le commerçant peut tout changer ensuite dans LENA Studio (onglet Style).
 window.LENA_TEMPLATES = [
   { id: 'classique', fr: 'Classique', ar: 'كلاسيك', layout: 'grid2', hero: 'cover', font: 'Cairo', radius: 16,
@@ -29,6 +29,23 @@ window.LENA_TEMPLATES = [
     bg: '#F6F1EA', surface: '#FFFDF9', text: '#3B2F25', muted: '#8A7A69', color: '#7A8B5C', accent: '#C08457' , theme: { hero_h: 'lg', titles: 'center', card: 'minimal', space: 'airy', ratio: 'landscape' } },
   { id: 'epicerie', fr: 'Épicerie', ar: 'عطّار', layout: 'compact', hero: 'banner', font: 'Tajawal', radius: 14,
     bg: '#F3FAF3', surface: '#FFFFFF', text: '#173B1F', muted: '#5C7A61', color: '#2E9E4F', accent: '#F2A900' , theme: { header: 'color', titles: 'line', quick_add: true, card: 'outline', bgfx: 'dots' } },
+  // Modèles « Pro » : boutique complète (menu, diaporama, catégories, onglets, offre, avis, galerie, WhatsApp, grand pied de page)
+  { id: 'florale', fr: 'Florale Pro', ar: 'فلورال برو', layout: 'grid2', hero: 'slider', font: 'Poppins', hfont: 'Playfair Display', radius: 18,
+    bg: '#FFF8F6', surface: '#FFFFFF', text: '#2D1B22', muted: '#8A6F78', color: '#D9668F', accent: '#5E9C6E', pro: true,
+    sections: ['slides', 'features', 'cats', 'tabs', 'deal', 'reviews', 'gallery', 'newsletter'],
+    theme: { header: 'store', footer: 'big', card: 'pro', ratio: 'portrait', titles: 'center', btn: 'pill', shadow: 'soft', cols: 4 } },
+  { id: 'elegance', fr: 'Élégance Pro', ar: 'أناقة برو', layout: 'grid2', hero: 'slider', font: 'Inter', hfont: 'Marcellus', radius: 4,
+    bg: '#F6F3EE', surface: '#FFFFFF', text: '#1E1B18', muted: '#7D756B', color: '#1E1B18', accent: '#B08D57', pro: true,
+    sections: ['slides', 'cats', 'tabs', 'features', 'deal', 'reviews', 'newsletter'],
+    theme: { header: 'store', footer: 'big', card: 'pro', ratio: 'portrait', titles: 'caps', btn: 'square', space: 'airy', cols: 4 } },
+  { id: 'mega', fr: 'Méga Pro', ar: 'ميغا برو', layout: 'grid2', hero: 'slider', font: 'Inter', hfont: 'Montserrat', radius: 12,
+    bg: '#F3F5F9', surface: '#FFFFFF', text: '#0E1525', muted: '#5E6A80', color: '#1652F0', accent: '#FF7A00', pro: true,
+    sections: ['slides', 'features', 'cats', 'tabs', 'deal', 'gallery', 'newsletter', 'reviews'],
+    theme: { header: 'store', footer: 'big', card: 'pro', ratio: 'square', titles: 'line', btn: 'rounded', cols: 5, price: 'tag', shadow: 'soft' } },
+  { id: 'urban', fr: 'Urban Pro', ar: 'أوربان برو', layout: 'grid2', hero: 'slider', font: 'Montserrat', hfont: 'Montserrat', radius: 0, dark: true,
+    bg: '#0E0F12', surface: '#17191E', text: '#F3F4F6', muted: '#9CA3AF', color: '#F3F4F6', accent: '#E11D48', pro: true,
+    sections: ['slides', 'cats', 'tabs', 'deal', 'gallery', 'reviews', 'newsletter'],
+    theme: { header: 'store', footer: 'big', card: 'pro', ratio: 'portrait', titles: 'caps', btn: 'square', marquee: true, cols: 4 } },
   // Modèles premium
   { id: 'aurora', fr: 'Aurora', ar: 'أورورا', layout: 'grid2', hero: 'gradient', font: 'Montserrat', hfont: 'Montserrat', radius: 22,
     bg: '#F6F4FF', surface: '#FFFFFF', text: '#1B1340', muted: '#6B6390', color: '#6D3BD8', accent: '#00C2A8',
