@@ -77,3 +77,37 @@ window.LENA_TEMPLATES = [
 window.LENA_FONTS = ['Cairo', 'Tajawal', 'Almarai', 'Reem Kufi', 'El Messiri', 'Amiri', 'Baloo Bhaijaan 2', 'Poppins', 'Montserrat', 'Inter', 'Playfair Display', 'DM Serif Display', 'Marcellus', 'Lora'];
 // Mises en page disponibles (le commerçant peut changer celle de son modèle)
 window.LENA_LAYOUTS = ['grid2', 'grid3', 'masonry', 'list', 'compact', 'magazine', 'catalog', 'carousel', 'alternate'];
+// Fiche de chaque modèle : catégorie (filtres du Studio et de la page d'accueil) et une phrase qui dit pour qui il est fait
+window.LENA_TPL_CATS = [
+  { id: 'all', fr: 'Tous', ar: 'الكل' }, { id: 'pro', fr: 'Pro', ar: 'برو' }, { id: 'mode', fr: 'Mode', ar: 'موضة' },
+  { id: 'beaute', fr: 'Beauté & bijoux', ar: 'تجميل ومصوغ' }, { id: 'tech', fr: 'Tech', ar: 'تكنولوجيا' },
+  { id: 'maison', fr: 'Maison & enfants', ar: 'دار وصغار' }, { id: 'food', fr: 'Alimentation', ar: 'مواد غذائية' }, { id: 'general', fr: 'Tout type', ar: 'كل الأنواع' },
+];
+window.LENA_TPL_INFO = {
+  florale: { cat: 'beaute', fr: 'Diaporama, tons doux : fleurs, cosmétiques, cadeaux.', ar: 'ديابوراما وألوان ناعمة: ورد، تجميل، هدايا.' },
+  elegance: { cat: 'beaute', fr: 'Chic et épuré, titres en serif : bijoux, parfums.', ar: 'شيك وبسيط، عناوين أنيقة: مصوغ وعطور.' },
+  mega: { cat: 'general', fr: 'Grand catalogue avec catégories et promos.', ar: 'كاتالوغ كبير بالأصناف والبروموات.' },
+  urban: { cat: 'mode', fr: 'Sombre et énergique : streetwear, sneakers.', ar: 'داكن وقوي: ستريت وير وسبادريات.' },
+  unique: { cat: 'general', fr: 'Une page pour un seul produit, qui fait vendre.', ar: 'صفحة لمنتوج واحد، تبيع.' },
+  lancement: { cat: 'tech', fr: 'Lancement d’un produit, compte à rebours.', ar: 'إطلاق منتوج جديد، بالعدّ التنازلي.' },
+  classique: { cat: 'general', fr: 'Simple et clair, pour toutes les boutiques.', ar: 'بسيط وواضح، لكل الحوانيت.' },
+  minimal: { cat: 'general', fr: 'Liste épurée, idéal pour peu de produits.', ar: 'ليستة بسيطة، للحوانيت اللي عندها شوية منتوجات.' },
+  luxe: { cat: 'beaute', fr: 'Noir et or, effet haut de gamme.', ar: 'كحل وذهبي، ستيل فخم.' },
+  mode: { cat: 'mode', fr: 'Grandes photos en mosaïque : vêtements.', ar: 'تصاور كبار موزاييك: حوايج.' },
+  tech: { cat: 'tech', fr: 'Sombre et compact : téléphones, accessoires.', ar: 'داكن ومرتّب: تليفونات وأكسسوارات.' },
+  beaute: { cat: 'beaute', fr: 'Doux et arrondi : soins, maquillage.', ar: 'ناعم ومدوّر: عناية وماكياج.' },
+  promo: { cat: 'general', fr: 'Bannière promo et prix barrés bien visibles.', ar: 'بانيار برومو وسوام مشطوبة واضحة.' },
+  produit: { cat: 'general', fr: 'Page produit simple, pour la pub Facebook.', ar: 'صفحة منتوج بسيطة، للبوب فيسبوك.' },
+  magazine: { cat: 'mode', fr: 'Mise en page magazine, pour raconter.', ar: 'كيف المجلّة، باش تحكي على منتوجاتك.' },
+  catalogue: { cat: 'general', fr: 'Onglets de catégories, beaucoup de produits.', ar: 'أصناف في تبويبات، لبرشا منتوجات.' },
+  bijoux: { cat: 'beaute', fr: 'Carrousel élégant : montres et bijoux.', ar: 'كاروسيل أنيق: ساعات ومصوغ.' },
+  enfants: { cat: 'maison', fr: 'Coloré et joyeux : jouets, vêtements bébé.', ar: 'ملوّن وفرحان: لعب وحوايج صغار.' },
+  maison: { cat: 'maison', fr: 'Alterné photo et texte : déco, meubles.', ar: 'تصويرة ونص بالتداول: ديكور وأثاث.' },
+  epicerie: { cat: 'food', fr: 'Compact et lisible : épicerie, produits du terroir.', ar: 'مرتّب وواضح: عطّار ومنتوجات بلادي.' },
+  aurora: { cat: 'general', fr: 'Bannière en couleurs vives, moderne.', ar: 'بانيار بألوان حيّة، عصري.' },
+  noir: { cat: 'mode', fr: 'Noir éditorial, diaporama plein écran.', ar: 'كحل أنيق، ديابوراما كبير.' },
+  souk: { cat: 'food', fr: 'Esprit souk et artisanat tunisien.', ar: 'روح السوق والصناعات التقليدية.' },
+  sport: { cat: 'mode', fr: 'Dynamique : sport, fitness, équipement.', ar: 'ديناميكي: رياضة ولوازمها.' },
+  parfum: { cat: 'beaute', fr: 'Carrousel raffiné pour les parfums.', ar: 'كاروسيل راقي للعطور.' },
+  electro: { cat: 'tech', fr: 'Électroménager et high-tech, 3 colonnes.', ar: 'كهرومنزلي وتكنولوجيا، 3 أعمدة.' },
+};

@@ -135,7 +135,7 @@ jobs:
           cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
           node shots.mjs http://localhost:8099 /tmp/shots
           node site_thumbs.mjs http://localhost:8099 "$TH" || true
-          for f in "$TH"/*.jpg; do echo "SHOT-BEGIN site-$(basename $f)"; base64 -w0 "$f"; echo; echo "SHOT-END"; done
+          for f in "$TH"/*-pc.jpg; do case "$f" in *-ar.jpg) continue;; esac; echo "SHOT-BEGIN site-$(basename $f)"; base64 -w0 "$f"; echo; echo "SHOT-END"; done
           # copie lisible dans le journal (pour la vérification du design)
           for f in /tmp/shots/*.jpg; do echo "SHOT-BEGIN $(basename $f)"; base64 -w0 "$f"; echo; echo "SHOT-END"; done
       - uses: actions/upload-artifact@v7

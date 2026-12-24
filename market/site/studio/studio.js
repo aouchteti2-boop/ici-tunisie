@@ -18,7 +18,7 @@
       brandT: 'Logo et photo de couverture', logo: 'Logo', cover: 'Photo de couverture', change: 'Changer', brandNote: 'Depuis votre téléphone ou votre ordinateur. Le logo et la couverture changent tout de suite sur votre site.', logoHint: 'Carré, fond clair de préférence', coverHint: 'Grande photo en largeur (bannière d\u2019accueil)', imgSaved: 'Image enregistrée', imgBig: 'Image trop lourde', imgBad: 'Ce fichier n\u2019est pas une image',
       addHint: 'Glissez une section dans l\u2019aperçu, ou touchez-la pour l\u2019ajouter.', fam_base: 'Les essentiels', fam_sell: 'Vendre plus', fam_trust: 'Rassurer le client', fam_media: 'Contenu et contact',
       simple: 'Simple', advanced: 'Avancé', advNote: 'Mode simple : seulement l\u2019essentiel. Passez en « Avancé » pour tous les réglages.', moreSettings: 'Afficher tous les réglages',  pageHint: 'Glissez pour changer l\u2019ordre. Touchez une section pour la modifier.',
-      hidden: 'masquée', template: 'Modèle', colors: 'Couleurs', main: 'Couleur principale', accent: 'Couleur d\u2019accent', font: 'Police', reset: 'Par défaut',
+      hidden: 'masquée', tplSee: 'Voir ce modèle en vrai', template: 'Modèle', colors: 'Couleurs', main: 'Couleur principale', accent: 'Couleur d\u2019accent', font: 'Police', reset: 'Par défaut',
       link: 'Lien du site', whatsapp: 'WhatsApp', blocks: 'Afficher', pixels: 'Publicité (Pixel)', title: 'Titre', subtitle: 'Sous-titre', announce: 'Bandeau d\u2019annonce',
       button: 'Texte du bouton', body: 'Texte', about: 'Présentation de la boutique', image: 'Image', upload: 'Choisir une image', remove: 'Retirer',
       product: 'Produit', label: 'Petit titre', ends: 'Date de fin', video: 'Lien YouTube', align: 'Alignement', left: 'À gauche', center: 'Centré',
@@ -45,7 +45,7 @@
       brandT: 'اللوغو وتصويرة الغلاف', logo: 'اللوغو', cover: 'تصويرة الغلاف', change: 'بدّل', brandNote: 'من التليفون ولا من الكمبيوتر. اللوغو والغلاف يتبدّلو طول في السيت متاعك.', logoHint: 'مربّعة، خلفية فاتحة خير', coverHint: 'تصويرة كبيرة بالعرض (البانيار الأولى)', imgSaved: 'التصويرة تسجّلت', imgBig: 'التصويرة ثقيلة برشا', imgBad: 'الفيشي هذا موش تصويرة',
       addHint: 'اسحب قسم للمعاينة، ولا انزل عليه باش تزيدو.', fam_base: 'الأساسيات', fam_sell: 'بيع أكثر', fam_trust: 'طمّن الحريف', fam_media: 'محتوى وتواصل',
       simple: 'بسيط', advanced: 'متقدّم', advNote: 'الوضع البسيط: كان الأساسي. اختار «متقدّم» باش تشوف الإعدادات الكل.', moreSettings: 'ورّيني الإعدادات الكل',  pageHint: 'اسحب باش تبدّل الترتيب. انزل على قسم باش تبدّلو.',
-      hidden: 'مخبّي', template: 'القالب', colors: 'الألوان', main: 'اللون الأساسي', accent: 'لون ثاني', font: 'الخطّ', reset: 'كيف ما كان',
+      hidden: 'مخبّي', tplSee: 'شوف الموديل هذا في الحقيقة', template: 'القالب', colors: 'الألوان', main: 'اللون الأساسي', accent: 'لون ثاني', font: 'الخطّ', reset: 'كيف ما كان',
       link: 'رابط السيت', whatsapp: 'واتساب', blocks: 'ورّي', pixels: 'إشهار (Pixel)', title: 'العنوان', subtitle: 'عنوان صغير', announce: 'شريط الإعلان',
       button: 'كتيبة الزرّ', body: 'النص', about: 'تقديم الحانوت', image: 'تصويرة', upload: 'اختار تصويرة', remove: 'نحّي',
       product: 'المنتوج', label: 'عنوان صغير', ends: 'تاريخ النهاية', video: 'رابط يوتيوب', align: 'المكان', left: 'على جنب', center: 'في الوسط',
@@ -281,6 +281,8 @@
   }
 
   // ------------------------------------------------------------ Panneau latéral
+  // Redessine le panneau en gardant la position de défilement
+  function redrawKeep() { var p = document.querySelector('#drawer .pane'), y = p ? p.scrollTop : 0; drawer(); var n = document.querySelector('#drawer .pane'); if (n) n.scrollTop = y; }
   function drawer() {
     var el = document.getElementById('drawer'); if (!el) return;
     if (tab === 'props' && !secs()[sel]) tab = 'page';
@@ -404,12 +406,23 @@
   }
   function group(id, title, body, open) { return '<details class="grp" data-g="' + id + '"' + (open || openGroups[id] ? ' open' : '') + '><summary>' + title + '</summary><div class="gb">' + body + '</div></details>'; }
   var openGroups = { tpl: true };
+  var tplCat = 'all';
 
   function paneStyle() {
     var cur = tplNow();
-    var tpls = '<div class="tpls">' + TPL.slice().sort(function (a, b) { return (b.pro ? 1 : 0) - (a.pro ? 1 : 0); }).map(function (x) {
-      return '<button class="tpl' + (x.id === cur.id ? ' on' : '') + '" data-id="' + x.id + '"><span class="th" style="background:' + x.bg + ' url(/b/thumbs/' + x.id + (L === 'ar' ? '-ar' : '') + '.jpg) center top/cover">' +
-        '<i style="background:' + x.color + '"></i><i style="background:' + x.accent + '"></i>' + (x.pro ? '<em class="pro">PRO</em>' : '') + '</span><b>' + esc(L === 'ar' ? x.ar : x.fr) + '</b></button>';
+    // Modèles : filtres par catégorie, grande vignette nette, phrase « pour qui », aperçu en vrai dans un nouvel onglet
+    var CATS = window.LENA_TPL_CATS || [], INFO = window.LENA_TPL_INFO || {};
+    var list = TPL.slice().sort(function (a, b) { return (b.pro ? 1 : 0) - (a.pro ? 1 : 0); })
+      .filter(function (x) { return tplCat === 'all' || (tplCat === 'pro' ? x.pro : (INFO[x.id] || {}).cat === tplCat); });
+    var chips = CATS.length ? '<div class="tcats">' + CATS.filter(function (c) { return c.id === 'all' || c.id === 'pro' || TPL.some(function (x) { return (INFO[x.id] || {}).cat === c.id; }); })
+      .map(function (c) { return '<button class="' + (c.id === tplCat ? 'on' : '') + '" data-tcat="' + c.id + '">' + esc(L === 'ar' ? c.ar : c.fr) + '</button>'; }).join('') + '</div>' : '';
+    var tpls = chips + '<div class="tpls">' + list.map(function (x) {
+      var inf = INFO[x.id] || {}, on = x.id === cur.id;
+      return '<div class="tplw"><button class="tpl' + (on ? ' on' : '') + '" data-id="' + x.id + '" aria-pressed="' + on + '"><span class="th" style="background:url(/b/thumbs/' + x.id + '-pc' + (L === 'ar' ? '-ar' : '') + '.jpg) center top/cover,url(/b/thumbs/' + x.id + (L === 'ar' ? '-ar' : '') + '.jpg) center top/cover,' + x.bg + '">' +
+        (x.pro ? '<em class="pro">PRO</em>' : '') + (on ? '<em class="ok">' + I('check') + '</em>' : '') + '</span>' +
+        '<span class="tn"><b>' + esc(L === 'ar' ? x.ar : x.fr) + '</b><span class="dots"><i style="background:' + x.color + '"></i><i style="background:' + x.accent + '"></i></span></span>' +
+        '<small>' + esc(L === 'ar' ? inf.ar || '' : inf.fr || '') + '</small></button>' +
+        '<a class="tpv" href="/b/exemple?demo&nobadge&t=' + encodeURIComponent(x.id) + '&lang=' + L + '" target="_blank" rel="noopener" title="' + esc(t('tplSee')) + '" aria-label="' + esc(t('tplSee')) + '">' + I('eye') + '</a></div>';
     }).join('') + '</div>' + (cur.sections ? '<button class="ghost wide" id="tpl-secs">' + I('download') + t('useSecs') + '</button>' : '');
     var landing = cur.layout === 'landing';
     if (!ADV) {
@@ -448,6 +461,7 @@
       S.site.template = b.getAttribute('data-id'); delete S.site.color; delete S.site.accent; delete S.site.font; delete S.site.theme;
       if (untouched || !S.site.sections) S.site.sections = tplSecs();
     }); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-tcat]'), function (b) { b.onclick = function () { tplCat = b.getAttribute('data-tcat'); redrawKeep(); }; });
     var ps = el.querySelector('#tpl-secs'); if (ps) ps.onclick = function () { change(function () { S.site.sections = tplSecs(); }); sel = -1; };
     ['color', 'accent'].forEach(function (k) {
       var i = el.querySelector('#c-' + k);

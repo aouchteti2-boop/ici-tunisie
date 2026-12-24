@@ -117,6 +117,28 @@ h2{font-size:clamp(28px,3.6vw,44px);line-height:1.12;margin:10px 0 14px;letter-s
 .tpl-track{display:flex;gap:18px;width:max-content;animation:mq 60s linear infinite}
 .tpl-row:hover .tpl-track{animation-play-state:paused}
 [dir=rtl] .tpl-track{animation-name:mqr}
+.tcats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 26px}
+.tcats button{border:1.5px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-weight:700;font-size:14px;padding:9px 16px;border-radius:99px;cursor:pointer;transition:all .2s}
+.tcats button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.tc{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;transition:transform .3s,box-shadow .3s}
+.tc:hover{transform:translateY(-6px);box-shadow:0 24px 50px #0B1F3A1f}
+.tc .tv{position:relative;background:#F1F4F9;padding:16px 16px 0;height:250px;overflow:hidden}
+.tc .br{border-radius:12px 12px 0 0;overflow:hidden;box-shadow:0 10px 30px #0B1F3A22;background:#fff;height:100%}
+.tc .br i{display:flex;gap:5px;padding:7px 10px;background:#fff;border-bottom:1px solid var(--line)}.tc .br i b{width:8px;height:8px;border-radius:50%;background:#D7DEE8}
+.tc .br div{height:calc(100% - 23px);background:center top/cover no-repeat}
+.tc .ph{position:absolute;right:14px;bottom:-30px;width:78px;height:156px;border-radius:16px;border:4px solid #0B1F3A;background:center top/cover no-repeat #fff;box-shadow:0 12px 24px #0B1F3A33;transition:transform .3s}
+[dir=rtl] .tc .ph{right:auto;left:14px}
+.tc:hover .ph{transform:translateY(-8px)}
+.tc .pro{position:absolute;top:24px;left:24px;background:var(--orange);color:#fff;font-style:normal;font-weight:800;font-size:11px;padding:3px 9px;border-radius:7px;z-index:2}
+[dir=rtl] .tc .pro{left:auto;right:24px}
+.tc .ti{padding:16px 18px 18px;display:flex;flex-direction:column;gap:4px}
+.tc .ti b{font-size:17px}.tc .ti span{color:var(--muted);font-size:14px;line-height:1.5}
+.tc .ti em{font-style:normal;color:var(--orange);font-weight:700;font-size:14px;margin-top:6px}
+.tc .dots{display:flex;gap:5px;margin-top:2px}.tc .dots u{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+#tmore{margin-top:28px}
+@media (max-width:980px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.tgrid{grid-template-columns:1fr}.tc .tv{height:220px}}
 .tp{width:230px;flex:none;text-decoration:none;color:inherit}
 .tp .sh{height:300px;border-radius:18px;background:#F1F4F9 center top/cover;border:1px solid var(--line);box-shadow:0 14px 30px #0B1F3A12;transition:transform .35s,box-shadow .35s;position:relative;overflow:hidden}
 .tp:hover .sh{transform:translateY(-6px) rotate(-1deg);box-shadow:0 24px 44px #0B1F3A22}
@@ -253,7 +275,11 @@ footer.ft{background:var(--navy);color:#C9D6EA;font-size:14px;margin-top:20px}
 <section id="modeles"><div class="wrap">
   <div class="center rv"><span class="kick" data-t="k3">Modèles</span><h2 data-t="h2c">Des sites qui donnent envie d'acheter</h2><p class="sub" data-t="s2c">Choisissez un modèle, changez les couleurs, les polices et les sections. Touchez un modèle pour le voir en vrai.</p></div>
 </div>
-<div class="tpl-row rv"><div class="tpl-track" id="tpls"></div></div>
+<div class="wrap">
+  <div class="tcats" id="tcats" role="tablist"></div>
+  <div class="tgrid" id="tpls"></div>
+  <div class="center"><button class="btn g" id="tmore" type="button"></button></div>
+</div>
 </section>
 
 <section class="studio" id="studio"><div class="wrap demo">
@@ -382,13 +408,32 @@ footer.ft{background:var(--navy);color:#C9D6EA;font-size:14px;margin-top:20px}
   }
   document.getElementById('lang').onclick = function () { lang = lang === 'ar' ? 'fr' : 'ar'; try { localStorage.setItem('lena_site_lang', lang); } catch (e) { /* rien */ } apply(); };
   // Modèles (même liste que le Studio)
+  // Modèles (même liste que le Studio) : filtres par catégorie, aperçu ordinateur + téléphone
+  var tcat = 'all', tall = false;
   function tpls() {
+    var CATS = window.LENA_TPL_CATS || [{ id: 'all', fr: 'Tous', ar: 'الكل' }], INFO = window.LENA_TPL_INFO || {};
     var T = (window.LENA_TEMPLATES || []).slice().sort(function (a, b) { return (b.pro ? 1 : 0) - (a.pro ? 1 : 0); });
-    var h = T.map(function (x) {
-      return '<a class="tp" href="/b/exemple?demo&t=' + encodeURIComponent(x.id) + '" target="_blank" rel="noopener"><div class="sh" style="background-color:' + x.bg + ';background-image:url(/b/thumbs/' + x.id + (lang === 'ar' ? '-ar' : '') + '.jpg)">' + (x.pro ? '<em>PRO</em>' : '') + '</div><b>' + (lang === 'ar' ? x.ar : x.fr) + '</b></a>';
+    var ar = lang === 'ar', sfx = ar ? '-ar' : '';
+    document.getElementById('tcats').innerHTML = CATS.filter(function (c) { return c.id === 'all' || c.id === 'pro' || T.some(function (x) { return (INFO[x.id] || {}).cat === c.id; }); })
+      .map(function (c) { return '<button type="button" role="tab" aria-selected="' + (c.id === tcat) + '" class="' + (c.id === tcat ? 'on' : '') + '" data-cat="' + c.id + '">' + (ar ? c.ar : c.fr) + '</button>'; }).join('');
+    var L = T.filter(function (x) { return tcat === 'all' || (tcat === 'pro' ? x.pro : (INFO[x.id] || {}).cat === tcat); });
+    var shown = tall || tcat !== 'all' ? L : L.slice(0, 9);
+    document.getElementById('tpls').innerHTML = shown.map(function (x) {
+      var inf = INFO[x.id] || {};
+      return '<a class="tc" href="/b/exemple?demo&t=' + encodeURIComponent(x.id) + '" target="_blank" rel="noopener">' +
+        '<div class="tv">' + (x.pro ? '<em class="pro">PRO</em>' : '') +
+        '<div class="br"><i><b></b><b></b><b></b></i><div style="background-image:url(/b/thumbs/' + x.id + '-pc' + sfx + '.jpg),url(/b/thumbs/' + x.id + sfx + '.jpg);background-color:' + x.bg + '"></div></div>' +
+        '<span class="ph" style="background-image:url(/b/thumbs/' + x.id + sfx + '.jpg)"></span></div>' +
+        '<div class="ti"><b>' + (ar ? x.ar : x.fr) + '</b><span>' + (ar ? inf.ar || '' : inf.fr || '') + '</span>' +
+        '<div class="dots"><u style="background:' + x.color + '"></u><u style="background:' + x.accent + '"></u></div>' +
+        '<em>' + (ar ? 'شوفو في الحقيقة ←' : 'Voir en vrai →') + '</em></div></a>';
     }).join('');
-    document.getElementById('tpls').innerHTML = h + h;
+    var more = document.getElementById('tmore');
+    more.style.display = tcat === 'all' && L.length > 9 ? '' : 'none';
+    more.textContent = tall ? (ar ? 'ورّي أقل' : 'Voir moins') : (ar ? 'شوف الـ ' + L.length + ' موديل' : 'Voir les ' + L.length + ' modèles');
   }
+  document.getElementById('tcats').addEventListener('click', function (e) { var b = e.target.closest('[data-cat]'); if (!b) return; tcat = b.getAttribute('data-cat'); tpls(); });
+  document.getElementById('tmore').addEventListener('click', function () { tall = !tall; tpls(); if (!tall) document.getElementById('modeles').scrollIntoView({ behavior: 'smooth' }); });
   // Démo en direct (chargée seulement quand on arrive à la section)
   var demoOn = false;
   function demo() {
