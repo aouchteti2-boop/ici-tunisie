@@ -91,6 +91,9 @@ const T: Record<string, [string, string, string]> = {
   refusal_warning: ['⚠️ Attention : encore un colis refusé et vos commandes seront suspendues.', '⚠️ رد بالك: كولي آخر مرفوض والطلبات متاعك تتوقف.', '⚠️ Careful: one more refused parcel and your ordering will be paused.'],
   refusal_blocked: ['⛔ Commandes suspendues après {n} colis refusés. Vous pouvez faire un recours dans Profil.', '⛔ الطلبات توقفت بعد {n} كوليات مرفوضة. تنجم تعمل طعن من الحساب.', '⛔ Ordering paused after {n} refused parcels. You can appeal from Profile.'],
   no_coverage: ['⚠️ Commande {number} à {governorate} : aucune société n\'y livre', '⚠️ الطلب {number} في {governorate}: حتى شركة ما توصّل غادي', '⚠️ Order {number} in {governorate}: no company delivers there'],
+  shop_question: ['💬 Question de {name} : {preview}', '💬 سؤال من {name}: {preview}', '💬 Question from {name}: {preview}'],
+  shop_handoff: ['💬 LENA IA vous passe une question : à vous de répondre', '💬 LENA IA تعدّيلك سؤال: جاوب إنت', '💬 LENA IA passed you a question'],
+  shop_answer: ['💬 La boutique vous a répondu : {preview}', '💬 البوتيك جاوبتك: {preview}', '💬 The shop replied: {preview}'],
 };
 // Suivi de la commande : un texte clair par étape
 const S: Record<string, [string, string, string]> = {

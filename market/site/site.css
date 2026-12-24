@@ -617,3 +617,44 @@ html[data-anim=on] .rv.vis .st i,html[data-anim=on] .rv.vis .stars i{animation:s
   html[data-anim=on] .phero .pg,html[data-anim=on] .phero .pi,html[data-anim=on] .bens>div,html[data-anim=on] .rv,html[data-anim=on] .feats>div,html[data-anim=on] .bento>*,html[data-anim=on] .news,html[data-anim=on] .deal,html[data-anim=on] .hours,html[data-anim=on] .specs2>div,html[data-anim=on] .col,html[data-anim=on] .gal8>*{opacity:1;transform:none;clip-path:none;transition:none}
   html[data-anim=on] #app.pg-in>*{animation:none}
 }
+
+/* Questions des clients (chat.js) */
+#lena-chat-fab{position:fixed;bottom:86px;inset-inline-end:18px;z-index:44;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:12px 16px;background:#fff;color:var(--color);font:inherit;font-weight:800;cursor:pointer;box-shadow:0 10px 28px #0002,0 0 0 1px #0001;transition:transform .2s}
+#lena-chat-fab:hover{transform:translateY(-2px)}
+#lena-chat-fab i{position:absolute;top:6px;inset-inline-end:8px;width:11px;height:11px;border-radius:50%;background:#E5484D;box-shadow:0 0 0 2px #fff;display:none}
+#lena-chat-fab.new i{display:block}
+#lena-chat-fab.new{animation:bump .6s cubic-bezier(.2,1.6,.4,1)}
+body:not(:has(.wa)) #lena-chat-fab{bottom:18px}
+body:has(.sticky) #lena-chat-fab,body:has(#sbuy.on) #lena-chat-fab{bottom:150px}
+body:has(.sticky):not(:has(.wa)) #lena-chat-fab,body:has(#sbuy.on):not(:has(.wa)) #lena-chat-fab{bottom:88px}
+@media (max-width:600px){#lena-chat-fab span{display:none}#lena-chat-fab{padding:13px}}
+html.ch-open #lena-chat-fab{display:none}
+#lena-chat{position:fixed;inset:0;z-index:60;display:none;background:#0003}
+#lena-chat.on{display:block}
+#lena-chat .ch-box{position:absolute;bottom:18px;inset-inline-end:18px;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 36px));background:#fff;color:#16202E;border-radius:20px;box-shadow:0 24px 60px #0004;display:flex;flex-direction:column;overflow:hidden;animation:chIn .25s ease-out}
+@keyframes chIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+#lena-chat .ch-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:var(--color);color:var(--on,#fff)}
+#lena-chat .ch-top b{display:block;font-size:16px}
+#lena-chat .ch-top small{opacity:.85;font-size:12.5px}
+#lena-chat .ch-x{border:0;background:#fff3;color:inherit;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:15px}
+#lena-chat .ch-prod{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#F4F6FA;font-size:13px;border-bottom:1px solid #0000000d}
+#lena-chat .ch-prod img{width:36px;height:36px;border-radius:8px;object-fit:cover}
+#lena-chat .ch-list{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#FAFBFD}
+#lena-chat .ch-m{max-width:85%;padding:9px 12px;border-radius:16px;font-size:14.5px;line-height:1.45;background:#fff;box-shadow:0 1px 2px #0000000f;align-self:flex-start}
+#lena-chat .ch-m p{margin:0;overflow-wrap:anywhere}
+#lena-chat .ch-m b{display:block;font-size:11.5px;color:#5B6B82;margin-bottom:2px}
+#lena-chat .ch-m b.ch-ai{color:#7A4CE0}
+#lena-chat .ch-ai{}
+#lena-chat .ch-m.ch-ai{background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#7A4CE0,#F26B21) border-box;border:1.5px solid transparent}
+#lena-chat .ch-m.ch-client{align-self:flex-end;background:var(--color);color:var(--on,#fff);border-end-end-radius:6px}
+#lena-chat .ch-m.ch-merchant,#lena-chat .ch-m.ch-ai{border-end-start-radius:6px}
+#lena-chat .ch-wait{font-size:12.5px;color:#5B6B82;text-align:center;padding:4px 10px}
+#lena-chat .ch-err{font-size:13px;color:#B42318;background:#FEF3F2;border-radius:10px;padding:8px 10px}
+#lena-chat .ch-form{padding:10px;border-top:1px solid #0000000f;background:#fff;display:grid;gap:8px}
+#lena-chat .ch-name,#lena-chat textarea{width:100%;box-sizing:border-box;border:1px solid #D7DEE8;border-radius:12px;padding:10px 12px;font:inherit;font-size:14.5px;background:#fff;color:inherit;resize:none}
+#lena-chat .ch-row{display:flex;gap:8px;align-items:flex-end}
+#lena-chat .ch-send{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--color);color:var(--on,#fff);display:grid;place-items:center;cursor:pointer}
+#lena-chat .ch-send:disabled{opacity:.5}
+#lena-chat[dir=rtl] .ch-send svg{transform:scaleX(-1)}
+@media (max-width:600px){#lena-chat .ch-box{inset:auto 0 0 0;width:100%;height:min(86vh,640px);border-radius:20px 20px 0 0}}
+.ask-q{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1.5px solid var(--color);background:transparent;color:var(--color);font:inherit;font-weight:700;cursor:pointer}

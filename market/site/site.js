@@ -505,6 +505,7 @@
       (specRows ? '<h3 style="margin:18px 0 6px">' + t('specs') + '</h3><table class="specs">' + specRows + '</table>' : '') +
       '<ul class="ok"><li>💵 ' + t('cod') + '</li><li>✅ ' + t('ver') + '</li><li>🛡️ ' + t('prot') + '</li></ul>' +
       (out ? '' : '<a class="btn" style="width:100%"' + orderAttrs(p) + '>' + esc(st.button || t('orderLena')) + ' · ' + money(p.price) + '</a>') +
+      (window.LENA_CHAT && !EMBED ? '<button type="button" class="ask-q" data-ask="' + esc(p.id) + '">' + esc(window.LENA_CHAT.label()) + '</button>' : '') +
       '</div></section>' + (rel.length ? '<h2 class="sec">' + t('related') + '</h2><div class="grid2">' + rel.map(function (x) { return card(x); }).join('') + '</div>' : '') +
       '</div>' + (out ? '' : '<div class="sticky"><a class="btn"' + orderAttrs(p) + '>' + esc(st.button || t('orderLena')) + ' · ' + money(p.price) + '</a></div>');
   }
@@ -748,7 +749,7 @@
   }
 
   function bind() {
-    document.getElementById('lang').onclick = function () { lang = lang === 'ar' ? 'fr' : 'ar'; safeSet('lena_site_lang', lang); setup(S); render(); if (window.LENA_CART) window.LENA_CART.setLang(lang); };
+    document.getElementById('lang').onclick = function () { lang = lang === 'ar' ? 'fr' : 'ar'; safeSet('lena_site_lang', lang); setup(S); render(); if (window.LENA_CART) window.LENA_CART.setLang(lang); if (window.LENA_CHAT) window.LENA_CHAT.setLang(lang); };
     var q = document.getElementById('q');
     if (q) q.oninput = function () { query = q.value.trim().toLowerCase(); rerenderList(); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-cat]'), function (b) {
@@ -764,6 +765,9 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (a) {
       a.onclick = function (e) { e.preventDefault(); go(base() + a.getAttribute('data-go')); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ask]'), function (b) {
+      b.onclick = function () { var id = b.getAttribute('data-ask'); var p = (S.products || []).filter(function (x) { return String(x.id) === id; })[0] || pcache[id]; if (window.LENA_CHAT) window.LENA_CHAT.open(p); };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-order]'), function (a) {
       a.addEventListener('click', function (e) {
@@ -865,5 +869,7 @@
       window.LENA_CART.init({ merchant: { id: S.id, name: S.name, slug: slug }, products: S.products || [], lang: lang, demo: demo,
         onOrder: function () { pix('Purchase', null); } });
     }
+    // Questions des clients : le commerçant répond depuis l'app, ou LENA IA s'il l'a activée
+    if (window.LENA_CHAT && !EMBED && !previewing) window.LENA_CHAT.init({ slug: slug, name: S.name, lang: lang, demo: demo });
   });
 })();
