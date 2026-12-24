@@ -1,0 +1,69 @@
+# LENA (nouvelle app) - hébergement Apache Ooredoo / cPanel, utilisé le jour de la publication.
+#   lena.tn/           page d'accueil (Boumah)
+#   lena.tn/app/       application (client, commerçant, livraison, admin)
+#   lena.tn/b/nom      site d'une boutique  —  et nom.lena.tn (sous-domaine « * » dans cPanel, même dossier)
+#   lena.tn/p/<id>     lien de commande d'un produit
+# Le HTTPS se force dans la console de l'hébergeur : pas de règle ici (évite les boucles).
+Options -MultiViews -Indexes
+DirectoryIndex index.html
+
+AddType application/manifest+json .webmanifest
+AddType application/wasm .wasm
+AddType application/vnd.android.package-archive .apk
+AddType image/webp .webp
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # www.lena.tn -> lena.tn
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+
+  # Boutiques : nom.lena.tn/...  ->  /b/nom/...  (l'adresse reste nom.lena.tn ; les fichiers /b/* et les icônes passent tels quels)
+  RewriteCond %{REQUEST_URI} !^/(b|icons|assets)/
+  RewriteCond %{REQUEST_URI} !^/(favicon\.png|robots\.txt|manifest\.json)$
+  RewriteCond %{HTTP_HOST} !^(www|app|site|admin|api|mail|webmail|cpanel|whm|ftp|autodiscover|b|p|s|studio|decouvrir)\. [NC]
+  RewriteCond %{HTTP_HOST} ^([a-z0-9][a-z0-9-]*)\.lena\.tn$ [NC]
+  RewriteRule ^(.*)$ /b/%1/$1 [L]
+
+  # Dossiers sans « / » final
+  RewriteRule ^(app|decouvrir)$ /$1/ [L,R=301]
+
+  # APK : dernier fichier publié (stockage Supabase)
+  RewriteRule ^download/lena\.apk$ https://txkycgjddpucjeyluusl.supabase.co/storage/v1/object/public/downloads/lena.apk?download=Lena.apk [L,R=302]
+  RewriteRule ^download/lena-armv7\.apk$ https://txkycgjddpucjeyluusl.supabase.co/storage/v1/object/public/downloads/lena-armv7.apk?download=Lena.apk [L,R=302]
+
+  # Sites des boutiques : toute adresse /b/... qui n'est ni un fichier ni une page générée -> le site
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^b/ b/index.html [L]
+
+  # Liens de commande /p/<id> sans page générée -> page qui retrouve la boutique
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^p/[^/]+/?$ p/index.html [L]
+
+  # Application : toute adresse sous /app/ qui n'est pas un fichier -> /app/index.html
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^app/ app/index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  <FilesMatch "\.(html|json|wasm)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(png|jpg|jpeg|webp|gif|svg|ico|otf|ttf|woff2|wav|mp3)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  <Files "firebase-messaging-sw.js">
+    Header set Service-Worker-Allowed "/"
+  </Files>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml application/wasm
+</IfModule>
