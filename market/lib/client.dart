@@ -22,7 +22,7 @@ import 'bridge.dart';
 import 'sellers.dart';
 import 'batch.dart';
 import 'feat4.dart';
-import 'site_editor.dart' show siteBase;
+import 'site_editor.dart' show shopUrl;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart' show launchUrl, LaunchMode;
 part 'client_shop.dart';
@@ -903,7 +903,7 @@ class StoresScreen extends StatelessWidget {
 // (la commande est toujours enregistrée dans LENA). Si la boutique n'a pas encore d'adresse, on garde sa page dans l'app.
 final _siteSlugs = <String, String>{};
 Future<void> openShopSite(String slug, {String? product}) async {
-  final u = Uri.parse('$siteBase/b/${Uri.encodeComponent(slug)}${product != null ? '/p/${Uri.encodeComponent(product)}' : ''}');
+  final u = Uri.parse(shopUrl(slug, product: product));
   if (kIsWeb) {
     await launchUrl(u, webOnlyWindowName: '_self');
   } else {

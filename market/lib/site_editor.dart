@@ -46,6 +46,17 @@ const _fonts = ['Cairo', 'Tajawal', 'Almarai', 'Reem Kufi', 'El Messiri', 'Amiri
 
 String get siteBase => _siteBase;
 
+/// Domaine des boutiques (build avec --dart-define=SHOP_DOMAIN=lena.tn) : chaque boutique a son adresse nom.lena.tn.
+/// Vide (aperçu) : l'adresse reste <site>/b/nom.
+const kShopDomain = String.fromEnvironment('SHOP_DOMAIN');
+
+/// Adresse publique d'une boutique (et d'un produit)
+String shopUrl(String slug, {String? product}) {
+  final s = Uri.encodeComponent(slug.toLowerCase());
+  final p = product != null ? '/p/${Uri.encodeComponent(product)}' : '';
+  return kShopDomain.isNotEmpty ? 'https://$s.$kShopDomain$p' : '$siteBase/b/$s$p';
+}
+
 String get _siteBase {
   final o = Uri.base;
   return o.scheme.startsWith('http') && o.host.isNotEmpty ? o.origin : kSiteUrl;
@@ -125,7 +136,7 @@ class _MerchantSiteEditorState extends State<MerchantSiteEditor> {
         if (_theme != null) 'theme': _theme,
       };
 
-  String get _link => '$_siteBase/b/${_slug.text.trim().toLowerCase()}';
+  String get _link => shopUrl(_slug.text.trim());
 
   Future<void> _save() async {
     setState(() => _busy = true);

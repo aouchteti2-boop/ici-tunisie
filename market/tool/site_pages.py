@@ -7,6 +7,8 @@ import html, json, os, sys, urllib.request
 out = sys.argv[1]
 url, key = os.environ.get('SUPABASE_URL', '').rstrip('/'), os.environ.get('SUPABASE_ANON_KEY', '')
 SITE = os.environ.get('SITE_URL', 'https://houmti-d71f3--market-dwb4h8g2.web.app').rstrip('/')
+# Adresse publique des boutiques : nom.lena.tn quand SHOP_DOMAIN=lena.tn, sinon <SITE>/b/nom
+SHOP_DOMAIN = os.environ.get('SHOP_DOMAIN', '').strip().lower()
 if not url or not key:
     sys.exit('pas de clés Supabase : pages des sites non générées')
 req = urllib.request.Request(f'{url}/rest/v1/rpc/mk_sites_index', data=b'{}', method='POST',
@@ -48,7 +50,7 @@ for s in sites:
     slug = s.get('slug')
     if not slug:
         continue
-    base = f'{SITE}/b/{slug}'
+    base = f'https://{slug}.{SHOP_DOMAIN}' if SHOP_DOMAIN else f'{SITE}/b/{slug}'
     prods = s.get('products') or []
     name, desc = s.get('name') or slug, (s.get('description') or f"Boutique {s.get('name')} sur LENA : paiement à la livraison et achat protégé.")
     items = ''.join(f'<li><a href="/b/{e(slug)}/p/{e(p["id"])}">{e(p.get("name"))}</a> — {e(money(p.get("price")))}</li>' for p in prods)

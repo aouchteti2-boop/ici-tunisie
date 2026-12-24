@@ -19,7 +19,7 @@ import 'feat4.dart';
 import 'justice.dart';
 import 'bridge.dart';
 import 'sellers.dart';
-import 'site_editor.dart' show MerchantSiteEditor, siteBase;
+import 'site_editor.dart' show MerchantSiteEditor, shopUrl;
 import 'merchant_insights.dart';
 import 'collections.dart' show MerchantCollectionsScreen;
 import 'studio.dart' show MerchantStudioScreen, openVisualStudio;
@@ -1142,7 +1142,7 @@ class _SiteCard extends StatelessWidget {
           Expanded(child: Text(t('ws_title'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17))),
         ]),
         const SizedBox(height: 4),
-        Text(has ? '$siteBase/b/$slug' : t('md_site_none'), maxLines: 1, overflow: TextOverflow.ellipsis,
+        Text(has ? shopUrl(slug) : t('md_site_none'), maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 13)),
         const SizedBox(height: 12),
         Row(children: [
@@ -1159,7 +1159,7 @@ class _SiteCard extends StatelessWidget {
             IconButton.outlined(
               tooltip: t('md_see_site'),
               style: IconButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), padding: const EdgeInsets.all(14)),
-              onPressed: () => openUrl('$siteBase/b/$slug'),
+              onPressed: () => openUrl(shopUrl(slug)),
               icon: const Icon(Icons.open_in_new_rounded),
             ),
           ],

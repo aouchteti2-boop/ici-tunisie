@@ -59,16 +59,21 @@
   var onColor = function (hex) { return lum(hex) > 0.45 ? '#111111' : '#FFFFFF'; };
   var hex = function (v) { return /^#[0-9a-fA-F]{6}$/.test(v || '') ? v : null; };
 
-  var slug = decodeURIComponent((location.pathname.split('/b/')[1] || '').split('/')[0] || '').trim();
+  // Adresse de la boutique : nom.lena.tn (sous-domaine), ou /b/nom (aperçu et ancienne adresse)
+  var SUB = (function () {
+    var m = location.hostname.toLowerCase().match(/^([a-z0-9][a-z0-9-]{0,62})\.lena\.tn$/);
+    return m && ['www', 'app', 'site', 'admin', 'api', 'mail', 'b', 'p', 's', 'studio', 'decouvrir'].indexOf(m[1]) < 0 ? m[1] : null;
+  })();
+  var slug = SUB || decodeURIComponent((location.pathname.split('/b/')[1] || '').split('/')[0] || '').trim();
   var app = document.getElementById('app');
   var demo = Q.get('demo') !== null;
   function route() {
-    var seg = (location.pathname.split('/b/')[1] || '').split('/');
+    var seg = SUB ? location.pathname.split('/') : (location.pathname.split('/b/')[1] || '').split('/');
     return { kind: seg[1] === 'p' ? 'product' : seg[1] === 'c' ? 'collection' : 'shop', id: seg[2] ? decodeURIComponent(seg[2]) : null };
   }
   var R = route();
-  function base() { return '/b/' + encodeURIComponent(slug); }
-  function go(path) { if (EMBED) return; history.pushState({}, '', path + location.search); R = route(); render(); window.scrollTo(0, 0); }
+  function base() { return SUB ? '' : '/b/' + encodeURIComponent(slug); }
+  function go(path) { if (EMBED) return; history.pushState({}, '', (path || '/') + location.search); R = route(); render(); window.scrollTo(0, 0); }
   window.addEventListener('popstate', function () { R = route(); render(); });
 
   // Statistiques de visites (jamais en aperçu ni en exemple)
@@ -464,7 +469,7 @@
   }
 
   function crumbs(label) {
-    return '<div class="wrap crumbs"><a href="' + base() + location.search + '" data-go="">' + esc(S.name) + '</a> › <span>' + esc(label) + '</span></div>';
+    return '<div class="wrap crumbs"><a href="' + (base() || '/') + location.search + '" data-go="">' + esc(S.name) + '</a> › <span>' + esc(label) + '</span></div>';
   }
 
   function collectionPage() {

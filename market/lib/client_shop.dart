@@ -80,7 +80,7 @@ class StoreScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(16),
-                          onTap: () => openUrl('$siteBase/b/${Uri.encodeComponent('${m['site_slug']}')}'),
+                          onTap: () => openUrl(shopUrl('${m['site_slug']}')),
                           child: Padding(
                             padding: const EdgeInsets.all(14),
                             child: Row(children: [
