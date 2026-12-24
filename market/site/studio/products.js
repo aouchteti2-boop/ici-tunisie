@@ -37,7 +37,9 @@
   ];
 
   window.LENA_STUDIO_PRODUCTS = function (A) {
-    var st = { list: null, cats: null, q: '', edit: null, busy: false, err: '' };
+    var st = { list: null, cats: null, q: '', edit: null, busy: false, err: '', imp: false };
+    // Import depuis l'ancien site du commerçant (import.js)
+    var IM = window.LENA_STUDIO_IMPORT ? window.LENA_STUDIO_IMPORT(A) : null;
     function t(k) { var L = A.lang(); return (TX[L] || TX.fr)[k] || TX.fr[k] || A.t(k); }
     var I = A.I, esc = A.esc;
     function money(v) { var n = Number(v || 0); return (Math.round(n * 1000) / 1000).toString().replace('.', ',') + ' DT'; }
@@ -56,6 +58,7 @@
       if (!st.list) { load().then(A.redraw); return '<div class="boot">…</div>'; }
       var q = st.q.toLowerCase(), l = st.list.filter(function (p) { return !q || String(p.name || '').toLowerCase().indexOf(q) >= 0; });
       return '<div class="pr-top"><button class="primary wide" id="pr-add">' + I('add') + t('addP') + '</button>' +
+        (IM ? '<button class="ghost wide" id="pr-imp">' + I('download') + esc(IM.label()) + '</button>' : '') +
         '<label class="pr-search">' + I('list') + '<input id="pr-q" placeholder="' + t('search') + '" value="' + esc(st.q) + '"></label>' +
         '<p class="hint small">' + t('count').replace('{n}', st.list.length) + '</p></div>' +
         (st.list.length ? '<div class="pr-list">' + l.map(function (p) {
@@ -67,6 +70,7 @@
         }).join('') + '</div>' : '<div class="pr-empty">' + I('bag') + '<p>' + t('none') + '</p></div>');
     }
     function bindList(el) {
+      var im = el.querySelector('#pr-imp'); if (im) im.onclick = function () { st.imp = true; A.redraw(); };
       var a = el.querySelector('#pr-add'); if (a) a.onclick = function () { open({ id: null, name: '', price: '', old_price: '', stock: 1, active: true, images: [], description: '', variants: [], specs: [], category_id: null }); };
       var q = el.querySelector('#pr-q'); if (q) q.oninput = function () { st.q = q.value; var pos = q.selectionStart; A.redraw(); var n = document.getElementById('pr-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } };
       Array.prototype.forEach.call(el.querySelectorAll('.pr-row'), function (r) {
@@ -197,8 +201,11 @@
     }
     return {
       label: function () { return t('products'); },
-      pane: function () { return st.edit ? paneEdit() : paneList(); },
-      bind: function (el) { if (st.edit) bindEdit(el); else bindList(el); },
+      pane: function () { return st.imp && IM ? IM.pane() : st.edit ? paneEdit() : paneList(); },
+      bind: function (el) {
+        if (st.imp && IM) return IM.bind(el, function (changed) { st.imp = false; if (changed) { st.list = null; A.reload(); } A.redraw(); });
+        if (st.edit) bindEdit(el); else bindList(el);
+      },
       editing: function () { return !!st.edit; },
       openNew: function () { open({ id: null, name: '', price: '', old_price: '', stock: 1, active: true, images: [], description: '', variants: [], specs: [], category_id: null }); },
     };

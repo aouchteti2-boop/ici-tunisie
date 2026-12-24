@@ -26,6 +26,19 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: node market/tool/ai_test.mjs
+  import:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[test-import]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test import ancien site
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: node market/tool/import_test.mjs
   web:
     runs-on: ubuntu-latest
     permissions:

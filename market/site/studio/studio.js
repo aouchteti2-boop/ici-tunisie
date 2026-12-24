@@ -730,6 +730,10 @@
     redraw: function () { var p = document.querySelector('#drawer .pane'), y = p ? p.scrollTop : 0; drawer(); var n = document.querySelector('#drawer .pane'); if (n) n.scrollTop = y; },
     go: function () { tab = 'products'; drawer(); var n = document.querySelector('#drawer .pane'); if (n) n.scrollTop = 0; },
     reload: function () { try { if (frame) { frameReady = false; frame.contentWindow.location.reload(); } } catch (e) { /* rien */ } },
+    fn: function (name, body) {
+      return fetch(SB.url + '/functions/v1/' + name, { method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || j.message || ('Erreur ' + r.status)); return j; }); });
+    },
     ai: function (task, ref) {
       return fetch(SB.url + '/functions/v1/mk-ai', { method: 'POST', headers: { apikey: SB.key, Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ task: task, ref: ref, lang: L }) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return ((j.suggestion || {}).payload || {}).description || ''; }); });
