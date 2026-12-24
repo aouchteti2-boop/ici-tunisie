@@ -15,6 +15,7 @@
       add: 'Ajouter', page: 'Page', style: 'Style', settings: 'Réglages', back: 'Retour',
       undo: 'Annuler', redo: 'Rétablir', publish: 'Publier', versions: 'Versions', view: 'Voir mon site', app: 'Retour à LENA',
       saved: 'Brouillon enregistré', saving: 'Enregistrement…', unsaved: 'Modifications…', online: 'À jour en ligne', error: 'Erreur d\u2019enregistrement',
+      brandT: 'Logo et photo de couverture', logo: 'Logo', cover: 'Photo de couverture', change: 'Changer', brandNote: 'Depuis votre téléphone ou votre ordinateur. Le logo et la couverture changent tout de suite sur votre site.', logoHint: 'Carré, fond clair de préférence', coverHint: 'Grande photo en largeur (bannière d\u2019accueil)', imgSaved: 'Image enregistrée', imgBig: 'Image trop lourde', imgBad: 'Ce fichier n\u2019est pas une image',
       addHint: 'Glissez une section dans l\u2019aperçu, ou touchez-la pour l\u2019ajouter.', fam_base: 'Les essentiels', fam_sell: 'Vendre plus', fam_trust: 'Rassurer le client', fam_media: 'Contenu et contact',
       simple: 'Simple', advanced: 'Avancé', advNote: 'Mode simple : seulement l\u2019essentiel. Passez en « Avancé » pour tous les réglages.', moreSettings: 'Afficher tous les réglages',  pageHint: 'Glissez pour changer l\u2019ordre. Touchez une section pour la modifier.',
       hidden: 'masquée', template: 'Modèle', colors: 'Couleurs', main: 'Couleur principale', accent: 'Couleur d\u2019accent', font: 'Police', reset: 'Par défaut',
@@ -41,6 +42,7 @@
       add: 'زيد', page: 'الصفحة', style: 'الشكل', settings: 'الإعدادات', back: 'رجوع',
       undo: 'رجّع', redo: 'عاود', publish: 'انشر', versions: 'النسخ', view: 'شوف السيت', app: 'ارجع لـ LENA',
       saved: 'المسودّة تسجّلت', saving: 'قاعد يسجّل…', unsaved: 'تبديلات…', online: 'محدّث في الإنترنت', error: 'غلطة في التسجيل',
+      brandT: 'اللوغو وتصويرة الغلاف', logo: 'اللوغو', cover: 'تصويرة الغلاف', change: 'بدّل', brandNote: 'من التليفون ولا من الكمبيوتر. اللوغو والغلاف يتبدّلو طول في السيت متاعك.', logoHint: 'مربّعة، خلفية فاتحة خير', coverHint: 'تصويرة كبيرة بالعرض (البانيار الأولى)', imgSaved: 'التصويرة تسجّلت', imgBig: 'التصويرة ثقيلة برشا', imgBad: 'الفيشي هذا موش تصويرة',
       addHint: 'اسحب قسم للمعاينة، ولا انزل عليه باش تزيدو.', fam_base: 'الأساسيات', fam_sell: 'بيع أكثر', fam_trust: 'طمّن الحريف', fam_media: 'محتوى وتواصل',
       simple: 'بسيط', advanced: 'متقدّم', advNote: 'الوضع البسيط: كان الأساسي. اختار «متقدّم» باش تشوف الإعدادات الكل.', moreSettings: 'ورّيني الإعدادات الكل',  pageHint: 'اسحب باش تبدّل الترتيب. انزل على قسم باش تبدّلو.',
       hidden: 'مخبّي', template: 'القالب', colors: 'الألوان', main: 'اللون الأساسي', accent: 'لون ثاني', font: 'الخطّ', reset: 'كيف ما كان',
@@ -147,6 +149,8 @@
   function redo() { if (!future.length) return; past.push(JSON.stringify(S.site)); S.site = JSON.parse(future.pop()); changed(); }
 
   function sendSite() { if (frame && frameReady) frame.contentWindow.postMessage({ type: 'lena-site', site: clone(S.site) }, location.origin); }
+  function sendBrand() { if (frame && frameReady) frame.contentWindow.postMessage({ type: 'lena-brand', logo: S.logo || null, cover: S.cover || null }, location.origin); }
+  function pubUrl(p) { return !p ? '' : /^(blob:|https?:|\/)/.test(p) ? p : SB.url + '/storage/v1/object/public/mk-public/' + p.split('/').map(encodeURIComponent).join('/'); }
   function sendSel() { if (frame && frameReady) frame.contentWindow.postMessage({ type: 'lena-sel', i: sel }, location.origin); }
 
   function setStatus(s) { status = s; var el = document.getElementById('st-status'); if (el) { el.textContent = t(s); el.className = 'status s-' + s; } }
@@ -206,7 +210,7 @@
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data) return;
     var m = e.data;
-    if (m.type === 'lena-ready') { frameReady = true; sendSite(); sendSel(); }
+    if (m.type === 'lena-ready') { frameReady = true; sendSite(); sendSel(); if (S.brandTouched) sendBrand(); }
     else if (m.type === 'lena-select') select(m.i);
     else if (m.type === 'lena-act') act(m.act, m.i);
     else if (m.type === 'lena-move') move(m.from, m.to);
@@ -286,6 +290,7 @@
     el.innerHTML = tabs + '<div class="pane">' + ({ add: paneAdd, page: panePage, style: paneStyle, settings: paneSettings, props: paneProps }[tab])() + '</div>';
     Array.prototype.forEach.call(el.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { tab = b.getAttribute('data-t'); if (tab !== 'props') { sel = -1; sendSel(); } drawer(); }; });
     ({ add: bindAdd, page: bindPage, style: bindStyle, settings: bindSettings, props: bindProps }[tab])(el);
+    bindBrand(el);
   }
   var tplNow = function () { return TPL.filter(function (x) { return x.id === S.site.template; })[0] || TPL[0] || {}; };
   function landingNote() { return tplNow().layout === 'landing' ? '<p class="warn">' + t('landingNote') + '</p>' : ''; }
@@ -407,7 +412,7 @@
     }).join('') + '</div>' + (cur.sections ? '<button class="ghost wide" id="tpl-secs">' + I('download') + t('useSecs') + '</button>' : '');
     var landing = cur.layout === 'landing';
     if (!ADV) {
-      return '<p class="note">' + I('sparkle') + t('advNote') + '</p>' + group('tpl', t('template') + ' · ' + esc(L === 'ar' ? cur.ar : cur.fr), tpls, true) +
+      return '<p class="note">' + I('sparkle') + t('advNote') + '</p>' + brandCard() + group('tpl', t('template') + ' · ' + esc(L === 'ar' ? cur.ar : cur.fr), tpls, true) +
         '<div class="card">' +
         '<label class="row">' + t('main') + '<input type="color" id="c-color" value="' + (S.site.color || cur.color) + '"></label>' +
         '<label class="row">' + t('accent') + '<input type="color" id="c-accent" value="' + (S.site.accent || cur.accent) + '"></label>' +
@@ -417,7 +422,7 @@
         '<button class="ghost wide" id="go-adv">' + I('sliders') + t('moreSettings') + '</button>' +
         '<button class="ghost wide" id="th-reset">' + I('reset') + t('resetTheme') + '</button>';
     }
-    return group('tpl', t('template') + ' · ' + esc(L === 'ar' ? cur.ar : cur.fr), tpls) +
+    return brandCard() + group('tpl', t('template') + ' · ' + esc(L === 'ar' ? cur.ar : cur.fr), tpls) +
       group('colors', t('g_colors'),
         '<label class="row">' + t('main') + '<input type="color" id="c-color" value="' + (S.site.color || cur.color) + '"></label>' +
         '<label class="row">' + t('accent') + '<input type="color" id="c-accent" value="' + (S.site.accent || cur.accent) + '"></label>' +
@@ -508,7 +513,7 @@
   }
 
   function paneSettings() {
-    return '<button class="ai wide" id="ai-site">' + I('sparkle') + t('ai') + '</button>' +
+    return brandCard() + '<button class="ai wide" id="ai-site">' + I('sparkle') + t('ai') + '</button>' +
       '<h4>' + t('link') + '</h4>' + field('s._slug', '', { ph: 'boutique-amel' }).replace('data-p="s._slug" type="text" value=""', 'data-slug="1" type="text" value="' + esc(S.slug) + '"') +
       '<p class="hint small">lena.tn/b/<b>' + esc(S.slug) + '</b></p>' +
       field('s.title', t('title')) + field('s.subtitle', t('subtitle')) + field('s.announce', t('announce')) + field('s.button', t('button'), { max: 40 }) +
@@ -535,7 +540,7 @@
     h += '<div class="ph"><button class="back" id="p-back">' + I('back', 'flip') + t('back') + '</button><b>' + I(ty(s.type)[1]) + esc(tname(s.type)) + '</b></div>';
     h += '<div class="pact"><button data-a="up" title="↑">' + I('up') + '</button><button data-a="down" title="↓">' + I('down') + '</button><button data-a="dup">' + I('copy') + t('dup') + '</button><button data-a="hide">' + I(s.on === false ? 'eye' : 'eyeOff') + (s.on === false ? t('showS') : t('hide')) + '</button><button data-a="del" class="danger">' + I('trash') + t('del') + '</button></div>';
     switch (s.type) {
-      case 'hero': h += '<p class="hint">' + t('heroNote') + '</p>' + field('s.title', t('title')) + field('s.subtitle', t('subtitle')) + field('s.announce', t('announce')) + field('s.button', t('button'), { max: 40 }); break;
+      case 'hero': h += '<p class="hint">' + t('heroNote') + '</p>' + brandCard() + field('s.title', t('title')) + field('s.subtitle', t('subtitle')) + field('s.announce', t('announce')) + field('s.button', t('button'), { max: 40 }); break;
       case 'trust': h += '<p class="hint">' + t('trustNote') + '</p>'; break;
       case 'about': h += field('s.about', t('about'), { area: true, max: 800 }) + toggle('show_reviews', t('show_reviews')) + toggle('show_socials', t('show_socials')); break;
       case 'products': h += field('d.title', t('title')) + toggle('show_search', t('show_search')) + toggle('show_categories', t('show_categories')); break;
@@ -602,6 +607,55 @@
     Array.prototype.forEach.call(el.querySelectorAll('[data-rq]'), function (b) { b.onclick = function () { change(function () { s.data.items.splice(Number(b.getAttribute('data-rq')), 1); }); }; });
     var rm = el.querySelector('#rmimg'); if (rm) rm.onclick = function () { change(function () { delete s.data.image; }); };
     var up = el.querySelector('#up'); if (up) up.onchange = function () { if (up.files[0]) upload(up.files[0]).then(function (p) { if (p) change(function () { s.data.image = p; }); }); };
+  }
+  // Les photos du téléphone sont souvent très lourdes : on les réduit avant l'envoi (plus rapide, moins de data).
+  function shrink(file, max, png) {
+    if (!/^image\//.test(file.type || '') || /gif|svg/.test(file.type)) return Promise.resolve(file);
+    var load = window.createImageBitmap ? createImageBitmap(file) : new Promise(function (ok, ko) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = ko; im.src = URL.createObjectURL(file); });
+    return load.then(function (im) {
+      var w = im.width, h = im.height, k = Math.min(1, max / Math.max(w, h));
+      if (k === 1 && file.size < 900 * 1024) return file;
+      var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      var g = c.getContext('2d'); if (!png) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+      g.drawImage(im, 0, 0, c.width, c.height);
+      return new Promise(function (ok) { c.toBlob(function (b) { ok(b ? new File([b], png ? 'image.png' : 'image.jpg', { type: png ? 'image/png' : 'image/jpeg' }) : file); }, png ? 'image/png' : 'image/jpeg', 0.86); });
+    }).catch(function () { return file; });
+  }
+  function pickImage(kind) {
+    var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+    i.onchange = function () {
+      var f = i.files && i.files[0]; if (!f) return;
+      if (!/^image\//.test(f.type || '')) { toast(t('imgBad'), true); return; }
+      shrink(f, kind === 'logo' ? 600 : 1920, kind === 'logo' && /png|webp/.test(f.type)).then(function (sf) {
+        if (DEMO) { S[kind] = URL.createObjectURL(sf); S.brandTouched = true; sendBrand(); drawer(); return; }
+        return upload(sf).then(function (p) {
+          if (!p) return;
+          var a = kind === 'logo' ? { p_logo: p } : { p_cover: p };
+          return rpc('mk_merchant_branding', a).then(function (b) { S.logo = b.logo; S.cover = b.cover; S.brandTouched = true; sendBrand(); drawer(); setStatus(S.hasDraft ? 'saved' : 'online'); toast(t('imgSaved')); });
+        });
+      }).catch(function (e) { setStatus('error'); toast(e.message, true); });
+    };
+    i.click();
+  }
+  function clearImage(kind) {
+    if (DEMO) { S[kind] = null; S.brandTouched = true; sendBrand(); drawer(); return; }
+    rpc('mk_merchant_branding', kind === 'logo' ? { p_clear_logo: true } : { p_clear_cover: true })
+      .then(function (b) { S.logo = b.logo; S.cover = b.cover; S.brandTouched = true; sendBrand(); drawer(); })
+      .catch(function (e) { toast(e.message, true); });
+  }
+  function brandCard() {
+    function slot(kind) {
+      var u = pubUrl(S[kind]);
+      return '<div class="bslot bs-' + kind + '"><button class="bimg" data-pick="' + kind + '" title="' + t('upload') + '">' +
+        (u ? '<img src="' + esc(u) + '" alt="">' : I(kind === 'logo' ? 'store' : 'image')) + '<span class="bover">' + I('upload') + '</span></button>' +
+        '<div class="bmeta"><b>' + t(kind) + '</b><small>' + t(kind + 'Hint') + '</small><div class="bact"><button class="ghost sm" data-pick="' + kind + '">' + I('upload') + (u ? t('change') : t('upload')) + '</button>' +
+        (u ? '<button class="link danger sm" data-clear="' + kind + '">' + I('trash') + '</button>' : '') + '</div></div></div>';
+    }
+    return '<div class="brand-card"><h4>' + t('brandT') + '</h4>' + slot('logo') + slot('cover') + '<p class="hint small">' + t('brandNote') + '</p></div>';
+  }
+  function bindBrand(el) {
+    Array.prototype.forEach.call(el.querySelectorAll('[data-pick]'), function (b) { b.onclick = function (e) { e.preventDefault(); pickImage(b.getAttribute('data-pick')); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-clear]'), function (b) { b.onclick = function (e) { e.preventDefault(); clearImage(b.getAttribute('data-clear')); }; });
   }
   function upload(file) {
     if (DEMO) { toast(t('demo')); return Promise.resolve(null); }
@@ -670,7 +724,7 @@
   }
   function start() {
     if (DEMO) {
-      S = { site: { template: 'classique', title: 'Maison Yasmine', subtitle: 'Montres, parfums et accessoires', sections: null }, slug: 'exemple', pub: null, hasDraft: false,
+      S = { site: { template: 'classique', title: 'Maison Yasmine', subtitle: 'Montres, parfums et accessoires', sections: null }, slug: 'exemple', pub: null, hasDraft: false, cover: '/b/demo/cover.jpg', logo: null,
         products: [{ id: 'd1', name: 'Montre classique' }], collections: [] };
       secs(); S.site.sections.splice(1, 0, { type: 'countdown', on: true, data: { title: 'Soldes : -20 %', ends_at: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10) } });
       sel = 1; tab = 'props';
@@ -682,6 +736,7 @@
     rpc('mk_merchant_site').then(function (d) {
       S.site = d.site || {}; S.slug = d.slug || ''; S.pub = d.published_slug || null; S.hasDraft = !!d.has_draft;
       S.products = d.products || []; S.collections = d.collections || [];
+      rpc('mk_merchant_branding').then(function (b) { S.logo = b.logo; S.cover = b.cover; if (tab === 'style' || tab === 'settings') drawer(); }).catch(function () { /* rien */ });
       status = S.hasDraft ? 'saved' : 'online';
       if (!d.saved) askSlug(S.slug); else shell();
     }).catch(function (e) { screen('<p>' + esc(/commer/i.test(e.message) ? t('noShop') : e.message) + '</p><a class="primary wide" href="/">' + t('app') + '</a>'); });

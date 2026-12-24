@@ -228,3 +228,22 @@ h4.fam:first-of-type{margin-top:4px}
   #b-undo,#b-redo{display:none}
   .modes{margin:0}
 }
+/* Logo et couverture */
+.brand-card{border:1px solid #E3E9F1;border-radius:14px;padding:4px 14px 10px;margin-bottom:12px;background:#fff}
+.brand-card h4{margin:10px 0 10px}
+.bslot{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #F0F3F8}
+.bslot:last-of-type{border-bottom:0}
+.bimg{position:relative;border:1.5px dashed #CBD5E3;background:#F6F8FB;border-radius:14px;cursor:pointer;display:grid;place-items:center;overflow:hidden;color:#8A98AD;padding:0;flex:none}
+.bslot.bs-logo .bimg{width:72px;height:72px;border-radius:18px}
+.bslot.bs-cover .bimg{width:128px;height:72px}
+.bimg img{width:100%;height:100%;object-fit:cover}
+.bslot.bs-logo .bimg img{object-fit:contain;background:#fff}
+.bimg .bover{position:absolute;inset:0;display:grid;place-items:center;background:#0B1F3A99;color:#fff;opacity:0;transition:opacity .15s}
+.bimg:hover .bover,.bimg:focus-visible .bover{opacity:1}
+.bimg svg.ic{width:26px;height:26px}
+.bmeta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bmeta small{color:#6A7A91;font-size:12px}
+.bact{display:flex;align-items:center;gap:8px;margin-top:6px}
+.ghost.sm{height:32px;padding:0 11px;font-size:12.5px;border-radius:9px}
+.link.sm{display:grid;place-items:center;width:32px;height:32px;padding:0}
+@media (hover:none){.bimg .bover{display:none}}

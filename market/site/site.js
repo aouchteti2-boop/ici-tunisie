@@ -40,7 +40,7 @@
   function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* rien */ } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(v) { var n = Number(v || 0); return (Math.round(n * 1000) / 1000).toString().replace('.', ',') + ' DT'; }
-  function img(p) { if (!p) return ''; if (/^(https?:|data:|\/)/.test(p)) return p; return SB.url + '/storage/v1/object/public/mk-public/' + p; }
+  function img(p) { if (!p) return ''; if (/^(https?:|data:|blob:|\/)/.test(p)) return p; return SB.url + '/storage/v1/object/public/mk-public/' + p; }
   function bg(p) { return p ? "background-image:url('" + String(img(p)).replace(/'/g, '%27') + "')" : ''; }
   function token() {
     try {
@@ -396,11 +396,11 @@
       case 'centered':
         return '<section class="hero centered">' + (S.logo ? '<img class="logo" src="' + esc(img(S.logo)) + '" alt="">' : '<div class="logo">' + esc((S.name || 'L').charAt(0)) + '</div>') +
           '<h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</section>';
-      case 'split': return '<section class="hero split"><div class="wrap"><div><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</div><div class="pic" style="' + bg((first && (first.images || [])[0]) || cover) + '"></div></div></section>';
+      case 'split': return '<section class="hero split"><div class="wrap"><div><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</div><div class="pic" style="' + bg(S.cover || (first && (first.images || [])[0]) || cover) + '"></div></div></section>';
       case 'banner': return '<div class="wrap"><section class="hero banner"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</section></div>';
       case 'slider':
         var ims = (S.products || []).map(function (p) { return (p.images || [])[0]; }).filter(Boolean).slice(0, 5);
-        if (S.cover) ims.push(S.cover);
+        if (S.cover) ims.unshift(S.cover); // la couverture choisie par le commerçant passe en premier
         if (!ims.length) ims = [''];
         return '<section class="hero slider">' + ims.map(function (u, i) { return '<div class="sl' + (i ? '' : ' on') + '" style="' + bg(u) + '"></div>'; }).join('') +
           '<div class="in"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + cta + '</div>' +
@@ -796,6 +796,8 @@
       if (e.origin !== location.origin || !e.data || !S) return;
       if (e.data.type === 'lena-site') {
         var y = window.scrollY; S.site = e.data.site; setup(S); render(); window.scrollTo(0, y); mark();
+      } else if (e.data.type === 'lena-brand') {
+        var y2 = window.scrollY; S.logo = e.data.logo || null; S.cover = e.data.cover || null; setup(S); render(); window.scrollTo(0, y2); mark();
       } else if (e.data.type === 'lena-sel') { sel = e.data.i; mark(true); }
     });
   }
