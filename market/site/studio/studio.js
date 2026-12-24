@@ -7,6 +7,7 @@
   var Q = new URLSearchParams(location.search);
   var DEMO = Q.get('demo') !== null;
   var root = document.getElementById('studio');
+  var I = window.LENA_IC || function () { return ''; };
   var L = (function () { try { return localStorage.getItem('lena_studio_lang') || 'fr'; } catch (e) { return 'fr'; } })();
 
   var TX = {
@@ -14,7 +15,8 @@
       add: 'Ajouter', page: 'Page', style: 'Style', settings: 'Réglages', back: 'Retour',
       undo: 'Annuler', redo: 'Rétablir', publish: 'Publier', versions: 'Versions', view: 'Voir mon site', app: 'Retour à LENA',
       saved: 'Brouillon enregistré', saving: 'Enregistrement…', unsaved: 'Modifications…', online: 'À jour en ligne', error: 'Erreur d\u2019enregistrement',
-      addHint: 'Glissez une section dans l\u2019aperçu, ou touchez-la pour l\u2019ajouter.', pageHint: 'Glissez pour changer l\u2019ordre. Touchez une section pour la modifier.',
+      addHint: 'Glissez une section dans l\u2019aperçu, ou touchez-la pour l\u2019ajouter.', fam_base: 'Les essentiels', fam_sell: 'Vendre plus', fam_trust: 'Rassurer le client', fam_media: 'Contenu et contact',
+      simple: 'Simple', advanced: 'Avancé', advNote: 'Mode simple : seulement l\u2019essentiel. Passez en « Avancé » pour tous les réglages.', moreSettings: 'Afficher tous les réglages',  pageHint: 'Glissez pour changer l\u2019ordre. Touchez une section pour la modifier.',
       hidden: 'masquée', template: 'Modèle', colors: 'Couleurs', main: 'Couleur principale', accent: 'Couleur d\u2019accent', font: 'Police', reset: 'Par défaut',
       link: 'Lien du site', whatsapp: 'WhatsApp', blocks: 'Afficher', pixels: 'Publicité (Pixel)', title: 'Titre', subtitle: 'Sous-titre', announce: 'Bandeau d\u2019annonce',
       button: 'Texte du bouton', body: 'Texte', about: 'Présentation de la boutique', image: 'Image', upload: 'Choisir une image', remove: 'Retirer',
@@ -26,7 +28,7 @@
       login: 'Connectez-vous d\u2019abord à LENA dans ce navigateur, puis revenez sur cette page.', loginBtn: 'Se connecter à LENA',
       noShop: 'Réservé aux commerçants LENA.', needSlug: 'Choisissez le nom de votre site', slugHint: 'Lettres sans accents, chiffres et tirets. Exemple : boutique-amel',
       create: 'Créer mon site', heroNote: 'Ces textes s\u2019affichent en haut du site.', trustNote: 'Paiement à la livraison, vendeur vérifié, retour et achat protégé : ces garanties rassurent vos clients.',
-      ai: '✨ Proposer mes textes avec LENA IA', aiWait: 'LENA IA écrit…', aiApply: 'Appliquer', aiReject: 'Refuser', aiNote: 'Proposition gratuite : relisez avant d\u2019appliquer.',
+      ai: 'Proposer mes textes avec LENA IA', aiWait: 'LENA IA écrit…', aiApply: 'Appliquer', aiReject: 'Refuser', aiNote: 'Proposition gratuite : relisez avant d\u2019appliquer.',
       g_colors: 'Couleurs', g_type: 'Polices et texte', g_layout: 'Produits', g_hero: 'Bannière d\u2019accueil', g_header: 'En-tête', g_btn: 'Boutons et coins', g_mood: 'Ambiance',
       bgc: 'Fond', surfc: 'Cartes', textc: 'Texte', auto: 'Auto', mode: 'Mode', light: 'Clair', dark: 'Sombre', hfont: 'Police des titres', bfont: 'Police du texte', size: 'Taille du texte',
       layout: 'Disposition', cols: 'Colonnes (ordinateur)', mcols: 'Colonnes (mobile)', ratio: 'Format des photos', card: 'Style des cartes', price: 'Prix', quick: 'Bouton « Commander » sur chaque produit',
@@ -39,7 +41,8 @@
       add: 'زيد', page: 'الصفحة', style: 'الشكل', settings: 'الإعدادات', back: 'رجوع',
       undo: 'رجّع', redo: 'عاود', publish: 'انشر', versions: 'النسخ', view: 'شوف السيت', app: 'ارجع لـ LENA',
       saved: 'المسودّة تسجّلت', saving: 'قاعد يسجّل…', unsaved: 'تبديلات…', online: 'محدّث في الإنترنت', error: 'غلطة في التسجيل',
-      addHint: 'اسحب قسم للمعاينة، ولا انزل عليه باش تزيدو.', pageHint: 'اسحب باش تبدّل الترتيب. انزل على قسم باش تبدّلو.',
+      addHint: 'اسحب قسم للمعاينة، ولا انزل عليه باش تزيدو.', fam_base: 'الأساسيات', fam_sell: 'بيع أكثر', fam_trust: 'طمّن الحريف', fam_media: 'محتوى وتواصل',
+      simple: 'بسيط', advanced: 'متقدّم', advNote: 'الوضع البسيط: كان الأساسي. اختار «متقدّم» باش تشوف الإعدادات الكل.', moreSettings: 'ورّيني الإعدادات الكل',  pageHint: 'اسحب باش تبدّل الترتيب. انزل على قسم باش تبدّلو.',
       hidden: 'مخبّي', template: 'القالب', colors: 'الألوان', main: 'اللون الأساسي', accent: 'لون ثاني', font: 'الخطّ', reset: 'كيف ما كان',
       link: 'رابط السيت', whatsapp: 'واتساب', blocks: 'ورّي', pixels: 'إشهار (Pixel)', title: 'العنوان', subtitle: 'عنوان صغير', announce: 'شريط الإعلان',
       button: 'كتيبة الزرّ', body: 'النص', about: 'تقديم الحانوت', image: 'تصويرة', upload: 'اختار تصويرة', remove: 'نحّي',
@@ -51,7 +54,7 @@
       login: 'ادخل لـ LENA في المتصفّح هذا قبل، ومبعد ارجع للصفحة هذي.', loginBtn: 'ادخل لـ LENA',
       noShop: 'هذا للتجّار في LENA برك.', needSlug: 'اختار اسم السيت متاعك', slugHint: 'حروف لاتينية، أرقام وتيريه. مثلا: boutique-amel',
       create: 'اعمل السيت', heroNote: 'النصوص هذي تبان الفوق في السيت.', trustNote: 'الخلاص عند الاستلام، بايع متثبّت منو، ترجيع وشراء محمي: يطمّنو الحرفاء.',
-      ai: '✨ اقترح النصوص مع LENA IA', aiWait: 'LENA IA تكتب…', aiApply: 'طبّق', aiReject: 'ارفض', aiNote: 'اقتراح بلاش: اقرا قبل ما تطبّق.',
+      ai: 'اقترح النصوص مع LENA IA', aiWait: 'LENA IA تكتب…', aiApply: 'طبّق', aiReject: 'ارفض', aiNote: 'اقتراح بلاش: اقرا قبل ما تطبّق.',
       g_colors: 'الألوان', g_type: 'الخطوط والنص', g_layout: 'المنتوجات', g_hero: 'البانيار الأولى', g_header: 'الراس', g_btn: 'الأزرار والكوانات', g_mood: 'الجوّ',
       bgc: 'الخلفية', surfc: 'الكارطات', textc: 'النص', auto: 'أوتو', mode: 'الوضع', light: 'فاتح', dark: 'غامق', hfont: 'خطّ العناوين', bfont: 'خطّ النص', size: 'حجم النص',
       layout: 'الترتيب', cols: 'الأعمدة (كمبيوتر)', mcols: 'الأعمدة (تليفون)', ratio: 'شكل التصاور', card: 'شكل الكارطات', price: 'السوم', quick: 'زرّ «اطلب» على كل منتوج',
@@ -64,31 +67,39 @@
   function t(k) { return (TX[L] || TX.fr)[k] || TX.fr[k] || k; }
 
   var TYPES = [
-    ['hero', '🏠', 'Bannière d\u2019accueil', 'البانيار الأولى', 'Titre, image et bouton', 'العنوان والتصويرة والزرّ'],
-    ['banner', '🖼️', 'Bannière image', 'بانيار بتصويرة', 'Promo, livraison…', 'برومو، توصيل…'],
-    ['products', '🛍️', 'Produits', 'المنتوجات', 'Tous vos produits', 'المنتوجات الكل'],
-    ['featured', '⭐', 'Produit vedette', 'منتوج مميّز', 'Un produit en grand', 'منتوج واحد كبير'],
-    ['collections', '🗂️', 'Collections', 'المجموعات', 'Vos collections', 'المجموعات متاعك'],
-    ['countdown', '⏱️', 'Compte à rebours', 'عدّ تنازلي', 'Offre limitée', 'عرض محدود'],
-    ['text', '📝', 'Texte', 'نص', 'Votre histoire', 'الحكاية متاعك'],
-    ['faq', '❓', 'Questions', 'أسئلة', 'Réponses aux clients', 'أجوبة للحرفاء'],
-    ['video', '▶️', 'Vidéo', 'فيديو', 'YouTube', 'يوتيوب'],
-    ['trust', '🛡️', 'Garanties', 'الضمانات', 'Achat protégé LENA', 'شراء محمي'],
-    ['about', '🏪', 'À propos', 'علينا', 'Présentation et avis', 'التقديم والتقييم'],
-    ['slides', '🎞️', 'Diaporama Pro', 'سلايدر برو', 'Grandes photos de produits', 'تصاور منتوجات كبار'],
-    ['features', '✨', 'Atouts', 'المزايا', 'Livraison, paiement, retour', 'توصيل، خلاص، ترجيع'],
-    ['cats', '🧩', 'Catégories en mosaïque', 'أصناف في مربّعات', 'Grandes tuiles de collections', 'مربّعات كبار للمجموعات'],
-    ['tabs', '🗂️', 'Onglets produits', 'أبواب المنتوجات', 'Nouveautés, meilleures ventes, promos', 'الجديد، الأكثر بيعًا، البروموات'],
-    ['deal', '🔥', 'Offre de la semaine', 'عرض الجمعة', 'Un produit + compte à rebours', 'منتوج + عدّ تنازلي'],
-    ['reviews', '💬', 'Avis clients', 'آراء الحرفاء', 'Les vrais avis de vos clients', 'الآراء الحقيقية متاع حرفاءك'],
-    ['gallery', '🖼️', 'Galerie', 'غاليري', 'Mur de photos', 'حيط تصاور'],
-    ['newsletter', '📣', 'Bandeau WhatsApp', 'شريط واتساب', 'Rejoindre sur WhatsApp', 'ادخل على واتساب'],
-    ['hours', '🕒', 'Horaires et adresse', 'الأوقات والعنوان', 'Ouverture, adresse, appeler', 'وقتاش تحلّ، العنوان، عيّط'],
-    ['product_hero', '🎯', 'Produit en vedette', 'منتوج في الواجهة', 'Grande page pour un seul produit', 'صفحة كبيرة لمنتوج واحد'],
-    ['benefits', '🏅', 'Avantages', 'المزايا', 'Pourquoi choisir ce produit', 'علاش يختارو المنتوج'],
-    ['specs', '📋', 'Description et caractéristiques', 'الوصف والمميّزات', 'Texte complet et tableau', 'النص الكامل والجدول'],
+    ['hero', 'hero', 'Bannière d\u2019accueil', 'البانيار الأولى', 'Titre, image et bouton', 'العنوان والتصويرة والزرّ'],
+    ['banner', 'banner', 'Bannière image', 'بانيار بتصويرة', 'Promo, livraison…', 'برومو، توصيل…'],
+    ['products', 'bag', 'Produits', 'المنتوجات', 'Tous vos produits', 'المنتوجات الكل'],
+    ['featured', 'star', 'Produit vedette', 'منتوج مميّز', 'Un produit en grand', 'منتوج واحد كبير'],
+    ['collections', 'folder', 'Collections', 'المجموعات', 'Vos collections', 'المجموعات متاعك'],
+    ['countdown', 'timer', 'Compte à rebours', 'عدّ تنازلي', 'Offre limitée', 'عرض محدود'],
+    ['text', 'text', 'Texte', 'نص', 'Votre histoire', 'الحكاية متاعك'],
+    ['faq', 'help', 'Questions', 'أسئلة', 'Réponses aux clients', 'أجوبة للحرفاء'],
+    ['video', 'play', 'Vidéo', 'فيديو', 'YouTube', 'يوتيوب'],
+    ['trust', 'shield', 'Garanties', 'الضمانات', 'Achat protégé LENA', 'شراء محمي'],
+    ['about', 'store', 'À propos', 'علينا', 'Présentation et avis', 'التقديم والتقييم'],
+    ['slides', 'slides', 'Diaporama Pro', 'سلايدر برو', 'Grandes photos de produits', 'تصاور منتوجات كبار'],
+    ['features', 'truck', 'Atouts', 'المزايا', 'Livraison, paiement, retour', 'توصيل، خلاص، ترجيع'],
+    ['cats', 'grid', 'Catégories en mosaïque', 'أصناف في مربّعات', 'Grandes tuiles de collections', 'مربّعات كبار للمجموعات'],
+    ['tabs', 'tabs', 'Onglets produits', 'أبواب المنتوجات', 'Nouveautés, meilleures ventes, promos', 'الجديد، الأكثر بيعًا، البروموات'],
+    ['deal', 'flame', 'Offre de la semaine', 'عرض الجمعة', 'Un produit + compte à rebours', 'منتوج + عدّ تنازلي'],
+    ['reviews', 'chat', 'Avis clients', 'آراء الحرفاء', 'Les vrais avis de vos clients', 'الآراء الحقيقية متاع حرفاءك'],
+    ['gallery', 'images', 'Galerie', 'غاليري', 'Mur de photos', 'حيط تصاور'],
+    ['newsletter', 'megaphone', 'Bandeau WhatsApp', 'شريط واتساب', 'Rejoindre sur WhatsApp', 'ادخل على واتساب'],
+    ['hours', 'clock', 'Horaires et adresse', 'الأوقات والعنوان', 'Ouverture, adresse, appeler', 'وقتاش تحلّ، العنوان، عيّط'],
+    ['product_hero', 'target', 'Produit en vedette', 'منتوج في الواجهة', 'Grande page pour un seul produit', 'صفحة كبيرة لمنتوج واحد'],
+    ['benefits', 'award', 'Avantages', 'المزايا', 'Pourquoi choisir ce produit', 'علاش يختارو المنتوج'],
+    ['specs', 'list', 'Description et caractéristiques', 'الوصف والمميّزات', 'Texte complet et tableau', 'النص الكامل والجدول'],
   ];
-  function ty(k) { return TYPES.filter(function (x) { return x[0] === k; })[0] || [k, '▫️', k, k, '', '']; }
+  // Familles de sections dans « Ajouter » (plus simple à parcourir)
+  var FAM = [
+    ['base', ['hero', 'products', 'collections', 'featured', 'banner', 'text']],
+    ['sell', ['slides', 'deal', 'countdown', 'tabs', 'cats', 'product_hero']],
+    ['trust', ['trust', 'features', 'reviews', 'benefits', 'faq', 'about']],
+    ['media', ['gallery', 'video', 'specs', 'newsletter', 'hours']],
+  ];
+  var ADV = (function () { try { return localStorage.getItem('lena_studio_adv') === '1'; } catch (e) { return false; } })();
+  function ty(k) { return TYPES.filter(function (x) { return x[0] === k; })[0] || [k, 'plusBox', k, k, '', '']; }
   function tname(k) { var x = ty(k); return L === 'ar' ? x[3] : x[2]; }
   function tdesc(k) { var x = ty(k); return L === 'ar' ? x[5] : x[4]; }
   var DEFAULT = ['hero', 'trust', 'collections', 'products', 'about'];
@@ -212,7 +223,7 @@
     root.innerHTML =
       '<header id="top"></header>' +
       '<div id="main"><aside id="drawer"></aside><section id="stage"><div id="devices"></div><div id="canvas"><iframe id="frame" title="Aperçu"></iframe></div></section></div>' +
-      '<nav id="mnav"><button data-v="edit">✏️ ' + t('edit') + '</button><button data-v="preview">👁️ ' + t('preview') + '</button></nav>';
+      '<nav id="mnav"><button data-v="edit">' + I('pencil') + t('edit') + '</button><button data-v="preview">' + I('eye') + t('preview') + '</button></nav>';
     frame = document.getElementById('frame');
     frame.src = '/b/' + encodeURIComponent(DEMO ? 'exemple' : S.slug) + '?embed&nobadge' + (DEMO ? '&demo' : '&draft') + (L === 'ar' ? '&lang=ar' : '');
     frame.addEventListener('load', fit);
@@ -230,12 +241,17 @@
       '<span id="st-status" class="status s-' + status + '">' + t(status) + '</span>' +
       (DEMO ? '<span class="demo">' + t('demo') + '</span>' : '') +
       '<span class="sp"></span>' +
-      '<button class="ic" id="b-undo" title="' + t('undo') + '"' + (past.length ? '' : ' disabled') + '>↶</button>' +
-      '<button class="ic" id="b-redo" title="' + t('redo') + '"' + (future.length ? '' : ' disabled') + '>↷</button>' +
-      '<button class="ic" id="b-lang" title="عربي / Français">' + (L === 'ar' ? 'FR' : 'ع') + '</button>' +
-      '<button class="ghost" id="b-versions">' + t('versions') + '</button>' +
-      (S.pub ? '<a class="ghost" target="_blank" rel="noopener" href="/b/' + encodeURIComponent(S.pub) + '">' + t('view') + ' ↗</a>' : '') +
-      '<button class="primary" id="b-publish">' + t('publish') + '</button>';
+      '<div class="modes" role="group"><button data-m="0" class="' + (ADV ? '' : 'on') + '">' + t('simple') + '</button><button data-m="1" class="' + (ADV ? 'on' : '') + '">' + t('advanced') + '</button></div>' +
+      '<button class="ic" id="b-undo" title="' + t('undo') + '"' + (past.length ? '' : ' disabled') + '>' + I('undo') + '</button>' +
+      '<button class="ic" id="b-redo" title="' + t('redo') + '"' + (future.length ? '' : ' disabled') + '>' + I('redo') + '</button>' +
+      '<button class="ic txt" id="b-lang" title="عربي / Français">' + (L === 'ar' ? 'FR' : 'ع') + '</button>' +
+      '<button class="ghost" id="b-versions" title="' + t('versions') + '">' + I('history') + '<span class="lb">' + t('versions') + '</span></button>' +
+      (S.pub ? '<a class="ghost" target="_blank" rel="noopener" title="' + t('view') + '" href="/b/' + encodeURIComponent(S.pub) + '">' + I('external') + '<span class="lb">' + t('view') + '</span></a>' : '') +
+      '<button class="primary" id="b-publish">' + I('rocket') + '<span>' + t('publish') + '</span></button>';
+    Array.prototype.forEach.call(el.querySelectorAll('.modes button'), function (b) { b.onclick = function () {
+      ADV = b.getAttribute('data-m') === '1'; try { localStorage.setItem('lena_studio_adv', ADV ? '1' : '0'); } catch (e) { /* rien */ }
+      topbar(); drawer();
+    }; });
     document.getElementById('b-undo').onclick = undo;
     document.getElementById('b-redo').onclick = redo;
     document.getElementById('b-publish').onclick = publish;
@@ -245,8 +261,8 @@
 
   function devices() {
     var el = document.getElementById('devices');
-    el.innerHTML = [['phone', '📱'], ['tablet', '📲'], ['desktop', '🖥️']].map(function (d) {
-      return '<button data-d="' + d[0] + '" class="' + (device === d[0] ? 'on' : '') + '">' + d[1] + ' ' + t(d[0]) + '</button>';
+    el.innerHTML = [['phone', 'phone'], ['tablet', 'tablet'], ['desktop', 'monitor']].map(function (d) {
+      return '<button data-d="' + d[0] + '" class="' + (device === d[0] ? 'on' : '') + '" title="' + t(d[0]) + '">' + I(d[1]) + '<span>' + t(d[0]) + '</span></button>';
     }).join('');
     Array.prototype.forEach.call(el.querySelectorAll('button'), function (b) { b.onclick = function () { device = b.getAttribute('data-d'); devices(); fit(); }; });
   }
@@ -265,7 +281,7 @@
     var el = document.getElementById('drawer'); if (!el) return;
     if (tab === 'props' && !secs()[sel]) tab = 'page';
     var tabs = tab === 'props' ? '' : '<div class="tabs">' + ['add', 'page', 'style', 'settings'].map(function (k) {
-      return '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + { add: '➕', page: '☰', style: '🎨', settings: '⚙️' }[k] + '<span>' + t(k) + '</span></button>';
+      return '<button data-t="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + I({ add: 'plusBox', page: 'layers', style: 'brush', settings: 'sliders' }[k]) + '<span>' + t(k) + '</span></button>';
     }).join('') + '</div>';
     el.innerHTML = tabs + '<div class="pane">' + ({ add: paneAdd, page: panePage, style: paneStyle, settings: paneSettings, props: paneProps }[tab])() + '</div>';
     Array.prototype.forEach.call(el.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { tab = b.getAttribute('data-t'); if (tab !== 'props') { sel = -1; sendSel(); } drawer(); }; });
@@ -275,9 +291,12 @@
   function landingNote() { return tplNow().layout === 'landing' ? '<p class="warn">' + t('landingNote') + '</p>' : ''; }
 
   function paneAdd() {
-    return '<p class="hint">' + t('addHint') + '</p>' + landingNote() + '<div class="palette">' + TYPES.map(function (x) {
-      return '<div class="pal" draggable="true" data-k="' + x[0] + '"><span class="em">' + x[1] + '</span><b>' + esc(tname(x[0])) + '</b><small>' + esc(tdesc(x[0])) + '</small></div>';
-    }).join('') + '</div>';
+    return '<p class="hint">' + t('addHint') + '</p>' + landingNote() + FAM.map(function (f) {
+      return '<h4 class="fam">' + t('fam_' + f[0]) + '</h4><div class="palette">' + f[1].map(function (k) {
+        var x = ty(k);
+        return '<div class="pal" draggable="true" data-k="' + k + '"><span class="em">' + I(x[1]) + '</span><span class="pt"><b>' + esc(tname(k)) + '</b><small>' + esc(tdesc(k)) + '</small></span><span class="pl">' + I('add') + '</span></div>';
+      }).join('') + '</div>';
+    }).join('');
   }
   function bindAdd(el) {
     Array.prototype.forEach.call(el.querySelectorAll('.pal'), function (p) {
@@ -289,9 +308,9 @@
   function panePage() {
     return '<p class="hint">' + t('pageHint') + '</p>' + landingNote() + '<ol class="list">' + secs().map(function (s, i) {
       return '<li draggable="true" data-i="' + i + '" class="' + (s.on === false ? 'off ' : '') + (i === sel ? 'sel' : '') + '">' +
-        '<span class="grip">⋮⋮</span><span class="em">' + ty(s.type)[1] + '</span><span class="nm">' + esc(tname(s.type)) +
+        '<span class="grip">' + I('grip') + '</span><span class="em">' + I(ty(s.type)[1]) + '</span><span class="nm">' + esc(tname(s.type)) +
         (s.on === false ? ' <i>(' + t('hidden') + ')</i>' : '') + '<small>' + esc(summary(s)) + '</small></span>' +
-        '<button data-a="hide" title="' + t(s.on === false ? 'showS' : 'hide') + '">' + (s.on === false ? '🙈' : '👁️') + '</button></li>';
+        '<button data-a="hide" title="' + t(s.on === false ? 'showS' : 'hide') + '">' + I(s.on === false ? 'eyeOff' : 'eye') + '</button></li>';
     }).join('') + '</ol>';
   }
   function summary(s) {
@@ -325,23 +344,23 @@
 
   // ---- Style : modèle + réglages avancés (tout se voit en direct dans l'aperçu)
   var OPT = {
-    layout: [['grid2', '▦', 'Grille', 'شبكة'], ['grid3', '▩', 'Grille serrée', 'شبكة صغيرة'], ['masonry', '▤', 'Mosaïque', 'فسيفساء'], ['list', '☰', 'Liste', 'قائمة'],
-      ['compact', '▭', 'Compact', 'مضغوط'], ['magazine', '▥', 'Magazine', 'مجلّة'], ['catalog', '≣', 'Catalogue', 'كاتالوغ'], ['carousel', '⇆', 'Carrousel', 'دوّار'], ['alternate', '⇅', 'Alterné', 'متناوب']],
+    layout: [['grid2', 'lGrid', 'Grille', 'شبكة'], ['grid3', 'lGrid3', 'Grille serrée', 'شبكة صغيرة'], ['masonry', 'lMasonry', 'Mosaïque', 'فسيفساء'], ['list', 'lList', 'Liste', 'قائمة'],
+      ['compact', 'lCompact', 'Compact', 'مضغوط'], ['magazine', 'lMagazine', 'Magazine', 'مجلّة'], ['catalog', 'lCatalog', 'Catalogue', 'كاتالوغ'], ['carousel', 'lCarousel', 'Carrousel', 'دوّار'], ['alternate', 'lAlternate', 'Alterné', 'متناوب']],
     hero: [['slider', 'Diaporama', 'صور تتبدّل'], ['cover', 'Photo plein écran', 'تصويرة كبيرة'], ['gradient', 'Dégradé animé', 'ألوان تتحرّك'], ['split', 'Texte + photo', 'نص وتصويرة'],
       ['centered', 'Logo centré', 'لوغو في الوسط'], ['banner', 'Bandeau coloré', 'شريط ملوّن'], ['minimal', 'Minimal', 'بسيط'], ['none', 'Aucune', 'بلاش']],
     hero_h: [['sm', 'S'], ['md', 'M'], ['lg', 'L'], ['xl', 'XL']],
-    hero_align: [['start', '⇤', '⇥'], ['center', '↔', '↔']],
+    hero_align: [['start', 'alignStart', 'À gauche', 'على جنب'], ['center', 'alignCenter', 'Centré', 'في الوسط']],
     header: [['store', 'Boutique + menu', 'حانوت + قائمة'], ['classic', 'Classique', 'كلاسيك'], ['center', 'Centré', 'في الوسط'], ['minimal', 'Minimal', 'بسيط'], ['color', 'Couleur', 'ملوّن'], ['dark', 'Noir', 'أسود']],
     footer: [['simple', 'Simple', 'بسيط'], ['big', 'Complet', 'كامل']],
     card: [['pro', 'Pro (2 photos)', 'برو (تصويرتين)'], ['classic', 'Classique', 'كلاسيك'], ['minimal', 'Épuré', 'بلا إطار'], ['shadow', 'Ombre', 'بظلّ'], ['outline', 'Contour', 'بإطار'], ['overlay', 'Texte sur photo', 'نص على التصويرة'], ['glass', 'Verre', 'زجاج']],
-    ratio: [['square', '◻', 'Carré', 'مربّع'], ['portrait', '▯', 'Portrait', 'طولي'], ['landscape', '▭', 'Paysage', 'عرضي']],
+    ratio: [['square', 'rSquare', 'Carré', 'مربّع'], ['portrait', 'rPortrait', 'Portrait', 'طولي'], ['landscape', 'rLandscape', 'Paysage', 'عرضي']],
     price: [['plain', 'Simple', 'عادي'], ['tag', 'Étiquette', 'إتيكات']],
     btn: [['rounded', 'Arrondi', 'مدوّر'], ['pill', 'Pilule', 'كبسولة'], ['square', 'Carré', 'مربّع'], ['outline', 'Contour', 'بإطار']],
     space: [['compact', 'Serré', 'قريب'], ['normal', 'Normal', 'عادي'], ['airy', 'Aéré', 'واسع']],
     shadow: [['none', 'Aucune', 'بلاش'], ['soft', 'Douce', 'خفيف'], ['strong', 'Forte', 'قوي']],
     bgfx: [['none', 'Uni', 'لون واحد'], ['gradient', 'Dégradé', 'تدرّج'], ['waves', 'Halo', 'هالة'], ['dots', 'Points', 'نقاط'], ['grid', 'Quadrillage', 'مربّعات']],
     titles: [['plain', 'Simple', 'عادي'], ['line', 'Avec trait', 'بخطّ'], ['center', 'Centré', 'في الوسط'], ['badge', 'Étiquette', 'إتيكات'], ['caps', 'Majuscules', 'كبار']],
-    mode: [['light', '☀', ''], ['dark', '☾', '']],
+    mode: [['light', 'sun', 'Clair', 'فاتح'], ['dark', 'moon', 'Sombre', 'داكن']],
     mcols: [['1', '1'], ['2', '2']],
   };
   var DEF = { layout: 'grid2', hero: 'cover', hero_h: 'md', hero_align: 'start', header: 'classic', card: 'classic', ratio: 'square', price: 'plain', btn: 'rounded',
@@ -361,7 +380,7 @@
   function seg(key, cls) {
     var cur = String(th(key));
     return '<div class="segs ' + (cls || '') + '">' + OPT[key].map(function (o) {
-      return '<button data-th="' + key + '" data-v="' + o[0] + '" class="' + (String(o[0]) === cur ? 'on' : '') + '">' + (o.length >= 4 ? '<i>' + o[1] + '</i>' : '') + esc(lbl(o)) + '</button>';
+      return '<button data-th="' + key + '" data-v="' + o[0] + '" class="' + (String(o[0]) === cur ? 'on' : '') + '">' + (o.length >= 4 ? I(o[1]) : '') + esc(lbl(o)) + '</button>';
     }).join('') + '</div>';
   }
   function row(label, inner) { return '<div class="ctl"><span>' + label + '</span>' + inner + '</div>'; }
@@ -385,8 +404,19 @@
     var tpls = '<div class="tpls">' + TPL.slice().sort(function (a, b) { return (b.pro ? 1 : 0) - (a.pro ? 1 : 0); }).map(function (x) {
       return '<button class="tpl' + (x.id === cur.id ? ' on' : '') + '" data-id="' + x.id + '"><span class="th" style="background:' + x.bg + ' url(/b/thumbs/' + x.id + (L === 'ar' ? '-ar' : '') + '.jpg) center top/cover">' +
         '<i style="background:' + x.color + '"></i><i style="background:' + x.accent + '"></i>' + (x.pro ? '<em class="pro">PRO</em>' : '') + '</span><b>' + esc(L === 'ar' ? x.ar : x.fr) + '</b></button>';
-    }).join('') + '</div>' + (cur.sections ? '<button class="ghost wide" id="tpl-secs">⤓ ' + t('useSecs') + '</button>' : '');
+    }).join('') + '</div>' + (cur.sections ? '<button class="ghost wide" id="tpl-secs">' + I('download') + t('useSecs') + '</button>' : '');
     var landing = cur.layout === 'landing';
+    if (!ADV) {
+      return '<p class="note">' + I('sparkle') + t('advNote') + '</p>' + group('tpl', t('template') + ' · ' + esc(L === 'ar' ? cur.ar : cur.fr), tpls, true) +
+        '<div class="card">' +
+        '<label class="row">' + t('main') + '<input type="color" id="c-color" value="' + (S.site.color || cur.color) + '"></label>' +
+        '<label class="row">' + t('accent') + '<input type="color" id="c-accent" value="' + (S.site.accent || cur.accent) + '"></label>' +
+        row(t('mode'), seg('mode', 'icons')) + row(t('bfont'), fontSel('data-bf', S.site.font || cur.font)) +
+        (landing ? '' : row(t('layout'), seg('layout', 'icons lay5'))) +
+        '<button class="link" id="c-reset">' + t('reset') + '</button></div>' +
+        '<button class="ghost wide" id="go-adv">' + I('sliders') + t('moreSettings') + '</button>' +
+        '<button class="ghost wide" id="th-reset">' + I('reset') + t('resetTheme') + '</button>';
+    }
     return group('tpl', t('template') + ' · ' + esc(L === 'ar' ? cur.ar : cur.fr), tpls) +
       group('colors', t('g_colors'),
         '<label class="row">' + t('main') + '<input type="color" id="c-color" value="' + (S.site.color || cur.color) + '"></label>' +
@@ -396,13 +426,13 @@
         '<button class="link" id="c-reset">' + t('reset') + '</button>') +
       group('type', t('g_type'), row(t('hfont'), fontSel('data-hf', th('hfont'))) + row(t('bfont'), fontSel('data-bf', S.site.font || cur.font)) + row(t('size'), range('scale', 85, 125, 5, '%'))) +
       (landing ? '' : group('layout', t('g_layout'),
-        '<div class="lays">' + OPT.layout.map(function (o) { return '<button data-th="layout" data-v="' + o[0] + '" class="' + (th('layout') === o[0] ? 'on' : '') + '"><i>' + o[1] + '</i>' + esc(lbl(o)) + '</button>'; }).join('') + '</div>' +
+        '<div class="lays">' + OPT.layout.map(function (o) { return '<button data-th="layout" data-v="' + o[0] + '" class="' + (th('layout') === o[0] ? 'on' : '') + '">' + I(o[1]) + esc(lbl(o)) + '</button>'; }).join('') + '</div>' +
         row(t('cols'), range('cols', 2, 6, 1, '')) + row(t('mcols'), seg('mcols')) + row(t('ratio'), seg('ratio')) + row(t('card'), seg('card', 'wrap2')) + row(t('price'), seg('price')) + sw('quick_add', t('quick')) + sw('sticky_buy', t('sticky')))) +
       (landing ? '' : group('hero', t('g_hero'), row(t('heroStyle'), seg('hero', 'wrap2')) + row(t('heroH'), seg('hero_h')) + row(t('heroAlign'), seg('hero_align', 'icons')))) +
       group('header', t('g_header'), row(t('header'), seg('header', 'wrap2')) + sw('marquee', t('marquee')) + row(t('footer'), seg('footer'))) +
       group('btn', t('g_btn'), row(t('btnShape'), seg('btn', 'wrap2')) + row(t('radius'), range('radius', 0, 40, 2, 'px'))) +
       group('mood', t('g_mood'), row(t('space'), seg('space')) + row(t('shadow'), seg('shadow')) + row(t('bgfx'), seg('bgfx', 'wrap2')) + row(t('titles'), seg('titles', 'wrap2')) + sw('anim', t('anim'))) +
-      '<button class="ghost wide" id="th-reset">↺ ' + t('resetTheme') + '</button>';
+      '<button class="ghost wide" id="th-reset">' + I('reset') + t('resetTheme') + '</button>';
   }
   function setTh(k, v) { change(function () { S.site.theme = S.site.theme || {}; S.site.theme[k] = v; }); }
   function bindStyle(el) {
@@ -440,6 +470,7 @@
     var hf = el.querySelector('[data-hf]'); if (hf) hf.onchange = function () { setTh('hfont', hf.value); };
     var bf = el.querySelector('[data-bf]'); if (bf) bf.onchange = function () { change(function () { S.site.font = bf.value; }); };
     el.querySelector('#th-reset').onclick = function () { change(function () { delete S.site.theme; }); };
+    var ga = el.querySelector('#go-adv'); if (ga) ga.onclick = function () { ADV = true; try { localStorage.setItem('lena_studio_adv', '1'); } catch (e) { /* rien */ } topbar(); drawer(); };
   }
 
   // Champs texte : modification en direct sans redessiner le panneau (le curseur reste en place)
@@ -477,14 +508,15 @@
   }
 
   function paneSettings() {
-    return '<button class="ai wide" id="ai-site">' + t('ai') + '</button>' +
+    return '<button class="ai wide" id="ai-site">' + I('sparkle') + t('ai') + '</button>' +
       '<h4>' + t('link') + '</h4>' + field('s._slug', '', { ph: 'boutique-amel' }).replace('data-p="s._slug" type="text" value=""', 'data-slug="1" type="text" value="' + esc(S.slug) + '"') +
       '<p class="hint small">lena.tn/b/<b>' + esc(S.slug) + '</b></p>' +
       field('s.title', t('title')) + field('s.subtitle', t('subtitle')) + field('s.announce', t('announce')) + field('s.button', t('button'), { max: 40 }) +
       field('s.whatsapp', t('whatsapp'), { type: 'tel', ph: '2X XXX XXX', max: 20 }) +
       field('s.about', t('about'), { area: true, max: 800 }) +
       '<h4>' + t('blocks') + '</h4>' + ['show_search', 'show_categories', 'show_reviews', 'show_socials', 'show_whatsapp'].map(function (k) { return toggle(k, t(k)); }).join('') +
-      '<h4>' + t('pixels') + '</h4>' + field('s.pixel_meta', 'Meta Pixel ID', { ph: '1234567890', max: 20 }) + field('s.pixel_tiktok', 'TikTok Pixel ID', { ph: 'C1ABCDEF23', max: 30 });
+      (ADV ? '' : '<p class="note">' + I('sliders') + t('advNote') + '</p>') +
+      (!ADV ? '' : '<h4>' + t('pixels') + '</h4>' + field('s.pixel_meta', 'Meta Pixel ID', { ph: '1234567890', max: 20 }) + field('s.pixel_tiktok', 'TikTok Pixel ID', { ph: 'C1ABCDEF23', max: 30 }));
   }
   function bindSettings(el) {
     bindFields(el);
@@ -500,8 +532,8 @@
 
   function paneProps() {
     var s = secs()[sel], d = s.data || (s.data = {}), h = '';
-    h += '<div class="ph"><button class="back" id="p-back">' + (L === 'ar' ? '→' : '←') + ' ' + t('back') + '</button><b>' + ty(s.type)[1] + ' ' + esc(tname(s.type)) + '</b></div>';
-    h += '<div class="pact"><button data-a="up">↑</button><button data-a="down">↓</button><button data-a="dup">⧉ ' + t('dup') + '</button><button data-a="hide">' + (s.on === false ? t('showS') : t('hide')) + '</button><button data-a="del" class="danger">✕ ' + t('del') + '</button></div>';
+    h += '<div class="ph"><button class="back" id="p-back">' + I('back', 'flip') + t('back') + '</button><b>' + I(ty(s.type)[1]) + esc(tname(s.type)) + '</b></div>';
+    h += '<div class="pact"><button data-a="up" title="↑">' + I('up') + '</button><button data-a="down" title="↓">' + I('down') + '</button><button data-a="dup">' + I('copy') + t('dup') + '</button><button data-a="hide">' + I(s.on === false ? 'eye' : 'eyeOff') + (s.on === false ? t('showS') : t('hide')) + '</button><button data-a="del" class="danger">' + I('trash') + t('del') + '</button></div>';
     switch (s.type) {
       case 'hero': h += '<p class="hint">' + t('heroNote') + '</p>' + field('s.title', t('title')) + field('s.subtitle', t('subtitle')) + field('s.announce', t('announce')) + field('s.button', t('button'), { max: 40 }); break;
       case 'trust': h += '<p class="hint">' + t('trustNote') + '</p>'; break;
@@ -546,15 +578,15 @@
       case 'newsletter': h += field('d.title', t('title')) + field('d.body', t('body'), { area: true, rows: 2 }) + field('d.button', t('button'), { max: 40 }) + '<p class="hint">' + t('newsNote') + '</p>'; break;
       case 'faq':
         h += field('d.title', t('title')) + (d.items || []).map(function (it, i) {
-          return '<div class="qa">' + field('d.items.' + i + '.q', t('q')) + field('d.items.' + i + '.a', t('a'), { area: true, rows: 2, max: 800 }) + '<button class="link danger" data-rq="' + i + '">✕ ' + t('remove') + '</button></div>';
-        }).join('') + ((d.items || []).length < 12 ? '<button class="ghost wide" id="addq">＋ ' + t('addQ') + '</button>' : '');
+          return '<div class="qa">' + field('d.items.' + i + '.q', t('q')) + field('d.items.' + i + '.a', t('a'), { area: true, rows: 2, max: 800 }) + '<button class="link danger" data-rq="' + i + '">' + I('trash') + ' ' + t('remove') + '</button></div>';
+        }).join('') + ((d.items || []).length < 12 ? '<button class="ghost wide" id="addq">' + I('add') + ' ' + t('addQ') + '</button>' : '');
         break;
     }
     return h;
   }
   function imageField(d) {
     var url = d.image ? SB.url + '/storage/v1/object/public/mk-public/' + d.image.split('/').map(encodeURIComponent).join('/') : '';
-    return '<div class="img">' + (url ? '<img src="' + esc(url) + '" alt="">' : '<div class="noimg">🖼️</div>') +
+    return '<div class="img">' + (url ? '<img src="' + esc(url) + '" alt="">' : '<div class="noimg">' + I('image') + '</div>') +
       '<div><label class="ghost"><input type="file" accept="image/*" id="up" hidden>' + t('upload') + '</label>' +
       (d.image ? ' <button class="link danger" id="rmimg">' + t('remove') + '</button>' : '') + '</div></div>';
   }
@@ -593,7 +625,7 @@
     }).then(function (j) {
       var sg = j.suggestion || {}, p = sg.payload || {};
       var m = document.createElement('div'); m.className = 'modal';
-      m.innerHTML = '<div class="box"><h3>✨ LENA IA</h3><p class="hint">' + t('aiNote') + '</p>' + ['title', 'subtitle', 'announce', 'about'].filter(function (k) { return p[k]; }).map(function (k) {
+      m.innerHTML = '<div class="box"><h3>' + I('sparkle') + 'LENA IA</h3><p class="hint">' + t('aiNote') + '</p>' + ['title', 'subtitle', 'announce', 'about'].filter(function (k) { return p[k]; }).map(function (k) {
         return '<p><b>' + t(k) + ' :</b> ' + esc(p[k]) + '</p>';
       }).join('') + '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="ghost" id="ai-no">' + t('aiReject') + '</button><button class="primary" id="ai-yes">' + t('aiApply') + '</button></div></div>';
       document.body.appendChild(m);

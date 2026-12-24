@@ -569,13 +569,20 @@
     var hidden = s.on === false;
     if (!html) html = '<div class="wrap"><div class="ed-empty">' + esc(SEC_FR[s.type] || s.type) + ' · ' + (hidden ? 'masquée' : 'à compléter') + '</div></div>';
     return '<div class="ed-sec' + (hidden ? ' ed-off' : '') + '" data-i="' + i + '" draggable="true"><div class="ed-bar"><b>' + esc(SEC_FR[s.type] || s.type) + '</b>' +
-      '<button data-a="up" title="Monter">↑</button><button data-a="down" title="Descendre">↓</button><button data-a="dup" title="Dupliquer">⧉</button>' +
-      '<button data-a="hide" title="Masquer">' + (hidden ? '◌' : '◉') + '</button><button data-a="del" title="Supprimer">✕</button></div>' + html + '</div>';
+      '<button data-a="up" title="Monter">' + edIc('up') + '</button><button data-a="down" title="Descendre">' + edIc('down') + '</button><button data-a="dup" title="Dupliquer">' + edIc('copy') + '</button>' +
+      '<button data-a="hide" title="' + (hidden ? 'Afficher' : 'Masquer') + '">' + edIc(hidden ? 'eyeOff' : 'eye') + '</button><button data-a="del" title="Supprimer">' + edIc('trash') + '</button></div>' + html + '</div>';
   }
+  // Petites icônes de la barre d'édition (même style que LENA Studio)
+  var ED_IC = { up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
+    copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
+    eyeOff: '<path d="M10 5.7c.6-.1 1.3-.2 2-.2 6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.3 7.2C3.9 8.9 2.5 12 2.5 12S6 18.5 12 18.5c1.8 0 3.3-.5 4.6-1.3"/><path d="m3.5 3.5 17 17M9.9 9.9a2.8 2.8 0 0 0 4.2 4.2"/>',
+    trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/>' };
+  function edIc(k) { return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ED_IC[k] + '</svg>'; }
   function shopBody() {
     var secs = Array.isArray(st.sections) && st.sections.length ? st.sections : (tpl.sections ? tpl.sections.map(function (k) { return { type: k, on: true, data: {} }; }) : null);
     if (EMBED && secs) {
-      return secs.map(function (s, i) { return s ? edWrap(i, s, s.on === false ? '' : section(s)) : ''; }).join('') + '<div class="ed-drop-end" data-i="' + secs.length + '">＋ Déposez une section ici</div>';
+      return secs.map(function (s, i) { return s ? edWrap(i, s, s.on === false ? '' : section(s)) : ''; }).join('') + '<div class="ed-drop-end" data-i="' + secs.length + '">+ Déposez une section ici</div>';
     }
     if (!secs) return hero() + trust() + collectionsBlock() + productsSection() + aboutBlock();
     var done = false, html = secs.filter(function (s) { return s && s.on !== false; }).map(function (s) {
