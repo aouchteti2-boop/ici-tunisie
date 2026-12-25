@@ -1,4 +1,5 @@
 // Espace client : accueil, recherche, boutique, produit, panier, commande, mes commandes, profil.
+import 'pipo.dart' show showPipo;
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

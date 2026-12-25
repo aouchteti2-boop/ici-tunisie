@@ -14,7 +14,7 @@ const SITE = Deno.env.get('MARKET_SITE_URL') ?? 'https://houmti-d71f3--market-dw
 
 type L = 'fr' | 'ar' | 'en';
 const T: Record<string, [string, string, string]> = {
-  order_new: ['Nouvelle commande {number}', 'طلب جديد {number}', 'New order {number}'],
+  order_new: ['🦉 Pipo : nouvelle commande {number} ! Acceptez-la vite 🎉', '🦉 Pipo: كوموند جديدة {number}! اقبلها بالخف 🎉', '🦉 Pipo: new order {number}! Accept it fast 🎉'],
   order_status: ['Commande {number} mise à jour', 'الطلب {number} تبدّل', 'Order {number} updated'],
   parcel_new: ['Nouveau colis {number} à affecter', 'كولي جديد {number}', 'New parcel {number}'],
   task_new: ['Nouveau colis pour vous : {number}', 'كولي جديد ليك: {number}', 'New parcel for you: {number}'],
@@ -25,7 +25,8 @@ const T: Record<string, [string, string, string]> = {
   dispute_new: ['Litige ouvert ({number})', 'تحلّ نزاع ({number})', 'Dispute opened ({number})'],
   dispute_reply: ['Nouvelle réponse au litige', 'جواب جديد في النزاع', 'New dispute reply'],
   dispute_decided: ['Décision sur votre litige', 'قرار في النزاع', 'Dispute decided'],
-  review_new: ['Nouvel avis {rating}★', 'راي جديد {rating}★', 'New review {rating}★'],
+  review_new: ['🦉 Pipo : un client vous a laissé {rating}★', '🦉 Pipo: حريف عطاك {rating}★', '🦉 Pipo: a client left you {rating}★'],
+  pipo_streak: ['🦉 Pipo vous attend : {days} jours de suite, ne cassez pas la série 🔥', '🦉 Pipo يستنّى فيك: {days} أيام ورا بعضهم، ما تقصّش السلسلة 🔥', '🦉 Pipo is waiting: {days} days in a row, keep your streak 🔥'],
   merchant_review: ['Votre boutique a été étudiée', 'حانوتك تدرس', 'Your store was reviewed'],
   company_review: ['Votre société a été étudiée', 'شركتك تدرست', 'Your company was reviewed'],
   driver_added: ['Vous êtes livreur chez {company}', 'ولّيت ليفرور عند {company}', 'You are a driver at {company}'],
@@ -55,7 +56,7 @@ const T: Record<string, [string, string, string]> = {
   support_new: ['💬 Nouveau message d\'aide : {preview}', '💬 ميساج مساعدة جديد: {preview}', '💬 New help message: {preview}'],
   support_reply: ['💬 LENA vous a répondu : {preview}', '💬 LENA جاوبتك: {preview}', '💬 LENA replied: {preview}'],
   staff_added: ['Vous faites maintenant partie de l\'équipe LENA', 'ولّيت في فريق LENA', 'You are now on the LENA team'],
-  phone_verified: ['✅ Votre numéro est vérifié', '✅ النومرو متاعك تأكّد', '✅ Your number is verified'],
+  phone_verified: ['🦉 Pipo : votre numéro est vérifié ✅', '🦉 Pipo: النومرو متاعك تأكّد ✅', '🦉 Pipo: your number is verified ✅'],
   health_alert: ['⚠️ Alerte LENA : {text}', '⚠️ تنبيه LENA: {text}', '⚠️ LENA alert: {text}'],
   dispute_step: ['⚖️ Litige {number} : nouvelle étape. Ouvrez la commande pour voir.', '⚖️ النزاع {number}: مرحلة جديدة. حلّ الطلب باش تشوف.', '⚖️ Dispute {number}: new step. Open the order to see.'],
   rescue_offer: ['🔥 Le commerçant vous fait une offre : votre commande {number} à {new} DT au lieu de {old} DT. Répondez vite !', '🔥 التاجر عملك عرض: الطلب {number} بـ {new} د عوض {old} د. جاوب بالزربة!', '🔥 The merchant has an offer: order {number} for {new} DT instead of {old} DT. Answer quickly!'],
@@ -97,14 +98,14 @@ const T: Record<string, [string, string, string]> = {
 };
 // Suivi de la commande : un texte clair par étape
 const S: Record<string, [string, string, string]> = {
-  accepted: ['✅ Commande {number} acceptée par la boutique', '✅ الطلب {number} تقبل', '✅ Order {number} accepted'],
+  accepted: ['🦉 Pipo : la boutique a accepté votre commande {number} ✅', '🦉 Pipo: البوتيك قبلت الطلب {number} ✅', '🦉 Pipo: the shop accepted order {number} ✅'],
   rejected: ['Commande {number} refusée par la boutique', 'الطلب {number} ترفض', 'Order {number} declined'],
   assigned_company: ['📦 Commande {number} confiée au livreur', '📦 الطلب {number} عند شركة التوصيل', '📦 Order {number} handed to the courier'],
   assigned_driver: ['📦 Un livreur va récupérer la commande {number}', '📦 موزّع باش يهز الطلب {number}', '📦 A driver will pick up order {number}'],
   picked_up: ['🚚 Commande {number} récupérée', '🚚 الطلب {number} تهز', '🚚 Order {number} picked up'],
   in_transit: ['🚚 Commande {number} en route', '🚚 الطلب {number} في الطريق', '🚚 Order {number} on the way'],
-  out_for_delivery: ['🛵 Commande {number} : livraison aujourd\'hui !', '🛵 الطلب {number}: التوصيل اليوم!', '🛵 Order {number}: delivery today!'],
-  delivered: ['🎉 Commande {number} livrée. Donnez votre avis !', '🎉 الطلب {number} توصل. عطينا رايك!', '🎉 Order {number} delivered. Leave a review!'],
+  out_for_delivery: ['🦉 Pipo : votre commande {number} arrive aujourd\'hui 🛵', '🦉 Pipo: الطلب {number} يوصلك اليوم 🛵', '🦉 Pipo: order {number} arrives today 🛵'],
+  delivered: ['🦉 Pipo : commande {number} livrée 🎉 Donnez votre avis !', '🦉 Pipo: الطلب {number} توصل 🎉 عطينا رايك!', '🦉 Pipo: order {number} delivered 🎉 Leave a review!'],
   cancelled: ['Commande {number} annulée', 'الطلب {number} تلغى', 'Order {number} cancelled'],
   refused: ['Commande {number} refusée à la livraison', 'الطلب {number} ترفض عند التوصيل', 'Order {number} refused at delivery'],
   failed: ['Livraison {number} non réussie', 'التوصيل {number} ما نجحش', 'Delivery {number} failed'],

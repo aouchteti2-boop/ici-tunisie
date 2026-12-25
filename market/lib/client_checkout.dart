@@ -132,7 +132,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }));
       st.clearMerchant(widget.merchantId);
       if (!mounted) return;
-      toast(context, t('order_sent'));
+      await showPipo(context, pose: 'colis', title: t('pp_order_t'), text: t('pp_order_s'), button: t('pp_order_b'));
+      if (!mounted) return;
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => OrderScreen(id: '${r['id']}')));
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);

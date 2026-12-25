@@ -556,10 +556,18 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Center(child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 28),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 104, height: 104,
-            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFDCE8FB), Color(0xFFFDE6DC)])),
-            child: Icon(icon, size: 46, color: cBlue),
+          // Pipo, la mascotte, accompagne chaque écran vide ; l'icône reste en petit pour dire de quoi il s'agit
+          SizedBox(
+            width: 140, height: 132,
+            child: Stack(alignment: Alignment.bottomCenter, children: [
+              Container(width: 120, height: 120, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFDCE8FB), Color(0xFFFDE6DC)]))),
+              Positioned(top: 0, child: Image.asset('assets/pipo/sourire.webp', width: 118, height: 118, fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => Icon(icon, size: 46, color: cBlue))),
+              PositionedDirectional(end: 4, bottom: 4, child: Container(
+                width: 38, height: 38,
+                decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: const [BoxShadow(color: Color(0x220B1F3A), blurRadius: 8)]),
+                child: Icon(icon, size: 20, color: cBlue))),
+            ]),
           ),
           const SizedBox(height: 18),
           if (title != null) ...[

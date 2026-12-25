@@ -29,6 +29,7 @@ import 'developer.dart' show MerchantDeveloperScreen;
 import 'lena_ai.dart' show MerchantAiScreen;
 import 'actions_log.dart' show MerchantActionsScreen;
 import 'questions.dart' show MerchantQuestionsScreen;
+import 'pipo.dart' show PipoMerchantCard;
 
 class MerchantHome extends StatefulWidget {
   const MerchantHome({super.key});
@@ -397,6 +398,7 @@ class _Dashboard extends StatelessWidget {
       return RefreshIndicator(
         onRefresh: () async => onReload(),
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
+          PipoMerchantCard(merchant: m, onReload: onReload),
           _SiteCard(m: m, onReload: onReload),
           const SizedBox(height: 12),
           // Ce qui demande une action (ne s'affiche que si besoin)

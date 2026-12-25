@@ -680,3 +680,9 @@ footer:not(.big) .fsoc{justify-content:center;margin:0 0 10px}
 .soc{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;background:color-mix(in srgb,currentColor 10%,transparent);color:inherit;text-decoration:none;transition:transform .2s,background .2s}
 .soc:hover{transform:translateY(-2px)}
 .soc-instagram:hover{background:#E1306C;color:#fff}.soc-facebook:hover{background:#1877F2;color:#fff}.soc-tiktok:hover{background:#000;color:#fff}.soc-website:hover{background:var(--color);color:var(--on)}
+
+/* Pipo apporte le colis quand la commande est envoyée */
+.co-pipo{display:block;margin:0 auto -6px;width:150px;height:auto;animation:pipoIn .6s cubic-bezier(.2,1.4,.4,1) both}
+.co-done .co-pipo + .co-tick{width:36px;height:36px;margin-top:-30px;position:relative}
+@keyframes pipoIn{from{opacity:0;transform:translateY(16px) scale(.8)}}
+@media (prefers-reduced-motion:reduce){.co-pipo{animation:none}}

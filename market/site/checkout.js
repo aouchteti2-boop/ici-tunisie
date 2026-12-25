@@ -197,7 +197,7 @@
   }
   function vDone() {
     var d = C.done || {};
-    return head(t('doneT')) + '<div class="co-b co-done"><div class="co-tick">' + I('check') + '</div><h3>' + t('doneT') + '</h3><p>' + t('doneS') + '</p>' +
+    return head(t('doneT')) + '<div class="co-b co-done"><img class="co-pipo" src="/b/img/pipo-colis.webp" alt="Pipo" width="150" height="175" onerror="this.remove()"><div class="co-tick">' + I('check') + '</div><h3>' + t('doneT') + '</h3><p>' + t('doneS') + '</p>' +
       (d.number ? '<p class="co-num">' + t('number') + ' <b>' + esc(d.number) + '</b></p>' : '') +
       (d.id ? '<a class="co-btn" href="' + (((window.LENA_SB || {}).app || '').indexOf('__') < 0 && (window.LENA_SB || {}).app ? window.LENA_SB.app : '/') + '?o=' + encodeURIComponent(d.id) + '">' + t('track') + '</a>' : '') + '<button class="co-btn ghost" data-x>' + t('keep') + '</button></div>';
   }
