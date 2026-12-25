@@ -219,10 +219,29 @@
     return '<a class="lena-pw" href="' + esc(home) + '?ref=' + encodeURIComponent(slug) + '" target="_blank" rel="noopener" aria-label="Powered by LENA">' +
       '<i aria-hidden="true">L</i><span>Powered by <b>LENA</b></span><em>' + esc(t('pwCta')) + '</em></a>';
   }
+  // Réseaux sociaux : icônes + liens propres (accepte aussi « @nom » des anciennes fiches)
+  var SOC_ICON = {
+    instagram: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3z"/></svg>',
+    tiktok: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.3 2.1 1.6 3.6 3.6 3.9v3a7 7 0 0 1-3.6-1.1v6.4a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.1a2.6 2.6 0 1 0 1.8 2.5V3h2.9z"/></svg>',
+    website: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.8 2.5 15.2 0 18M12 3c-2.5 2.8-2.5 15.2 0 18"/></svg>' };
+  var SOC_NAME = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', website: 'Site web' };
+  function socUrl(k, v) {
+    v = String(v || '').trim(); if (!v) return null;
+    if (/^https:\/\//i.test(v)) return v;
+    var h = v.replace(/^@/, '');
+    if (!/^[A-Za-z0-9._-]{1,60}$/.test(h)) return null;
+    return k === 'instagram' ? 'https://www.instagram.com/' + h + '/' : k === 'facebook' ? 'https://www.facebook.com/' + h : k === 'tiktok' ? 'https://www.tiktok.com/@' + h : null;
+  }
+  function socLinks() {
+    return ['instagram', 'facebook', 'tiktok', 'website'].map(function (k) {
+      var u = socUrl(k, (S.socials || {})[k]);
+      return u ? '<a class="soc soc-' + k + '" href="' + (demo ? '#' : esc(u)) + '" target="_blank" rel="noopener" aria-label="' + SOC_NAME[k] + '" title="' + SOC_NAME[k] + '">' + SOC_ICON[k] + '</a>' : '';
+    }).join('');
+  }
   function footer() {
-    if (TH.footer !== 'big') return '<footer><div class="wrap">' + esc(t('protNote')) + '</div>' + poweredBy() + '</footer>';
-    var soc = Object.keys(S.socials || {}).filter(function (k) { return /^https?:/.test(String(S.socials[k] || '')); })
-      .map(function (k) { return '<a href="' + esc(S.socials[k]) + '" target="_blank" rel="noopener">' + esc(k) + '</a>'; }).join('');
+    if (TH.footer !== 'big') { var sl = socLinks(); return '<footer>' + (sl ? '<div class="fsoc">' + sl + '</div>' : '') + '<div class="wrap">' + esc(t('protNote')) + '</div>' + poweredBy() + '</footer>'; }
+    var soc = socLinks();
     var cols = (S.collections || []).slice(0, 5).map(function (c) { return '<a href="' + base() + '/c/' + encodeURIComponent(c.id) + '" data-go="/c/' + esc(c.id) + '">' + esc(c.name) + '</a>'; }).join('');
     return '<footer class="big" id="contact"><div class="wrap fcols">' +
       '<div><div class="fbrand">' + esc(S.name) + '</div><p>' + esc((st.about || S.description || '').slice(0, 180)) + '</p>' + (soc ? '<div class="fsoc">' + soc + '</div>' : '') + '</div>' +
@@ -449,10 +468,7 @@
   }
 
   function aboutBlock() {
-    var socials = st.show_socials === false ? '' : Object.keys(S.socials || {}).filter(function (k) { return S.socials[k]; }).map(function (k) {
-      var v = String(S.socials[k]); var u = /^https?:/.test(v) ? v : null;
-      return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(k) + '</a>' : '';
-    }).join('');
+    var socials = st.show_socials === false ? '' : socLinks();
     var rating = st.show_reviews !== false && S.ratings_count ? '<div class="stars">★ ' + Number(S.rating || 0).toFixed(1) + '<small>' + S.ratings_count + ' ' + t('reviews') + '</small></div>' : '';
     var about = st.about || S.description;
     if (!about && !rating && !socials) return '';
@@ -872,6 +888,8 @@
         var y = window.scrollY; S.site = e.data.site; setup(S); render(); window.scrollTo(0, y); mark();
       } else if (e.data.type === 'lena-brand') {
         var y2 = window.scrollY; S.logo = e.data.logo || null; S.cover = e.data.cover || null; setup(S); render(); window.scrollTo(0, y2); mark();
+      } else if (e.data.type === 'lena-socials') {
+        var y3 = window.scrollY; S.socials = e.data.socials || {}; setup(S); render(); window.scrollTo(0, y3); mark();
       } else if (e.data.type === 'lena-sel') { sel = e.data.i; mark(true); }
     });
   }

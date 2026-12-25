@@ -15,6 +15,7 @@
       add: 'Ajouter', page: 'Page', style: 'Style', settings: 'Réglages', products: 'Produits', back: 'Retour',
       undo: 'Annuler', redo: 'Rétablir', publish: 'Publier', versions: 'Versions', view: 'Voir mon site', app: 'Retour à LENA',
       saved: 'Brouillon enregistré', saving: 'Enregistrement…', unsaved: 'Modifications…', online: 'À jour en ligne', error: 'Erreur d\u2019enregistrement',
+      socT: 'Vos réseaux sociaux', socNote: 'Écrivez @votre_nom ou collez le lien de votre page. Les icônes apparaissent en bas de votre site.', socSave: 'Enregistrer mes réseaux', socSaved: 'Réseaux enregistrés', socWeb: 'Site web',
       brandT: 'Logo et photo de couverture', logo: 'Logo', cover: 'Photo de couverture', change: 'Changer', brandNote: 'Depuis votre téléphone ou votre ordinateur. Le logo et la couverture changent tout de suite sur votre site.', logoHint: 'Carré, fond clair de préférence', coverHint: 'Grande photo en largeur (bannière d\u2019accueil)', imgSaved: 'Image enregistrée', imgBig: 'Image trop lourde', imgBad: 'Ce fichier n\u2019est pas une image',
       addHint: 'Glissez une section dans l\u2019aperçu, ou touchez-la pour l\u2019ajouter.', fam_base: 'Les essentiels', fam_sell: 'Vendre plus', fam_trust: 'Rassurer le client', fam_media: 'Contenu et contact',
       simple: 'Simple', advanced: 'Avancé', advNote: 'Mode simple : seulement l\u2019essentiel. Passez en « Avancé » pour tous les réglages.', moreSettings: 'Afficher tous les réglages',  pageHint: 'Glissez pour changer l\u2019ordre. Touchez une section pour la modifier.',
@@ -42,6 +43,7 @@
       add: 'زيد', page: 'الصفحة', style: 'الشكل', settings: 'الإعدادات', products: 'المنتوجات', back: 'رجوع',
       undo: 'رجّع', redo: 'عاود', publish: 'انشر', versions: 'النسخ', view: 'شوف السيت', app: 'ارجع لـ LENA',
       saved: 'المسودّة تسجّلت', saving: 'قاعد يسجّل…', unsaved: 'تبديلات…', online: 'محدّث في الإنترنت', error: 'غلطة في التسجيل',
+      socT: 'الريزو متاعك', socNote: 'اكتب @الاسم متاعك ولا الصق الرابط متاع الصفحة. الأيقونات يطلعو لوطة في السيت متاعك.', socSave: 'سجّل الريزو', socSaved: 'الريزو تسجّلو', socWeb: 'سيت واب',
       brandT: 'اللوغو وتصويرة الغلاف', logo: 'اللوغو', cover: 'تصويرة الغلاف', change: 'بدّل', brandNote: 'من التليفون ولا من الكمبيوتر. اللوغو والغلاف يتبدّلو طول في السيت متاعك.', logoHint: 'مربّعة، خلفية فاتحة خير', coverHint: 'تصويرة كبيرة بالعرض (البانيار الأولى)', imgSaved: 'التصويرة تسجّلت', imgBig: 'التصويرة ثقيلة برشا', imgBad: 'الفيشي هذا موش تصويرة',
       addHint: 'اسحب قسم للمعاينة، ولا انزل عليه باش تزيدو.', fam_base: 'الأساسيات', fam_sell: 'بيع أكثر', fam_trust: 'طمّن الحريف', fam_media: 'محتوى وتواصل',
       simple: 'بسيط', advanced: 'متقدّم', advNote: 'الوضع البسيط: كان الأساسي. اختار «متقدّم» باش تشوف الإعدادات الكل.', moreSettings: 'ورّيني الإعدادات الكل',  pageHint: 'اسحب باش تبدّل الترتيب. انزل على قسم باش تبدّلو.',
@@ -528,7 +530,7 @@
   }
 
   function paneSettings() {
-    return brandCard() + '<button class="ai wide" id="ai-site">' + I('sparkle') + t('ai') + '</button>' +
+    return brandCard() + socialCard() + '<button class="ai wide" id="ai-site">' + I('sparkle') + t('ai') + '</button>' +
       '<h4>' + t('link') + '</h4>' + field('s._slug', '', { ph: 'boutique-amel' }).replace('data-p="s._slug" type="text" value=""', 'data-slug="1" type="text" value="' + esc(S.slug) + '"') +
       '<p class="hint small">lena.tn/b/<b>' + esc(S.slug) + '</b></p>' +
       field('s.title', t('title')) + field('s.subtitle', t('subtitle')) + field('s.announce', t('announce')) + field('s.button', t('button'), { max: 40 }) +
@@ -539,7 +541,8 @@
       (!ADV ? '' : '<h4>' + t('pixels') + '</h4>' + field('s.pixel_meta', 'Meta Pixel ID', { ph: '1234567890', max: 20 }) + field('s.pixel_tiktok', 'TikTok Pixel ID', { ph: 'C1ABCDEF23', max: 30 }));
   }
   function bindSettings(el) {
-    bindFields(el);
+    bindFields(el); bindSocials(el);
+    if (Q.get('focus') === 'socials' && !bindSettings.done) { bindSettings.done = true; var so = el.querySelector('#socials'); if (so) setTimeout(function () { so.scrollIntoView({ behavior: 'smooth', block: 'start' }); var f = so.querySelector('input'); if (f) f.focus(); }, 300); }
     var ai = el.querySelector('#ai-site'); if (ai) ai.onclick = aiSite;
     var sl = el.querySelector('[data-slug]');
     if (sl) sl.addEventListener('change', function () {
@@ -658,6 +661,34 @@
       .then(function (b) { S.logo = b.logo; S.cover = b.cover; S.brandTouched = true; sendBrand(); drawer(); })
       .catch(function (e) { toast(e.message, true); });
   }
+  // Réseaux sociaux (enregistrés tout de suite, comme le logo)
+  var SOC_K = [['instagram', 'Instagram', '@maboutique'], ['facebook', 'Facebook', 'facebook.com/maboutique'], ['tiktok', 'TikTok', '@maboutique'], ['website', '', 'www.monsite.tn']];
+  var SOC_SVG = {
+    instagram: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3z"/></svg>',
+    tiktok: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.1 1.6 3.6 3.6 3.9v3a7 7 0 0 1-3.6-1.1v6.4a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.1a2.6 2.6 0 1 0 1.8 2.5V3h2.9z"/></svg>',
+    website: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.8 2.5 15.2 0 18M12 3c-2.5 2.8-2.5 15.2 0 18"/></svg>' };
+  function socialCard() {
+    var so = S.socials || {};
+    return '<div class="socard" id="socials"><h4>' + t('socT') + '</h4><p class="hint small">' + t('socNote') + '</p>' +
+      SOC_K.map(function (k) {
+        return '<label class="socin soc-' + k[0] + '"><i>' + SOC_SVG[k[0]] + '</i><span>' + (k[1] || t('socWeb')) + '</span>' +
+          '<input data-soc="' + k[0] + '" type="text" inputmode="url" autocomplete="off" maxlength="200" placeholder="' + k[2] + '" value="' + esc(so[k[0]] || '') + '"></label>';
+      }).join('') + '<button class="primary wide" id="soc-save">' + t('socSave') + '</button></div>';
+  }
+  function bindSocials(el) {
+    var b = el.querySelector('#soc-save'); if (!b) return;
+    b.onclick = function () {
+      var v = {}; Array.prototype.forEach.call(el.querySelectorAll('[data-soc]'), function (x) { v[x.getAttribute('data-soc')] = x.value.trim(); });
+      b.disabled = true;
+      rpc('mk_merchant_socials', { p_socials: v }).then(function (r) {
+        S.socials = r || {};
+        Array.prototype.forEach.call(el.querySelectorAll('[data-soc]'), function (x) { x.value = S.socials[x.getAttribute('data-soc')] || ''; });
+        if (frame && frameReady) frame.contentWindow.postMessage({ type: 'lena-socials', socials: S.socials }, location.origin);
+        toast(t('socSaved'));
+      }).catch(function (e) { toast((e && e.message) || String(e), true); }).finally(function () { b.disabled = false; });
+    };
+  }
   function brandCard() {
     function slot(kind) {
       var u = pubUrl(S[kind]);
@@ -768,6 +799,7 @@
       S.site = d.site || {}; S.slug = d.slug || ''; S.pub = d.published_slug || null; S.hasDraft = !!d.has_draft;
       S.products = d.products || []; S.collections = d.collections || [];
       rpc('mk_merchant_branding').then(function (b) { S.logo = b.logo; S.cover = b.cover; if (tab === 'style' || tab === 'settings') drawer(); }).catch(function () { /* rien */ });
+      rpc('mk_merchant_socials').then(function (so) { S.socials = so || {}; if (tab === 'settings') drawer(); }).catch(function () { /* rien */ });
       status = S.hasDraft ? 'saved' : 'online';
       if (!d.saved) askSlug(S.slug); else shell();
     }).catch(function (e) { screen('<p>' + esc(/commer/i.test(e.message) ? t('noShop') : e.message) + '</p><a class="primary wide" href="/">' + t('app') + '</a>'); });

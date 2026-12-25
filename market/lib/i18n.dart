@@ -715,6 +715,7 @@ const Map<String, List<String>> _t = {
   'ws_ads': ['Publicité (Pixel)', 'البوبليسيتي (Pixel)', 'Ads (Pixel)'],
   'ws_ads_hint': ['Collez l’identifiant de votre Pixel pour mesurer vos publicités Facebook, Instagram et TikTok : visites, produits vus, clics sur Commander.', 'حطّ رقم الـPixel متاعك باش تقيس البوبليسيتي في فيسبوك، إنستغرام وتيك توك: الزيارات، المنتوجات اللي تشافت، والضغطات على «اطلب».', 'Paste your Pixel ID to measure your Facebook, Instagram and TikTok ads: visits, viewed products, Order clicks.'],
   'ws_pixel_meta': ['Pixel Meta (Facebook, Instagram) : identifiant', 'Pixel Meta (فيسبوك، إنستغرام): الرقم', 'Meta Pixel (Facebook, Instagram): ID'],
+  'mp_socials': ['Instagram, Facebook, TikTok', 'إنستغرام، فايسبوك، تيك توك', 'Instagram, Facebook, TikTok'],
   'ws_pixel_tiktok': ['Pixel TikTok : identifiant', 'Pixel تيك توك: الرقم', 'TikTok Pixel: ID'],
   'ws_b_collections': ['Collections', 'المجموعات', 'Collections'],
   'ws_stats': ['Votre site sur {n} jours', 'السيت متاعك في {n} يوم', 'Your site over {n} days'],

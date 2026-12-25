@@ -2,7 +2,7 @@
 window.LENA_DEMO = {
   id: 'demo', name: 'Maison Yasmine', description: 'Montres, parfums et accessoires choisis avec soin. Livraison partout en Tunisie.',
   verified: true, phone: '99000000', rating: 4.8, ratings_count: 126, logo: null, cover: '/b/demo/cover.jpg',
-  socials: {}, site: { show_whatsapp: false },
+  socials: { instagram: 'maison.yasmine', facebook: 'maisonyasmine', tiktok: 'maison.yasmine' }, site: { show_whatsapp: false },
   collections: [
     { id: 'c1', name: 'Idées cadeaux', description: 'Montres, parfums et sacs pour faire plaisir.', products: ['d1', 'd2', 'd3', 'd8'] },
     { id: 'c2', name: 'Maison', description: 'Pour une maison chaleureuse.', products: ['d6', 'd7', 'd9'] },

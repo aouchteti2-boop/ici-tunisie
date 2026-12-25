@@ -673,3 +673,10 @@ footer.big .lena-pw{display:inline-flex;margin:10px auto 0}
 footer.big .lena-pw{background:#fff;color:#0B1F3A!important;box-shadow:none}
 footer.big .lena-pw b{color:#0B1F3A!important}
 footer.big .lena-pw em{color:#C2410C;border-inline-start-color:#0B1F3A26}
+
+/* Réseaux sociaux de la boutique */
+.fsoc,.socials{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+footer:not(.big) .fsoc{justify-content:center;margin:0 0 10px}
+.soc{width:40px;height:40px;border-radius:50%;display:inline-grid;place-items:center;background:color-mix(in srgb,currentColor 10%,transparent);color:inherit;text-decoration:none;transition:transform .2s,background .2s}
+.soc:hover{transform:translateY(-2px)}
+.soc-instagram:hover{background:#E1306C;color:#fff}.soc-facebook:hover{background:#1877F2;color:#fff}.soc-tiktok:hover{background:#000;color:#fff}.soc-website:hover{background:var(--color);color:var(--on)}
