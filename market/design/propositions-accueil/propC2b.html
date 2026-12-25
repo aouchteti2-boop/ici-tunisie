@@ -1,0 +1,60 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<style>@font-face{font-family:Cairo;src:url(Cairo-Bold.ttf);font-weight:700}
+@font-face{font-family:Cairo;src:url(Cairo-ExtraBold.ttf);font-weight:800}
+@font-face{font-family:Cairo;src:url(Cairo-Black.ttf);font-weight:900}
+*{box-sizing:border-box;margin:0}
+body{font-family:Cairo,system-ui,sans-serif;color:#0B1F3A;width:400px}
+.wrap{padding:18px 16px 28px}
+.h{display:flex;align-items:center;justify-content:space-between;margin:22px 0 12px}
+.h b{font-size:20px;font-weight:900}
+.h a{font-size:13.5px;font-weight:800;color:#1565D8}
+.star{color:#F59E0B}
+body{background:linear-gradient(180deg,#FFF3EA 0,#fff 300px);color:#0B1F3A}
+.h a{color:#F2551D}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{height:96px;border-radius:20px;background:center/cover;position:relative;overflow:hidden}
+.tile:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#F2551Dcc,transparent 75%)}
+.tile b{position:absolute;left:14px;bottom:12px;z-index:1;font-size:18px;font-weight:900}
+.stories{display:flex;gap:14px}
+.st{text-align:center;width:72px}
+.st i{display:block;width:72px;height:72px;border-radius:50%;padding:3px;background:linear-gradient(45deg,#1565D8,#F2551D)}
+.st i span{display:block;width:100%;height:100%;border-radius:50%;border:3px solid #fff;background:center/cover}
+.st small{display:block;font-weight:800;font-size:12px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pc{aspect-ratio:1/1.4;border-radius:22px;background:center/cover;position:relative;overflow:hidden}
+.pc:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,#000c)}
+.pc .in{position:absolute;left:12px;right:12px;bottom:12px;z-index:1}
+.pc .nm{font-weight:800;font-size:14.5px;line-height:1.2}
+.pc .row{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.pc .pr{font-weight:900;font-size:18px}
+.pc .add{width:36px;height:36px;border-radius:12px;background:#fff;color:#0B1F3A;display:grid;place-items:center;font-size:22px;font-weight:700}
+.pc .off{position:absolute;top:10px;left:10px;z-index:1;background:#F2551D;font-weight:900;font-size:12px;padding:3px 9px;border-radius:10px}
+.pc .vf{font-size:11.5px;font-weight:800;color:#B7F5CC}
+.pc,.tile{box-shadow:0 12px 26px #0B1F3A1f}
+.tile b,.pc .in{color:#fff;text-shadow:0 1px 8px #0006}
+.stories{overflow:hidden}
+.st i .lgo{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:3px solid #fff;color:#fff;font-weight:900;font-size:26px}
+.tiles{display:flex;gap:10px;overflow:hidden;grid-template-columns:none}
+.tile{flex:none;width:150px;height:104px}
+</style></head><body><div class="wrap">
+<div class="h"><b>Boutiques</b><a>Voir tout</a></div>
+<div class="stories">
+<div class="st"><i><span class="lgo" style="background:#0B1F3A">M</span></i><small>Maison Yasmine</small></div>
+<div class="st"><i><span class="lgo" style="background:#F2551D">T</span></i><small>Tech Corner</small></div>
+<div class="st"><i><span class="lgo" style="background:#16A34A">B</span></i><small>Bio Sahel</small></div>
+<div class="st"><i><span class="lgo" style="background:#DD2A7B">B</span></i><small>Belle&amp;Co</small></div>
+<div class="st"><i><span class="lgo" style="background:#7C3AED">S</span></i><small>Sport TN</small></div>
+</div>
+<div class="h"><b>Catégories</b><a>Tout voir</a></div>
+<div class="tiles">
+<div class="tile" style="background-image:url(baskets.jpg)"><b>Mode</b></div>
+<div class="tile" style="background-image:url(rouge.jpg)"><b>Beauté</b></div>
+<div class="tile" style="background-image:url(casque.jpg)"><b>Tech</b></div>
+<div class="tile" style="background-image:url(plante.jpg)"><b>Maison</b></div>
+<div class="tile" style="background-image:url(miel.jpg)"><b>Épicerie</b></div>
+</div>
+<div class="h"><b>Pour vous</b></div>
+<div class="grid">
+<div class="pc" style="background-image:url(montre.jpg)"><span class="off">-14%</span><div class="in"><div class="vf">Maison Yasmine ✓</div><div class="nm">Montre classique</div><div class="row"><div class="pr">300 DT</div><div class="add">+</div></div></div></div>
+<div class="pc" style="background-image:url(parfum.jpg)"><div class="in"><div class="vf">Maison Yasmine ✓</div><div class="nm">Parfum floral</div><div class="row"><div class="pr">89 DT</div><div class="add">+</div></div></div></div>
+</div></div></body></html>
