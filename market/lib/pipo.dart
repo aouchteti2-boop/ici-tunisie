@@ -1,12 +1,16 @@
 // Pipo, la mascotte de LENA : il accompagne le commerçant (premiers pas, série de jours, objectif de la semaine, badges)
 // et le client (commande envoyée). Images : assets/pipo/<pose>.webp (salut, sourire, colis, saut).
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'core.dart';
 import 'i18n.dart';
 import 'more.dart' show shareLink;
 import 'studio.dart' show openVisualStudio;
 
-/// Pipo qui flotte doucement (s'arrête si l'appareil demande moins d'animations).
+/// Pipo vivant : il flotte, cligne des yeux, apparaît avec un petit « pop » et saute quand on le touche.
+/// (Tout s'arrête si l'appareil demande moins d'animations.)
 class Pipo extends StatefulWidget {
   final String pose;
   final double size;
@@ -16,33 +20,97 @@ class Pipo extends StatefulWidget {
   State<Pipo> createState() => _PipoState();
 }
 
-class _PipoState extends State<Pipo> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+class _PipoState extends State<Pipo> with TickerProviderStateMixin {
+  late final AnimationController _float = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  late final AnimationController _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+  late final AnimationController _jump = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+  Timer? _blinkT;
+  bool _closed = false, _still = false;
+  final _rnd = math.Random();
+
+  bool get _canBlink => widget.pose == 'sourire';
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (widget.float && !still) {
-      if (!_c.isAnimating) _c.repeat(reverse: true);
-    } else {
-      _c.stop();
+    _still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (_canBlink) precacheImage(const AssetImage('assets/pipo/clin.webp'), context);
+    if (_still) {
+      _float.stop();
+      _pop.value = 1;
+      _blinkT?.cancel();
+      return;
+    }
+    if (widget.float && !_float.isAnimating) _float.repeat(reverse: true);
+    if (_pop.value == 0 && !_pop.isAnimating) _pop.forward();
+    if (_canBlink && _blinkT == null) _scheduleBlink();
+  }
+
+  void _scheduleBlink() {
+    _blinkT = Timer(Duration(milliseconds: 2600 + _rnd.nextInt(2600)), () async {
+      if (!mounted) return;
+      setState(() => _closed = true);
+      await Future<void>.delayed(const Duration(milliseconds: 140));
+      if (!mounted) return;
+      setState(() => _closed = false);
+      // parfois un double clignement, comme un vrai
+      if (_rnd.nextInt(4) == 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 160));
+        if (!mounted) return;
+        setState(() => _closed = true);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        if (mounted) setState(() => _closed = false);
+      }
+      if (mounted) _scheduleBlink();
+    });
+  }
+
+  void _tap() {
+    if (_still) return;
+    HapticFeedback.lightImpact();
+    _jump.forward(from: 0);
+    if (_canBlink) {
+      setState(() => _closed = true);
+      Future<void>.delayed(const Duration(milliseconds: 420), () { if (mounted) setState(() => _closed = false); });
     }
   }
 
   @override
   void dispose() {
-    _c.dispose();
+    _blinkT?.cancel();
+    _float.dispose();
+    _pop.dispose();
+    _jump.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final img = Image.asset('assets/pipo/${widget.pose}.webp', width: widget.size, height: widget.size, fit: BoxFit.contain,
+    final name = _closed && _canBlink ? 'clin' : widget.pose;
+    final img = Image.asset('assets/pipo/$name.webp', width: widget.size, height: widget.size, fit: BoxFit.contain, gaplessPlayback: true,
         errorBuilder: (_, __, ___) => Icon(Icons.emoji_nature_rounded, size: widget.size * .6, color: cBlue));
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (_, child) => Transform.translate(offset: Offset(0, -6 * Curves.easeInOut.transform(_c.value)), child: child),
-      child: Semantics(label: 'Pipo', image: true, child: img),
+    return GestureDetector(
+      onTap: _tap,
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_float, _pop, _jump]),
+        builder: (_, child) {
+          final f = Curves.easeInOut.transform(_float.value);
+          final p = Curves.elasticOut.transform(_pop.value.clamp(0, 1).toDouble());
+          final j = _jump.value;
+          // saut : monte puis retombe, s'écrase un peu à l'atterrissage, et se dandine
+          final up = j < .5 ? Curves.easeOut.transform(j * 2) : 1 - Curves.easeIn.transform((j - .5) * 2);
+          final squash = j > .85 ? math.sin((j - .85) / .15 * math.pi) * .10 : 0.0;
+          final wiggle = j == 0 ? 0.0 : math.sin(j * math.pi * 4) * .08 * (1 - j);
+          return Transform.translate(
+            offset: Offset(0, -6 * f - widget.size * .22 * up),
+            child: Transform.rotate(
+              angle: wiggle,
+              child: Transform.scale(scaleX: p * (1 + squash), scaleY: p * (1 - squash), alignment: Alignment.bottomCenter, child: child),
+            ),
+          );
+        },
+        child: Semantics(label: 'Pipo', image: true, child: img),
+      ),
     );
   }
 }
@@ -182,13 +250,21 @@ class _PipoMerchantCardState extends State<PipoMerchantCard> {
     final week = (d['week'] as num?)?.toInt() ?? 0;
     final badges = [for (final e in (d['badges'] is List ? d['badges'] as List : const [])) '$e'];
 
-    final bubble = onboarded
+    final m = widget.merchant;
+    final hour = DateTime.now().hour;
+    final closed = '${m['closed_until'] ?? ''}'.isNotEmpty;
+    final night = hour >= 23 || hour < 6;
+    final bubble = closed
+        ? t('pp_say_closed')
+        : night
+        ? t('pp_say_night')
+        : onboarded
         ? (week >= goal ? t('pp_say_goal') : streak >= 3 ? tf('pp_say_streak', {'n': streak}) : t('pp_say_hi'))
         : tf('pp_say_start', {'n': steps.length - done});
 
     return Box(color: const Color(0xFFFFF6EF), padding: const EdgeInsets.fromLTRB(14, 14, 14, 10), children: [
       Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        Pipo(onboarded ? (week >= goal ? 'saut' : 'sourire') : 'salut', size: 84),
+        Pipo(closed || night ? 'dodo' : onboarded ? (week >= goal ? 'saut' : 'sourire') : 'salut', size: 84),
         const SizedBox(width: 10),
         Expanded(
           child: Container(

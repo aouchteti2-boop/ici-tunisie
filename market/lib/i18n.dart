@@ -37,6 +37,8 @@ const Map<String, List<String>> _t = {
   'ok': ['OK', 'باهي', 'OK'],
   'cancel': ['Annuler', 'إلغاء', 'Cancel'],
   'pp_ok': ['Super !', 'باهي برشا!', 'Great!'],
+  'pp_say_closed': ['Boutique fermée : Pipo fait dodo 😴 Les clients voient votre date de retour.', 'الحانوت مسكّر: Pipo راقد 😴 الحرفاء يشوفو وقتاش ترجع.', 'Shop closed: Pipo is sleeping 😴 Clients see your return date.'],
+  'pp_say_night': ['Bonne nuit ! Pipo veille sur vos commandes 🌙', 'تصبح على خير! Pipo يعسّ على الكوموندات متاعك 🌙', 'Good night! Pipo watches your orders 🌙'],
   'pp_new_one': ['Pipo est fier de vous ! Continuez comme ça.', 'Pipo فرحان بيك! كمّل هكا.', 'Pipo is proud of you! Keep going.'],
   'pp_new_many': ['{n} nouveaux badges ! Pipo danse de joie.', '{n} badges جداد! Pipo يشطح بالفرحة.', '{n} new badges! Pipo is dancing.'],
   'pp_say_hi': ['Coucou ! Une petite visite par jour et votre série continue 🔥', 'عسلامة! دخلة صغيرة كل نهار والسلسلة متاعك تكمّل 🔥', 'Hi! One visit a day keeps your streak going 🔥'],

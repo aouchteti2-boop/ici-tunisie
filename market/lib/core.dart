@@ -6,6 +6,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:file_picker/file_picker.dart';
 import 'package:image/image.dart' as img;
 import 'package:flutter/material.dart';
+import 'pipo.dart' show Pipo;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -561,8 +562,7 @@ class EmptyState extends StatelessWidget {
             width: 140, height: 132,
             child: Stack(alignment: Alignment.bottomCenter, children: [
               Container(width: 120, height: 120, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFDCE8FB), Color(0xFFFDE6DC)]))),
-              Positioned(top: 0, child: Image.asset('assets/pipo/sourire.webp', width: 118, height: 118, fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => Icon(icon, size: 46, color: cBlue))),
+              const Positioned(top: 0, child: Pipo('sourire', size: 118)),
               PositionedDirectional(end: 4, bottom: 4, child: Container(
                 width: 38, height: 38,
                 decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: const [BoxShadow(color: Color(0x220B1F3A), blurRadius: 8)]),
