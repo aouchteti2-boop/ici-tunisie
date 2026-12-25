@@ -1024,7 +1024,11 @@ class _MerchantOrdersState extends State<_MerchantOrders> with AutoReload {
                         Text('${o['first'] ?? ''}${(o['items'] as num? ?? 1) > 1 ? ' +${(o['items'] as num) - 1}' : ''} · ${o['governorate'] ?? ''}'),
                         Text(when(o['created_at']), style: const TextStyle(color: cMuted, fontSize: 12)),
                         const SizedBox(height: 4),
-                        StatusPill('${o['status']}'),
+                        Wrap(spacing: 6, runSpacing: 4, children: [
+                          StatusPill('${o['status']}'),
+                          if (o['guest'] == true) Pill(t('gu_pill'), fg: const Color(0xFFC2410C)),
+                          if (o['channel'] == 'whatsapp') Pill('WhatsApp', fg: cGreen),
+                        ]),
                       ]),
                       trailing: Text(money(o['total']), style: const TextStyle(fontWeight: FontWeight.w900, color: cBlue)),
                       onTap: () async {

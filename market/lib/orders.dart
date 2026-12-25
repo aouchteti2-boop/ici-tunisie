@@ -217,6 +217,24 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
       case 'merchant':
         if (status == 'pending_merchant') {
           return [
+            if (o['guest'] == true)
+              // Commande sans compte : le commerçant appelle le client avant d'accepter (comme les grands sites tunisiens)
+              Box(color: const Color(0xFFFFF3EC), children: [
+                Row(children: [
+                  const Icon(Icons.phone_in_talk_rounded, color: cOrange),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(t('gu_call_t'), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFC2410C)))),
+                ]),
+                const SizedBox(height: 6),
+                Text(t('gu_call_s')),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: cGreen, minimumSize: const Size.fromHeight(46)),
+                  onPressed: () => callPhone('${o['phone'] ?? ''}'),
+                  icon: const Icon(Icons.call_rounded),
+                  label: Text('${t('tt_call')} ${o['phone'] ?? ''}'),
+                ),
+              ]),
             _Reliability(orderId: id, phone: '${o['phone'] ?? ''}', onChanged: _reload),
             Row(children: [
               Expanded(

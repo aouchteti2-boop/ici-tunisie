@@ -914,7 +914,7 @@
     setup(d); render(); track('visit');
     // Panier et commande sur le site : toute commande est enregistrée dans LENA
     if (window.LENA_CART && !EMBED && !previewing) {
-      window.LENA_CART.init({ merchant: { id: S.id, name: S.name, slug: slug }, products: S.products || [], lang: lang, demo: demo,
+      window.LENA_CART.init({ merchant: { id: S.id, name: S.name, slug: slug, wa: (st.show_whatsapp !== false) ? (st.whatsapp || S.phone || '') : '' }, products: S.products || [], lang: lang, demo: demo,
         onOrder: function () { pix('Purchase', null); if (WIDGET) window.parent.postMessage({ type: 'lena-w-order' }, '*'); },
         onCount: WIDGET ? function (n) { window.parent.postMessage({ type: 'lena-w-count', n: n }, '*'); } : null });
       if (WIDGET) {

@@ -522,7 +522,7 @@ body:has(.sticky) #lena-cart-fab,body:has(#sbuy.on) #lena-cart-fab{bottom:88px}
 .co-qty .co-rm{border:0;background:none;color:#D93036;margin-inline-start:auto}
 .co-line strong{font-size:14.5px;white-space:nowrap}
 .co-f{border-top:1px solid #EEF1F6;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:#fff}
-.co-sum{display:flex;justify-content:space-between;font-size:15px}.co-sum b{font-size:18px}
+.co-sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;color:#5B6B82}.co-sum b{font-size:18px;color:#0B1F3A}
 .co-btn{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;border:0;border-radius:14px;padding:14px 16px;background:var(--color);color:var(--on);font:inherit;font-weight:800;font-size:15.5px;cursor:pointer;text-decoration:none;margin-top:6px}
 .co-btn:disabled{opacity:.6;cursor:default}
 .co-btn.ghost{background:#F2F5F9;color:#0B1F3A}
@@ -690,3 +690,10 @@ footer:not(.big) .fsoc{justify-content:center;margin:0 0 10px}
 /* Boutique ouverte dans le panneau du site du commerçant (widget.js) : plus compacte, sans bouton panier en double */
 .lena-w #lena-cart-fab{display:none!important}
 .lena-w .lena-pw{display:none}
+
+/* Commander sans compte et par WhatsApp */
+.co-guest{background:#F2551D!important;display:flex;align-items:center;justify-content:center;gap:8px}
+.co-guest-s{text-align:center;margin-top:8px}
+.co-or{display:flex;align-items:center;gap:10px;color:#6B7280;font-size:13px;margin:18px 0 6px}
+.co-or:before,.co-or:after{content:"";flex:1;height:1px;background:#E5E7EB}
+.co-wa{background:#25D366!important;color:#fff!important;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;text-decoration:none}

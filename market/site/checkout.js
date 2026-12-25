@@ -12,6 +12,8 @@
 
   var TX = {
     fr: {
+      guest: 'Commander sans compte', guestS: 'Juste votre nom, votre numéro et votre adresse. La boutique vous appelle pour confirmer.', orAcc: 'ou avec un compte LENA (suivi de vos commandes)',
+      byWa: 'Commander par WhatsApp', waSend: 'Envoyer la commande sur WhatsApp', waNote: 'Votre commande est enregistrée dans LENA. Envoyez-la aussi sur WhatsApp pour parler directement à la boutique.', waHello: 'Bonjour {shop}, je viens de passer la commande {number} sur LENA :', waTotal: 'Total', waName: 'Nom',
       cart: 'Mon panier', empty: 'Votre panier est vide.', keep: 'Continuer mes achats', order: 'Commander', total: 'Total', subtotal: 'Produits',
       delivery: 'Livraison', deliveryAt: 'Livraison à', cod: 'Paiement à la livraison : vous payez en recevant le colis.', added: 'Ajouté au panier',
       option: 'Option', qty: 'Quantité', remove: 'Retirer', next: 'Continuer', back: 'Retour',
@@ -26,6 +28,8 @@
       left: 'Stock insuffisant', soon: 'Bientôt', err: 'Une erreur est survenue, réessayez.',
     },
     ar: {
+      guest: 'كوموندي بلا كونط', guestS: 'كان الاسم، النومرو والعنوان. البوتيك تعيّطلك باش تأكّد.', orAcc: 'ولا بكونط LENA (تتبّع الكوموندات متاعك)',
+      byWa: 'كوموندي بـ WhatsApp', waSend: 'ابعث الكوموند على WhatsApp', waNote: 'الكوموند متاعك تسجّلت في LENA. ابعثها زادا على WhatsApp باش تحكي مع البوتيك ديراكت.', waHello: 'عسلامة {shop}، توّا عدّيت الكوموند {number} على LENA:', waTotal: 'المجموع', waName: 'الاسم',
       cart: 'السلّة متاعي', empty: 'السلّة فارغة.', keep: 'كمّل الشراء', order: 'اطلب', total: 'المجموع', subtotal: 'المنتوجات',
       delivery: 'التوصيل', deliveryAt: 'التوصيل لـ', cod: 'الخلاص عند الاستلام: تخلّص كي يوصلك الكولي.', added: 'تزاد للسلّة',
       option: 'الاختيار', qty: 'الكمية', remove: 'نحّي', next: 'كمّل', back: 'ارجع',
@@ -48,7 +52,7 @@
   function money(v) { var n = Number(v || 0); return (Math.round(n * 1000) / 1000).toString().replace('.', ',') + ' DT'; }
   function img(p) { if (!p) return ''; if (/^(https?:|data:|blob:|\/)/.test(p)) return p; return SB.url + '/storage/v1/object/public/mk-public/' + p; }
   var ICON = {
-    bag: '<path d="M5 8h14l-1 12.5H6L5 8Z"/><path d="M9 10.5V6.5a3 3 0 0 1 6 0v4"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    bag: '<path d="M5 8h14l-1 12.5H6L5 8Z"/><path d="M9 10.5V6.5a3 3 0 0 1 6 0v4"/>', wa: '<path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.3l-4.5 1.2Z"/><path d="M9 8.6c.3 2.6 2.6 5.3 5.6 6.2l1.2-1.3-1.8-1-1 .8c-1-.5-1.8-1.3-2.3-2.3l.8-1-1-1.8L9 8.6Z"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
     minus: '<path d="M6 12h12"/>', plus: '<path d="M12 6v12M6 12h12"/>', trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13"/>',
     shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m8.8 12 2.3 2.3 4.2-4.3"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', back: '<path d="m14.5 6-6 6 6 6"/>', pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>',
@@ -149,11 +153,14 @@
         '<div class="co-qty"><button data-q="' + i + '" data-d="-1" aria-label="-">' + I('minus') + '</button><span>' + x.qty + '</span><button data-q="' + i + '" data-d="1" aria-label="+">' + I('plus') + '</button>' +
         '<button class="co-rm" data-rm="' + i + '" aria-label="' + t('remove') + '">' + I('trash') + '</button></div></div><strong>' + money(unit(x) * x.qty) + '</strong></div>';
     }).join('') + '</div><footer class="co-f"><div class="co-sum"><span>' + t('subtotal') + '</span><b>' + money(sub()) + '</b></div>' + trustRow() +
-      '<button class="co-btn" data-next="1">' + t('order') + ' · ' + money(sub()) + '</button></footer>';
+      '<button class="co-btn" data-next="1">' + t('order') + ' · ' + money(sub()) + '</button>' +
+      (C.merchant && C.merchant.wa ? '<button class="co-btn co-wa" data-wa="1">' + I('wa') + ' ' + t('byWa') + '</button>' : '') + '</footer>';
   }
   function vAuth() {
     var up = C.mode === 'signup';
-    return head(t('authT'), 'cart') + steps(1) + '<form class="co-b" id="co-auth" novalidate><p class="co-s">' + t('authS') + '</p>' +
+    return head(t('authT'), 'cart') + steps(1) + '<form class="co-b" id="co-auth" novalidate>' +
+      '<button type="button" class="co-btn co-guest" data-guest="1" ' + (C.busy ? 'disabled' : '') + '>' + I('bag') + ' ' + t('guest') + '</button><p class="co-s co-guest-s">' + t('guestS') + '</p>' +
+      '<p class="co-or"><span>' + t('orAcc') + '</span></p><p class="co-s">' + t('authS') + '</p>' +
       '<div class="co-seg"><button type="button" data-mode="login" class="' + (up ? '' : 'on') + '">' + t('login') + '</button><button type="button" data-mode="signup" class="' + (up ? 'on' : '') + '">' + t('signup') + '</button></div>' +
       (up ? '<label class="co-f1"><span>' + t('name') + '</span><input name="name" autocomplete="name" required minlength="2"></label>' : '') +
       '<label class="co-f1"><span>' + (up ? t('emailOnly') : t('email')) + '</span><input name="id" type="' + (up ? 'email' : 'text') + '" autocomplete="' + (up ? 'email' : 'username') + '" required inputmode="' + (up ? 'email' : 'text') + '"></label>' +
@@ -196,10 +203,19 @@
       '<p class="co-err" id="co-err" aria-live="polite">' + esc(C.err) + '</p></div><footer class="co-f">' + trustRow() +
       '<button class="co-btn" data-place="1" ' + (C.busy ? 'disabled' : '') + '>' + (C.busy ? '…' : t('confirm') + (fee == null ? '' : ' · ' + money(tot))) + '</button></footer>';
   }
+  function waUrl(d) {
+    var ac = (C.me && C.me.account) || {}, a = curAddr() || {}, L = C.doneLines || [];
+    var txt = t('waHello').replace('{shop}', C.merchant.name || '').replace('{number}', d.number || '') + '\n' +
+      L.map(function (x) { return '• ' + x.qty + ' × ' + x.name + (x.variant ? ' (' + x.variant + ')' : '') + ' : ' + money(x.price * x.qty); }).join('\n') +
+      (d.total != null ? '\n' + t('waTotal') + ' : ' + money(d.total) : '') +
+      '\n' + t('waName') + ' : ' + (ac.full_name || '') + ' · ' + [a.city, a.governorate].filter(Boolean).join(', ');
+    return 'https://wa.me/' + C.merchant.wa + '?text=' + encodeURIComponent(txt);
+  }
   function vDone() {
     var d = C.done || {};
     return head(t('doneT')) + '<div class="co-b co-done"><img class="co-pipo" src="/b/img/pipo-colis.webp" alt="Pipo" width="150" height="175" onerror="this.remove()"><div class="co-tick">' + I('check') + '</div><h3>' + t('doneT') + '</h3><p>' + t('doneS') + '</p>' +
       (d.number ? '<p class="co-num">' + t('number') + ' <b>' + esc(d.number) + '</b></p>' : '') +
+      (C.viaWa && C.merchant && C.merchant.wa ? '<p class="co-s">' + t('waNote') + '</p><a class="co-btn co-wa" data-wasend="1" target="_blank" rel="noopener" href="' + esc(waUrl(d)) + '">' + I('wa') + ' ' + t('waSend') + '</a>' : '') +
       (d.id ? '<a class="co-btn" href="' + (((window.LENA_SB || {}).app || '').indexOf('__') < 0 && (window.LENA_SB || {}).app ? window.LENA_SB.app : '/') + '?o=' + encodeURIComponent(d.id) + '">' + t('track') + '</a>' : '') + '<button class="co-btn ghost" data-x>' + t('keep') + '</button></div>';
   }
   function draw() {
@@ -217,7 +233,10 @@
     Array.prototype.forEach.call(p.querySelectorAll('[data-rm]'), function (b) { b.onclick = function () { var l = lines(); l.splice(Number(b.getAttribute('data-rm')), 1); setLines(l); draw(); }; });
     Array.prototype.forEach.call(p.querySelectorAll('[data-var]'), function (s) { s.onchange = function () { var l = lines(); l[Number(s.getAttribute('data-var'))].variant = s.value; setLines(l); draw(); }; });
     Array.prototype.forEach.call(p.querySelectorAll('[data-mode]'), function (b) { b.onclick = function () { C.mode = b.getAttribute('data-mode'); C.err = ''; draw(); }; });
-    var nx = p.querySelector('[data-next="1"]'); if (nx) nx.onclick = startCheckout;
+    var nx = p.querySelector('[data-next="1"]'); if (nx) nx.onclick = function () { C.viaWa = false; startCheckout(); };
+    var wb = p.querySelector('[data-wa]'); if (wb) wb.onclick = function () { C.viaWa = true; startCheckout(); };
+    var gb = p.querySelector('[data-guest]'); if (gb) gb.onclick = doGuest;
+    var ws = p.querySelector('[data-wasend]'); if (ws) ws.onclick = function () { var d = C.done || {}; if (d.id) rpc('mk_order_set_channel', { p_id: d.id, p_channel: 'whatsapp' }).catch(function () { /* rien */ }); };
     var na = p.querySelector('[data-next="addr"]'); if (na) na.onclick = function () { var r = p.querySelector('input[name=addr]:checked'); if (r) C.addrId = r.value; toReview(); };
     Array.prototype.forEach.call(p.querySelectorAll('input[name=addr]'), function (r) { r.onchange = function () { C.addrId = r.value; draw(); }; });
     var nn = p.querySelector('[data-new]'); if (nn) nn.onclick = function () { C.addrNew = true; draw(); };
@@ -273,6 +292,14 @@
     else p = fn('mk-phone-login', { phone: id, password: pass }).then(function (r) { return auth('token?grant_type=refresh_token', { refresh_token: r.refresh_token }); }).then(saveSession);
     p.then(function () { C.busy = false; return afterAuth(); }).catch(fail);
   }
+  function doGuest() {
+    if (C.demo) { C.me = { account: {}, addresses: [] }; return go('phone'); }
+    C.busy = true; C.err = ''; draw();
+    auth('signup', { data: { language: C.lang, source: 'site' } }).then(function (r) {
+      if (!r || !r.access_token) throw new Error(t('guest') + ' : indisponible');
+      saveSession(r); C.busy = false; return afterAuth();
+    }).catch(fail);
+  }
   function doPhone(f) {
     C.busy = true; C.err = ''; draw();
     if (C.sent) {
@@ -304,14 +331,14 @@
   }
   function place() {
     if (!C.accepted) { C.err = t('needAccept'); var e = root.querySelector('#co-err'); if (e) e.textContent = C.err; return; }
-    if (C.demo) { C.done = { number: 'LN-EXEMPLE', id: null }; setLines([]); C.step = 'done'; draw(); toast(t('demo')); return; }
+    if (C.demo) { C.done = { number: 'LN-EXEMPLE', id: null }; C.doneLines = lines().map(function (l) { return { name: l.name, qty: l.qty, variant: l.variant, price: unit(l) }; }); setLines([]); C.step = 'done'; draw(); toast(t('demo')); return; }
     C.busy = true; C.err = ''; draw();
     if (!C.ckey) C.ckey = 'site-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
     var a = curAddr();
     rpc('mk_place_order', { p_merchant: C.merchant.id, p_items: lines().map(function (l) { return { product_id: l.id, qty: l.qty, variant: l.variant }; }),
       p_address_id: a && a.id, p_payment: 'cod', p_client_key: C.ckey, p_promo: null })
       .then(function (r) {
-        C.busy = false; C.done = r || {}; C.ckey = null; setLines([]); C.step = 'done'; draw();
+        C.busy = false; C.done = r || {}; C.doneLines = lines().map(function (l) { return { name: l.name, qty: l.qty, variant: l.variant, price: unit(l) }; }); C.ckey = null; setLines([]); C.step = 'done'; draw();
         if (typeof C.onOrder === 'function') try { C.onOrder(r); } catch (x) { /* rien */ }
       }).catch(fail);
   }
@@ -320,6 +347,7 @@
   window.LENA_CART = {
     init: function (o) {
       C.merchant = o.merchant; C.products = (o.products || []).slice(); C.lang = o.lang || 'fr'; C.demo = !!o.demo; C.onOrder = o.onOrder; C.onCount = o.onCount;
+      if (C.merchant) { var w = String(C.merchant.wa || '').replace(/\D/g, ''); if (w.length === 8) w = '216' + w; C.merchant.wa = w.length >= 11 ? w : null; }
       fab();
       if (!C.govs && !C.demo) rpc('mk_settings').then(function (s) { if (s && Array.isArray(s.governorates) && s.governorates.length) C.govs = s.governorates; C.noCode = !!(s && s.platform && s.platform.require_phone_verification === false); }).catch(function () { /* liste par défaut */ });
     },
