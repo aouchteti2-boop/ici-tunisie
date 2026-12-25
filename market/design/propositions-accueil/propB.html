@@ -1,0 +1,41 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<style>@font-face{font-family:Cairo;src:url(Cairo-Bold.ttf);font-weight:700}
+@font-face{font-family:Cairo;src:url(Cairo-ExtraBold.ttf);font-weight:800}
+@font-face{font-family:Cairo;src:url(Cairo-Black.ttf);font-weight:900}
+*{box-sizing:border-box;margin:0}
+body{font-family:Cairo,system-ui,sans-serif;color:#0B1F3A;width:400px}
+.wrap{padding:18px 16px 28px}
+.h{display:flex;align-items:center;justify-content:space-between;margin:22px 0 12px}
+.h b{font-size:20px;font-weight:900}
+.h a{font-size:13.5px;font-weight:800;color:#1565D8}
+.star{color:#F59E0B}
+body{background:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:99px;background:#F3F5F9;font-weight:800;font-size:14px}
+.chip i{width:32px;height:32px;border-radius:50%;background:center/cover}
+.chip.on{background:#0B1F3A;color:#fff}
+.shop{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:#F7F8FB;margin-bottom:10px}
+.shop .lg{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:22px;flex:none}
+.shop .t{flex:1}.shop .t b{display:block;font-size:16px;font-weight:900}
+.shop .t span{font-size:12.5px;color:#5B6B82;font-weight:700}
+.shop .ims{display:flex;gap:4px}.shop .ims i{width:44px;height:44px;border-radius:10px;background:center/cover}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}
+.pc .im{aspect-ratio:1/1.15;border-radius:20px;background:center/cover #F3F5F9;position:relative}
+.pc .pr{position:absolute;left:10px;bottom:10px;background:#fff;border-radius:12px;padding:4px 10px;font-weight:900;font-size:15px;box-shadow:0 4px 12px #0003}
+.pc .pr s{font-size:11px;color:#9AA6B6;margin-left:4px}
+.pc .fav{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#F2551D}
+.pc .nm{font-weight:800;font-size:14.5px;margin-top:8px;line-height:1.25}
+.pc .sh{font-size:12px;color:#5B6B82;font-weight:700;margin-top:2px}
+</style></head><body><div class="wrap">
+<div class="h"><b>Catégories</b><a>Tout voir</a></div>
+<div class="chips"><div class="chip on"><i style="background-image:url(baskets.jpg)"></i>Mode</div><div class="chip"><i style="background-image:url(rouge.jpg)"></i>Beauté</div><div class="chip"><i style="background-image:url(casque.jpg)"></i>Tech</div><div class="chip"><i style="background-image:url(plante.jpg)"></i>Maison</div><div class="chip"><i style="background-image:url(miel.jpg)"></i>Épicerie</div></div>
+<div class="h"><b>Boutiques</b><a>Voir tout</a></div>
+<div class="shop"><div class="lg" style="background:#0B1F3A">M</div><div class="t"><b>Maison Yasmine</b><span>✓ Vérifiée · <span class="star">★</span> 4,8</span></div><div class="ims"><i style="background-image:url(montre.jpg)"></i><i style="background-image:url(sac.jpg)"></i></div></div>
+<div class="shop"><div class="lg" style="background:#F2551D">T</div><div class="t"><b>Tech Corner</b><span>✓ Vérifiée · <span class="star">★</span> 4,6</span></div><div class="ims"><i style="background-image:url(casque.jpg)"></i><i style="background-image:url(tasse.jpg)"></i></div></div>
+<div class="h"><b>Pour vous</b></div>
+<div class="grid">
+<div class="pc"><div class="im" style="background-image:url(montre.jpg)"><span class="fav">♡</span><span class="pr">300 DT<s>350</s></span></div><div class="nm">Montre classique</div><div class="sh">Maison Yasmine ✓</div></div>
+<div class="pc"><div class="im" style="background-image:url(parfum.jpg)"><span class="fav">♡</span><span class="pr">89 DT</span></div><div class="nm">Parfum floral 100 ml</div><div class="sh">Maison Yasmine ✓</div></div>
+<div class="pc"><div class="im" style="background-image:url(casque.jpg)"><span class="fav">♡</span><span class="pr">249 DT</span></div><div class="nm">Casque sans fil</div><div class="sh">Tech Corner ✓</div></div>
+<div class="pc"><div class="im" style="background-image:url(sac.jpg)"><span class="fav">♡</span><span class="pr">152 DT<s>190</s></span></div><div class="nm">Sac à main cuir</div><div class="sh">Maison Yasmine ✓</div></div>
+</div></div></body></html>
