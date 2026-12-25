@@ -1289,7 +1289,7 @@ class Updater with WidgetsBindingObserver {
 
   Future<String?> _latest() async {
     try {
-      final r = await http.get(Uri.base.resolve('/build.json?t=${DateTime.now().millisecondsSinceEpoch}'));
+      final r = await http.get(Uri.base.resolve('${kAppBase}build.json?t=${DateTime.now().millisecondsSinceEpoch}'));
       if (r.statusCode != 200) return null;
       return '${asMap(jsonDecode(r.body))['build'] ?? ''}';
     } catch (_) {
@@ -1297,7 +1297,7 @@ class Updater with WidgetsBindingObserver {
     }
   }
 
-  static void reload() => launchUrl(Uri.parse('${Uri.base.origin}/'), webOnlyWindowName: '_self');
+  static void reload() => launchUrl(Uri.parse('${Uri.base.origin}$kAppBase'), webOnlyWindowName: '_self');
 
   Future<void> _check({required bool silent}) async {
     final v = await _latest();

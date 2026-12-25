@@ -240,8 +240,8 @@ footer.ft{background:var(--navy);color:#C9D6EA;font-size:14px;margin-top:20px}
   <nav class="links"><a href="#forces" data-t="n1">Pourquoi LENA</a><a href="#modeles" data-t="n2">Modèles</a><a href="#studio" data-t="n3">Studio</a><a href="#prix" data-t="n4">Prix</a><a href="#faq" data-t="n5">Questions</a></nav>
   <span class="sp"></span>
   <button class="lang" id="lang" aria-label="Langue">عربي</button>
-  <a class="btn g" href="/?screen=login" data-t="login">Se connecter</a>
-  <a class="btn o" href="/?screen=merchant" data-t="cta">Créer ma boutique</a>
+  <a class="btn g" href="__APP__?screen=login" data-t="login">Se connecter</a>
+  <a class="btn o" href="__APP__?screen=merchant" data-t="cta">Créer ma boutique</a>
 </div></header>
 
 <main id="top">
@@ -368,7 +368,7 @@ footer.ft{background:var(--navy);color:#C9D6EA;font-size:14px;margin-top:20px}
 
 <div class="end"><div class="wrap"><div class="endbox rv">
   <div><h2 data-t="h2h">Votre boutique peut vendre dès aujourd'hui</h2><p data-t="s2h">Rejoignez LENA : c'est gratuit et Boumah est déjà tout content.</p>
-    <a class="btn n" href="/?screen=merchant" data-t="cta">Créer ma boutique</a> <a class="btn" style="background:#ffffff26;color:#fff" href="/?screen=stores" data-t="shops">Voir les boutiques</a></div>
+    <a class="btn n" href="__APP__?screen=merchant" data-t="cta">Créer ma boutique</a> <a class="btn" style="background:#ffffff26;color:#fff" href="__APP__?screen=stores" data-t="shops">Voir les boutiques</a></div>
   <img src="/decouvrir/img/boumah-saut.webp" width="736" height="658" alt="Boumah qui saute de joie" loading="lazy">
 </div></div></div>
 </main>
@@ -381,14 +381,16 @@ footer.ft{background:var(--navy);color:#C9D6EA;font-size:14px;margin-top:20px}
       <div class="ftbadges"><span data-t="ftB1">Paiement à la livraison</span><span data-t="ftB2">24 gouvernorats</span><span data-t="ftB3">0 % de commission</span></div>
     </div>
     <div><b data-t="ftC1">LENA</b><a href="#forces" data-t="n1">Pourquoi LENA</a><a href="#modeles" data-t="n2">Modèles</a><a href="#studio" data-t="n3">Studio</a><a href="#prix" data-t="n4">Prix</a></div>
-    <div><b data-t="ftC2">Commerçants</b><a href="/?screen=merchant" data-t="cta">Créer ma boutique</a><a href="/?screen=login" data-t="login">Se connecter</a><a href="#faq" data-t="n5">Questions</a></div>
-    <div><b data-t="ftC3">Clients</b><a href="/?screen=stores" data-t="shops">Voir les boutiques</a><a href="/?screen=cgu" data-t="cgu">Conditions</a><a href="/?screen=legal-privacy" data-t="priv">Confidentialité</a></div>
+    <div><b data-t="ftC2">Commerçants</b><a href="__APP__?screen=merchant" data-t="cta">Créer ma boutique</a><a href="__APP__?screen=login" data-t="login">Se connecter</a><a href="#faq" data-t="n5">Questions</a></div>
+    <div><b data-t="ftC3">Clients</b><a href="__APP__?screen=stores" data-t="shops">Voir les boutiques</a><a href="__APP__?screen=cgu" data-t="cgu">Conditions</a><a href="__APP__?screen=legal-privacy" data-t="priv">Confidentialité</a></div>
   </div>
   <div class="ftbot"><div class="wrap"><span>© 2026 LENA</span><span data-t="ftMade">Fait en Tunisie, pour les commerçants tunisiens</span></div></div>
 </footer>
 
 <script src="/b/templates.js"></script>
 <script>
+  var APP = '__APP__'; if (APP.indexOf('__') === 0) document.querySelectorAll('a[href^="__APP__"]').forEach(function (a) { a.setAttribute('href', a.getAttribute('href').replace('__APP__', '/')); });
+
 (function () {
   'use strict';
   var AR = {
@@ -547,7 +549,7 @@ footer.ft{background:var(--navy);color:#C9D6EA;font-size:14px;margin-top:20px}
   document.getElementById('start').onsubmit = function (e) {
     e.preventDefault();
     var n = document.getElementById('shop').value.trim();
-    location.href = '/?screen=merchant' + (n ? '&name=' + encodeURIComponent(n) : '');
+    location.href = (APP.indexOf('__') < 0 ? APP : '/') + '?screen=merchant' + (n ? '&name=' + encodeURIComponent(n) : '');
   };
   // En-tête et apparitions
   var nav = document.getElementById('nav');

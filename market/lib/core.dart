@@ -14,6 +14,8 @@ import 'server_msgs.dart';
 
 SupabaseClient get sb => Supabase.instance.client;
 const bool kPreview = bool.fromEnvironment('LENA_PREVIEW');
+/// Dossier de l'app sur le site : « / » pour l'aperçu, « /app/ » en production (lena.tn/app/).
+const String kAppBase = String.fromEnvironment('APP_BASE', defaultValue: '/');
 
 // Couleurs LENA
 // Couleurs « Vu ailleurs » : bleu nuit + orange

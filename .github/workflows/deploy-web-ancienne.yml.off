@@ -1,0 +1,140 @@
+name: Deploy Web (Firebase)
+# À chaque envoi sur main : construit Lena et publie sur Firebase Hosting (lena.tn) :
+#   /         site vitrine (dossier landing/)
+#   /app/     application web (Flutter)
+#   /admin/   administration
+#   /download/lena.apk  redirige vers le dernier APK (stocké dans Supabase : Firebase gratuit refuse les .apk)
+# L'application installée depuis le navigateur se met à jour toute seule à la prochaine ouverture.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  # Chaque nuit : pages des nouvelles boutiques et plan du site à jour
+  schedule:
+    - cron: '15 2 * * *'
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      checks: write
+      pull-requests: write
+    env:
+      HAS_FTP: ${{ secrets.FTP_SERVER != '' && 'yes' || 'no' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Préparer les notifications web
+        # Nettoie les secrets (espaces, retours à la ligne, guillemets) puis remplit le service worker
+        env:
+          RAW_WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
+          RAW_WEB_APP_ID: ${{ secrets.FIREBASE_WEB_APP_ID }}
+          RAW_VAPID_KEY: ${{ secrets.FIREBASE_VAPID_KEY }}
+          RAW_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
+          RAW_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os
+          # Enlève espaces, guillemets, virgules et points-virgules collés par erreur autour de la clé (ex. « AIza…", »)
+          clean = lambda n: os.environ.get(n, '').strip().strip('"\'` ,;\n\r\t').strip()
+          vals = {k: clean('RAW_' + k) for k in ['WEB_API_KEY', 'WEB_APP_ID', 'VAPID_KEY', 'SENDER_ID', 'PROJECT_ID']}
+          f = 'web/firebase-messaging-sw.js'
+          t = open(f).read()
+          for k in ['WEB_API_KEY', 'WEB_APP_ID', 'SENDER_ID', 'PROJECT_ID']:
+              t = t.replace('__FIREBASE_' + k + '__', vals[k])
+          open(f, 'w').write(t)
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              for k, v in vals.items():
+                  env.write(f'FB_{k}={v}\n')
+          print('Notifications web :', 'prêtes' if all(vals.values()) else 'clés manquantes (le site marche quand même)')
+          PY
+      - name: Copier les scripts Firebase des notifications sur notre site
+        run: |
+          mkdir -p web/firebase
+          for f in firebase-app-compat.js firebase-messaging-compat.js; do
+            curl -fsSL "https://www.gstatic.com/firebasejs/10.12.5/$f" -o "web/firebase/$f" || echo "copie impossible : $f (on utilisera gstatic)"
+          done
+      - name: Construire la version web
+        run: >-
+          flutter build web --release --base-href /app/
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          --dart-define=CARTO_KEY=${{ secrets.CARTO_KEY }}
+          --dart-define=FIREBASE_SENDER_ID=$FB_SENDER_ID
+          --dart-define=FIREBASE_PROJECT_ID=$FB_PROJECT_ID
+          --dart-define=FIREBASE_WEB_API_KEY=$FB_WEB_API_KEY
+          --dart-define=FIREBASE_WEB_APP_ID=$FB_WEB_APP_ID
+          --dart-define=FIREBASE_VAPID_KEY=$FB_VAPID_KEY
+      - name: Assembler le site (vitrine + application + admin + APK)
+        run: |
+          rm -rf public && mkdir -p public
+          cp -r landing/. public/
+          cp -r build/web public/app
+          mv public/app/admin public/admin
+          # Notifications web : le service worker doit être à la racine du domaine
+          cp public/app/firebase-messaging-sw.js public/
+          if [ -d public/app/firebase ]; then cp -r public/app/firebase public/firebase; fi
+          # Pages des boutiques (aperçus WhatsApp / Facebook), plan du site et robots.txt
+          pip install --quiet beautifulsoup4 || python3 -m pip install --quiet --break-system-packages beautifulsoup4
+          python3 scripts/gen_site_pages.py public
+          find public -maxdepth 2 | sort | head -40
+      - name: Paquet du site (pour un hébergement Apache / Ooredoo)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: lena-site
+          path: public/
+          include-hidden-files: true
+          retention-days: 3
+      - name: Publier le site sur la branche « site » (récupérée par Ooredoo / cPanel)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          rm -rf "$RUNNER_TEMP/site"
+          if ! git clone -q --depth 1 -b site "$URL" "$RUNNER_TEMP/site" 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/site" && cd "$RUNNER_TEMP/site" && git init -q -b site && git remote add origin "$URL" && cd -
+          fi
+          rsync -a --delete --exclude .git public/ "$RUNNER_TEMP/site/"
+          cat > "$RUNNER_TEMP/site/.cpanel.yml" <<'YML'
+          ---
+          deployment:
+            tasks:
+              - export DEPLOYPATH=$HOME/public_html/
+              - /usr/bin/rsync -a --exclude=.git --exclude=.cpanel.yml ./ $DEPLOYPATH
+          YML
+          sed -i 's/^          //' "$RUNNER_TEMP/site/.cpanel.yml"
+          cd "$RUNNER_TEMP/site"
+          git config user.name "lena-deploy"; git config user.email "deploy@lena.tn"
+          git add -A
+          if git diff --cached --quiet; then echo "Site inchangé"; exit 0; fi
+          git commit -qm "site ${GITHUB_SHA::7}"
+          git push -q origin site
+          echo "Branche site à jour"
+      - name: Envoyer sur l'hébergement Ooredoo (FTP), si configuré
+        if: ${{ env.HAS_FTP == 'yes' }}
+        continue-on-error: true
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: public/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || './public_html/' }}
+      - name: Publier sur Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: houmti-d71f3
+          channelId: live
+

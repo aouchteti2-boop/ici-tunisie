@@ -182,7 +182,8 @@
     C.collections.sort(function (a, b) { return Math.min.apply(null, a.products.map(function (x) { return rank({ id: x }); })) - Math.min.apply(null, b.products.map(function (x) { return rank({ id: x }); })); });
     return C;
   }
-  function productUrl(p) { return demo ? '#' : '/?p=' + encodeURIComponent(p.id) + '&from=site'; }
+  function appUrl() { var a = (window.LENA_SB || {}).app; return a && a.indexOf('__') < 0 ? a : '/'; }
+  function productUrl(p) { return demo ? '#' : appUrl() + '?p=' + encodeURIComponent(p.id) + '&from=site'; }
   function orderAttrs(p) { return ' href="' + productUrl(p) + '" data-order="' + esc(p.id) + '"'; }
   function off(p) { return p.old_price && Number(p.old_price) > Number(p.price) ? Math.round((1 - p.price / p.old_price) * 100) : 0; }
   function priceHtml(p) { return '<div class="pr">' + money(p.price) + (off(p) ? ' <s>' + money(p.old_price) + '</s>' : '') + '</div>'; }

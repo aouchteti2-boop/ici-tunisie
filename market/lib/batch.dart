@@ -16,7 +16,7 @@ import 'client.dart' show StoreScreen;
 import 'orders.dart';
 
 const kSupabaseUrl = String.fromEnvironment('SUPABASE_URL');
-String get _returnUrl => kIsWeb ? '${Uri.base.origin}/' : 'tn.lena.lena_market://login-callback';
+String get _returnUrl => kIsWeb ? '${Uri.base.origin}$kAppBase' : 'tn.lena.lena_market://login-callback';
 
 // ================================================================ Connexion Facebook / Instagram / TikTok
 class SocialButtons extends StatefulWidget {
