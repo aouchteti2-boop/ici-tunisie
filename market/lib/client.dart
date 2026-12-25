@@ -321,18 +321,19 @@ class _HomeTabState extends State<HomeTab> {
                     }),
                     if (flash.isNotEmpty) FlashStrip(flash),
                     const SeenElsewhereCard(),
-                    SectionTitle(t('categories')),
-                    SizedBox(
-                      height: 96,
-                      child: ListView(scrollDirection: Axis.horizontal, children: [
-                        for (final c in cats)
-                          _CatTile(c, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductListScreen(title: catName(c), category: c['id'] as int?)))),
-                      ]),
-                    ),
+                    // Accueil C2 : boutiques en cercles (logo), catégories en tuiles photo qui défilent, produits pleine photo
                     if (stores.isNotEmpty) ...[
                       SectionTitle(t('stores'), action: t('see_all'), onAction: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoresScreen()))),
-                      SizedBox(height: 132, child: ListView(scrollDirection: Axis.horizontal, children: [for (final m in stores) StoreChip(m)])),
+                      SizedBox(height: 112, child: ListView(scrollDirection: Axis.horizontal, children: [for (final m in stores) StoreChip(m)])),
                     ],
+                    SectionTitle(t('categories')),
+                    SizedBox(
+                      height: 112,
+                      child: ListView(scrollDirection: Axis.horizontal, children: [
+                        for (final c in cats)
+                          _CatTile(c, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductListScreen(title: catName(c), category: c['id'] as int)))),
+                      ]),
+                    ),
                     if (latest.isEmpty && popular.isEmpty)
                       Box(children: [EmptyState(t('no_products_yet'), icon: Icons.storefront_outlined)]),
                     // Un seul fil de produits (populaires puis nouveautés), plus simple à parcourir
@@ -487,28 +488,41 @@ class _CatTile extends StatelessWidget {
   final VoidCallback onTap;
   const _CatTile(this.c, {required this.onTap});
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsetsDirectional.only(end: 10),
+  Widget build(BuildContext context) {
+    final cover = '${c['cover'] ?? ''}';
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 10, bottom: 8),
+      child: Material(
+        color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
           child: Container(
-            width: 84,
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface.withValues(alpha: .86),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white.withValues(alpha: .6)),
-              boxShadow: const [BoxShadow(color: Color(0x0F0B1F3A), blurRadius: 12, offset: Offset(0, 4))],
-            ),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              CircleAvatar(radius: 20, backgroundColor: cSoft, child: Icon(catIcon('${c['icon']}'), color: cBlue)),
-              const SizedBox(height: 6),
-              Text(catName(c), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+            width: 150,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x220B1F3A), blurRadius: 16, offset: Offset(0, 6))]),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(fit: StackFit.expand, children: [
+              if (cover.isNotEmpty)
+                NetImage(cover, radius: 0)
+              else
+                Container(
+                  decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFFFB38A), Color(0xFFFFE4D4)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+                  alignment: AlignmentDirectional.topEnd,
+                  padding: const EdgeInsets.all(12),
+                  child: Icon(catIcon('${c['icon']}'), size: 44, color: Colors.white.withValues(alpha: .9)),
+                ),
+              const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xCCF2551D), Color(0x00F2551D)], begin: AlignmentDirectional.centerStart, end: Alignment(0.6, 0)))),
+              PositionedDirectional(
+                start: 12, bottom: 10, end: 8,
+                child: Text(catName(c), maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17, shadows: [Shadow(color: Color(0x66000000), blurRadius: 8)])),
+              ),
             ]),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _Retry extends StatelessWidget {
@@ -532,7 +546,7 @@ class ProductGrid extends StatelessWidget {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: items.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .66),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .72),
           itemBuilder: (_, i) => ProductCard(items[i]),
         );
       });
@@ -545,67 +559,61 @@ class ProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final old = p['old_price'] as num?;
     final stock = (p['stock'] as num?) ?? 0;
-    return InkWell(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: '${p['id']}'))),
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: const [BoxShadow(color: Color(0x0F0B1F3A), blurRadius: 12, offset: Offset(0, 4))],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Stack(fit: StackFit.expand, children: [
-              NetImage(p['image'] as String?, radius: 0),
-              if (stock > 0)
-                PositionedDirectional(
-                  bottom: 8, end: 8,
-                  child: Material(
-                    color: cBlue,
-                    shape: const CircleBorder(),
-                    elevation: 2,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => quickAdd(context, p),
-                      child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.add_shopping_cart_rounded, color: Colors.white, size: 18)),
-                    ),
+    final flash = p['flash'] != null;
+    const white = TextStyle(color: Colors.white, shadows: [Shadow(color: Color(0x66000000), blurRadius: 8)]);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductScreen(id: '${p['id']}'))),
+        borderRadius: BorderRadius.circular(22),
+        child: Container(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x1F0B1F3A), blurRadius: 18, offset: Offset(0, 8))]),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(fit: StackFit.expand, children: [
+            NetImage(p['image'] as String?, radius: 0),
+            const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00000000), Color(0xCC000000)], begin: Alignment(0, -.1), end: Alignment.bottomCenter))),
+            if (flash)
+              PositionedDirectional(top: 10, start: 10, child: Pill('⚡ ${money(asMap(p['flash'])['price'])}', fg: Colors.white, bg: cOrange))
+            else if (old != null && old > (p['price'] as num))
+              PositionedDirectional(top: 10, start: 10, child: Pill('-${(100 - 100 * (p['price'] as num) / old).round()}%', fg: Colors.white, bg: cOrange)),
+            if (stock > 0 && stock <= 3)
+              PositionedDirectional(top: 10, end: 10, child: Pill(tf('left_n', {'n': stock}), fg: Colors.white, bg: const Color(0xE6C2410C))),
+            PositionedDirectional(
+              start: 12, end: 10, bottom: 10,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Row(children: [
+                  Flexible(child: Text('${p['merchant'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: white.copyWith(color: const Color(0xFFB7F5CC), fontSize: 11.5, fontWeight: FontWeight.w800))),
+                  if (p['verified'] == true) ...[const SizedBox(width: 3), const Icon(Icons.verified_rounded, size: 13, color: Color(0xFFB7F5CC))],
+                ]),
+                const SizedBox(height: 2),
+                Text('${p['name']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: white.copyWith(fontWeight: FontWeight.w800, fontSize: 14, height: 1.2)),
+                const SizedBox(height: 6),
+                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      if (old != null && !flash)
+                        Text(money(old), maxLines: 1, style: white.copyWith(color: const Color(0xCCFFFFFF), fontSize: 11, decoration: TextDecoration.lineThrough)),
+                      Text(money(flash ? asMap(p['flash'])['price'] : p['price']), maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: white.copyWith(fontWeight: FontWeight.w900, fontSize: 17)),
+                    ]),
                   ),
-                ),
-              if (p['flash'] != null)
-                PositionedDirectional(top: 8, start: 8, child: Pill('⚡ ${money(asMap(p['flash'])['price'])}', fg: Colors.white, bg: cOrange))
-              else if (old != null && old > (p['price'] as num))
-                PositionedDirectional(top: 8, start: 8,
-                    child: Pill('-${(100 - 100 * (p['price'] as num) / old).round()}%', fg: Colors.white, bg: cOrange)),
-              if (stock > 0 && stock <= 3)
-                PositionedDirectional(bottom: 8, start: 8, child: Pill(tf('left_n', {'n': stock}), fg: Colors.white, bg: const Color(0xE6C2410C))),
-              if (stock <= 0) Container(color: const Color(0x99FFFFFF), alignment: Alignment.center, child: Pill(t('out_stock'), fg: cRed, bg: Colors.white)),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${p['name']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, height: 1.2)),
-              const SizedBox(height: 4),
-              Row(children: [
-                Text(money(p['flash'] != null ? asMap(p['flash'])['price'] : p['price']),
-                    style: TextStyle(color: p['flash'] != null ? cOrange : cBlue, fontWeight: FontWeight.w900, fontSize: 15)),
-                if (old != null) ...[
-                  const SizedBox(width: 6),
-                  Flexible(child: Text(money(old), overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: cMuted, fontSize: 11, decoration: TextDecoration.lineThrough))),
-                ],
+                  if (stock > 0)
+                    Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => quickAdd(context, p),
+                        child: const SizedBox(width: 38, height: 38, child: Icon(Icons.add_rounded, color: cNavy, size: 24)),
+                      ),
+                    ),
+                ]),
               ]),
-              const SizedBox(height: 4),
-              Row(children: [
-                if (p['verified'] == true) ...[const Icon(Icons.verified_rounded, size: 14, color: cGreen), const SizedBox(width: 3)],
-                Expanded(child: Text('${p['merchant'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: cMuted, fontSize: 12))),
-              ]),
-              PerfLine(p),
-            ]),
-          ),
-        ]),
+            ),
+            if (stock <= 0) Container(color: const Color(0x99FFFFFF), alignment: Alignment.center, child: Pill(t('out_stock'), fg: cRed, bg: Colors.white)),
+          ]),
+        ),
       ),
     );
   }
@@ -614,29 +622,42 @@ class ProductCard extends StatelessWidget {
 class StoreChip extends StatelessWidget {
   final Map<String, dynamic> m;
   const StoreChip(this.m, {super.key});
+  static const _tints = [cNavy, cOrange, cGreen, Color(0xFFDD2A7B), Color(0xFF7C3AED), cSky];
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsetsDirectional.only(end: 10),
-        child: InkWell(
-          onTap: () => openStore(context, '${m['id']}'),
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            width: 120,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18)),
-            child: Column(children: [
-              NetImage(m['logo'] as String?, width: 54, height: 54, radius: 27),
-              const SizedBox(height: 6),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Flexible(child: Text('${m['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
-                if (m['verified'] == true) ...[const SizedBox(width: 4), const Icon(Icons.verified_rounded, color: cGreen, size: 16)],
-              ]),
-              const SizedBox(height: 2),
-              Text('${m['governorate'] ?? ''}', maxLines: 1, style: const TextStyle(color: cMuted, fontSize: 11)),
+  Widget build(BuildContext context) {
+    final name = '${m['name'] ?? ''}'.trim();
+    final logo = '${m['logo'] ?? ''}';
+    final tint = _tints[name.codeUnits.fold<int>(0, (a, b) => a + b) % _tints.length];
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 14),
+      child: InkWell(
+        onTap: () => openStore(context, '${m['id']}'),
+        borderRadius: BorderRadius.circular(40),
+        child: SizedBox(
+          width: 76,
+          child: Column(children: [
+            Container(
+              width: 72, height: 72, padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [cSky, cOrange], begin: Alignment.bottomLeft, end: Alignment.topRight)),
+              child: Container(
+                decoration: BoxDecoration(shape: BoxShape.circle, color: tint, border: Border.all(color: Colors.white, width: 3)),
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                child: logo.isNotEmpty
+                    ? NetImage(logo, width: 66, height: 66, radius: 33)
+                    : Text(name.isEmpty ? 'L' : name.characters.first.toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24)),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
+              if (m['verified'] == true) ...[const SizedBox(width: 2), const Icon(Icons.verified_rounded, color: cGreen, size: 13)],
             ]),
-          ),
+          ]),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class StoreTile extends StatelessWidget {
