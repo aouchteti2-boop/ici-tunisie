@@ -1,0 +1,65 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>LENA multi-pays – proposition</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:Inter,system-ui,Arial,sans-serif;background:#F3F6FB;color:#0B1F3A;padding:28px}
+h1{font-size:22px;margin-bottom:4px}.sub{color:#5a6b85;font-size:13px;margin-bottom:22px}
+.row{display:flex;gap:26px;align-items:flex-start}
+.col{width:330px}.cap{font-weight:700;font-size:14px;margin:0 0 8px 4px}.cap span{color:#F2994A}
+.ph{width:330px;height:660px;background:#fff;border-radius:34px;border:8px solid #0B1F3A;overflow:hidden;position:relative;box-shadow:0 14px 30px rgba(11,31,58,.18)}
+.top{background:#0B1F3A;color:#fff;padding:16px 18px 18px;display:flex;align-items:center;gap:10px}
+.top img{height:26px}.top b{font-size:15px}
+.pad{padding:16px}.t{font-size:18px;font-weight:800;margin:6px 0 4px}.s{font-size:12.5px;color:#5a6b85;margin-bottom:12px}
+.pipo{display:flex;align-items:center;gap:10px;background:#FFF4EA;border-radius:16px;padding:10px 12px;margin-bottom:14px}
+.pipo img{width:58px}.pipo p{font-size:12.5px;line-height:1.35}
+.cty{display:flex;align-items:center;gap:12px;border:2px solid #E3E9F2;border-radius:14px;padding:12px;margin-bottom:9px;font-size:14px;font-weight:600}
+.cty .f{font-size:24px}.cty small{display:block;font-weight:400;color:#5a6b85;font-size:11.5px}
+.cty.on{border-color:#F2994A;background:#FFF8F1}.chk{margin-left:auto;width:20px;height:20px;border-radius:50%;border:2px solid #c9d3e1}
+.on .chk{background:#F2994A;border-color:#F2994A}
+.btn{position:absolute;left:16px;right:16px;bottom:18px;background:#F2994A;color:#fff;text-align:center;padding:14px;border-radius:14px;font-weight:800;font-size:15px}
+.lbl{font-size:11.5px;color:#5a6b85;margin:10px 0 4px}.in{border:1.5px solid #E3E9F2;border-radius:11px;padding:10px 12px;font-size:13.5px;display:flex;gap:8px;align-items:center}
+.in .pre{background:#EEF3FA;border-radius:7px;padding:2px 7px;font-weight:700;font-size:12.5px}
+.pay{display:flex;align-items:center;gap:10px;border:2px solid #E3E9F2;border-radius:12px;padding:10px 12px;margin-bottom:7px;font-size:13.5px;font-weight:600}
+.pay.on{border-color:#F2994A;background:#FFF8F1}.lg{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px}
+.pay small{display:block;color:#5a6b85;font-weight:400;font-size:11px}
+.sum{border-top:1px dashed #d5deea;margin-top:10px;padding-top:10px;font-size:13px}.sum div{display:flex;justify-content:space-between;margin:3px 0}.sum .tot{font-weight:800;font-size:15px}
+.card{border:1.5px solid #E3E9F2;border-radius:14px;padding:12px;margin-bottom:10px}
+.card h4{font-size:13.5px;margin-bottom:6px}.kv{display:flex;justify-content:space-between;font-size:12.5px;padding:5px 0;border-bottom:1px solid #f0f3f8}.kv:last-child{border:0}.kv b{font-weight:700}
+.tag{display:inline-block;background:#E8F7EE;color:#1E8E4E;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700;margin:2px 4px 0 0}
+.note{margin-top:22px;max-width:1040px;background:#fff;border-radius:14px;padding:14px 18px;font-size:13px;line-height:1.55}
+</style></head><body>
+<h1>LENA multi-pays — proposition (rien n'est changé dans le code)</h1>
+<div class="sub">Exemple : Sénégal. La Tunisie reste exactement comme aujourd'hui.</div>
+<div class="row">
+<div class="col"><div class="cap"><span>1.</span> Choix du pays (premier lancement)</div><div class="ph">
+ <div class="top"><img src="lena-mark.png" style="filter:brightness(0) invert(1)"><b>LENA</b></div>
+ <div class="pad"><div class="pipo"><img src="salut.webp"><p><b>Salut, moi c'est Pipo !</b><br>Tu es dans quel pays ? Je t'affiche les boutiques et les prix de chez toi.</p></div>
+ <div class="cty"><span class="f">🇹🇳</span><div>Tunisie<small>Dinar (DT) · +216</small></div><span class="chk"></span></div>
+ <div class="cty on"><span class="f">🇸🇳</span><div>Sénégal<small>Franc CFA (FCFA) · +221</small></div><span class="chk"></span></div>
+ <div class="cty"><span class="f">🇨🇮</span><div>Côte d'Ivoire<small>Bientôt · Franc CFA · +225</small></div><span class="chk"></span></div>
+ <div class="s" style="margin-top:8px">Détecté automatiquement par le numéro de téléphone ; modifiable dans « Mon compte ».</div></div>
+ <div class="btn">Continuer</div></div></div>
+
+<div class="col"><div class="cap"><span>2.</span> Commande client au Sénégal</div><div class="ph">
+ <div class="top"><b>Finaliser la commande</b></div>
+ <div class="pad">
+ <div class="lbl">Téléphone</div><div class="in"><span class="pre">🇸🇳 +221</span>77 123 45 67</div>
+ <div class="lbl">Région · Ville</div><div class="in">Dakar · Plateau</div>
+ <div class="lbl">Paiement</div>
+ <div class="pay on"><div class="lg" style="background:#1DC8F2">W</div><div>Wave<small>Tu paies depuis ton téléphone</small></div></div>
+ <div class="pay"><div class="lg" style="background:#FF7900">OM</div><div>Orange Money</div></div>
+ <div class="pay"><div class="lg" style="background:#0B1F3A">💵</div><div>À la livraison<small>Tu paies le livreur</small></div></div>
+ <div class="sum"><div><span>Robe wax ×1</span><span>15 000 FCFA</span></div><div><span>Livraison Dakar</span><span>1 500 FCFA</span></div><div class="tot"><span>Total</span><span>16 500 FCFA</span></div></div>
+ </div><div class="btn">Payer avec Wave</div></div></div>
+
+<div class="col"><div class="cap"><span>3.</span> Commerçant : réglages pays</div><div class="ph">
+ <div class="top"><b>Ma boutique · Réglages</b></div>
+ <div class="pad">
+ <div class="card"><h4>Pays et monnaie</h4>
+  <div class="kv"><span>Pays</span><b>🇸🇳 Sénégal</b></div><div class="kv"><span>Monnaie</span><b>FCFA (XOF)</b></div><div class="kv"><span>Adresse du site</span><b>nom.lena.sn</b></div></div>
+ <div class="card"><h4>Paiements acceptés</h4><span class="tag">✓ Wave</span><span class="tag">✓ Orange Money</span><span class="tag">✓ À la livraison</span>
+  <div class="s" style="margin:8px 0 0">L'argent arrive sur le compte Wave ou Orange Money du commerçant.</div></div>
+ <div class="card"><h4>Livraison</h4><div class="kv"><span>Dakar</span><b>1 500 FCFA</b></div><div class="kv"><span>Hors Dakar</span><b>3 000 FCFA</b></div><div class="kv"><span>Société</span><b>Partenaire LENA</b></div></div>
+ <div class="pipo" style="margin:0"><img src="colis.webp" style="width:46px"><p>Tout le reste (Studio, Pipo, commandes) reste pareil.</p></div>
+ </div></div></div>
+</div>
+<div class="note"><b>Ce qui change si tu valides :</b> un pays par compte et par boutique · monnaie et format de prix par pays (DT ou FCFA) · indicatif et format du téléphone · régions et villes du pays · moyens de paiement par pays (Wave et Orange Money au Sénégal) · domaine du site par pays. <b>Ce qui ne change pas :</b> la Tunisie, le Studio, Pipo, les commandes, les livreurs.<br><b>À décider :</b> brancher Wave/Orange Money demande un compte marchand chez eux (contrat), donc au début on peut lancer avec « À la livraison » seulement.</div>
+</body></html>
