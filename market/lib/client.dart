@@ -87,8 +87,10 @@ class _ClientShellState extends State<ClientShell> {
       if ((q['login_error'] ?? '').isNotEmpty) toast(context, q['login_error']!, error: true);
       // Liens directs : ?tab=1 (onglet), ?screen=login, ?dark=1
       final tab = int.tryParse(q['tab'] ?? '');
-      if (tab != null && tab >= 0 && tab <= 3) go(tab);
-      if (tab == 4) Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileTab()));
+      if (tab == 1) openSearch();
+      if (tab == 2) openCart();
+      if (tab == 3) go(1);
+      if (tab == 4) go(2);
       if (q['dark'] == '1' && !AppState.i.dark) AppState.i.setDark(true);
       if ((q['ref'] ?? '').isNotEmpty) pendingRef = q['ref'];
       if (q['screen'] == 'login' && !AppState.i.signedIn) ensureSignedIn(context);
@@ -161,6 +163,8 @@ class _ClientShellState extends State<ClientShell> {
     });
   }
   void go(int i) => setState(() => _i = i);
+  void openSearch() => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(t('tab_search'))), body: const SearchTab())));
+  void openCart() => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(t('tab_cart'))), body: CartTab(onShop: () => Navigator.pop(context)))));
 
   /// « Coller un lien » : lit le presse-papiers et ouvre la comparaison
   Future<void> openPaste([String? link]) async {
@@ -181,38 +185,35 @@ class _ClientShellState extends State<ClientShell> {
         listenable: AppState.i,
         builder: (_, __) {
           final wide = MediaQuery.sizeOf(context).width >= 900;
+          // Client : 3 onglets seulement. Recherche, panier et « acheter depuis un post » sont sur l'accueil.
           final pages = IndexedStack(index: _i, children: [
-            HomeTab(onSearch: () => go(1), onTab: go),
-            const SearchTab(),
-            CartTab(onShop: () => go(0)),
+            HomeTab(onSearch: openSearch, onTab: go, onCart: openCart),
             const OrdersTab(),
+            const ProfileTab(),
           ]);
-          final cartIcon = Badge(isLabelVisible: AppState.i.cartCount > 0, label: Text('${AppState.i.cartCount}'), backgroundColor: cOrange,
-              child: const Icon(Icons.shopping_bag_outlined));
+          final dests = [
+            (const Icon(Icons.home_outlined), const Icon(Icons.home_rounded, color: cBlue), t('tab_home')),
+            (const Icon(Icons.receipt_long_outlined), const Icon(Icons.receipt_long_rounded, color: cBlue), t('tab_orders')),
+            (const Icon(Icons.person_outline_rounded), const Icon(Icons.person_rounded, color: cBlue), t('pc_account')),
+          ];
           if (wide) {
             return Scaffold(
               body: Row(children: [
                 NavigationRail(
-                  selectedIndex: _i >= 2 ? _i + 1 : _i,
-                  onDestinationSelected: (d) => d == 2 ? openPaste() : go(d > 2 ? d - 1 : d),
+                  selectedIndex: _i,
+                  onDestinationSelected: go,
                   labelType: NavigationRailLabelType.all,
                   backgroundColor: Theme.of(context).colorScheme.surface,
                   indicatorColor: cSoft,
                   leading: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Container(
-                      width: 44, height: 44, alignment: Alignment.center,
-                      decoration: BoxDecoration(color: cBlue, borderRadius: BorderRadius.circular(13)),
-                      child: const Text('L', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
+                      width: 48, height: 48, alignment: Alignment.center,
+                      decoration: BoxDecoration(color: cNavy, borderRadius: BorderRadius.circular(14)),
+                      child: Image.asset('assets/brand/lena-mark-blanc.png', width: 34, height: 33),
                     ),
                   ),
-                  destinations: [
-                    NavigationRailDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded, color: cBlue), label: Text(t('tab_home'))),
-                    NavigationRailDestination(icon: const Icon(Icons.search_rounded), label: Text(t('tab_search'))),
-                    NavigationRailDestination(icon: const Icon(Icons.content_paste_go_rounded, color: cOrange), label: Text(t('nav_paste'))),
-                    NavigationRailDestination(icon: cartIcon, label: Text(t('tab_cart'))),
-                    NavigationRailDestination(icon: const Icon(Icons.receipt_long_outlined), label: Text(t('tab_orders'))),
-                  ],
+                  destinations: [for (final d in dests) NavigationRailDestination(icon: d.$1, selectedIcon: d.$2, label: Text(d.$3))],
                 ),
                 const VerticalDivider(width: 1),
                 Expanded(child: pages),
@@ -237,33 +238,12 @@ class _ClientShellState extends State<ClientShell> {
                   child: NavigationBar(
             height: 66,
             elevation: 0,
-            selectedIndex: _i >= 2 ? _i + 1 : _i,
-            onDestinationSelected: (d) => d == 2 ? openPaste() : go(d > 2 ? d - 1 : d),
+            selectedIndex: _i,
+            onDestinationSelected: go,
             backgroundColor: Colors.transparent,
             indicatorColor: cSoft,
-            labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-            destinations: [
-              NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded, color: cBlue), label: t('tab_home')),
-              NavigationDestination(icon: const Icon(Icons.search_rounded), label: t('tab_search')),
-              NavigationDestination(
-                icon: Container(
-                  width: 52, height: 40,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [cOrange, Color(0xFFFF8A3D)]),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: const [BoxShadow(color: Color(0x55F2551D), blurRadius: 12, offset: Offset(0, 4))],
-                  ),
-                  child: const Icon(Icons.content_paste_go_rounded, color: Colors.white),
-                ),
-                label: t('nav_paste'),
-              ),
-              NavigationDestination(
-                icon: Badge(isLabelVisible: AppState.i.cartCount > 0, label: Text('${AppState.i.cartCount}'), backgroundColor: cOrange,
-                    child: const Icon(Icons.shopping_bag_outlined)),
-                label: t('tab_cart'),
-              ),
-              NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), label: t('tab_orders')),
-            ],
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            destinations: [for (final d in dests) NavigationDestination(icon: d.$1, selectedIcon: d.$2, label: d.$3)],
           ),
                 ),
               ),
@@ -278,7 +258,8 @@ class _ClientShellState extends State<ClientShell> {
 class HomeTab extends StatefulWidget {
   final VoidCallback onSearch;
   final void Function(int)? onTab;
-  const HomeTab({super.key, required this.onSearch, this.onTab});
+  final VoidCallback? onCart;
+  const HomeTab({super.key, required this.onSearch, this.onTab, this.onCart});
   @override
   State<HomeTab> createState() => _HomeTabState();
 }
@@ -303,7 +284,7 @@ class _HomeTabState extends State<HomeTab> {
             onRefresh: () async => setState(() => _f = _load()),
             child: Stack(children: [
               CustomScrollView(slivers: [
-              SliverToBoxAdapter(child: _Hero(onSearch: widget.onSearch, onTab: widget.onTab)),
+              SliverToBoxAdapter(child: _Hero(onSearch: widget.onSearch, onTab: widget.onTab, onCart: widget.onCart)),
               if (s.connectionState != ConnectionState.done)
                 SliverPadding(
                   padding: const EdgeInsets.all(16),
@@ -354,24 +335,11 @@ class _HomeTabState extends State<HomeTab> {
                     ],
                     if (latest.isEmpty && popular.isEmpty)
                       Box(children: [EmptyState(t('no_products_yet'), icon: Icons.storefront_outlined)]),
-                    ListenableBuilder(
-                      listenable: Saved.i,
-                      builder: (_, __) => Saved.i.recent.isEmpty
-                          ? const SizedBox.shrink()
-                          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                              SectionTitle(t('recent')),
-                              SizedBox(
-                                height: 250,
-                                child: ListView(scrollDirection: Axis.horizontal, children: [
-                                  for (final p in Saved.i.recent)
-                                    Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: SizedBox(width: 160, child: ProductCard(p))),
-                                ]),
-                              ),
-                            ]),
-                    ),
-                    if (myGovernorate() != null) PopularIn(gov: myGovernorate()!),
-                    if (popular.isNotEmpty) ...[SectionTitle(t('popular')), ProductGrid(popular)],
-                    if (latest.isNotEmpty) ...[SectionTitle(t('latest')), ProductGrid(latest)],
+                    // Un seul fil de produits (populaires puis nouveautés), plus simple à parcourir
+                    if (popular.isNotEmpty || latest.isNotEmpty) ...[
+                      SectionTitle(t('pc_for_you')),
+                      ProductGrid([...popular, ...latest.where((x) => !popular.any((y) => '${y['id']}' == '${x['id']}'))]),
+                    ],
                     const SizedBox(height: 90),
                   ]),
                 ),
@@ -440,7 +408,8 @@ class _HeroSearchState extends State<_HeroSearch> {
 class _Hero extends StatelessWidget {
   final VoidCallback onSearch;
   final void Function(int)? onTab;
-  const _Hero({required this.onSearch, this.onTab});
+  final VoidCallback? onCart;
+  const _Hero({required this.onSearch, this.onTab, this.onCart});
   @override
   Widget build(BuildContext context) => ClipPath(
         clipper: const WaveClipper(),
@@ -473,8 +442,17 @@ class _Hero extends StatelessWidget {
                 ),
               ),
             ),
+            if (onCart != null)
+              ListenableBuilder(
+                listenable: AppState.i,
+                builder: (_, __) => IconButton(
+                  tooltip: t('tab_cart'),
+                  onPressed: onCart,
+                  icon: Badge(isLabelVisible: AppState.i.cartCount > 0, label: Text('${AppState.i.cartCount}'), backgroundColor: cOrange,
+                      child: const Icon(Icons.shopping_bag_outlined, color: Colors.white)),
+                ),
+              ),
             const RoleSwitcher(light: true),
-            AccountButton(onTab: onTab, light: true),
           ]),
           const SizedBox(height: 10),
           // Pipo accueille le client : une phrase, pas de jargon

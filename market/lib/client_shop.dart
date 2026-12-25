@@ -167,6 +167,13 @@ class _ProductScreenState extends State<ProductScreen> {
   bool _seen = false;
   final _pages = PageController();
 
+  void _addLine(Map<String, dynamic> p, Map<String, dynamic> m) {
+    final imgs = (p['images'] as List? ?? const []);
+    AppState.i.addToCart(CartLine(
+      productId: '${p['id']}', merchantId: '${m['id']}', merchant: '${m['name'] ?? ''}', name: '${p['name']}',
+      price: _price(p), variant: _variant, image: imgs.isEmpty ? null : '${imgs.first}', qty: _qty));
+  }
+
   double _price(Map<String, dynamic> p) {
     final v = asList(p['variants']).where((x) => x['label'] == _variant).firstOrNull;
     final base = ((v?['price'] as num?) ?? (p['price'] as num)).toDouble();
@@ -215,13 +222,34 @@ class _ProductScreenState extends State<ProductScreen> {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
                 color: Theme.of(context).colorScheme.surface,
-                // Pas de vente dans l'app : on commande sur le site de la boutique (commande enregistrée dans LENA)
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: cOrange, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                  onPressed: stock <= 0 ? null : () => openStore(context, '${m['id']}', product: '${p['id']}'),
-                  icon: const Icon(Icons.storefront_rounded),
-                  label: Text(stock <= 0 ? t('out_of_stock') : t('order_on_site'), style: const TextStyle(fontWeight: FontWeight.w900)),
-                ),
+                // Achat direct dans l'app (panier LENA → commande LENA), comme sur le site de la boutique
+                child: stock <= 0
+                    ? FilledButton(onPressed: null, style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)), child: Text(t('out_of_stock')))
+                    : Row(children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: cBlue, side: const BorderSide(color: cBlue, width: 1.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                            onPressed: vs.isNotEmpty && _variant == null ? () => toast(context, t('pc_pick_variant'), error: true) : () {
+                              _addLine(p, m);
+                              toast(context, t('pc_added'));
+                            },
+                            icon: const Icon(Icons.add_shopping_cart_rounded),
+                            label: Text(t('pc_add'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(backgroundColor: cOrange, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                            onPressed: vs.isNotEmpty && _variant == null ? () => toast(context, t('pc_pick_variant'), error: true) : () {
+                              _addLine(p, m);
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutScreen(merchantId: '${m['id']}')));
+                            },
+                            icon: const Icon(Icons.bolt_rounded),
+                            label: Text(t('pc_buy'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                          ),
+                        ),
+                      ]),
               ),
             ),
             body: ListView(padding: const EdgeInsets.all(16), children: [
