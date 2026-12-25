@@ -105,7 +105,7 @@
   }
 
   function load() {
-    if (Q.get('demo') !== null) return Promise.resolve(window.LENA_DEMO || null);
+    if (Q.get('demo') !== null) return Promise.resolve(demoFor(Q.get('t')));
     if (!slug || !SB.url) return Promise.resolve(null);
     var h = { apikey: SB.key, 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token() || SB.key) };
     if (Q.get('draft') !== null && token()) {
@@ -167,6 +167,21 @@
     var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = tpl.bg;
   }
 
+  // Boutique d'exemple : chaque modèle met en avant les produits qui lui vont (Tech → casque, Beauté → rouge à lèvres…)
+  var DEMO_FIRST = { luxe: ['d1', 'd3', 'd2'], bijoux: ['d1', 'd2'], mode: ['d4', 'd3'], urban: ['d4', 'd5'], sport: ['d4', 'd5'], aurora: ['d4', 'd8'],
+    promo: ['d4', 'd5'], noir: ['d3', 'd1'], magazine: ['d3', 'd2'], tech: ['d5', 'd4'], electro: ['d5', 'd6'], lancement: ['d5'], unique: ['d5'],
+    produit: ['d3'], mega: ['d5', 'd4', 'd8'], beaute: ['d8', 'd2'], florale: ['d2', 'd8'], parfum: ['d2', 'd8'], elegance: ['d2', 'd3'],
+    maison: ['d7', 'd6'], enfants: ['d6', 'd7'], minimal: ['d7', 'd6'], classique: ['d6', 'd9'], epicerie: ['d9', 'd6'], souk: ['d9', 'd6'] };
+  function demoFor(t) {
+    var D = window.LENA_DEMO; if (!D) return null;
+    var first = DEMO_FIRST[t]; if (!first) return D;
+    var rank = function (p) { var i = first.indexOf(p.id); return i < 0 ? 99 : i; };
+    var C = JSON.parse(JSON.stringify(D));
+    C.products.sort(function (a, b) { return rank(a) - rank(b); });
+    C.collections.forEach(function (c) { (c.products || []).sort(function (a, b) { return rank({ id: a }) - rank({ id: b }); }); });
+    C.collections.sort(function (a, b) { return Math.min.apply(null, a.products.map(function (x) { return rank({ id: x }); })) - Math.min.apply(null, b.products.map(function (x) { return rank({ id: x }); })); });
+    return C;
+  }
   function productUrl(p) { return demo ? '#' : '/?p=' + encodeURIComponent(p.id) + '&from=site'; }
   function orderAttrs(p) { return ' href="' + productUrl(p) + '" data-order="' + esc(p.id) + '"'; }
   function off(p) { return p.old_price && Number(p.old_price) > Number(p.price) ? Math.round((1 - p.price / p.old_price) * 100) : 0; }
