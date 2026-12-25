@@ -336,3 +336,6 @@ h4.fam:first-of-type{margin-top:4px}
 .socin span{font-weight:700;font-size:13px;width:74px;flex:none}
 .socin input{border:0!important;outline:0;flex:1;min-width:0;padding:8px 0!important;background:transparent;font:inherit}
 .soc-instagram i{background:linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)}.soc-facebook i{background:#1877F2}.soc-tiktok i{background:#000}.soc-website i{background:#0B1F3A}
+
+.wgcode{white-space:pre-wrap;word-break:break-all;background:#0B1F3A;color:#E6EEF9;border-radius:12px;padding:10px 12px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+.wgcard select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line,#E3E8F0);font:inherit;background:#fff}

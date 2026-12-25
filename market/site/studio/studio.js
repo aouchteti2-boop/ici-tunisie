@@ -15,6 +15,7 @@
       add: 'Ajouter', page: 'Page', style: 'Style', settings: 'Réglages', products: 'Produits', back: 'Retour',
       undo: 'Annuler', redo: 'Rétablir', publish: 'Publier', versions: 'Versions', view: 'Voir mon site', app: 'Retour à LENA',
       saved: 'Brouillon enregistré', saving: 'Enregistrement…', unsaved: 'Modifications…', online: 'À jour en ligne', error: 'Erreur d\u2019enregistrement',
+      wgT: 'Panier LENA sur votre propre site', wgNote: 'Vous avez déjà un site (WordPress, Wix, Shopify…) ? Collez ce code une seule fois sur votre site : un panier LENA apparaît en bas, et toutes les commandes passent par LENA.', wgBtn: 'Bouton « Ajouter au panier » pour un produit :', wgCopy: 'Copier', wgCopied: 'Code copié', wgTry: 'Essayer',
       socT: 'Vos réseaux sociaux', socNote: 'Écrivez @votre_nom ou collez le lien de votre page. Les icônes apparaissent en bas de votre site.', socSave: 'Enregistrer mes réseaux', socSaved: 'Réseaux enregistrés', socWeb: 'Site web',
       brandT: 'Logo et photo de couverture', logo: 'Logo', cover: 'Photo de couverture', change: 'Changer', brandNote: 'Depuis votre téléphone ou votre ordinateur. Le logo et la couverture changent tout de suite sur votre site.', logoHint: 'Carré, fond clair de préférence', coverHint: 'Grande photo en largeur (bannière d\u2019accueil)', imgSaved: 'Image enregistrée', imgBig: 'Image trop lourde', imgBad: 'Ce fichier n\u2019est pas une image',
       addHint: 'Glissez une section dans l\u2019aperçu, ou touchez-la pour l\u2019ajouter.', fam_base: 'Les essentiels', fam_sell: 'Vendre plus', fam_trust: 'Rassurer le client', fam_media: 'Contenu et contact',
@@ -43,6 +44,7 @@
       add: 'زيد', page: 'الصفحة', style: 'الشكل', settings: 'الإعدادات', products: 'المنتوجات', back: 'رجوع',
       undo: 'رجّع', redo: 'عاود', publish: 'انشر', versions: 'النسخ', view: 'شوف السيت', app: 'ارجع لـ LENA',
       saved: 'المسودّة تسجّلت', saving: 'قاعد يسجّل…', unsaved: 'تبديلات…', online: 'محدّث في الإنترنت', error: 'غلطة في التسجيل',
+      wgT: 'سلة LENA في السيت متاعك', wgNote: 'عندك سيت (WordPress، Wix، Shopify…)؟ الصق الكود هذا مرة وحدة في السيت متاعك: تطلع سلة LENA لوطة، وكل الكوموندات يتعدّاو بـ LENA.', wgBtn: 'زر «زيد للسلة» لمنتوج:', wgCopy: 'انسخ', wgCopied: 'الكود تنسخ', wgTry: 'جرّب',
       socT: 'الريزو متاعك', socNote: 'اكتب @الاسم متاعك ولا الصق الرابط متاع الصفحة. الأيقونات يطلعو لوطة في السيت متاعك.', socSave: 'سجّل الريزو', socSaved: 'الريزو تسجّلو', socWeb: 'سيت واب',
       brandT: 'اللوغو وتصويرة الغلاف', logo: 'اللوغو', cover: 'تصويرة الغلاف', change: 'بدّل', brandNote: 'من التليفون ولا من الكمبيوتر. اللوغو والغلاف يتبدّلو طول في السيت متاعك.', logoHint: 'مربّعة، خلفية فاتحة خير', coverHint: 'تصويرة كبيرة بالعرض (البانيار الأولى)', imgSaved: 'التصويرة تسجّلت', imgBig: 'التصويرة ثقيلة برشا', imgBad: 'الفيشي هذا موش تصويرة',
       addHint: 'اسحب قسم للمعاينة، ولا انزل عليه باش تزيدو.', fam_base: 'الأساسيات', fam_sell: 'بيع أكثر', fam_trust: 'طمّن الحريف', fam_media: 'محتوى وتواصل',
@@ -530,7 +532,7 @@
   }
 
   function paneSettings() {
-    return brandCard() + socialCard() + '<button class="ai wide" id="ai-site">' + I('sparkle') + t('ai') + '</button>' +
+    return brandCard() + socialCard() + widgetCard() + '<button class="ai wide" id="ai-site">' + I('sparkle') + t('ai') + '</button>' +
       '<h4>' + t('link') + '</h4>' + field('s._slug', '', { ph: 'boutique-amel' }).replace('data-p="s._slug" type="text" value=""', 'data-slug="1" type="text" value="' + esc(S.slug) + '"') +
       '<p class="hint small">lena.tn/b/<b>' + esc(S.slug) + '</b></p>' +
       field('s.title', t('title')) + field('s.subtitle', t('subtitle')) + field('s.announce', t('announce')) + field('s.button', t('button'), { max: 40 }) +
@@ -541,7 +543,7 @@
       (!ADV ? '' : '<h4>' + t('pixels') + '</h4>' + field('s.pixel_meta', 'Meta Pixel ID', { ph: '1234567890', max: 20 }) + field('s.pixel_tiktok', 'TikTok Pixel ID', { ph: 'C1ABCDEF23', max: 30 }));
   }
   function bindSettings(el) {
-    bindFields(el); bindSocials(el);
+    bindFields(el); bindSocials(el); bindWidget(el);
     if (Q.get('focus') === 'socials' && !bindSettings.done) { bindSettings.done = true; var so = el.querySelector('#socials'); if (so) setTimeout(function () { so.scrollIntoView({ behavior: 'smooth', block: 'start' }); var f = so.querySelector('input'); if (f) f.focus(); }, 300); }
     var ai = el.querySelector('#ai-site'); if (ai) ai.onclick = aiSite;
     var sl = el.querySelector('[data-slug]');
@@ -675,6 +677,29 @@
         return '<label class="socin soc-' + k[0] + '"><i>' + SOC_SVG[k[0]] + '</i><span>' + (k[1] || t('socWeb')) + '</span>' +
           '<input data-soc="' + k[0] + '" type="text" inputmode="url" autocomplete="off" maxlength="200" placeholder="' + k[2] + '" value="' + esc(so[k[0]] || '') + '"></label>';
       }).join('') + '<button class="primary wide" id="soc-save">' + t('socSave') + '</button></div>';
+  }
+  // Panier LENA sur le site du commerçant
+  function wgCode() { return '<script src="' + location.origin + '/b/widget.js" data-shop="' + (S.slug || '') + '" async></' + 'script>'; }
+  function wgBtn(id) { return '<button data-lena-add="' + id + '">' + (L === 'ar' ? 'زيد للسلة' : 'Ajouter au panier') + '</button>'; }
+  function widgetCard() {
+    var ps = (S.products || []).filter(function (p) { return p && p.id; });
+    return '<div class="socard wgcard"><h4>' + t('wgT') + '</h4><p class="hint small">' + t('wgNote') + '</p>' +
+      '<pre class="wgcode" id="wg-code">' + esc(wgCode()) + '</pre><button class="primary wide" data-wgcopy="wg-code">' + t('wgCopy') + '</button>' +
+      (ps.length ? '<p class="hint small" style="margin-top:12px">' + t('wgBtn') + '</p><select id="wg-prod">' + ps.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('') + '</select>' +
+        '<pre class="wgcode" id="wg-btn">' + esc(wgBtn(ps[0].id)) + '</pre><button class="ghost wide" data-wgcopy="wg-btn">' + t('wgCopy') + '</button>' : '') +
+      '</div>';
+  }
+  function bindWidget(el) {
+    var sel = el.querySelector('#wg-prod');
+    if (sel) sel.onchange = function () { el.querySelector('#wg-btn').textContent = wgBtn(sel.value); };
+    Array.prototype.forEach.call(el.querySelectorAll('[data-wgcopy]'), function (b) {
+      b.onclick = function () {
+        var txt = el.querySelector('#' + b.getAttribute('data-wgcopy')).textContent;
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast(t('wgCopied')); }).catch(function () {
+          var r = document.createRange(); r.selectNodeContents(el.querySelector('#' + b.getAttribute('data-wgcopy'))); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+        });
+      };
+    });
   }
   function bindSocials(el) {
     var b = el.querySelector('#soc-save'); if (!b) return;

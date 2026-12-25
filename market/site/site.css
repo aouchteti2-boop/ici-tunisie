@@ -686,3 +686,7 @@ footer:not(.big) .fsoc{justify-content:center;margin:0 0 10px}
 .co-done .co-pipo + .co-tick{width:36px;height:36px;margin-top:-30px;position:relative}
 @keyframes pipoIn{from{opacity:0;transform:translateY(16px) scale(.8)}}
 @media (prefers-reduced-motion:reduce){.co-pipo{animation:none}}
+
+/* Boutique ouverte dans le panneau du site du commerçant (widget.js) : plus compacte, sans bouton panier en double */
+.lena-w #lena-cart-fab{display:none!important}
+.lena-w .lena-pw{display:none}

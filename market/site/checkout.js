@@ -113,6 +113,7 @@
     b.innerHTML = I('bag') + '<span>' + t('cart') + '</span><b>' + n + '</b>';
     b.classList.toggle('on', n > 0);
     b.setAttribute('aria-label', t('cart') + ' (' + n + ')');
+    if (C.onCount) C.onCount(n);
   }
   function open() {
     if (!root) {
@@ -318,7 +319,7 @@
 
   window.LENA_CART = {
     init: function (o) {
-      C.merchant = o.merchant; C.products = (o.products || []).slice(); C.lang = o.lang || 'fr'; C.demo = !!o.demo; C.onOrder = o.onOrder;
+      C.merchant = o.merchant; C.products = (o.products || []).slice(); C.lang = o.lang || 'fr'; C.demo = !!o.demo; C.onOrder = o.onOrder; C.onCount = o.onCount;
       fab();
       if (!C.govs && !C.demo) rpc('mk_settings').then(function (s) { if (s && Array.isArray(s.governorates) && s.governorates.length) C.govs = s.governorates; C.noCode = !!(s && s.platform && s.platform.require_phone_verification === false); }).catch(function () { /* liste par défaut */ });
     },

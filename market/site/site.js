@@ -606,6 +606,9 @@
 
   // Mode éditeur (LENA Studio visuel) : chaque section est entourée d'un cadre sélectionnable et déplaçable
   var EMBED = Q.get('embed') !== null;
+  // Panier LENA sur le site du commerçant (widget.js) : la boutique s'ouvre dans un panneau, la commande passe par LENA
+  var WIDGET = Q.get('w') !== null && window.parent !== window;
+  if (WIDGET) document.documentElement.classList.add('lena-w');
   var SEC_FR = { hero: 'Bannière d\u2019accueil', trust: 'Garanties', collections: 'Collections', products: 'Produits', featured: 'Produit vedette',
     banner: 'Bannière image', countdown: 'Compte à rebours', text: 'Texte', faq: 'Questions', video: 'Vidéo', about: 'À propos',
     hours: 'Horaires et adresse', product_hero: 'Produit en vedette', benefits: 'Avantages', specs: 'Description et caractéristiques', slides: 'Diaporama Pro', features: 'Atouts', cats: 'Catégories', tabs: 'Onglets produits', deal: 'Offre de la semaine', reviews: 'Avis clients', gallery: 'Galerie', newsletter: 'Bandeau WhatsApp' };
@@ -912,7 +915,19 @@
     // Panier et commande sur le site : toute commande est enregistrée dans LENA
     if (window.LENA_CART && !EMBED && !previewing) {
       window.LENA_CART.init({ merchant: { id: S.id, name: S.name, slug: slug }, products: S.products || [], lang: lang, demo: demo,
-        onOrder: function () { pix('Purchase', null); } });
+        onOrder: function () { pix('Purchase', null); if (WIDGET) window.parent.postMessage({ type: 'lena-w-order' }, '*'); },
+        onCount: WIDGET ? function (n) { window.parent.postMessage({ type: 'lena-w-count', n: n }, '*'); } : null });
+      if (WIDGET) {
+        window.parent.postMessage({ type: 'lena-w-ready', color: (TH && TH.color) || null, name: S.name }, '*');
+        // Bouton « Ajouter au panier » du site du commerçant → le produit part dans le panier LENA
+        window.addEventListener('message', function (e) {
+          var m = e.data || {};
+          if (m.type === 'lena-w-add' && m.id) {
+            var p = (S.products || []).filter(function (x) { return String(x.id) === String(m.id) || String(x.slug || '') === String(m.id); })[0];
+            if (p) { track('order'); window.LENA_CART.add(p); } else go('/p/' + encodeURIComponent(m.id));
+          } else if (m.type === 'lena-w-cart') { window.LENA_CART.open(); }
+        });
+      }
     }
     // Lien de commande (lena.tn/p/<id> → ?buy) : le produit s'ouvre et part directement dans le panier
     if (window.LENA_CART && !EMBED && !previewing && R.kind === 'product' && Q.has('buy')) {
