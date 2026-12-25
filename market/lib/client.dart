@@ -1,5 +1,5 @@
 // Espace client : accueil, recherche, boutique, produit, panier, commande, mes commandes, profil.
-import 'pipo.dart' show showPipo;
+import 'pipo.dart' show showPipo, Pipo;
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -457,12 +457,7 @@ class _Hero extends StatelessWidget {
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
           Row(children: [
-            Container(
-              width: 38, height: 38,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11)),
-              alignment: Alignment.center,
-              child: const Text('L', style: TextStyle(color: cBlue, fontWeight: FontWeight.w900, fontSize: 20)),
-            ),
+            Image.asset('assets/brand/lena-mark-blanc.png', width: 38, height: 37, errorBuilder: (_, __, ___) => const SizedBox(width: 38)),
             const SizedBox(width: 10),
             const Text('LENA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22, letterSpacing: 1)),
             const Spacer(),
@@ -481,26 +476,28 @@ class _Hero extends StatelessWidget {
             const RoleSwitcher(light: true),
             AccountButton(onTab: onTab, light: true),
           ]),
-          const SizedBox(height: 14),
-          Text(t('hero_title'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24)),
-          const SizedBox(height: 4),
-          Text(t('hero_sub'), style: const TextStyle(color: Color(0xFFC9D7EC))),
-          const SizedBox(height: 14),
-          _HeroSearch(onSearch: onSearch),
+          const SizedBox(height: 10),
+          // Pipo accueille le client : une phrase, pas de jargon
+          ListenableBuilder(
+            listenable: AppState.i,
+            builder: (_, __) {
+              final first = '${AppState.i.account['full_name'] ?? ''}'.trim().split(' ').first;
+              return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                const Pipo('salut', size: 76),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(first.isEmpty ? t('pc_hello') : tf('pc_hello_name', {'n': first}),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22, height: 1.2)),
+                    const SizedBox(height: 3),
+                    Text(t('pc_hello_sub'), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 13.5)),
+                  ]),
+                ),
+              ]);
+            },
+          ),
           const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final (ic, k) in const [(Icons.verified_rounded, 'verified'), (Icons.description_outlined, 'agreement'), (Icons.payments_outlined, 'cod')])
-              Glass(
-                radius: 99,
-                opacity: .14,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(ic, size: 14, color: Colors.white),
-                  const SizedBox(width: 5),
-                  Text(t(k), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5)),
-                ]),
-              ),
-          ]),
+          _HeroSearch(onSearch: onSearch),
         ]),
           ]),
         ),

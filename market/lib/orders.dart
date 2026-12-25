@@ -1,4 +1,5 @@
 // Fiche commande partagée par tous les rôles (client, commerçant, société, livreur, admin) + contrat d'achat.
+import 'pipo.dart' show PipoOrderNote;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core.dart';
@@ -63,6 +64,7 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
                   ],
                 ]),
                 OrderProgress(status),
+                if (viewer == 'client') PipoOrderNote(status: status),
                 if (viewer == 'client') TrackingCard(o),
                 if (const ['client', 'merchant', 'admin'].contains(viewer) && const ['picked_up', 'in_transit', 'out_for_delivery', 'returning'].contains(status))
                   LiveDriverMap(orderId: widget.id),

@@ -1,4 +1,5 @@
 // Étape 2 : fiabilité et recours, retours, ventes flash, litiges, avis, contrat PDF, abonnements, comparaison par lien.
+import 'pipo.dart' show Pipo;
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -784,16 +785,6 @@ class _MerchantMoreState extends State<MerchantMore> {
 class SeenElsewhereCard extends StatelessWidget {
   const SeenElsewhereCard({super.key});
 
-  Widget _chip(IconData icon, String label) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .1), borderRadius: BorderRadius.circular(99)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 14, color: Colors.white),
-          const SizedBox(width: 5),
-          Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-        ]),
-      );
-
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 16),
@@ -804,8 +795,7 @@ class SeenElsewhereCard extends StatelessWidget {
             child: Stack(children: [
               PositionedDirectional(end: -40, top: -50,
                   child: Container(width: 170, height: 170, decoration: BoxDecoration(shape: BoxShape.circle, color: cSky.withValues(alpha: .35)))),
-              PositionedDirectional(end: 14, top: 14,
-                  child: Container(width: 18, height: 18, decoration: BoxDecoration(shape: BoxShape.circle, color: cOrange.withValues(alpha: .9)))),
+              const PositionedDirectional(end: 6, top: 8, child: Pipo('sourire', size: 74)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -832,16 +822,9 @@ class SeenElsewhereCard extends StatelessWidget {
                       style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.12, fontWeight: FontWeight.w900, letterSpacing: -.6),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(t('se_sub'), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 13.5, height: 1.35)),
+                  const SizedBox(height: 6),
+                  Text(t('pc_post_sub'), style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 13.5, height: 1.35)),
                   const SizedBox(height: 12),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    _chip(Icons.camera_alt_rounded, 'Instagram'),
-                    _chip(Icons.facebook_rounded, 'Facebook'),
-                    _chip(Icons.music_note_rounded, 'TikTok'),
-                    _chip(Icons.language_rounded, t('se_sites')),
-                  ]),
-                  const SizedBox(height: 14),
                   const _PasteBar(),
                 ]),
               ),

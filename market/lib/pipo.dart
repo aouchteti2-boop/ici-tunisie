@@ -358,3 +358,26 @@ class _PipoMerchantCardState extends State<PipoMerchantCard> {
         ]),
       );
 }
+
+/// Pipo explique où en est la commande, en une phrase (écran de suivi du client).
+class PipoOrderNote extends StatelessWidget {
+  final String status;
+  const PipoOrderNote({super.key, required this.status});
+  @override
+  Widget build(BuildContext context) {
+    final (pose, key) = switch (status) {
+      'pending_merchant' => ('sourire', 'pc_o_wait'),
+      'accepted' || 'awaiting_assignment' || 'assigned_company' || 'assigned_driver' => ('colis', 'pc_o_prep'),
+      'picked_up' || 'in_transit' || 'out_for_delivery' => ('colis', 'pc_o_road'),
+      'delivered' => ('saut', 'pc_o_done'),
+      _ => ('dodo', 'pc_o_stop'),
+    };
+    return Box(color: const Color(0xFFFFF6EF), padding: const EdgeInsets.fromLTRB(12, 10, 14, 10), children: [
+      Row(children: [
+        Pipo(pose, size: 64),
+        const SizedBox(width: 10),
+        Expanded(child: Text(t(key), style: const TextStyle(fontWeight: FontWeight.w800, height: 1.35))),
+      ]),
+    ]);
+  }
+}
