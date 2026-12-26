@@ -133,7 +133,14 @@ class _ClientShellState extends State<ClientShell> {
           if (l.isNotEmpty && mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: '${l.first['id']}')));
         }();
       }
-      if (space != null && AppState.i.signedIn) Navigator.push(context, MaterialPageRoute(builder: (_) => space));
+      if (space != null && AppState.i.signedIn) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => space));
+      } else if (q['screen'] == 'merchant' && !AppState.i.signedIn) {
+        // Inscription commerçant : seulement par le lien de la page LENA pour les commerçants
+        () async {
+          if (await ensureSignedIn(context) && mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantHome()));
+        }();
+      }
       // Invitation d'un commerçant par un client : ?invite=CODE
       if ((q['invite'] ?? '').length >= 6) {
         Navigator.push(context, MaterialPageRoute(builder: (_) => InviteScreen(

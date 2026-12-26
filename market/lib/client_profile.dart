@@ -37,29 +37,27 @@ class ProfileTab extends StatelessWidget {
           ]),
         if (!st.signedIn)
           Box(padding: const EdgeInsets.all(6), children: [
-            ListTile(leading: const Icon(Icons.storefront_rounded, color: cOrange), title: Text(t('become_merchant')), trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  if (await ensureSignedIn(context) && context.mounted) open(const MerchantHome());
-                }),
             ListTile(leading: const Icon(Icons.compare_arrows_rounded, color: cBlue), title: Text(t('compare_title')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const CompareScreen())),
             ListTile(leading: const Icon(Icons.favorite_border_rounded, color: cOrange), title: Text(t('favorites')), trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(const FavoritesScreen())),
           ]),
         if (st.signedIn) ...[
-          SectionTitle(t('my_spaces')),
-          Box(padding: const EdgeInsets.all(6), children: [
-            _SpaceTile(Icons.storefront_rounded, merchant.isEmpty ? t('become_merchant') : t('space_merchant'),
-                merchant.isEmpty ? null : '${merchant['name']} · ${t('st_${merchant['status']}')}', cOrange, () {
-                  if (merchant.isEmpty) return open(const MerchantHome());
+          // Un compte = un rôle. Seul l'admin LENA passe d'un espace à l'autre (pour tester).
+          if (RoleState.i.isAdmin) ...[
+            SectionTitle(t('my_spaces')),
+            Box(padding: const EdgeInsets.all(6), children: [
+              if (merchant.isNotEmpty)
+                _SpaceTile(Icons.storefront_rounded, t('space_merchant'), '${merchant['name']} · ${t('st_${merchant['status']}')}', cOrange, () {
                   Navigator.of(context).popUntil((r) => r.isFirst);
                   RoleState.i.set('merchant');
                 }),
-            if (company.isNotEmpty)
-              _SpaceTile(Icons.local_shipping_rounded, t('space_company'), '${company['name']}', cBlue, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('company'); }),
-            if (driver.isNotEmpty) _SpaceTile(Icons.two_wheeler_rounded, t('space_driver'), '${driver['company']}', cGreen, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('driver'); }),
-            if (me['admin'] == true || (me['staff'] as List? ?? const []).isNotEmpty) _SpaceTile(Icons.admin_panel_settings_rounded, t('space_admin'), null, cNavy, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('admin'); }),
-          ]),
+              if (company.isNotEmpty)
+                _SpaceTile(Icons.local_shipping_rounded, t('space_company'), '${company['name']}', cBlue, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('company'); }),
+              if (driver.isNotEmpty) _SpaceTile(Icons.two_wheeler_rounded, t('space_driver'), '${driver['company']}', cGreen, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('driver'); }),
+              _SpaceTile(Icons.admin_panel_settings_rounded, t('space_admin'), null, cNavy, () { Navigator.of(context).popUntil((r) => r.isFirst); RoleState.i.set('admin'); }),
+            ]),
+          ],
           // L'essentiel d'abord (4 entrées), le reste rangé dans « Plus »
           Box(padding: const EdgeInsets.all(6), children: [
             ListTile(leading: const CircleAvatar(backgroundColor: Color(0x1416365F), child: Icon(Icons.shopping_bag_rounded, color: cBlue)), title: Text(t('ju_purchases'), style: const TextStyle(fontWeight: FontWeight.w800)),

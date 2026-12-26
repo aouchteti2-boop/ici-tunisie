@@ -1172,24 +1172,31 @@ class RoleState extends ChangeNotifier {
     _loaded = true;
   }
 
-  /// Rôles de l'utilisateur connecté (client toujours possible)
+  /// Admin ou staff LENA : seuls comptes qui peuvent changer d'espace (pour tester).
+  bool get isAdmin {
+    final me = AppState.i.me;
+    return AppState.i.signedIn && (me['admin'] == true || (me['staff'] as List? ?? const []).isNotEmpty || me['admin_needs_code'] == true);
+  }
+
+  /// Rôles du compte. Un compte a un seul rôle : commerçant, société, livreur ou client.
+  /// Seul l'admin garde la liste complète (et l'espace client) pour passer d'un espace à l'autre.
   List<String> roles() {
     final st = AppState.i;
     if (!st.signedIn) return const ['client'];
     final me = st.me;
-    return [
+    final pro = [
       if (asMap(me['merchant']).isNotEmpty) 'merchant',
       if (asMap(me['company']).isNotEmpty) 'company',
       if (asMap(me['driver']).isNotEmpty) 'driver',
-      if (me['admin'] == true || (me['staff'] as List? ?? const []).isNotEmpty || me['admin_needs_code'] == true) 'admin',
-      'client',
     ];
+    if (isAdmin) return [...pro, 'admin', 'client'];
+    return pro.isEmpty ? const ['client'] : [pro.first];
   }
 
-  /// Rôle affiché : le dernier choisi, sinon l'espace pro (on démarre comme commerçant, livreur…)
+  /// Espace affiché : celui du compte ; l'admin garde son dernier choix.
   String get current {
     final r = roles();
-    if (_chosen != null && r.contains(_chosen)) return _chosen!;
+    if (isAdmin && _chosen != null && r.contains(_chosen)) return _chosen!;
     return r.first;
   }
 
@@ -1221,7 +1228,7 @@ class RoleSwitcher extends StatelessWidget {
         listenable: Listenable.merge([AppState.i, RoleState.i]),
         builder: (context, _) {
           final roles = RoleState.i.roles();
-          if (roles.length < 2) return const SizedBox.shrink();
+          if (!RoleState.i.isAdmin || roles.length < 2) return const SizedBox.shrink();
           final cur = RoleState.i.current;
           final (icon, label) = roleLook(cur);
           return PopupMenuButton<String>(
