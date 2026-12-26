@@ -7,7 +7,7 @@
   var TPL = window.LENA_TEMPLATES || [];
   var lang = Q.get('lang') || safeGet('lena_site_lang') || ((navigator.language || '').indexOf('ar') === 0 ? 'ar' : 'fr');
   var T = {
-    fr: { hoursT: 'Horaires et adresse', callUs: 'Appeler', orderNow: 'Commander maintenant', left: 'Plus que {n} en stock', specsT: 'Caractéristiques',
+    fr: { hoursT: 'Horaires et adresse', callUs: 'Appeler', orderNow: 'Commander maintenant', left: 'Plus que {n} en stock', limited: 'Stock limité', specsT: 'Caractéristiques',
       descT: 'Description', whyT: 'Pourquoi le choisir ?', b1: 'Qualité vérifiée', b1s: 'Produit contrôlé avant l’envoi', b2: 'Livraison rapide', b2s: '24 à 72 h partout en Tunisie', b3: 'Paiement à la livraison', b3s: 'Vous payez en recevant', b4: 'Satisfait ou échange', b4s: 'Selon les conditions de la boutique',
       shopNow: 'Acheter', from: 'À partir de', discover: 'Découvrir', items: 'articles', newA: 'Nouveautés', best: 'Meilleures ventes', promosT: 'Promotions',
       dealT: 'Offre de la semaine', reviewsT: 'Ce que disent nos clients', galleryT: 'Notre univers', followUs: 'Suivez-nous', newsT: 'Restez informé',
@@ -20,7 +20,7 @@
       about: 'À propos', reviews: 'avis', none: 'Aucun produit pour le moment.', notFound: "Cette boutique n'existe pas ou n'est pas encore en ligne.",
       powered: 'Boutique propulsée par', pwCta: 'Créez votre boutique gratuite', soldOut: 'Épuisé', sold: 'vendus', protNote: 'Commande enregistrée dans LENA : accord de vente écrit, paiement à la réception, aide en cas de problème.',
       details: 'Voir le produit', more: 'Voir plus de produits', collections: 'Nos collections', related: 'Vous aimerez aussi', specs: 'Caractéristiques', options: 'Choix disponibles', allProducts: 'Tous les produits', inStock: 'En stock', notFoundP: "Ce produit n'est plus disponible.", preview: 'Aperçu du modèle', why: 'Pourquoi acheter ici', back: 'Retour', share: 'Partager', switchTo: 'عربي', draft: 'Brouillon (pas encore publié)', ends: 'Se termine dans', d: 'j', faq: 'Questions fréquentes', phone: 'Mobile', tablet: 'Tablette', desktop: 'Ordinateur' },
-    ar: { hoursT: 'الأوقات والعنوان', callUs: 'عيّط', orderNow: 'اطلب توّا', left: 'باقي كان {n} في الستوك', specsT: 'المميّزات',
+    ar: { hoursT: 'الأوقات والعنوان', callUs: 'عيّط', orderNow: 'اطلب توّا', left: 'باقي كان {n} في الستوك', limited: 'كمية محدودة', specsT: 'المميّزات',
       descT: 'الوصف', whyT: 'علاش تختارو؟', b1: 'جودة متثبّت منها', b1s: 'المنتوج يتثبّت قبل ما يتبعث', b2: 'توصيل سريع', b2s: 'من 24 حتى 72 ساعة لكل تونس', b3: 'الخلاص عند الاستلام', b3s: 'تخلّص كي يوصلك', b4: 'تبديل ممكن', b4s: 'حسب شروط الحانوت',
       shopNow: 'اشري', from: 'ابتداءً من', discover: 'اكتشف', items: 'منتوج', newA: 'الجديد', best: 'الأكثر بيعًا', promosT: 'البروموات',
       dealT: 'عرض الجمعة', reviewsT: 'شنوّة يقولو الحرفاء', galleryT: 'عالمنا', followUs: 'تابعنا', newsT: 'ابقى على اطلاع',
@@ -255,7 +255,7 @@
   function waLink() { var w = String(st.whatsapp || S.phone || '').replace(/\D/g, ''); if (w.length === 8) w = '216' + w; return w ? 'https://wa.me/' + w : null; }
   function bestOf(kind, n) {
     var l = (S.products || []).slice();
-    if (kind === 'best') l.sort(function (a, b) { return (Number(b.sold) || 0) - (Number(a.sold) || 0); });
+    // 'best' : le serveur renvoie déjà les produits triés par ventes (sans le chiffre), on garde cet ordre.
     if (kind === 'promo') l = l.filter(function (p) { return off(p); });
     return l.slice(0, n);
   }
@@ -326,7 +326,8 @@
         if (!hp) return '';
         var him = (hp.images || []).length ? hp.images : [''];
         var vars = (hp.variants || []).map(function (v) { return '<span>' + esc(v.label || v.name || '') + '</span>'; }).join('');
-        var st2 = hp.stock != null && Number(hp.stock) > 0 && Number(hp.stock) <= 10 ? '<div class="low">🔥 ' + t('left').replace('{n}', hp.stock) + '</div>' : '';
+        var low = hp.stock_level ? hp.stock_level === 'low' : (hp.stock != null && Number(hp.stock) > 0 && Number(hp.stock) <= 5);
+        var st2 = low ? '<div class="low">🔥 ' + (hp.stock_level ? t('limited') : t('left').replace('{n}', hp.stock)) + '</div>' : '';
         return '<div class="wrap"><section class="phero" data-pid="' + esc(hp.id) + '"><div class="pg"><div class="ph main" style="' + bg(him[0]) + '">' + (off(hp) ? '<span class="off">-' + off(hp) + '%</span>' : '') + '</div>' +
           (him.length > 1 ? '<div class="thumbs">' + him.slice(0, 5).map(function (u, i) { return '<div class="ph' + (i ? '' : ' on') + '" data-img="' + esc(u) + '" style="' + bg(u) + '"></div>'; }).join('') + '</div>' : '') + '</div>' +
           '<div class="pi">' + (d.title ? '<small class="kick">' + esc(d.title) + '</small>' : '') + '<h1>' + esc(hp.name) + '</h1>' +

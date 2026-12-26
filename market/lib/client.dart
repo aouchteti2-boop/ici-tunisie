@@ -576,8 +576,8 @@ class ProductCard extends StatelessWidget {
               PositionedDirectional(top: 10, start: 10, child: Pill('⚡ ${money(asMap(p['flash'])['price'])}', fg: Colors.white, bg: cOrange))
             else if (old != null && old > (p['price'] as num))
               PositionedDirectional(top: 10, start: 10, child: Pill('-${(100 - 100 * (p['price'] as num) / old).round()}%', fg: Colors.white, bg: cOrange)),
-            if (stock > 0 && stock <= 3)
-              PositionedDirectional(top: 10, end: 10, child: Pill(tf('left_n', {'n': stock}), fg: Colors.white, bg: const Color(0xE6C2410C))),
+            if (stock > 0 && stockLevel(p) == 'low')
+              PositionedDirectional(top: 10, end: 10, child: Pill(t('stock_low'), fg: Colors.white, bg: const Color(0xE6C2410C))),
             PositionedDirectional(
               start: 12, end: 10, bottom: 10,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

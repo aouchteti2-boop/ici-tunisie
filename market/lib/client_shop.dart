@@ -201,6 +201,7 @@ class _ProductScreenState extends State<ProductScreen> {
           final checks = asList(asMap(p['category'])['checks']);
           // Stock de la variante choisie (si la boutique gère le stock par variante)
           final stock = selV != null && selV['stock'] != null ? (selV['stock'] as num).toInt() : (p['stock'] as num?)?.toInt() ?? 0;
+          final level = selV != null && selV['stock'] != null ? stockLevel(selV) : stockLevel(p);
           final old = p['old_price'] as num?;
           return Scaffold(
             appBar: AppBar(title: Text('${p['name']}', overflow: TextOverflow.ellipsis), actions: [
@@ -291,8 +292,8 @@ class _ProductScreenState extends State<ProductScreen> {
                 const Spacer(),
                 stock <= 0
                     ? Pill(t('out_stock'), fg: cRed, bg: const Color(0xFFFEE2E2))
-                    : stock <= 5
-                        ? Pill(tf('left_n', {'n': stock}), fg: const Color(0xFFC2410C), bg: const Color(0xFFFEEDE6))
+                    : level == 'low'
+                        ? Pill(t('stock_low'), fg: const Color(0xFFC2410C), bg: const Color(0xFFFEEDE6))
                         : Pill(t('in_stock'), fg: cGreen, bg: const Color(0xFFDCFCE7)),
               ]),
               if (p['flash'] != null)
@@ -305,7 +306,18 @@ class _ProductScreenState extends State<ProductScreen> {
                     const SizedBox(width: 6),
                     Expanded(child: Text('${t('flash')} · ${tf('flash_ends', {'t': leftTime(asMap(p['flash'])['ends_at'])})}',
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
-                    Text(tf('flash_left', {'n': asMap(p['flash'])['left']}), style: const TextStyle(color: Colors.white)),
+                    if (asMap(p['flash'])['few'] == true)
+                      Text(t('flash_few'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))
+                    else
+                      SizedBox(
+                        width: 64,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: LinearProgressIndicator(
+                            value: ((asMap(p['flash'])['progress'] as num?) ?? 0) / 100,
+                            minHeight: 7, color: Colors.white, backgroundColor: const Color(0x55FFFFFF)),
+                        ),
+                      ),
                   ]),
                 ),
               const SizedBox(height: 12),
@@ -328,7 +340,7 @@ class _ProductScreenState extends State<ProductScreen> {
                       ChoiceChip(
                         avatar: '${v['image'] ?? ''}'.isNotEmpty ? CircleAvatar(backgroundImage: NetworkImage(publicUrl('${v['image']}'))) : null,
                         label: Text('${v['label']}${v['price'] != null ? ' · ${money(v['price'])}' : ''}'
-                            '${v['stock'] != null && (v['stock'] as num) <= 0 ? ' · ${t('out_stock')}' : v['stock'] != null && (v['stock'] as num) <= 3 ? ' · ${tf('left_n', {'n': v['stock']})}' : ''}'),
+                            '${v['stock'] != null && (v['stock'] as num) <= 0 ? ' · ${t('out_stock')}' : v['stock'] != null && stockLevel(asMap(v)) == 'low' ? ' · ${t('stock_low')}' : ''}'),
                         selected: _variant == v['label'],
                         onSelected: v['stock'] != null && (v['stock'] as num) <= 0
                             ? null

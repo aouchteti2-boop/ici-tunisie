@@ -906,3 +906,14 @@ void logError(Object e, [String where = '', StackTrace? s]) {
     errorHook?.call(e, s, where);
   } catch (_) {}
 }
+
+
+/// Niveau de stock public : 'out', 'low' ou 'ok'. Le serveur ne donne plus le chiffre exact aux visiteurs
+/// (stock = 0 ou 99) ; le propriétaire de la boutique reçoit encore le vrai chiffre.
+String stockLevel(Map<String, dynamic> p) {
+  final l = p['stock_level'];
+  if (l is String && l.isNotEmpty) return l;
+  final s = (p['stock'] as num?)?.toInt();
+  if (s == null) return 'ok';
+  return s <= 0 ? 'out' : (s <= 5 ? 'low' : 'ok');
+}

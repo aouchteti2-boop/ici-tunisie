@@ -9,6 +9,7 @@ import 'grow.dart';
 import 'driver.dart';
 import 'i18n.dart';
 import 'trust.dart';
+import 'privacy.dart' show BlockClientButton;
 import 'more.dart';
 import 'batch.dart';
 import 'feat4.dart';
@@ -238,6 +239,7 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
                 ),
               ]),
             _Reliability(orderId: id, phone: '${o['phone'] ?? ''}', onChanged: _reload),
+            Align(alignment: AlignmentDirectional.centerEnd, child: BlockClientButton(orderId: id, onDone: _reload)),
             Row(children: [
               Expanded(
                 child: OutlinedButton.icon(

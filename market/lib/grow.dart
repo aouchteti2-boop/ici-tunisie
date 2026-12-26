@@ -82,7 +82,7 @@ class PerfLine extends StatelessWidget {
       parts.add(Text('${success.round()}% ${t('perf_success')}',
           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: success >= 85 ? cGreen : cOrange)));
     } else if (delivered > 0) {
-      parts.add(Text(tf('perf_delivered', {'n': delivered}), style: const TextStyle(fontSize: 11, color: cMuted)));
+      parts.add(Text(tf('perf_delivered', {'n': p['delivered_plus'] == true ? '+$delivered' : '$delivered'}), style: const TextStyle(fontSize: 11, color: cMuted)));
     }
     if (parts.isEmpty) return const SizedBox.shrink();
     return Padding(
