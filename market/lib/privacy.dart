@@ -59,7 +59,7 @@ class _MerchantPrivacyScreenState extends State<MerchantPrivacyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(t('pv_title'))),
+      appBar: AppBar(title: Text(t('pv_shop_title'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [

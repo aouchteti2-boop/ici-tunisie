@@ -194,7 +194,7 @@ class _MerchantDrawer extends StatelessWidget {
           item(Icons.history_rounded, cNavy, t('al_title'), () => open(const MerchantActionsScreen())),
           item(Icons.code_rounded, cMuted, t('dv_title'), () => open(const MerchantDeveloperScreen())),
           head(t('m_settings')),
-          item(Icons.lock_rounded, cNavy, t('pv_title'), () => open(const MerchantPrivacyScreen())),
+          item(Icons.lock_rounded, cNavy, t('pv_shop_title'), () => open(const MerchantPrivacyScreen())),
           item(Icons.tag_rounded, const Color(0xFFDD2A7B), t('mp_socials'), () { Navigator.pop(context); openVisualStudio(context, tab: 'settings&focus=socials'); }),
           item(Icons.storefront_rounded, cNavy, t('m_settings'),
               () => open(Scaffold(appBar: AppBar(title: Text(t('m_settings'))), body: _StoreSettings(m: m, onSaved: onReload)))),

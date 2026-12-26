@@ -143,7 +143,7 @@ const Map<String, List<String>> _t = {
   'out_stock': ['Rupture de stock', 'موش متوفّر', 'Out of stock'],
   'left_n': ['Plus que {n}', 'باقي {n}', 'Only {n} left'],
   'stock_low': ['Stock limité', 'كمية محدودة', 'Limited stock'],
-  'pv_title': ["Confidentialité", "الخصوصية", "Privacy"],
+  'pv_shop_title': ["Confidentialité de la boutique", "خصوصية البوتيك", "Shop privacy"],
   'pv_saved': ["Enregistré", "تسجّل", "Saved"],
   'pv_data_t': ["Vos chiffres restent privés", "الأرقام متاعك تبقى ليك وحدك", "Your numbers stay private"],
   'pv_data_s': ["Vos ventes, vos commandes, vos clients et votre stock exact ne sont visibles que par vous. Les autres commerçants et les visiteurs ne voient ni le nombre de ventes ni la quantité en stock.", "المبيعات، الكوموندات، الكليانات والستوك بالضبط ما يشوفهم حد كان إنتِ. الكوميرسونات الآخرين والزوّار ما يشوفوش قدّاش تبيع ولا قدّاش عندك في الستوك.", "Your sales, orders, customers and exact stock are only visible to you. Other merchants and visitors see neither the number of sales nor the stock quantity."],
