@@ -30,12 +30,13 @@ class CartTab extends StatelessWidget {
                     Navigator.push(context, MaterialPageRoute(builder: (_) => const MultiCheckoutScreen()));
                   }),
                 ]),
-              for (final e in byStore.entries)
+              for (final (i, e) in byStore.entries.indexed)
                 Box(children: [
                   Row(children: [
-                    const Icon(Icons.storefront_rounded, color: cBlue),
+                    const Icon(Icons.inventory_2_rounded, color: cBlue),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(e.value.first.merchant, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                    Expanded(child: Text(byStore.length > 1 ? tf('parcel_n', {'n': i + 1}) : t('lena_seller_verified'),
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
                   ]),
                   const Divider(height: 20),
                   for (final l in e.value)
@@ -62,7 +63,7 @@ class CartTab extends StatelessWidget {
                     Text(money(e.value.fold<double>(0, (a, l) => a + l.price * l.qty)), style: const TextStyle(fontWeight: FontWeight.w900)),
                   ]),
                   const SizedBox(height: 10),
-                  MainButton(byStore.length > 1 ? tf('order_this_store', {'s': e.value.first.merchant}) : t('checkout'),
+                  MainButton(byStore.length > 1 ? tf('order_parcel', {'n': i + 1}) : t('checkout'),
                       color: cOrange,
                       icon: Icons.arrow_forward_rounded,
                       onPressed: () async {
@@ -430,7 +431,7 @@ class _OrdersTabState extends State<OrdersTab> with AutoReload {
                             title: Text('${o['first'] ?? ''}${(o['items'] as num? ?? 1) > 1 ? ' +${(o['items'] as num) - 1}' : ''}',
                                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                             subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('${o['merchant']} · ${o['number']}'),
+                              Text('${o['number']}'),
                               const SizedBox(height: 4),
                               StatusPill('${o['status']}'),
                             ]),

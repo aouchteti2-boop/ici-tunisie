@@ -418,7 +418,7 @@ class _ReliabilityScreenState extends State<ReliabilityScreen> {
               for (final r in asList(d['refusals']))
                 Box(children: [
                   Row(children: [
-                    Expanded(child: Text('${r['number']} · ${r['merchant']}', style: const TextStyle(fontWeight: FontWeight.w800))),
+                    Expanded(child: Text('${r['number']}', style: const TextStyle(fontWeight: FontWeight.w800))),
                     Pill(t('r_${r['status']}'), fg: r['status'] == 'cancelled' ? cGreen : r['status'] == 'appealed' ? cBlue : cOrange),
                   ]),
                   Text('${reasonText(r['reason'])} · ${when(r['at'])}', style: const TextStyle(color: cMuted)),

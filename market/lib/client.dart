@@ -279,7 +279,7 @@ class _HomeTabState extends State<HomeTab> {
         builder: (_, s) {
           final d = s.data ?? {};
           final flash = asList(d['flash']);
-          final cats = asList(d['categories']), stores = asList(d['stores']), latest = asList(d['latest']), popular = asList(d['popular']);
+          final cats = asList(d['categories']), latest = asList(d['latest']), popular = asList(d['popular']);
           return RefreshIndicator(
             onRefresh: () async => setState(() => _f = _load()),
             child: Stack(children: [
@@ -321,11 +321,7 @@ class _HomeTabState extends State<HomeTab> {
                     }),
                     if (flash.isNotEmpty) FlashStrip(flash),
                     const SeenElsewhereCard(),
-                    // Accueil C2 : boutiques en cercles (logo), catégories en tuiles photo qui défilent, produits pleine photo
-                    if (stores.isNotEmpty) ...[
-                      SectionTitle(t('stores'), action: t('see_all'), onAction: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoresScreen()))),
-                      SizedBox(height: 112, child: ListView(scrollDirection: Axis.horizontal, children: [for (final m in stores) StoreChip(m)])),
-                    ],
+                    // Le client ne voit que les produits : pas de rangée de boutiques (une boutique s'ouvre seulement par le lien du commerçant).
                     SectionTitle(t('categories')),
                     SizedBox(
                       height: 112,
@@ -581,12 +577,14 @@ class ProductCard extends StatelessWidget {
             PositionedDirectional(
               start: 12, end: 10, bottom: 10,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Row(children: [
-                  Flexible(child: Text('${p['merchant'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: white.copyWith(color: const Color(0xFFB7F5CC), fontSize: 11.5, fontWeight: FontWeight.w800))),
-                  if (p['verified'] == true) ...[const SizedBox(width: 3), const Icon(Icons.verified_rounded, size: 13, color: Color(0xFFB7F5CC))],
-                ]),
-                const SizedBox(height: 2),
+                if (p['verified'] == true) ...[
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.verified_rounded, size: 13, color: Color(0xFFB7F5CC)),
+                    const SizedBox(width: 3),
+                    Text(t('verified'), style: white.copyWith(color: const Color(0xFFB7F5CC), fontSize: 11.5, fontWeight: FontWeight.w800)),
+                  ]),
+                  const SizedBox(height: 2),
+                ],
                 Text('${p['name']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: white.copyWith(fontWeight: FontWeight.w800, fontSize: 14, height: 1.2)),
                 const SizedBox(height: 6),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [

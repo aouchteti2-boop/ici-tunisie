@@ -78,7 +78,6 @@ class ProfileTab extends StatelessWidget {
                 leading: const Icon(Icons.more_horiz_rounded),
                 title: Text(t('pc_more'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 children: [
-                  ListTile(leading: const Icon(Icons.storefront_outlined), title: Text(t('followed_stores')), onTap: () => open(const FollowsScreen())),
                   ListTile(leading: const Icon(Icons.notifications_none_rounded), title: Text(t('notifications')), onTap: () => open(const NotificationsScreen())),
                   ListTile(leading: const Icon(Icons.manage_search_rounded), title: Text(t('req_mine')), onTap: () => open(const MyRequestsScreen())),
                   ListTile(leading: const Icon(Icons.compare_arrows_rounded), title: Text(t('compare_title')), onTap: () => open(const CompareScreen())),

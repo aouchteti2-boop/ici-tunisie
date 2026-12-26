@@ -370,18 +370,19 @@ class _ProductScreenState extends State<ProductScreen> {
                   Expanded(child: Text(tf('delivery_info', {'fee': money(p['delivery_fee'])}))),
                 ]),
               ]),
-              InkWell(
-                onTap: () => openStore(context, '${m['id']}'),
-                child: Box(children: [
-                  Row(children: [
-                    NetImage(m['logo'] as String?, width: 44, height: 44, radius: 22),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text('${m['name']}', style: const TextStyle(fontWeight: FontWeight.w900))),
-                    if (m['verified'] == true) const VerifiedBadge(),
-                    const Icon(Icons.chevron_right_rounded),
-                  ]),
+              // Vendeur sans nom ni lien : le client voit la confiance (vérifié, note, colis livrés), pas la boutique.
+              Box(children: [
+                Row(children: [
+                  const Icon(Icons.verified_user_rounded, color: cGreen),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(m['verified'] == true ? t('lena_seller_verified') : t('lena_seller'), style: const TextStyle(fontWeight: FontWeight.w900))),
                 ]),
-              ),
+                const SizedBox(height: 4),
+                Text([
+                  if ((m['ratings_count'] as num? ?? 0) > 0) '★ ${((m['rating'] as num?) ?? 0).toStringAsFixed(1)}',
+                  if ((m['delivered'] as num? ?? 0) > 0) tf('perf_delivered', {'n': m['delivered_plus'] == true ? '+${m['delivered']}' : '${m['delivered']}'}),
+                ].join(' · '), style: const TextStyle(color: cMuted)),
+              ]),
               if ('${p['description'] ?? ''}'.isNotEmpty)
                 Box(children: [
                   Text(t('description'), style: const TextStyle(fontWeight: FontWeight.w800)),

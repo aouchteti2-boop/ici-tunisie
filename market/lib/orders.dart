@@ -123,8 +123,11 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
                 ]),
                 // Parties
                 Box(children: [
-                  _party(Icons.storefront_rounded, t('merchant'), '${m['name']}', m['verified'] == true ? t('verified') : null,
-                      phone: viewer != 'merchant' ? m['phone'] as String? : null),
+                  if (viewer == 'client')
+                    _party(Icons.verified_user_rounded, t('merchant'), m['verified'] == true ? t('lena_seller_verified') : t('lena_seller'), null)
+                  else
+                    _party(Icons.storefront_rounded, t('merchant'), '${m['name']}', m['verified'] == true ? t('verified') : null,
+                        phone: viewer != 'merchant' ? m['phone'] as String? : null),
                   if (viewer != 'client')
                     _party(Icons.person_rounded, t('customer'), '${o['customer_name']}', '${o['address']}, ${o['city'] ?? ''} · ${o['governorate'] ?? ''}',
                         phone: o['phone'] as String?, address: '${o['address']}, ${o['city'] ?? ''}, ${o['governorate'] ?? ''}'),
@@ -138,7 +141,7 @@ class _OrderScreenState extends State<OrderScreen> with AutoReload {
                   FilledButton.tonalIcon(
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderChat(
-                        orderId: widget.id, title: viewer == 'client' ? '${m['name']}' : '${o['customer_name']} · ${o['number']}'))),
+                        orderId: widget.id, title: viewer == 'client' ? t('lena_seller') : '${o['customer_name']} · ${o['number']}'))),
                     icon: const Icon(Icons.chat_bubble_outline_rounded),
                     label: Text(viewer == 'client' ? t('chat_merchant') : t('chat_client')),
                   ),
