@@ -24,7 +24,9 @@ jobs:
     env:
       HAS_FTP: ${{ secrets.FTP_SERVER != '' && 'yes' || 'no' }}
       SITE_URL: https://lena.tn
-      SHOP_DOMAIN: lena.tn
+      # Vide tant que dns2.tunet.tn n'a pas la zone à jour (ticket Ooredoo 652976) : les liens des boutiques
+      # sont lena.tn/b/nom, qui marchent sans sous-domaine. Remettre « lena.tn » quand nom.lena.tn répond partout.
+      SHOP_DOMAIN: ''
     defaults:
       run:
         working-directory: market
@@ -78,7 +80,7 @@ jobs:
           flutter build web --release --pwa-strategy=none --base-href /app/
           --dart-define=APP_BASE=/app/
           --dart-define=SITE_URL=https://lena.tn
-          --dart-define=SHOP_DOMAIN=lena.tn
+          --dart-define=SHOP_DOMAIN=${{ env.SHOP_DOMAIN }}
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
           --dart-define=FIREBASE_WEB_API_KEY=$FB_WEB_API_KEY

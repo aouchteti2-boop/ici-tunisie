@@ -536,7 +536,7 @@ class _StudioHomeScreenState extends State<StudioHomeScreen> {
                           const SizedBox(height: 8),
                           Text('${_site['title'] ?? asMap(AppState.i.me['merchant'])['name'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-                          if (_slug.isNotEmpty) Text('$_slug.lena.tn', style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
+                          if (_slug.isNotEmpty) Text(shopUrl(_slug).replaceFirst(RegExp(r'^https?://'), ''), style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 10),
                           if (_online)
                             OutlinedButton.icon(onPressed: () => openUrl(shopUrl(_slug)), icon: const Icon(Icons.visibility_rounded), label: Text(t('md_see_site'))),

@@ -98,6 +98,13 @@
       /* eslint-enable */
     }
   }
+  // Commande confirmée : montant, produits et numéro (le numéro évite de compter deux fois la même commande)
+  function pixOrder(r, info) {
+    info = info || {}; var num = r && (r.number || r.id) ? String(r.number || r.id) : undefined;
+    var v = Number(info.value || 0), ids = info.ids || [];
+    try { if (window.fbq) window.fbq('track', 'Purchase', { value: v, currency: 'TND', content_ids: ids, content_type: 'product', num_items: Number(info.num || ids.length || 1) }, num ? { eventID: num } : undefined); } catch (e) { /* rien */ }
+    try { if (window.ttq) window.ttq.track('PlaceAnOrder', { value: v, currency: 'TND', content_type: 'product', contents: ids.map(function (id) { return { content_id: id }; }) }, num ? { event_id: num } : undefined); } catch (e) { /* rien */ }
+  }
   function pix(ev, p) {
     var data = p ? { content_ids: [String(p.id)], content_name: p.name, content_type: 'product', value: Number(p.price || 0), currency: 'TND' } : undefined;
     try { if (window.fbq) window.fbq('track', ev, data); } catch (e) { /* rien */ }
@@ -916,7 +923,7 @@
     // Panier et commande sur le site : toute commande est enregistrée dans LENA
     if (window.LENA_CART && !EMBED && !previewing) {
       window.LENA_CART.init({ merchant: { id: S.id, name: S.name, slug: slug, wa: (st.show_whatsapp !== false) ? (st.whatsapp || S.phone || '') : '' }, products: S.products || [], lang: lang, demo: demo,
-        onOrder: function () { pix('Purchase', null); if (WIDGET) window.parent.postMessage({ type: 'lena-w-order' }, '*'); },
+        onOrder: function (r, info) { pixOrder(r, info); if (WIDGET) window.parent.postMessage({ type: 'lena-w-order' }, '*'); },
         onCount: WIDGET ? function (n) { window.parent.postMessage({ type: 'lena-w-count', n: n }, '*'); } : null });
       if (WIDGET) {
         window.parent.postMessage({ type: 'lena-w-ready', color: (TH && TH.color) || null, name: S.name }, '*');

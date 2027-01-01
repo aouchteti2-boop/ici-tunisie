@@ -338,8 +338,9 @@
     rpc('mk_place_order', { p_merchant: C.merchant.id, p_items: lines().map(function (l) { return { product_id: l.id, qty: l.qty, variant: l.variant }; }),
       p_address_id: a && a.id, p_payment: 'cod', p_client_key: C.ckey, p_promo: null })
       .then(function (r) {
+        var info = { value: sub(), ids: lines().map(function (l) { return String(l.id); }), num: lines().reduce(function (a, l) { return a + Number(l.qty || 1); }, 0) };
         C.busy = false; C.done = r || {}; C.doneLines = lines().map(function (l) { return { name: l.name, qty: l.qty, variant: l.variant, price: unit(l) }; }); C.ckey = null; setLines([]); C.step = 'done'; draw();
-        if (typeof C.onOrder === 'function') try { C.onOrder(r); } catch (x) { /* rien */ }
+        if (typeof C.onOrder === 'function') try { C.onOrder(r, info); } catch (x) { /* rien */ }
       }).catch(fail);
   }
   function toast(m) { var d = document.createElement('div'); d.className = 'co-toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.classList.add('out'); }, 2600); setTimeout(function () { d.remove(); }, 3200); }
