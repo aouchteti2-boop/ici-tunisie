@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'core.dart';
 import 'i18n.dart';
-import 'site_editor.dart' show siteBase;
+import 'site_editor.dart' show siteBase, shopUrl;
+import 'pipo.dart' show Pipo;
 
 const studioTypes = <(String, IconData)>[
   ('hero', Icons.view_carousel_outlined),
@@ -409,4 +410,179 @@ Future<void> openVisualStudio(BuildContext context, {String? tab}) async {
     ),
   );
   if (go == true) await launchUrl(url, mode: LaunchMode.externalApplication);
+}
+
+/// LENA Studio simple (maquette validée le 1er janvier 2027) : 4 étapes + « Plus d'options ».
+/// Mêmes fonctions qu'avant : chaque étape ouvre l'onglet correspondant de l'éditeur visuel.
+class StudioHomeScreen extends StatefulWidget {
+  const StudioHomeScreen({super.key});
+  @override
+  State<StudioHomeScreen> createState() => _StudioHomeScreenState();
+}
+
+class _StudioHomeScreenState extends State<StudioHomeScreen> {
+  bool _loading = true, _busy = false;
+  String? _error;
+  Map<String, dynamic> _d = {}, _brand = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await Future.wait([sb.rpc('mk_merchant_site'), sb.rpc('mk_merchant_branding')]);
+      if (!mounted) return;
+      setState(() { _d = asMap(r[0]); _brand = asMap(r[1]); _loading = false; _error = null; });
+    } catch (e) {
+      if (mounted) setState(() { _error = errText(e); _loading = false; });
+    }
+  }
+
+  Map<String, dynamic> get _site => asMap(_d['site']);
+  String get _slug => '${_d['published_slug'] ?? _d['slug'] ?? ''}';
+  bool get _online => _d['published_slug'] != null;
+  int get _nProducts => asList(_d['products']).length;
+
+  bool get _doneTemplate => '${_site['template'] ?? ''}'.isNotEmpty;
+  bool get _doneBrand => _brand['logo'] != null || _brand['cover'] != null;
+  bool get _doneProducts => _nProducts > 0;
+  bool get _doneTexts => '${_site['about'] ?? _site['subtitle'] ?? ''}'.trim().isNotEmpty && '${_site['whatsapp'] ?? ''}'.trim().isNotEmpty;
+
+  Future<void> _open(String? tab) async {
+    await openVisualStudio(context, tab: tab);
+    if (mounted) _load();
+  }
+
+  Future<void> _publish() async {
+    setState(() => _busy = true);
+    final ok = await run(context, () => sb.rpc('mk_merchant_site_publish'), done: t('stu_published'));
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) _load();
+  }
+
+  Widget _step(int n, String emoji, Color bg, String title, String sub, bool done, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          elevation: 0,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0x140B1F3A))),
+              child: Row(children: [
+                Container(width: 48, height: 48, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: done ? const Color(0xFFE8F7EE) : bg, borderRadius: BorderRadius.circular(14)),
+                    child: Text(emoji, style: const TextStyle(fontSize: 22))),
+                const SizedBox(width: 14),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('$n. $title', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  const SizedBox(height: 2),
+                  Text(sub, style: const TextStyle(color: cMuted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                ])),
+                done ? const Icon(Icons.check_rounded, color: cGreen) : const Icon(Icons.chevron_right_rounded, color: cMuted),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final left = [_doneTemplate, _doneBrand, _doneProducts, _doneTexts].where((x) => !x).length;
+    final hasDraft = _d['has_draft'] == true;
+    return Scaffold(
+      appBar: AppBar(title: const Text('LENA Studio'), actions: [
+        if (!_loading && _error == null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 10),
+            child: FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: cOrange, foregroundColor: Colors.white),
+              onPressed: _busy || !hasDraft ? null : _publish,
+              child: Text(t('stu_publish'), style: const TextStyle(fontWeight: FontWeight.w900)),
+            ),
+          ),
+      ]),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(padding: const EdgeInsets.all(16), children: [
+                    // Aperçu du site
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0x140B1F3A))),
+                      child: Row(children: [
+                        Container(
+                          width: 96, height: 140,
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: cNavy, width: 4), color: const Color(0xFFEEF3FB)),
+                          clipBehavior: Clip.antiAlias,
+                          child: _brand['cover'] != null || _brand['logo'] != null
+                              ? NetImage('${_brand['cover'] ?? _brand['logo']}', radius: 12)
+                              : const Icon(Icons.storefront_rounded, color: cNavy, size: 36),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Pill(_online ? (hasDraft ? t('sh_draft') : t('sh_online')) : t('sh_offline'),
+                              fg: _online && !hasDraft ? cGreen : cOrange, bg: _online && !hasDraft ? const Color(0xFFE8F7EE) : const Color(0xFFFFF1E8)),
+                          const SizedBox(height: 8),
+                          Text('${_site['title'] ?? asMap(AppState.i.me['merchant'])['name'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                          if (_slug.isNotEmpty) Text('$_slug.lena.tn', style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 10),
+                          if (_online)
+                            OutlinedButton.icon(onPressed: () => openUrl(shopUrl(_slug)), icon: const Icon(Icons.visibility_rounded), label: Text(t('md_see_site'))),
+                        ])),
+                      ]),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      const Pipo('salut', size: 64),
+                      const SizedBox(width: 8),
+                      Expanded(child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x140B1F3A))),
+                        child: Text(left == 0 ? t('sh_pipo_done') : tf('sh_pipo_left', {'n': left}), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      )),
+                    ]),
+                    _step(1, '🎨', const Color(0xFFEEF3FB), t('sh_s1'), t('sh_s1d'), _doneTemplate, () => _open('style')),
+                    _step(2, '🖼️', const Color(0xFFFFF1E8), t('sh_s2'), t('sh_s2d'), _doneBrand, () => _open('settings')),
+                    _step(3, '🛍️', const Color(0xFFEEF3FB), t('sh_s3'), tf('sh_s3d', {'n': _nProducts}), _doneProducts, () => _open('products')),
+                    _step(4, '✍️', const Color(0xFFF3EEFF), t('sh_s4'), t('sh_s4d'), _doneTexts, () => _open('settings&focus=socials')),
+                    const SizedBox(height: 14),
+                    Container(
+                      decoration: BoxDecoration(color: const Color(0xFFF3F5F9), borderRadius: BorderRadius.circular(18)),
+                      child: Theme(
+                        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                        child: ExpansionTile(
+                          title: Text(t('sh_more'), style: const TextStyle(fontWeight: FontWeight.w900)),
+                          subtitle: Text(t('sh_more_d'), style: const TextStyle(color: cMuted, fontSize: 12)),
+                          children: [
+                            ListTile(leading: const Icon(Icons.reorder_rounded), title: Text(t('sh_o_sections')), onTap: () => _open('page')),
+                            ListTile(leading: const Icon(Icons.add_box_outlined), title: Text(t('sh_o_add')), onTap: () => _open('add')),
+                            ListTile(leading: const Icon(Icons.link_rounded), title: Text(t('sh_o_address')), onTap: () => _open('settings')),
+                            ListTile(leading: const Icon(Icons.shopping_cart_outlined), title: Text(t('sh_o_widget')), onTap: () => _open('settings')),
+                            ListTile(
+                                leading: const Icon(Icons.history_rounded),
+                                title: Text(t('sh_o_versions')),
+                                onTap: () async {
+                                  await Navigator.push(context, MaterialPageRoute(builder: (_) => const MerchantStudioScreen()));
+                                  if (mounted) _load();
+                                }),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+    );
+  }
 }

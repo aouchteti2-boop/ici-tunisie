@@ -23,7 +23,7 @@ import 'privacy.dart';
 import 'site_editor.dart' show MerchantSiteEditor, shopUrl;
 import 'merchant_insights.dart';
 import 'collections.dart' show MerchantCollectionsScreen;
-import 'studio.dart' show MerchantStudioScreen, openVisualStudio;
+import 'studio.dart' show MerchantStudioScreen, StudioHomeScreen, openVisualStudio;
 import 'team.dart' show MerchantTeamScreen, MemberHomeCard;
 import 'automations.dart' show MerchantAutomationsScreen;
 import 'developer.dart' show MerchantDeveloperScreen;
@@ -57,7 +57,8 @@ class _MerchantHomeState extends State<MerchantHome> with AutoReload {
         'sms' => const SmsInboxSettings(),
         'site' => const MerchantSiteEditor(),
         'collections' => const MerchantCollectionsScreen(),
-        'studio' => const MerchantStudioScreen(),
+        'studio' => const StudioHomeScreen(),
+        'studio-sections' => const MerchantStudioScreen(),
         'team' => const MerchantTeamScreen(),
         'automations' => const MerchantAutomationsScreen(),
         'developer' => const MerchantDeveloperScreen(),
@@ -1135,7 +1136,12 @@ class _SiteCard extends StatelessWidget {
     final slug = '${m['slug'] ?? ''}';
     final has = slug.isNotEmpty;
     Future<void> edit() async {
-      await openVisualStudio(context);
+      // Site déjà créé : LENA Studio simple (4 étapes). Pas encore de site : l'éditeur visuel demande l'adresse.
+      if (has) {
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => const StudioHomeScreen()));
+      } else {
+        await openVisualStudio(context);
+      }
       onReload();
     }
     return Container(
