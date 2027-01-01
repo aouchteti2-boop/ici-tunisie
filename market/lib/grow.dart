@@ -945,8 +945,6 @@ class AdminInsights extends StatelessWidget {
           final refused = asList(d['most_refused']);
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             KpiGrid([
-              Kpi(money(d['commission_30d']), t('ai_commission30'), color: cOrange),
-              Kpi(money(d['commission_all']), t('ai_commission_all'), color: cBlue),
               Kpi('${d['waiting_assignment']}', t('ai_waiting'), color: cOrange),
               Kpi('${d['disputes_open']}', t('ai_disputes'), color: cRed),
               Kpi('${d['requests_open']}', t('ai_requests'), color: cBlue),

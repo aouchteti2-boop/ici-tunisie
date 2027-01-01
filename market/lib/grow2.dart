@@ -398,8 +398,8 @@ Future<void> parcelLabelsPdf(BuildContext context, List<String> orderIds) async 
 // ================================================================ 13. Rapport admin (PDF de la semaine)
 Future<void> adminReportPdf(BuildContext context) async {
   try {
-    final r = await Future.wait([sb.rpc('mk_admin_insights'), sb.rpc('mk_admin_inbox'), sb.rpc('mk_admin_dashboard'), sb.rpc('mk_admin_billing')]);
-    final ins = asMap(r[0]), inbox = asMap(r[1]), dash = asMap(r[2]), bill = asMap(r[3]);
+    final r = await Future.wait([sb.rpc('mk_admin_insights'), sb.rpc('mk_admin_inbox'), sb.rpc('mk_admin_dashboard')]);
+    final ins = asMap(r[0]), inbox = asMap(r[1]), dash = asMap(r[2]);
     final base = await PdfGoogleFonts.notoSansRegular();
     final bold = await PdfGoogleFonts.notoSansBold();
     final doc = pw.Document(theme: pw.ThemeData.withFont(base: base, bold: bold));
@@ -418,8 +418,6 @@ Future<void> adminReportPdf(BuildContext context) async {
         pw.Text(t('rp_week'), style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
         kv(t('a_k_orders'), orders7),
         kv(t('wk_sales'), money(sales7)),
-        kv(t('ai_commission30'), money(ins['commission_30d'])),
-        kv(t('a_total_due'), money(bill['total_due'])),
         pw.SizedBox(height: 10),
         pw.TableHelper.fromTextArray(headers: ['Jour', t('a_k_orders'), t('wk_sales')],
             data: [for (final d in last7) ['${d['day']}', '${d['orders']}', money(d['sales'])]]),

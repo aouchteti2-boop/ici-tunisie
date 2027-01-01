@@ -1,4 +1,4 @@
-// Administration LENA : tableau de bord, vérification commerçants (badge, abonnement), sociétés, commandes, clients, réglages.
+// Administration LENA : tableau de bord, vérification commerçants (badge), sociétés, commandes, clients, réglages.
 import 'package:flutter/material.dart';
 import 'auth.dart';
 import 'client.dart' show StoreScreen, ProductScreen;
@@ -564,7 +564,6 @@ class _Dash extends StatelessWidget {
               Kpi('${d['customers']}', t('a_k_customers')),
               Kpi('${d['merchants']}', t('a_k_merchants')),
               Kpi('${d['verified']}', t('a_k_verified'), color: cGreen),
-              Kpi('${d['subscribed']}', t('a_k_subscribed'), color: cBlue),
               Kpi('${d['companies']}', t('a_k_companies')),
               Kpi('${d['drivers']}', t('a_k_drivers')),
               Kpi('${d['orders']}', t('a_k_orders')),
@@ -646,7 +645,6 @@ class _Merchants extends StatelessWidget {
                 for (final s in [..._statuses, 'expired']) ChoiceChip(label: Text(t('st_$s')), selected: verif == s, onSelected: (_) => set(() => verif = s)),
               ]),
               const SizedBox(height: 10),
-              TextField(controller: sub, decoration: InputDecoration(labelText: t('a_sub_until'))),
               const SizedBox(height: 10),
               TextField(controller: note, maxLines: 2, decoration: InputDecoration(labelText: t('a_note'))),
               const SizedBox(height: 10),
@@ -968,7 +966,6 @@ class _SettingsState extends State<_Settings> {
   late final _fee = TextEditingController(text: '${p['default_delivery_fee'] ?? 7}');
   late final _free = TextEditingController(text: '${p['free_delivery_above'] ?? 0}');
   late final _ref = TextEditingController(text: '${p['referral_reward'] ?? 5}');
-  late bool _sub = p['require_subscription'] == true;
 
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
@@ -979,10 +976,9 @@ class _SettingsState extends State<_Settings> {
         const SizedBox(height: 10),
         TextField(controller: _ref, keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(labelText: t('st_referral'), helperText: t('st_referral_hint'), suffixText: 'DT')),
-        SwitchListTile(value: _sub, onChanged: (v) => setState(() => _sub = v), title: Text(t('a_require_sub'))),
         const SizedBox(height: 12),
         MainButton(t('save'), onPressed: () async {
-          final np = {...p, 'default_delivery_fee': num.tryParse(_fee.text.replaceAll(',', '.')) ?? 7, 'require_subscription': _sub,
+          final np = {...p, 'default_delivery_fee': num.tryParse(_fee.text.replaceAll(',', '.')) ?? 7,
             'free_delivery_above': num.tryParse(_free.text.replaceAll(',', '.')) ?? 0, 'referral_reward': num.tryParse(_ref.text.replaceAll(',', '.')) ?? 5};
           if (await run(context, () => sb.rpc('mk_admin_settings_save', params: {'p_platform': np}), done: t('saved'))) {
             AppState.i.settings['platform'] = np;

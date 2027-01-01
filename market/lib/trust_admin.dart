@@ -184,7 +184,7 @@ class _AdminBillingState extends State<AdminBilling> {
   }
 }
 
-/// Réglages protection + frais (dans l'onglet Réglages de l'admin)
+/// Réglages protection (dans l'onglet Réglages de l'admin). Plus de commissions ni d'abonnements : LENA se paie 3 DT par colis livré.
 class AdminTrustSettings extends StatefulWidget {
   const AdminTrustSettings({super.key});
   @override
@@ -207,9 +207,7 @@ class _AdminTrustSettingsState extends State<AdminTrustSettings> {
   @override
   Widget build(BuildContext context) {
     if (_s == null) return const Padding(padding: EdgeInsets.all(20), child: LinearProgressIndicator());
-    final pr = asMap(_s!['protection']), fe = asMap(_s!['fees']);
-    final plans = asList(fe['plans']);
-    num planPrice(String id) => (plans.where((p) => p['id'] == id).firstOrNull?['price'] as num?) ?? 0;
+    final pr = asMap(_s!['protection']);
     Widget f(String k, String label, Object? v) => Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: TextField(controller: _ctl(k, v), keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: t(label))),
@@ -219,27 +217,11 @@ class _AdminTrustSettingsState extends State<AdminTrustSettings> {
       f('limit', 'a_refusal_limit', pr['refusal_limit']),
       f('window', 'a_window_days', pr['window_days']),
       f('ret', 'a_return_days', pr['return_days']),
-      SectionTitle(t('billing')),
-      f('cf', 'a_comm_free', fe['commission_free']),
-      f('cs', 'a_comm_sub', fe['commission_subscribed']),
-      f('pm', 'a_price_monthly', planPrice('monthly')),
-      f('py', 'a_price_yearly', planPrice('yearly')),
       MainButton(t('save'), onPressed: () async {
         await run(context, () async {
           await sb.rpc('mk_admin_settings_set', params: {
             'p_key': 'protection',
             'p_value': {'refusal_limit': _n('limit').toInt(), 'window_days': _n('window').toInt(), 'return_days': _n('ret').toInt()},
-          });
-          await sb.rpc('mk_admin_settings_set', params: {
-            'p_key': 'fees',
-            'p_value': {
-              'commission_free': _n('cf'),
-              'commission_subscribed': _n('cs'),
-              'plans': [
-                {'id': 'monthly', 'months': 1, 'price': _n('pm')},
-                {'id': 'yearly', 'months': 12, 'price': _n('py')},
-              ],
-            },
           });
         }, done: t('saved'));
       }),
