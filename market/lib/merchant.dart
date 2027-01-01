@@ -311,7 +311,6 @@ class _Dashboard extends StatelessWidget {
       const SizedBox(height: 8),
       Wrap(spacing: 6, runSpacing: 6, children: [
         Pill('${t('a_badge')} : ${t('st_${m['verification']}')}', fg: m['verification'] == 'approved' ? cGreen : cNavy),
-        if (m['subscribed_until'] != null) Pill('${t('a_k_subscribed')} → ${m['subscribed_until']}'),
       ]),
     ]);
     final pending = (c['pending'] as num?) ?? 0;

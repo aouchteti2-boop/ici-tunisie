@@ -657,10 +657,7 @@ class _MerchantMoreState extends State<MerchantMore> {
         builder: (_, s) {
           if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
           if (s.hasError) return EmptyState(errText(s.error!));
-          final flash = asList(s.data![0]), bill = asMap(s.data![1]), products = asList(s.data![2]);
-          final fees = asMap(bill['fees']);
-          final reqs = asList(bill['requests']);
-          final pending = reqs.any((r) => r['status'] == 'pending');
+          final flash = asList(s.data![0]), products = asList(s.data![2]);
           return RefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -741,40 +738,17 @@ class _MerchantMoreState extends State<MerchantMore> {
                 ]),
               const PromoManager(),
               const MerchantBalances(),
+              // Revenu LENA : uniquement 3 DT par colis livré, pris sur la livraison. Pas d'abonnement, pas de commission.
               SectionTitle(t('billing')),
               Box(children: [
-                Text((fees['commission_free'] as num? ?? 0) == 0 && (fees['commission_subscribed'] as num? ?? 0) == 0
-                    ? t('ls_merchant_free')
-                    : tf('commission_rule', {'a': fees['commission_free'], 'b': fees['commission_subscribed']})),
-                const SizedBox(height: 8),
-                Text(bill['subscribed_until'] != null && DateTime.tryParse('${bill['subscribed_until']}')!.isAfter(DateTime.now().subtract(const Duration(days: 1)))
-                    ? tf('sub_until', {'d': bill['subscribed_until']})
-                    : t('sub_none'),
-                    style: const TextStyle(fontWeight: FontWeight.w900)),
-              ]),
-              KpiGrid([Kpi(money(bill['commission_due']), t('commission_due'), color: cOrange), Kpi(money(bill['commission_paid'] ?? 0), t('cm_paid'), color: cGreen), Kpi(money(bill['commission_30d']), t('commission_30d'))]),
-              const SizedBox(height: 12),
-              for (final p in asList(fees['plans']))
-                Box(padding: const EdgeInsets.all(8), children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const CircleAvatar(backgroundColor: cSoft, child: Icon(Icons.workspace_premium_rounded, color: cBlue)),
-                    title: Text(tHas('plan_${p['id']}') ? t('plan_${p['id']}') : '${p['id']}', style: const TextStyle(fontWeight: FontWeight.w900)),
-                    subtitle: Text('${money(p['price'])} · ${p['months']} mois'),
-                    trailing: FilledButton(
-                      onPressed: pending
-                          ? null
-                          : () async {
-                              if (await run(context, () => sb.rpc('mk_subscription_request', params: {'p_plan': p['id']}), done: t('saved'))) _reload();
-                            },
-                      child: Text(t('subscribe')),
-                    ),
-                  ),
+                Row(children: [
+                  const Icon(Icons.verified_rounded, color: cGreen),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(t('lena_free_t'), style: const TextStyle(fontWeight: FontWeight.w900))),
                 ]),
-              Text(t('sub_pay_note'), style: const TextStyle(color: cMuted, fontSize: 12)),
-              const SizedBox(height: 8),
-              for (final r in reqs)
-                Text('${when(r['created_at'])} · ${r['plan']} · ${money(r['price'])} · ${t('req_${r['status']}')}', style: const TextStyle(color: cMuted, fontSize: 12.5)),
+                const SizedBox(height: 6),
+                Text(t('lena_free_s'), style: const TextStyle(color: cMuted)),
+              ]),
             ]),
           );
         },
