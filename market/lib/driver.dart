@@ -34,9 +34,39 @@ class _DriverHomeState extends State<DriverHome> with AutoReload {
   Future<List<Map<String, dynamic>>> _load() => sb.rpc('mk_driver_tasks', params: {'p_filter': _filter}).then(asList);
   void _reload() => setState(() => _f = _load());
 
+  int get _navIndex => _filter == 'done' ? 1 : _filter == 'returns' ? 2 : 0;
+
+  void _nav(int i) {
+    if (i == 3) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const DriverWalletScreen())).then((_) => _reload());
+      return;
+    }
+    _filter = const ['current', 'done', 'returns'][i];
+    _reload();
+  }
+
+  Future<void> _open(Map<String, dynamic> o) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: '${o['id']}')));
+    _reload();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(t('space_driver')), actions: [const HelpButton(role: 'driver'), const RoleSwitcher(light: true), const AccountButton(light: true), const SizedBox(width: 8)]),
+        bottomNavigationBar: floatingNav(context, NavigationBar(
+          selectedIndex: _navIndex,
+          onDestinationSelected: _nav,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          height: 68,
+          indicatorColor: cSoft,
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.two_wheeler_rounded), label: t('dv_nav_tour')),
+            NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), label: t('dv_nav_done')),
+            NavigationDestination(icon: const Icon(Icons.assignment_return_outlined), label: t('dv_nav_returns')),
+            NavigationDestination(icon: const Icon(Icons.account_balance_wallet_outlined), label: t('dv_nav_money')),
+          ],
+        )),
         body: RefreshIndicator(
           onRefresh: () async => _reload(),
           child: FutureBuilder(
@@ -44,63 +74,175 @@ class _DriverHomeState extends State<DriverHome> with AutoReload {
             builder: (_, s) {
               final l = s.data ?? [];
               final cod = l.fold<num>(0, (a, o) => a + ((o['cod'] as num?) ?? 0));
-              return ListView(padding: const EdgeInsets.all(16), children: [
-                SegmentedButton<String>(
-                  segments: [
-                    ButtonSegment(value: 'current', label: Text(t('d_current'))),
-                    ButtonSegment(value: 'done', label: Text(t('d_done'))),
-                    ButtonSegment(value: 'returns', label: Text(t('d_returns'))),
-                  ],
-                  selected: {_filter},
-                  onSelectionChanged: (x) {
-                    _filter = x.first;
-                    _reload();
-                  },
-                ),
-                const SizedBox(height: 12),
-                if (_filter == 'current') const DriverWalletTile(),
-                if (_filter == 'current') const LiveShareTile(),
-                if (_filter == 'current') const DriverCashCard(),
-                if (_filter == 'current' && l.isNotEmpty)
-                  KpiGrid([Kpi('${l.length}', t('d_tasks'), color: cBlue), Kpi(money(cod), t('d_cod'), color: cOrange)]),
-                const SizedBox(height: 12),
-                if (s.connectionState != ConnectionState.done)
-                  const Center(child: CircularProgressIndicator())
+              final loading = s.connectionState != ConnectionState.done;
+              final first = '${AppState.i.account['full_name'] ?? ''}'.split(' ').first;
+              return ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 110), children: [
+                if (_filter == 'current') ...[
+                  _DriverHeader(name: first, todo: l.length, cod: cod),
+                  const SizedBox(height: 10),
+                  const LiveShareTile(),
+                  const DriverCashCard(),
+                ] else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+                    child: Text(t(_filter == 'done' ? 'd_done' : 'd_returns'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                  ),
+                if (loading)
+                  const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
                 else if (l.isEmpty)
-                  EmptyState(t('empty'), icon: Icons.two_wheeler_outlined)
-                else
-                  for (var i = 0; i < l.length; i++) ...[
-                    if (_filter == 'current' && (i == 0 || '${l[i - 1]['governorate']}|${l[i - 1]['city']}' != '${l[i]['governorate']}|${l[i]['city']}'))
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
-                        child: Row(children: [
-                          const Icon(Icons.place_rounded, color: cOrange, size: 18),
-                          const SizedBox(width: 4),
-                          Text('${l[i]['governorate'] ?? ''}${'${l[i]['city'] ?? ''}'.isNotEmpty ? ' · ${l[i]['city']}' : ''}', style: const TextStyle(fontWeight: FontWeight.w900)),
-                        ]),
-                      ),
-                    Builder(builder: (context) { final o = l[i]; return
-                    Box(padding: const EdgeInsets.all(10), children: [
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text('${o['customer']} · ${o['number']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${o['address']}, ${o['city'] ?? ''} · ${o['governorate'] ?? ''}'),
-                          Text('${t('merchant')} : ${o['merchant']}', style: const TextStyle(color: cMuted, fontSize: 12)),
-                          const SizedBox(height: 4),
-                          StatusPill('${o['status']}'),
-                        ]),
-                        trailing: Text(money(o['cod']), style: const TextStyle(fontWeight: FontWeight.w900, color: cOrange)),
-                        onTap: () async {
-                          await Navigator.push(context, MaterialPageRoute(builder: (_) => OrderScreen(id: '${o['id']}')));
-                          _reload();
-                        },
-                      ),
-                      if (_filter == 'current') DriverQuickActions(o, onDone: _reload),
-                    ]); }),
+                  EmptyState(t(_filter == 'current' ? 'dv_empty' : 'empty'), icon: Icons.two_wheeler_outlined)
+                else if (_filter == 'current') ...[
+                  _title(t('dv_next')),
+                  _NextParcel(o: l.first, index: 1, total: l.length, onOpen: () => _open(l.first), onDone: _reload),
+                  if (l.length > 1) ...[
+                    _title(t('dv_tour')),
+                    for (var i = 1; i < l.length; i++) _TourRow(o: l[i], n: i + 1, onTap: () => _open(l[i])),
                   ],
+                ] else
+                  for (final o in l) _TourRow(o: o, onTap: () => _open(o), showStatus: true),
               ]);
             },
+          ),
+        ),
+      );
+
+  Widget _title(String x) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+        child: Text(x, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+      );
+}
+
+// ------------------------------------------------------------------ En-tête (maquette du 1er janvier 2027)
+class _DriverHeader extends StatelessWidget {
+  final String name;
+  final int todo;
+  final num cod;
+  const _DriverHeader({required this.name, required this.todo, required this.cod});
+  @override
+  Widget build(BuildContext context) => Fetch(
+        id: 'mk_driver_wallet:${{'p_days': 30}}',
+        load: () => sb.rpc('mk_driver_wallet', params: {'p_days': 30}).then(asMap),
+        builder: (_, s) {
+          final d = s.data ?? {};
+          final done = asMap(d['today'])['delivered'];
+          Widget k(String label, String v, Color c) => Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: cMuted, fontSize: 11, fontWeight: FontWeight.w700)),
+                    FittedBox(fit: BoxFit.scaleDown, child: Text(v, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: c))),
+                  ]),
+                ),
+              );
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [cNavy, Color(0xFF1565D8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if ('${d['company'] ?? ''}'.isNotEmpty)
+                Text('${d['company']}', style: const TextStyle(color: Color(0xFFC9D7EC), fontSize: 12, fontWeight: FontWeight.w700)),
+              Text(tf('ax_hello', {'n': name}), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 12),
+              Row(children: [
+                k(t('dv_k_todo'), '$todo', cNavy),
+                const SizedBox(width: 8),
+                k(t('dv_k_done'), '${done ?? '—'}', cGreen),
+                const SizedBox(width: 8),
+                k(t('dv_k_cod'), money(cod), cOrange),
+              ]),
+            ]),
+          );
+        },
+      );
+}
+
+// ------------------------------------------------------------------ Prochain colis, en grand
+class _NextParcel extends StatelessWidget {
+  final Map<String, dynamic> o;
+  final int index, total;
+  final VoidCallback onOpen, onDone;
+  const _NextParcel({required this.o, required this.index, required this.total, required this.onOpen, required this.onDone});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF1565D8), width: 2),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          InkWell(
+            onTap: onOpen,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Pill('$index / $total · ${o['city'] ?? o['governorate'] ?? ''}', fg: const Color(0xFF1565D8), bg: const Color(0xFFE8F0FD)),
+                const Spacer(),
+                StatusPill('${o['status']}'),
+              ]),
+              const SizedBox(height: 8),
+              Text('${o['customer']} · ${o['number']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+              Text('${o['address'] ?? ''}, ${o['city'] ?? ''} · ${o['governorate'] ?? ''}', style: const TextStyle(color: cMuted)),
+              Text('${t('merchant')} : ${o['merchant']}', style: const TextStyle(color: cMuted, fontSize: 12)),
+            ]),
+          ),
+          Container(
+            margin: const EdgeInsets.symmetric(vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(color: const Color(0xFFFFF4EA), borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              Expanded(child: Text(t('d_cod'), style: const TextStyle(fontWeight: FontWeight.w700))),
+              Text(money(o['cod']), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: cOrange)),
+            ]),
+          ),
+          if (const ['in_transit', 'out_for_delivery'].contains('${o['status']}'))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(children: [
+                const Icon(Icons.pin_rounded, size: 18, color: cMuted),
+                const SizedBox(width: 6),
+                Expanded(child: Text(t('dv_code_hint'), style: const TextStyle(color: cMuted, fontSize: 12.5))),
+              ]),
+            ),
+          DriverQuickActions(o, onDone: onDone),
+          const SizedBox(height: 8),
+          DriverSteps(order: o, onDone: onDone),
+        ]),
+      );
+}
+
+class _TourRow extends StatelessWidget {
+  final Map<String, dynamic> o;
+  final int? n;
+  final bool showStatus;
+  final VoidCallback onTap;
+  const _TourRow({required this.o, this.n, required this.onTap, this.showStatus = false});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 7),
+        child: Material(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(children: [
+                if (n != null) ...[
+                  CircleAvatar(radius: 13, backgroundColor: cNavy, child: Text('$n', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12))),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${o['city'] ?? o['governorate'] ?? ''} · ${o['number']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text('${o['customer']} · ${o['address'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: cMuted, fontSize: 12)),
+                  if (showStatus) ...[const SizedBox(height: 4), StatusPill('${o['status']}')],
+                ])),
+                Text(money(o['cod']), style: const TextStyle(fontWeight: FontWeight.w900, color: cOrange)),
+              ]),
+            ),
           ),
         ),
       );

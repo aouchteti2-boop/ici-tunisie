@@ -94,6 +94,7 @@ const shots = [
   ['52-societe-commandes', '/?screen=company&ptab=2', null, 'company'],
   ['53-societe-livreurs', '/?screen=company&ptab=3', null, 'company'],
   ['54-societe-caisse', '/?screen=company&ptab=4', null, 'company'],
+  ['55-societe-ordinateur', '/?screen=company', { width: 1366, height: 900 }, 'company'],
   ['60-livreur', '/?screen=driver', null, 'driver'],
   ['61-livreur-portefeuille', '/?screen=wallet', null, 'driver'],
 ];

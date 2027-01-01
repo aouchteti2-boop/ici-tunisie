@@ -89,11 +89,20 @@ class _DriverWalletScreenState extends State<DriverWalletScreen> {
             child: ListView(padding: const EdgeInsets.all(16), children: [
               Text('${d['company'] ?? ''}', style: const TextStyle(color: cMuted, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
-              Box(color: held > 0 ? const Color(0xFFFFF4EC) : const Color(0xFFEAF7EF), children: [
-                Text(t('wl_held'), style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text(money(held), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: held > 0 ? cOrange : cGreen)),
-                Text(held > 0 ? t('wl_held_sub') : t('wl_held_zero'), style: const TextStyle(fontSize: 12.5)),
-              ]),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [cNavy, Color(0xFF1565D8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t('wl_held'), style: const TextStyle(color: Color(0xFFC9D7EC), fontWeight: FontWeight.w800, fontSize: 12.5)),
+                  const SizedBox(height: 4),
+                  Text(money(held), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Colors.white)),
+                  Text(held > 0 ? t('wl_held_sub') : t('wl_held_zero'), style: const TextStyle(fontSize: 12.5, color: Color(0xFFC9D7EC))),
+                ]),
+              ),
+              const SizedBox(height: 4),
               SectionTitle(t('wl_today')),
               KpiGrid([
                 Kpi('${today['delivered'] ?? 0}', t('wl_delivered'), color: cGreen),
