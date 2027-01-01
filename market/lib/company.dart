@@ -82,7 +82,7 @@ class _CompanyHomeState extends State<CompanyHome> with AutoReload {
                 indicatorColor: cSoft,
                 labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
                 destinations: [
-                  NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: t('co_dash')),
+                  NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: t('co_home')),
                   NavigationDestination(
                     icon: Badge(isLabelVisible: offers > 0, label: Text('$offers'), backgroundColor: cOrange, child: const Icon(Icons.campaign_outlined)),
                     label: t('of_tab'),
@@ -375,9 +375,8 @@ class _CoOffersPreviewState extends State<_CoOffersPreview> {
           if (l.isEmpty) return Text(t('of_none'), style: const TextStyle(color: cMuted));
           return Column(children: [
             for (final o in l.take(3))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(children: [
+              LayoutBuilder(builder: (_, bc) {
+                final info = Row(children: [
                   Container(
                     width: 38, height: 38,
                     decoration: BoxDecoration(color: const Color(0xFFFFF1E8), borderRadius: BorderRadius.circular(10)),
@@ -386,24 +385,32 @@ class _CoOffersPreviewState extends State<_CoOffersPreview> {
                   const SizedBox(width: 10),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${o['number']} · ${o['merchant_governorate'] ?? ''} → ${o['city'] ?? o['governorate'] ?? ''}',
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                        maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                     Text('${t('of_cod')} ${money(o['cod'])} · ${tf('of_items', {'n': o['items'] ?? 1})}', style: const TextStyle(color: cMuted, fontSize: 12)),
                   ])),
-                  const SizedBox(width: 6),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 10)),
-                    onPressed: () => _decline(o),
-                    child: Text(t('of_decline')),
-                  ),
-                  const SizedBox(width: 6),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: cOrange, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 10)),
-                    onPressed: () => _take(o),
-                    icon: const Icon(Icons.check_rounded, size: 18),
-                    label: Text(t('of_take')),
-                  ),
-                ]),
-              ),
+                ]);
+                final no = OutlinedButton(
+                  style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 10)),
+                  onPressed: () => _decline(o),
+                  child: Text(t('of_decline')),
+                );
+                final yes = FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: cOrange, visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 10)),
+                  onPressed: () => _take(o),
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: Text(t('of_take')),
+                );
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: bc.maxWidth < 520
+                      ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          info,
+                          const SizedBox(height: 8),
+                          Row(children: [Expanded(child: no), const SizedBox(width: 8), Expanded(flex: 2, child: yes)]),
+                        ])
+                      : Row(children: [Expanded(child: info), const SizedBox(width: 6), no, const SizedBox(width: 6), yes]),
+                );
+              }),
             if (l.length > 3 || widget.total > 3)
               Align(
                 alignment: AlignmentDirectional.centerStart,

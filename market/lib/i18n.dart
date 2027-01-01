@@ -151,6 +151,7 @@ const Map<String, List<String>> _t = {
   'ax_g_content': ["Contenu", "المحتوى", "Content"],
   'ax_g_settings': ["Réglages", "الإعدادات", "Settings"],
   'co_dash': ['Tableau de bord', 'لوحة القيادة', 'Dashboard'],
+  'co_home': ['Accueil', 'الرئيسية', 'Home'],
   'co_brand': ['Livraison', 'التوصيل', 'Delivery'],
   'co_g_parcels': ['Colis', 'الكوليات', 'Parcels'],
   'co_g_team': ['Équipe', 'الفريق', 'Team'],
