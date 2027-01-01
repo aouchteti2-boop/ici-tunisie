@@ -16,6 +16,7 @@ import 'justice.dart';
 import 'sellers.dart';
 import 'legal.dart';
 import 'lena_share.dart';
+import 'pipo.dart' show Pipo;
 
 class AdminHome extends StatefulWidget {
   const AdminHome({super.key});
@@ -40,6 +41,11 @@ class _AdminHomeState extends State<AdminHome> {
         d['support'] = asList(await sb.rpc('mk_admin_support', params: {'p_status': 'open'})).where((x) => (x['unread'] as num? ?? 0) > 0).length;
       } catch (e, st) { logError(e, 'admin', st); }
     }
+    if (AppState.i.me['admin'] == true) {
+      try {
+        d['ov'] = asMap(await sb.rpc('mk_admin_overview', params: {'p_days': 30}));
+      } catch (e, st) { logError(e, 'admin', st); }
+    }
     return d;
   }
 
@@ -55,170 +61,463 @@ class _AdminHomeState extends State<AdminHome> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(t('ax_title')), actions: const [RoleSwitcher(light: true), AccountButton(light: true), SizedBox(width: 8)]),
-        body: AppState.i.me['admin_needs_code'] == true ? const AdminCodeGate() : RefreshIndicator(
-          onRefresh: () async => _reload(),
-          child: FutureBuilder(
-            future: _f,
-            builder: (_, s) {
-              final d = s.data ?? {};
-              int n(String k) => (d[k] as num? ?? 0).toInt();
-              final todo = <(IconData, String, int, Color, String, Widget, String)>[
-                (Icons.support_agent_rounded, t('ax_todo_support'), n('support'), cOrange, t('sp_admin'), const AdminSupport(), 'support'),
-                (Icons.storefront_rounded, t('ax_todo_merchants'), n('merchants'), cOrange, t('a_merchants'), const _Merchants(), 'admin'),
-                (Icons.local_shipping_rounded, t('ax_todo_companies'), n('companies'), cOrange, t('a_companies'), const _Companies(), 'admin'),
-                (Icons.content_paste_go_rounded, t('ax_todo_requests'), n('requests'), cOrange, t('a_requests'), const AdminRequests(), 'orders'),
-                (Icons.gavel_rounded, t('ax_todo_disputes'), n('disputes'), cRed, t('a_disputes'), const AdminDisputes(), 'support'),
-                (Icons.how_to_reg_rounded, t('ax_todo_appeals'), n('appeals'), cBlue, t('a_appeals'), const AdminAppeals(), 'admin'),
-                (Icons.flag_rounded, t('ax_todo_reports'), n('reports'), cRed, t('a_reports'), const AdminReports(), 'moderation'),
-                (Icons.workspace_premium_rounded, t('ax_todo_subs'), n('subscriptions'), cBlue, t('a_billing'), const AdminBilling(), 'admin'),
-                (Icons.hourglass_bottom_rounded, t('ax_todo_stuck_m'), n('stuck_merchant'), cRed, t('a_orders'), const _Orders(status: 'pending_merchant'), 'orders'),
-                (Icons.inventory_2_rounded, t('ax_todo_stuck_a'), n('stuck_assign'), cRed, t('a_orders'), const _Orders(status: 'awaiting_assignment'), 'orders'),
-                (Icons.running_with_errors_rounded, t('ax_todo_stuck_d'), n('stuck_delivery'), cRed, t('a_orders'), const _Orders(), 'orders'),
-              ].where((x) => x.$3 > 0 && _can(x.$7)).toList();
-              final manage = <(IconData, String, Color, Widget, String)>[
-                (Icons.insights_rounded, t('ax_stats'), cBlue, const _Dash(), 'admin'),
-                (Icons.receipt_long_rounded, t('a_orders'), cNavy, const _Orders(), 'orders'),
-                (Icons.storefront_rounded, t('a_merchants'), cOrange, const _Merchants(), 'admin'),
-                (Icons.inventory_2_rounded, t('ax_products'), cOrange, const AdminProducts(), 'moderation'),
-                (Icons.people_alt_rounded, t('a_customers'), cBlue, const _Customers(), 'support'),
-                (Icons.local_shipping_rounded, t('a_companies'), cNavy, const _Companies(), 'admin'),
-                (Icons.two_wheeler_rounded, t('ax_drivers'), cGreen, const AdminDrivers(), 'admin'),
-                (Icons.content_paste_go_rounded, t('a_requests'), cOrange, const AdminRequests(), 'orders'),
-                (Icons.gavel_rounded, t('a_disputes'), cRed, const AdminDisputes(), 'support'),
-                (Icons.savings_rounded, t('ju_fund'), cGreen, const AdminFund(), 'admin'),
-                (Icons.handshake_rounded, t('ls_admin'), cOrange, const AdminLenaShare(), 'admin'),
-                (Icons.upgrade_rounded, t('up_admin'), cBlue, const AdminUpgrades(), 'moderation'),
-                (Icons.gavel_rounded, t('lg_title'), cNavy, const AdminLegalCommittee(), 'admin'),
-                (Icons.how_to_reg_rounded, t('a_appeals'), cBlue, const AdminAppeals(), 'admin'),
-                (Icons.flag_rounded, t('a_reports'), cRed, const AdminReports(), 'moderation'),
-                (Icons.account_balance_wallet_rounded, t('a_billing'), cGreen, const AdminBilling(), 'admin'),
-                (Icons.view_carousel_rounded, t('banners'), cOrange, const AdminBanners(), 'admin'),
-                (Icons.campaign_rounded, t('ax_broadcast'), cOrange, const AdminBroadcast(), 'admin'),
-                (Icons.tune_rounded, t('a_settings'), cNavy, const _Settings(), 'admin'),
-                (Icons.history_rounded, t('ax_log'), cMuted, const AdminLog(), 'admin'),
-                (Icons.science_outlined, t('demo_title'), cMuted, ListView(padding: const EdgeInsets.all(16), children: const [DemoAccounts()]), 'admin'),
-                (Icons.support_agent_rounded, t('sp_admin'), cOrange, const AdminSupport(), 'support'),
-                (Icons.reviews_rounded, t('rv_admin'), cOrange, const AdminReviews(), 'moderation'),
-                (Icons.category_rounded, t('ct_admin'), cBlue, const AdminCategories(), 'admin'),
-                (Icons.groups_rounded, t('tm_admin'), cNavy, const AdminStaff(), 'admin'),
-                (Icons.sms_rounded, t('sr_admin'), cGreen, const SmsInboxSettings(), 'admin'),
-                (Icons.gavel_rounded, t('te_admin'), cNavy, const AdminTermsEditor(), 'admin'),
-                (Icons.policy_rounded, t('lp_admin'), cNavy, const AdminLegalPagesEditor(), 'admin'),
-                (Icons.tune_rounded, t('lm_admin'), cOrange, const AdminLimits(), 'admin'),
-                (Icons.bug_report_rounded, t('er_admin'), cRed, const AdminErrors(), 'admin'),
-              ].where((x) => _can(x.$5)).toList();
-              return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 32), children: [
-                // Recherche globale
-                TextField(
-                  controller: _q,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _search(),
-                  decoration: InputDecoration(
-                    hintText: t('ax_search_ph'),
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: IconButton(tooltip: t('tt_search'), onPressed: _search, icon: const Icon(Icons.arrow_forward_rounded, color: cOrange)),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                // Aujourd'hui
-                if (AppState.i.me['admin'] == true) Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF1B3F72), cNavy], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                    borderRadius: BorderRadius.circular(26),
-                  ),
-                  child: Row(children: [
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(t('ax_today'), style: const TextStyle(color: Color(0xFFC9D7EC), fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 4),
-                        Text('${n('today_orders')} ${t('a_k_orders')}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _f,
+        builder: (_, s) {
+          final d = s.data ?? {};
+          int n(String k) => (d[k] as num? ?? 0).toInt();
+          final loading = s.connectionState != ConnectionState.done;
+          // À traiter, trié par urgence : rouge (bloqué), orange (à valider), bleu (à suivre)
+          final todo = <(IconData, String, int, Color, String, Widget, String)>[
+            (Icons.hourglass_bottom_rounded, t('ax_todo_stuck_m'), n('stuck_merchant'), cRed, t('a_orders'), const _Orders(status: 'pending_merchant'), 'orders'),
+            (Icons.inventory_2_rounded, t('ax_todo_stuck_a'), n('stuck_assign'), cRed, t('a_orders'), const _Orders(status: 'awaiting_assignment'), 'orders'),
+            (Icons.running_with_errors_rounded, t('ax_todo_stuck_d'), n('stuck_delivery'), cRed, t('a_orders'), const _Orders(), 'orders'),
+            (Icons.gavel_rounded, t('ax_todo_disputes'), n('disputes'), cRed, t('a_disputes'), const AdminDisputes(), 'support'),
+            (Icons.flag_rounded, t('ax_todo_reports'), n('reports'), cRed, t('a_reports'), const AdminReports(), 'moderation'),
+            (Icons.storefront_rounded, t('ax_todo_merchants'), n('merchants'), cOrange, t('a_merchants'), const _Merchants(), 'admin'),
+            (Icons.local_shipping_rounded, t('ax_todo_companies'), n('companies'), cOrange, t('a_companies'), const _Companies(), 'admin'),
+            (Icons.support_agent_rounded, t('ax_todo_support'), n('support'), cOrange, t('sp_admin'), const AdminSupport(), 'support'),
+            (Icons.content_paste_go_rounded, t('ax_todo_requests'), n('requests'), _kBlue, t('a_requests'), const AdminRequests(), 'orders'),
+            (Icons.how_to_reg_rounded, t('ax_todo_appeals'), n('appeals'), _kBlue, t('a_appeals'), const AdminAppeals(), 'admin'),
+          ].where((x) => x.$3 > 0 && _can(x.$7)).toList();
+          // Menu rangé en 6 groupes (au lieu de 30 tuiles). Plus d'abonnements : LENA se paie 3 DT par colis livré.
+          final groups = <(String, List<(IconData, String, Widget, String, int)>)>[
+            (t('ax_g_orders'), [
+              (Icons.receipt_long_rounded, t('a_orders'), const _Orders(), 'orders', n('stuck_merchant') + n('stuck_assign') + n('stuck_delivery')),
+              (Icons.local_shipping_rounded, t('a_companies'), const _Companies(), 'admin', n('companies')),
+              (Icons.two_wheeler_rounded, t('ax_drivers'), const AdminDrivers(), 'admin', 0),
+              (Icons.gavel_rounded, t('a_disputes'), const AdminDisputes(), 'support', n('disputes')),
+              (Icons.content_paste_go_rounded, t('a_requests'), const AdminRequests(), 'orders', n('requests')),
+            ]),
+            (t('ax_g_merchants'), [
+              (Icons.storefront_rounded, t('a_merchants'), const _Merchants(), 'admin', n('merchants')),
+              (Icons.inventory_2_rounded, t('ax_products'), const AdminProducts(), 'moderation', 0),
+              (Icons.upgrade_rounded, t('up_admin'), const AdminUpgrades(), 'moderation', 0),
+              (Icons.reviews_rounded, t('rv_admin'), const AdminReviews(), 'moderation', 0),
+              (Icons.category_rounded, t('ct_admin'), const AdminCategories(), 'admin', 0),
+            ]),
+            (t('ax_g_clients'), [
+              (Icons.people_alt_rounded, t('a_customers'), const _Customers(), 'support', 0),
+              (Icons.support_agent_rounded, t('sp_admin'), const AdminSupport(), 'support', n('support')),
+              (Icons.how_to_reg_rounded, t('a_appeals'), const AdminAppeals(), 'admin', n('appeals')),
+              (Icons.flag_rounded, t('a_reports'), const AdminReports(), 'moderation', n('reports')),
+            ]),
+            (t('ax_g_money'), [
+              (Icons.handshake_rounded, t('ls_admin'), const AdminLenaShare(), 'admin', 0),
+              (Icons.savings_rounded, t('ju_fund'), const AdminFund(), 'admin', 0),
+            ]),
+            (t('ax_g_content'), [
+              (Icons.view_carousel_rounded, t('banners'), const AdminBanners(), 'admin', 0),
+              (Icons.campaign_rounded, t('ax_broadcast'), const AdminBroadcast(), 'admin', 0),
+              (Icons.gavel_rounded, t('lg_title'), const AdminLegalCommittee(), 'admin', 0),
+              (Icons.gavel_rounded, t('te_admin'), const AdminTermsEditor(), 'admin', 0),
+              (Icons.policy_rounded, t('lp_admin'), const AdminLegalPagesEditor(), 'admin', 0),
+            ]),
+            (t('ax_g_settings'), [
+              (Icons.insights_rounded, t('ax_stats'), const _Dash(), 'admin', 0),
+              (Icons.tune_rounded, t('a_settings'), const _Settings(), 'admin', 0),
+              (Icons.tune_rounded, t('lm_admin'), const AdminLimits(), 'admin', 0),
+              (Icons.groups_rounded, t('tm_admin'), const AdminStaff(), 'admin', 0),
+              (Icons.sms_rounded, t('sr_admin'), const SmsInboxSettings(), 'admin', 0),
+              (Icons.history_rounded, t('ax_log'), const AdminLog(), 'admin', 0),
+              (Icons.bug_report_rounded, t('er_admin'), const AdminErrors(), 'admin', 0),
+              (Icons.science_outlined, t('demo_title'), ListView(padding: const EdgeInsets.all(16), children: const [DemoAccounts()]), 'admin', 0),
+            ]),
+          ];
+          Widget menu({required bool inDrawer}) => Container(
+                width: 250,
+                color: cNavy,
+                child: SafeArea(
+                  child: ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 20), children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 14),
+                      child: Row(children: [
+                        Image.asset('assets/brand/lena-mark-blanc.png', height: 26),
+                        const SizedBox(width: 8),
+                        Text(t('ax_title'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
                       ]),
                     ),
-                    Text(money(d['today_sales'] ?? 0), style: const TextStyle(color: cPeach, fontWeight: FontWeight.w900, fontSize: 22)),
-                  ]),
-                ),
-                const SizedBox(height: 6),
-                SectionTitle(t('ax_todo')),
-                if (s.connectionState != ConnectionState.done)
-                  const LinearProgressIndicator()
-                else if (todo.isEmpty)
-                  Box(color: const Color(0xFFEFFAF3), children: [
-                    Row(children: [
-                      const Icon(Icons.check_circle_rounded, color: cGreen),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(t('ax_all_clear'), style: const TextStyle(fontWeight: FontWeight.w800))),
-                    ]),
-                  ])
-                else
-                  for (final x in todo)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Material(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        child: ListTile(
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                          leading: CircleAvatar(backgroundColor: x.$4.withValues(alpha: .12), child: Icon(x.$1, color: x.$4)),
-                          title: Text(x.$2, style: const TextStyle(fontWeight: FontWeight.w800)),
-                          trailing: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(color: x.$4, borderRadius: BorderRadius.circular(99)),
-                            child: Text('${x.$3}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-                          ),
-                          onTap: () => _open(x.$5, x.$6),
-                        ),
-                      ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                      decoration: BoxDecoration(color: _kBlue, borderRadius: BorderRadius.circular(10)),
+                      child: Row(children: [
+                        const Icon(Icons.dashboard_rounded, color: Colors.white, size: 18),
+                        const SizedBox(width: 9),
+                        Text(t('ax_g_dash'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                      ]),
                     ),
-                if (AppState.i.me['admin'] == true) OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                  onPressed: () => adminReportPdf(context),
-                  icon: const Icon(Icons.picture_as_pdf_rounded, color: cOrange),
-                  label: Text(t('rp_button')),
-                ),
-                SectionTitle(t('ax_manage')),
-                LayoutBuilder(builder: (_, c) {
-                  final cols = c.maxWidth > 900 ? 7 : c.maxWidth > 600 ? 5 : 4;
-                  return GridView.count(
-                    crossAxisCount: cols,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: .92,
-                    children: [
-                      for (final x in manage)
-                        Material(
-                          color: Theme.of(context).colorScheme.surface.withValues(alpha: .9),
-                          borderRadius: BorderRadius.circular(16),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: () => _open(x.$2, x.$4),
+                    for (final g in groups)
+                      if (g.$2.any((x) => _can(x.$4))) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 16, 10, 6),
+                          child: Text(g.$1.toUpperCase(), style: const TextStyle(color: Color(0xFF7F93B3), fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: .8)),
+                        ),
+                        for (final x in g.$2.where((x) => _can(x.$4)))
+                          InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () {
+                              if (inDrawer) Navigator.pop(context);
+                              _open(x.$2, x.$3);
+                            },
                             child: Padding(
-                              padding: const EdgeInsets.all(5),
-                              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                Container(
-                                  width: 34, height: 34,
-                                  decoration: BoxDecoration(color: x.$3.withValues(alpha: .12), borderRadius: BorderRadius.circular(11)),
-                                  child: Icon(x.$1, color: x.$3, size: 19),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(x.$2, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11, height: 1.1)),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              child: Row(children: [
+                                Icon(x.$1, color: const Color(0xFFC9D7EC), size: 18),
+                                const SizedBox(width: 9),
+                                Expanded(child: Text(x.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFDCE6F4), fontSize: 13.5))),
+                                if (x.$5 > 0)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                                    decoration: BoxDecoration(color: cOrange, borderRadius: BorderRadius.circular(20)),
+                                    child: Text('${x.$5}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                                  ),
                               ]),
                             ),
                           ),
-                        ),
-                    ],
-                  );
-                }),
-              ]);
-            },
-          ),
+                      ],
+                  ]),
+                ),
+              );
+          final ov = asMap(d['ov']);
+          Widget dashboard(bool wide) => RefreshIndicator(
+                onRefresh: () async => _reload(),
+                child: ListView(padding: EdgeInsets.fromLTRB(wide ? 24 : 14, 16, wide ? 24 : 14, 32), children: [
+                  Row(children: [
+                    Expanded(child: Text(tf('ax_hello', {'n': '${AppState.i.account['full_name'] ?? ''}'.split(' ').first}),
+                        style: TextStyle(fontSize: wide ? 22 : 19, fontWeight: FontWeight.w900))),
+                    if (wide) SizedBox(width: 420, child: _searchField()),
+                  ]),
+                  if (!wide) ...[const SizedBox(height: 10), _searchField()],
+                  const SizedBox(height: 14),
+                  if (loading) const LinearProgressIndicator(),
+                  if (ov.isNotEmpty) ...[
+                    _AdminKpis(asMap(ov['kpi'])),
+                    const SizedBox(height: 12),
+                  ],
+                  _pair(wide,
+                      ov.isNotEmpty ? _AdminCard(title: t('ax_chart_t'), side: t('ax_30d'), child: _AdminChart(asList(ov['series']))) : null,
+                      _AdminCard(
+                        title: t('ax_todo'),
+                        side: t('ax_by_urgency'),
+                        child: todo.isEmpty
+                            ? Row(children: [
+                                const Icon(Icons.check_circle_rounded, color: cGreen),
+                                const SizedBox(width: 8),
+                                Expanded(child: Text(t('ax_all_clear'), style: const TextStyle(fontWeight: FontWeight.w800))),
+                              ])
+                            : Column(children: [
+                                for (final x in todo)
+                                  InkWell(
+                                    onTap: () => _open(x.$5, x.$6),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 9),
+                                      child: Row(children: [
+                                        Container(width: 9, height: 9, decoration: BoxDecoration(color: x.$4, shape: BoxShape.circle)),
+                                        const SizedBox(width: 10),
+                                        Expanded(child: Text(x.$2, style: const TextStyle(fontWeight: FontWeight.w600))),
+                                        Text('${x.$3}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                                        const SizedBox(width: 10),
+                                        Text(t('ax_see'), style: const TextStyle(color: _kBlue, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                                      ]),
+                                    ),
+                                  ),
+                              ]),
+                      ),
+                      flexA: 16, flexB: 10),
+                  if (ov.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _triple(wide, [
+                      _AdminCard(title: t('ax_pipe_t'), side: t('ax_live'), child: _AdminPipeline(asMap(ov['pipeline']))),
+                      _AdminCard(title: t('a_companies'), side: t('ax_due_t'), child: _AdminCompanies(asList(ov['companies']))),
+                      _AdminCard(title: t('ax_alerts_t'), side: t('ax_health'), child: _AdminAlerts(asMap(ov['alerts']), todo.where((x) => x.$4 == cRed).fold<int>(0, (a, x) => a + x.$3))),
+                    ]),
+                  ],
+                  const SizedBox(height: 12),
+                  if (AppState.i.me['admin'] == true)
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                      onPressed: () => adminReportPdf(context),
+                      icon: const Icon(Icons.picture_as_pdf_rounded, color: cOrange),
+                      label: Text(t('rp_button')),
+                    ),
+                ]),
+              );
+          if (AppState.i.me['admin_needs_code'] == true) {
+            return Scaffold(appBar: AppBar(title: Text(t('ax_title'))), body: const AdminCodeGate());
+          }
+          return LayoutBuilder(builder: (_, c) {
+            final wide = c.maxWidth >= 1000;
+            return Scaffold(
+              appBar: wide ? null : AppBar(title: Text(t('ax_title')), actions: const [RoleSwitcher(light: true), AccountButton(light: true), SizedBox(width: 8)]),
+              drawer: wide ? null : Drawer(backgroundColor: cNavy, child: menu(inDrawer: true)),
+              body: wide
+                  ? Row(children: [
+                      menu(inDrawer: false),
+                      Expanded(child: Column(children: [
+                        Align(alignment: AlignmentDirectional.centerEnd, child: Padding(
+                          padding: const EdgeInsets.fromLTRB(0, 8, 12, 0),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: const [RoleSwitcher(), AccountButton()]),
+                        )),
+                        Expanded(child: dashboard(true)),
+                      ])),
+                    ])
+                  : dashboard(false),
+            );
+          });
+        },
+      );
+
+  Widget _searchField() => TextField(
+        controller: _q,
+        textInputAction: TextInputAction.search,
+        onSubmitted: (_) => _search(),
+        decoration: InputDecoration(
+          hintText: t('ax_search_ph'),
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: IconButton(tooltip: t('tt_search'), onPressed: _search, icon: const Icon(Icons.arrow_forward_rounded, color: cOrange)),
         ),
       );
+
+  Widget _pair(bool wide, Widget? a, Widget b, {int flexA = 1, int flexB = 1}) {
+    if (a == null) return b;
+    if (!wide) return Column(children: [a, const SizedBox(height: 12), b]);
+    return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Expanded(flex: flexA, child: a),
+      const SizedBox(width: 12),
+      Expanded(flex: flexB, child: b),
+    ]));
+  }
+
+  Widget _triple(bool wide, List<Widget> l) {
+    if (!wide) return Column(children: [for (final (i, w) in l.indexed) ...[if (i > 0) const SizedBox(height: 12), w]]);
+    return IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final (i, w) in l.indexed) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: w)],
+    ]));
+  }
+}
+
+// ================================================================ Tableau de bord admin (maquette du 1er janvier 2027)
+const _kBlue = Color(0xFF1565D8);
+
+class _AdminCard extends StatelessWidget {
+  final String title;
+  final String? side;
+  final Widget child;
+  const _AdminCard({required this.title, this.side, required this.child});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0x140B1F3A)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
+            if (side != null) Text(side!, style: const TextStyle(color: cMuted, fontSize: 11.5, fontWeight: FontWeight.w700)),
+          ]),
+          const SizedBox(height: 10),
+          child,
+        ]),
+      );
+}
+
+class _AdminKpis extends StatelessWidget {
+  final Map<String, dynamic> k;
+  const _AdminKpis(this.k);
+  @override
+  Widget build(BuildContext context) {
+    int v(String x) => (k[x] as num? ?? 0).toInt();
+    String trend(int a, int b) {
+      if (b == 0) return a == 0 ? '—' : '▲';
+      final p = ((a - b) * 100 / b).round();
+      return p >= 0 ? '▲ $p %' : '▼ ${-p} %';
+    }
+    final cards = <(String, String, String, Color)>[
+      (t('ax_k_orders'), '${v('orders_today')}', '${trend(v('orders_today'), v('orders_yday'))} ${t('ax_vs_yday')}', v('orders_today') >= v('orders_yday') ? cGreen : cRed),
+      (t('ax_k_delivered'), '${v('delivered_today')}', trend(v('delivered_today'), v('delivered_yday')), v('delivered_today') >= v('delivered_yday') ? cGreen : cRed),
+      (t('ax_k_lena'), money(k['lena_today'] ?? 0), tf('ax_k_lena_s', {'n': v('delivered_today')}), cGreen),
+      (t('ax_k_refusal'), '${v('refusal_rate_7d')} %', t('ax_7d'), v('refusal_rate_7d') > 10 ? cRed : cGreen),
+      (t('ax_k_new_m'), '${v('merchants_new_7d')}', tf('ax_k_new_m_s', {'n': v('merchants_pending')}), v('merchants_pending') > 0 ? cOrange : cGreen),
+    ];
+    return LayoutBuilder(builder: (_, c) {
+      final cols = c.maxWidth >= 900 ? 5 : c.maxWidth >= 560 ? 3 : 2;
+      final w = (c.maxWidth - (cols - 1) * 12) / cols;
+      return Wrap(spacing: 12, runSpacing: 12, children: [
+        for (final x in cards)
+          Container(
+            width: w,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x140B1F3A))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(x.$1, style: const TextStyle(color: cMuted, fontSize: 12, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(x.$2, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900))),
+              Text(x.$3, style: TextStyle(color: x.$4, fontSize: 11.5, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+      ]);
+    });
+  }
+}
+
+class _AdminChart extends StatelessWidget {
+  final List<Map<String, dynamic>> series;
+  const _AdminChart(this.series);
+  @override
+  Widget build(BuildContext context) {
+    if (series.isEmpty) return Text(t('ax_no_data'), style: const TextStyle(color: cMuted));
+    double mo = 1, ml = 1;
+    for (final x in series) {
+      mo = mo < ((x['orders'] as num?) ?? 0) ? ((x['orders'] as num?) ?? 0).toDouble() : mo;
+      ml = ml < ((x['lena'] as num?) ?? 0) ? ((x['lena'] as num?) ?? 0).toDouble() : ml;
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(
+        height: 160,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (final (i, x) in series.indexed)
+            Expanded(
+              child: Tooltip(
+                message: '${'${x['day']}'.substring(5)} · ${x['orders']} ${t('a_k_orders')} · ${money(x['lena'] ?? 0)}',
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 1.5),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                    Container(height: 110 * (((x['orders'] as num?) ?? 0) / mo) + 2,
+                        decoration: BoxDecoration(color: _kBlue, borderRadius: BorderRadius.circular(3))),
+                    const SizedBox(height: 2),
+                    Container(height: 30 * (((x['lena'] as num?) ?? 0) / ml) + 2,
+                        decoration: BoxDecoration(color: cOrange.withValues(alpha: .85), borderRadius: BorderRadius.circular(3))),
+                    const SizedBox(height: 4),
+                    SizedBox(height: 12, child: i % 5 == 0 || i == series.length - 1
+                        ? Text('${'${x['day']}'.substring(8)}', style: const TextStyle(fontSize: 9.5, color: cMuted))
+                        : null),
+                  ]),
+                ),
+              ),
+            ),
+        ]),
+      ),
+      const SizedBox(height: 8),
+      Wrap(spacing: 14, children: [
+        _legend(_kBlue, t('a_k_orders')),
+        _legend(cOrange, t('ax_k_lena')),
+      ]),
+    ]);
+  }
+
+  Widget _legend(Color c, String s) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
+        const SizedBox(width: 5),
+        Text(s, style: const TextStyle(fontSize: 11.5, color: cMuted)),
+      ]);
+}
+
+class _AdminPipeline extends StatelessWidget {
+  final Map<String, dynamic> p;
+  const _AdminPipeline(this.p);
+  @override
+  Widget build(BuildContext context) {
+    final l = <(String, int, Color)>[
+      (t('ax_p_merchant'), (p['at_merchant'] as num? ?? 0).toInt(), _kBlue),
+      (t('ax_p_nocompany'), (p['no_company'] as num? ?? 0).toInt(), (p['no_company'] as num? ?? 0) > 0 ? cOrange : _kBlue),
+      (t('ax_p_delivery'), (p['in_delivery'] as num? ?? 0).toInt(), _kBlue),
+      (t('ax_p_delivered'), (p['delivered_today'] as num? ?? 0).toInt(), cGreen),
+      (t('ax_p_refused'), (p['refused_today'] as num? ?? 0).toInt(), cRed),
+    ];
+    final mx = l.fold<int>(1, (a, x) => x.$2 > a ? x.$2 : a);
+    return SizedBox(
+      height: 170,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        for (final x in l)
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+              Container(
+                width: 38,
+                height: 24 + 96 * x.$2 / mx,
+                alignment: Alignment.topCenter,
+                padding: const EdgeInsets.only(top: 4),
+                decoration: BoxDecoration(color: x.$3, borderRadius: const BorderRadius.vertical(top: Radius.circular(8), bottom: Radius.circular(4))),
+                child: Text('${x.$2}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
+              ),
+              const SizedBox(height: 6),
+              SizedBox(height: 30, child: Text(x.$1, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 10.5, color: cMuted, fontWeight: FontWeight.w700))),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+class _AdminCompanies extends StatelessWidget {
+  final List<Map<String, dynamic>> l;
+  const _AdminCompanies(this.l);
+  @override
+  Widget build(BuildContext context) {
+    if (l.isEmpty) return Text(t('ax_no_data'), style: const TextStyle(color: cMuted));
+    return Column(children: [
+      for (final c in l) (() {
+        final due = (c['due'] as num? ?? 0).toDouble();
+        final limit = (c['limit'] as num? ?? 150).toDouble();
+        final days = (c['days'] as num? ?? 15).toInt();
+        final since = DateTime.tryParse('${c['since'] ?? ''}');
+        final late = due > 0 && since != null && DateTime.now().difference(since).inDays > days;
+        final (label, fg, bg) = late
+            ? (tf('ax_c_late', {'n': DateTime.now().difference(since).inDays}), cRed, const Color(0xFFFEECEC))
+            : due >= limit * .8
+                ? (t('ax_c_near'), const Color(0xFFC2410C), const Color(0xFFFFF1E8))
+                : (t('ax_c_ok'), cGreen, const Color(0xFFE8F7EE));
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Row(children: [
+            Expanded(child: Text('${c['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
+            Text('${c['parcels'] ?? 0}', style: const TextStyle(color: cMuted)),
+            const SizedBox(width: 12),
+            SizedBox(width: 70, child: Text(money(due), textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w800))),
+            const SizedBox(width: 8),
+            Pill(label, fg: fg, bg: bg),
+          ]),
+        );
+      })(),
+    ]);
+  }
+}
+
+class _AdminAlerts extends StatelessWidget {
+  final Map<String, dynamic> a;
+  final int urgent;
+  const _AdminAlerts(this.a, this.urgent);
+  @override
+  Widget build(BuildContext context) {
+    final rows = <(Color, String)>[
+      for (final m in asList(a['merchants_refusals'])) (cRed, tf('ax_a_refusals', {'m': '${m['name']}', 'n': m['n']})),
+      if ((a['phones_multi_blocked'] as num? ?? 0) > 0) (cOrange, tf('ax_a_phones', {'n': a['phones_multi_blocked']})),
+      if ((a['errors_today'] as num? ?? 0) > 0) (_kBlue, tf('ax_a_errors', {'n': a['errors_today']})),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (rows.isEmpty) Text(t('ax_a_none'), style: const TextStyle(color: cMuted)),
+      for (final r in rows)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Row(children: [
+            Container(width: 9, height: 9, decoration: BoxDecoration(color: r.$1, shape: BoxShape.circle)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(r.$2)),
+          ]),
+        ),
+      const SizedBox(height: 10),
+      Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: const Color(0xFFFFF4EA), borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          const Pipo('salut', size: 46, float: false),
+          const SizedBox(width: 10),
+          Expanded(child: Text(urgent == 0 ? t('ax_pipo_ok') : tf('ax_pipo_n', {'n': urgent}), style: const TextStyle(fontWeight: FontWeight.w700))),
+        ]),
+      ),
+    ]);
+  }
 }
 
 /// Petite aide : une liste chargée par RPC avec rafraîchissement
