@@ -143,8 +143,6 @@ const Map<String, List<String>> _t = {
   'out_stock': ['Rupture de stock', 'موش متوفّر', 'Out of stock'],
   'left_n': ['Plus que {n}', 'باقي {n}', 'Only {n} left'],
   'stock_low': ['Stock limité', 'كمية محدودة', 'Limited stock'],
-  'lena_free_t': ["LENA est gratuit pour vous", "LENA بلاش ليك", "LENA is free for you"],
-  'lena_free_s': ["Aucun abonnement, aucune commission sur vos ventes. LENA se paie seulement sur la livraison : 3 DT par colis livré, rien sur un colis refusé ou retourné.", "ما فماش abonnement ولا commission على المبيعات متاعك. LENA تاخذ كان من التوصيل: 3 DT على كل كولي يتسلّم، وحتى شي على الكولي اللي يترفض ولا يرجع.", "No subscription, no commission on your sales. LENA is paid only on delivery: 3 DT per delivered parcel, nothing on a refused or returned parcel."],
   'sh_online': ["En ligne", "في الخط", "Online"],
   'sh_draft': ["Modifications à publier", "تبديلات ما تنشرتش", "Changes to publish"],
   'sh_offline': ["Pas encore en ligne", "مازال موش في الخط", "Not online yet"],

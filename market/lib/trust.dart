@@ -738,17 +738,6 @@ class _MerchantMoreState extends State<MerchantMore> {
                 ]),
               const PromoManager(),
               const MerchantBalances(),
-              // Revenu LENA : uniquement 3 DT par colis livré, pris sur la livraison. Pas d'abonnement, pas de commission.
-              SectionTitle(t('billing')),
-              Box(children: [
-                Row(children: [
-                  const Icon(Icons.verified_rounded, color: cGreen),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(t('lena_free_t'), style: const TextStyle(fontWeight: FontWeight.w900))),
-                ]),
-                const SizedBox(height: 6),
-                Text(t('lena_free_s'), style: const TextStyle(color: cMuted)),
-              ]),
             ]),
           );
         },
